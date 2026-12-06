@@ -1,0 +1,76 @@
+/* Quy tắc nền theo docs/DESIGN.md §2. Chỉ dùng var() của token, không viết màu trực tiếp. */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+    background-image:
+      linear-gradient(to right, var(--color-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Ô nhập 16 px để iOS không tự phóng to. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  label {
+    touch-action: manipulation;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-cobalt);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
+
+  .on-cobalt :focus-visible {
+    outline-color: var(--color-white);
+  }
+
+  h1 {
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  h1::after {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin-top: 12px;
+    border-radius: 2px;
+    background: var(--color-cobalt);
+  }
+
+  .on-cobalt h1::after {
+    background: var(--color-lime);
+  }
+
+  a {
+    color: var(--color-cobalt);
+  }
+
+  a:hover {
+    color: var(--color-cobalt-hover);
+  }
+}

@@ -10,6 +10,7 @@ Màn hình mẫu đã chốt nằm trong `design/` (mở `design/index.html`). �
 |---|---|
 | Chữ chính / phụ | `#111318` / `#5E6675` |
 | Viền ô nhập (đạt 3:1) | `#7D8799` |
+| Viền và icon trang trí, **không dùng cho chữ** (2,9:1) | `#8C95A6` |
 | Đường kẻ / rãnh / nền phụ / nền trang | `#E2E7F0` / `#D9E0EC` / `#EDF1F7` / `#F6F8FB` + lưới 32 px |
 | Thương hiệu, nút chính, đang chọn, dữ liệu | `#0038FF`; hover `#002ECC` |
 | Dải dữ liệu 1 màu (heatmap, giai đoạn) | `#EEF3FF` `#A9BFFF` `#2E5BFF` `#0038FF` `#0026B3` |

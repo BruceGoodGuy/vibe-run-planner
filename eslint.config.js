@@ -5,6 +5,34 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+/** Cấm dangerouslySetInnerHTML (XSS). Mọi khối no-restricted-syntax phải gộp mảng này, vì khối sau ghi đè khối trước. */
+const noDangerousHtml = [
+  {
+    selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+    message: 'Không dùng dangerouslySetInnerHTML (XSS). Xem docs/SECURITY.md.',
+  },
+  {
+    selector: "Property[key.name='dangerouslySetInnerHTML']",
+    message: 'Không dùng dangerouslySetInnerHTML (XSS). Xem docs/SECURITY.md.',
+  },
+];
+
+/**
+ * Cấm màu viết thẳng trong code giao diện: mọi màu đi qua token (packages/ui/src/styles/tokens.css).
+ * Bắt #hex, rgb()/hsl()/oklch(), class Tailwind tuỳ ý `-[#...]` và modifier độ mờ `bg-white/15`.
+ */
+const colorPattern = String.raw`/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color-mix)\(|-\[#|\b(bg|text|border|fill|stroke|ring|outline|from|via|to|shadow|decoration|accent|caret|divide|placeholder)-[a-z0-9-]+\/\d/`;
+const noRawColors = [
+  {
+    selector: `Literal[value=${colorPattern}]`,
+    message: 'Không viết màu trực tiếp. Dùng class token trong packages/ui/src/styles/tokens.css.',
+  },
+  {
+    selector: `TemplateElement[value.raw=${colorPattern}]`,
+    message: 'Không viết màu trực tiếp. Dùng class token trong packages/ui/src/styles/tokens.css.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -32,17 +60,7 @@ export default tseslint.config(
     },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: 'Không dùng dangerouslySetInnerHTML (XSS). Xem docs/SECURITY.md.',
-        },
-        {
-          selector: "Property[key.name='dangerouslySetInnerHTML']",
-          message: 'Không dùng dangerouslySetInnerHTML (XSS). Xem docs/SECURITY.md.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...noDangerousHtml],
       'no-eval': 'error',
       'no-implied-eval': 'off',
       '@typescript-eslint/no-implied-eval': 'error',
@@ -58,12 +76,25 @@ export default tseslint.config(
     languageOptions: { globals: globals.node, sourceType: 'commonjs' },
   },
   {
-    files: ['apps/app/src/web/**/*.{ts,tsx}'],
+    // File CommonJS bắt buộc dùng require().
+    files: ['**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    files: ['apps/app/src/web/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+    },
+  },
+  {
+    // Màu chỉ đến từ token (T02, docs/DESIGN.md §1). File test được so sánh với hex thật.
+    files: ['apps/app/src/web/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...noDangerousHtml, ...noRawColors],
     },
   },
   {

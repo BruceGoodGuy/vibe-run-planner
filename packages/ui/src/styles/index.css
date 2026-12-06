@@ -1,0 +1,10 @@
+/* Entry CSS của design system. App import qua `@run-planner/ui/styles.css`. */
+/* source(none): tắt tự dò file; chỉ quét các @source khai báo bên dưới và trong app. */
+@import 'tailwindcss' source(none);
+@import './tokens.css';
+@import './fonts.css';
+@import './base.css';
+
+/* Chỉ quét class Tailwind trong component (không quét CSS hay test, để khỏi sinh class thừa). */
+@source '../**/*.tsx';
+@source not '../**/*.test.tsx';
