@@ -66,4 +66,10 @@ for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
     echo "✓ Đã xoá secret mức repo $name (chỉ giữ bản trong environment production)."
   fi
 done
+# Kiểm lại (lỗi mạng/quyền ở trên có thể bị hiểu nhầm là "không có secret").
+LEFT=$(gh api "repos/$REPO/actions/secrets" -q '[.secrets[].name | select(startswith("CLOUDFLARE_"))] | length')
+if [ "$LEFT" != "0" ]; then
+  echo "✗ Vẫn còn $LEFT secret CLOUDFLARE_* mức repo. Xoá tay: gh secret delete <tên> --repo $REPO"
+  exit 1
+fi
 echo "✓ Đã đặt secret cho environment production. Deploy chỉ chạy qua .github/workflows/deploy.yml sau khi $ME duyệt."
