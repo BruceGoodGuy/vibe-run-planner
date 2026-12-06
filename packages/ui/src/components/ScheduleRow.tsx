@@ -16,15 +16,17 @@ export type ScheduleRowProps = {
   className?: string;
 };
 
-// Viền focus vẽ vào trong (offset âm): ScheduleList có overflow-hidden nên viền ngoài bị cắt.
-const rowBase =
-  'flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left no-underline focus-visible:outline-offset-[-3px]';
+// Viền focus vẽ vào trong (offset âm) vì ScheduleList có overflow-hidden. Offset nằm trong từng kiểu
+// hàng, không ở rowBase, vì `cn` không gộp class trùng thuộc tính.
+const rowBase = 'flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left no-underline';
 
 const activeClasses = {
-  none: 'text-ink',
-  today: 'bg-lime text-ink',
+  none: 'text-ink focus-visible:outline-offset-[-3px]',
+  today: 'bg-lime text-ink focus-visible:outline-offset-[-3px]',
   // Trên nền cobalt viền focus màu trắng (DESIGN.md §2); `.on-cobalt :focus-visible` chỉ áp cho con.
-  selected: 'on-cobalt bg-cobalt text-white focus-visible:outline-white',
+  // Offset -6px để còn 3 px cobalt bao ngoài viền trắng, nhìn ra một vòng viền.
+  selected:
+    'on-cobalt bg-cobalt text-white focus-visible:outline-white focus-visible:outline-offset-[-6px]',
 } as const;
 
 /** Một hàng trong `ScheduleList`. Cả hàng là một vùng bấm khi có `href` hoặc `onClick`. */

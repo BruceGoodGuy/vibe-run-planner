@@ -44,6 +44,8 @@ describe('ArcRing', () => {
   ])('cạnh %i px thì chữ ở tâm là %s', (size, cls) => {
     render(<ArcRing label="Km" value={11.4} max={31} size={size} />);
     expect(screen.getByText('11,4')).toHaveClass(cls);
+    // Không bị flex kéo cao khi đặt cạnh vòng lớn hơn (chữ lệch tâm).
+    expect(screen.getByRole('img')).toHaveClass('h-fit');
   });
 
   it('giá trị 0 chỉ vẽ rãnh; chữ ở tâm và aria-label ghi đè được', () => {

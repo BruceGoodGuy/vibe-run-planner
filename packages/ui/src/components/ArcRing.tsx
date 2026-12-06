@@ -54,7 +54,7 @@ export function ArcRing({
   const label_ = ariaLabel ?? `${label} ${formatNumberVi(value)} trên ${formatNumberVi(max)}`;
 
   return (
-    <div role="img" aria-label={label_} className={cn('inline-grid flex-none', className)}>
+    <div role="img" aria-label={label_} className={cn('inline-grid h-fit flex-none', className)}>
       <svg width={size} height={size} viewBox="0 0 120 120" className="col-start-1 row-start-1">
         <circle
           cx={60}

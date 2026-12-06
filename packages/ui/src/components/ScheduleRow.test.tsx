@@ -44,7 +44,9 @@ describe('ScheduleRow', () => {
       'text-white',
       'on-cobalt',
       'focus-visible:outline-white',
+      'focus-visible:outline-offset-[-6px]',
     );
+    expect(button).not.toHaveClass('focus-visible:outline-offset-[-3px]');
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
