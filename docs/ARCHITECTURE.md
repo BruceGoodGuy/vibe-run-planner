@@ -3,14 +3,14 @@
 ## 1. Tổng quan
 
 - **Hình thức:** modular monolith. Một Cloudflare Worker phục vụ cả API (Hono) lẫn React PWA (static assets). Deploy bằng một lệnh.
-- **Hạ tầng:** dùng URL mặc định của Cloudflare là `run-planner.<subdomain>.workers.dev`, để chi phí bằng 0.
-- **Cảnh báo về tên miền:** passkey gắn với hostname. **Không đổi tên Worker `run-planner` hay subdomain sau khi đã đăng ký passkey đầu tiên**, vì đổi là mọi passkey mất hiệu lực.
+- **Hạ tầng:** dùng URL mặc định của Cloudflare là `vibe-run-planner.khoauth.workers.dev`, để chi phí bằng 0.
+- **Cảnh báo về tên miền:** passkey gắn với hostname. **Không đổi tên Worker `vibe-run-planner` hay subdomain sau khi đã đăng ký passkey đầu tiên**, vì đổi là mọi passkey mất hiệu lực.
 
 ```
 Penn (PWA trên iPhone)
    │  HTTPS
    ▼
-Cloudflare Worker "run-planner"
+Cloudflare Worker "vibe-run-planner"
    ├─ static assets: React PWA (service worker, manifest)
    ├─ /api/*  Hono  ──►  D1 (dữ liệu) · R2 (file FIT) · KV (token mã hoá)
    │                ──►  intervals.icu  ──►  Garmin Connect ──► đồng hồ

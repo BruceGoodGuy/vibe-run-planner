@@ -31,3 +31,8 @@ Có schema và repository cho mọi bảng chính, migration sinh tự động.
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Chuyển từ T04 (2026-12-06, Penn duyệt)
+- Bước "D1 migrations" trong `.github/workflows/deploy.yml` chỉ chạy khi có file `apps/app/migrations/**/*.sql`. Đặt migration đúng thư mục này (hoặc sửa điều kiện `hashFiles`, hỏi Penn vì là `.github/`).
+- Kiểm `migrations_dir` vẫn đúng khi wrangler đọc config do `@cloudflare/vite-plugin` sinh ra (`apps/app/.wrangler/deploy/config.json` trỏ tới `dist/vibe_run_planner/wrangler.json`).
+- Migration chạy trước khi đưa Worker mới lên, nên phải tương thích ngược với Worker đang chạy.

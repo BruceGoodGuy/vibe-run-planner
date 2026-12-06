@@ -9,45 +9,52 @@ concurrency:
 permissions:
   contents: read
 
+# Action ghim theo SHA commit (comment là tag); Dependabot cập nhật cả hai.
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm deps:check
-      - run: pnpm test
-      - name: Golden fixtures (khi đã có)
-        run: node -e 'process.exit(require("./package.json").scripts?.["test:golden"]?0:1)' && pnpm test:golden || echo "Chưa có test:golden"
-        shell: bash
+      # Một nguồn sự thật với local: typecheck, lint, dependency rules, unit, golden,
+      # build production + scripts/assert-no-dev-ui.cjs (trang /dev/ui không được vào bản build).
+      - run: pnpm check
 
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: check
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Cache trình duyệt Playwright
-        uses: actions/cache@v4
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Cài trình duyệt Playwright
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Cài thư viện hệ thống cho trình duyệt (khi dùng cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium webkit
       - run: pnpm test:e2e
-        env: { CI: "true" }
-      - uses: actions/upload-artifact@v4
+        env: { CI: 'true' }
+      # Chỉ báo cáo Playwright (dữ liệu giả); không bao giờ gom dist/ (có thể chứa .dev.vars khi build local).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+          if-no-files-found: ignore
