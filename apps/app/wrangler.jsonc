@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Không đổi tên Worker sau khi đã đăng ký passkey (ARCHITECTURE §1).
-  "name": "run-planner",
+  "name": "vibe-run-planner",
   "main": "./src/worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],

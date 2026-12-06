@@ -24,7 +24,7 @@ Mỗi PR tự chạy đủ kiểm tra; merge vào `main` thì tự deploy sau kh
 
 ## Tiêu chí nghiệm thu
 - [ ] PR mẫu chạy xanh cả 3 job
-- [ ] Deploy thử thành công lên `run-planner.<subdomain>.workers.dev`
+- [ ] Deploy thử thành công lên `vibe-run-planner.khoauth.workers.dev`
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer`
 

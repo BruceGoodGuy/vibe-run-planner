@@ -72,6 +72,6 @@ playwright.config.ts · .dependency-cruiser.cjs · lefthook.yml · .semgrep/ · 
 
 ## Lưu ý
 
-- **Domain:** app dùng `run-planner.<subdomain>.workers.dev`. Passkey gắn với domain này, nên **không đổi tên Worker hay subdomain** sau khi đã đăng ký passkey.
+- **Domain:** app dùng `vibe-run-planner.khoauth.workers.dev`. Passkey gắn với domain này, nên **không đổi tên Worker hay subdomain** sau khi đã đăng ký passkey.
 - **File của harness được bảo vệ:** Claude phải hỏi bạn trước khi sửa `.claude/`, `.github/`, `CLAUDE.md` và `docs/plan-engine-spec.md`.
 - **Hook cần Node:** hook viết bằng Node nên chạy được trên macOS, Linux và Windows.
