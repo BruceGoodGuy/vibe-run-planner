@@ -5,7 +5,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | ID | Task | Giai đoạn | Phụ thuộc | Nhãn | Trạng thái |
 |---|---|---|---|---|---|
 | T01 | [Dựng monorepo và công cụ](T01-dung-monorepo-va-cong-cu.md) | M0 · Nền tảng | — | — | done |
-| T02 | [Package `ui`: design system](T02-package-ui-design-system.md) | M0 · Nền tảng | T01 | ui | review |
+| T02 | [Package `ui`: design system](T02-package-ui-design-system.md) | M0 · Nền tảng | T01 | ui | done |
 | T03 | [Vỏ PWA](T03-vo-pwa.md) | M0 · Nền tảng | T02 | pwa | todo |
 | T04 | [CI/CD trên GitHub Actions](T04-ci-cd-tren-github-actions.md) | M0 · Nền tảng | T01 | security | todo |
 | T05 | [Nền bảo mật cho Worker](T05-nen-bao-mat-cho-worker.md) | M0 · Nền tảng | T01 | security | todo |
