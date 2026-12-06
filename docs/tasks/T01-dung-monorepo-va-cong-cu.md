@@ -51,4 +51,17 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 6. dependency-cruiser bản mới đọc được TypeScript 6 → Penn: nâng lên.
 7. Cài semgrep, osv-scanner trên máy → Penn: có.
 
+### Tiến độ (2026-12-06)
+- Template: `cloudflare/templates` SHA `9674298a122ac464f8d4d8d2b38c3491d6b35d18`, thư mục `vite-react-template`.
+- Phiên bản: TypeScript 6.0.3 (typescript-eslint 8.74 chỉ hỗ trợ `<6.1`, nên không dùng TS 7), dependency-cruiser 18.9 (`depcruise --info` xác nhận TS 6.0.3 và `.ts` được hỗ trợ), ESLint 10, Vite 8, Vitest 4.1, wrangler 4.171, pnpm 12.15.
+- `.dependency-cruiser.cjs`: ngoài các dòng đã duyệt, thêm `enhancedResolveOptions.exportsFields` để resolve package workspace qua `exports`. Đã thử: domain → db và web → worker làm `deps:check` đỏ.
+- `.prettierignore` thêm `.mcp.json`, `.semgrep/`, `lefthook.yml` (file harness, không format lại).
+- `pnpm check` xanh: 18 test (unit domain/contracts + integration `/api/health` trong workerd).
+- Domain mẫu: `addDays(LocalDate, n)`; `Result`, `LocalDate` ở contracts.
+
+### Đang vướng (chờ Penn)
+- Smart App Control của Windows (`VerifiedAndReputablePolicyState = 1`) chặn các binary mới: workerd `1.20261201.1` (dùng cho `pnpm dev`, `wrangler types`, e2e), lefthook, semgrep, osv-scanner. workerd `1.20260815.1` (của vitest-pool-workers) thì chạy được.
+- `@cloudflare/vitest-pool-workers` đã deprecated, đổi tên thành `@cloudflare/vitest-plugin`; đổi gói cần Penn duyệt.
+- `worker-configuration.d.ts` tạm chép từ template (Env rỗng), sinh lại bằng `wrangler types` khi workerd chạy được.
+
 Penn cũng duyệt: lấy template bằng `git clone` sparse, danh sách thư viện trong plan, build script `esbuild`/`workerd`, sửa `.dependency-cruiser.cjs` (regex zod cho pnpm, bỏ qua file test, exclude `design/`), format `playwright.config.ts`, `.gitignore`.
