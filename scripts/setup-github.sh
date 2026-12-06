@@ -54,7 +54,9 @@ Tạo Cloudflare API token tại https://dash.cloudflare.com/profile/api-tokens 
 Dán token (không hiện trên màn hình):
 TXT
 read -rs CF_TOKEN; echo
+[ -n "$CF_TOKEN" ] || { echo "✗ Token rỗng. Dừng."; exit 1; }
 read -rp "Cloudflare Account ID: " CF_ACCOUNT
+[ -n "$CF_ACCOUNT" ] || { echo "✗ Account ID rỗng. Dừng."; exit 1; }
 printf '%s' "$CF_TOKEN" | gh secret set CLOUDFLARE_API_TOKEN --env production --repo "$REPO"
 printf '%s' "$CF_ACCOUNT" | gh secret set CLOUDFLARE_ACCOUNT_ID --env production --repo "$REPO"
 unset CF_TOKEN CF_ACCOUNT
