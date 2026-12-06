@@ -1,0 +1,63 @@
+/*
+ * Token thiết kế: nguồn DUY NHẤT của mọi giá trị màu trong app (docs/DESIGN.md §1).
+ * Bảng màu mặc định của Tailwind bị xoá (`--color-*: initial`), nên class như `bg-red-500` không tồn tại.
+ * `tokens.test.ts` so tập hex ở đây với bảng trong DESIGN.md §1; thêm màu thì sửa DESIGN.md trước.
+ * Không dùng modifier độ mờ (`bg-white/15`): lớp mờ được khai báo sẵn bên dưới.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Chữ */
+  --color-ink: #111318;
+  --color-ink-2: #5e6675;
+  /* Chỉ cho viền và icon trang trí, KHÔNG dùng cho chữ (tương phản 2,9:1). */
+  --color-ink-muted: #8c95a6;
+
+  /* Viền, rãnh, nền */
+  --color-input-border: #7d8799;
+  --color-hairline: #e2e7f0;
+  --color-track: #d9e0ec;
+  --color-subtle: #edf1f7;
+  --color-canvas: #f6f8fb;
+  --color-white: #ffffff;
+
+  /* Thương hiệu, nút chính, đang chọn */
+  --color-cobalt: #0038ff;
+  --color-cobalt-hover: #002ecc;
+
+  /* Dải dữ liệu 1 màu (heatmap, giai đoạn) */
+  --color-data-50: #eef3ff;
+  --color-data-200: #a9bfff;
+  --color-data-400: #2e5bff;
+  --color-data-500: #0038ff;
+  --color-data-700: #0026b3;
+
+  /* Nhấn: chỉ cho "hôm nay", hàng đang chọn, chỉ số cao nhất. Chỉ làm nền, chấm, thoi; không làm màu chữ. */
+  --color-lime: #9be12c;
+
+  /* Trạng thái (luôn đi kèm chữ) */
+  --color-good: #146c34;
+  --color-good-bg: #e6f4ea;
+  --color-warn: #92400e;
+  --color-warn-bg: #fef3c7;
+  --color-err: #b91c1c;
+  --color-err-bg: #fee2e2;
+
+  /* Lớp trắng trên nền cobalt. Chữ luôn >= 0,88. */
+  --color-on-cobalt: rgba(255, 255, 255, 0.88);
+  --color-on-cobalt-surface: rgba(255, 255, 255, 0.15);
+  --color-on-cobalt-line: rgba(255, 255, 255, 0.24);
+  --color-on-cobalt-deco: rgba(255, 255, 255, 0.55);
+
+  /* Nền lưới 32 px và thanh dính đầu */
+  --color-grid-line: rgba(17, 19, 24, 0.045);
+  --color-sticky: rgba(246, 248, 251, 0.94);
+
+  /* Chữ */
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Bóng ánh xanh của Bento card và Callout */
+  --shadow-card: 0 8px 24px rgba(0, 56, 255, 0.04);
+  --shadow-callout: 0 6px 18px rgba(0, 56, 255, 0.06);
+}

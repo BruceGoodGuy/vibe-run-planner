@@ -23,7 +23,7 @@ App chỉ có một người dùng, nhưng chứa dữ liệu sức khoẻ và t
 
 ```
 Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;
+  style-src 'self' 'unsafe-inline'; font-src 'self';
   img-src 'self' data: blob:; connect-src 'self'; frame-src https://challenges.cloudflare.com;
   worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 Strict-Transport-Security: max-age=63072000; includeSubDomains
@@ -33,7 +33,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 Cross-Origin-Opener-Policy: same-origin
 ```
 
-Font Google: ưu tiên tự host Be Vietnam Pro trong `public/fonts` để bỏ hai domain Google khỏi CSP (task T02).
+Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` (T02), nên CSP không có domain Google. Component trong `packages/ui` không dùng thuộc tính `style` inline; T05 có thể cân nhắc bỏ `'unsafe-inline'` khỏi `style-src`.
 
 ## 3. Checklist cho subagent `security-reviewer`
 

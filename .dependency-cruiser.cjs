@@ -48,6 +48,26 @@ module.exports = {
         pathNot: '^apps/app/src/web/features/$1/',
       },
     },
+    {
+      name: 'ui-is-leaf',
+      comment: 'packages/ui chỉ phụ thuộc React và Tailwind; không biết gì về nghiệp vụ hay app.',
+      severity: 'error',
+      from: { path: '^packages/ui/', pathNot: '\\.(test|spec)\\.tsx?$|/test-setup\\.ts$' },
+      to: {
+        pathNot: [
+          '^packages/ui/',
+          '(^|/)node_modules/(react|react-dom|tailwindcss)/',
+          '(^|/)node_modules/@types/react(-dom)?/',
+        ],
+      },
+    },
+    {
+      name: 'dev-gallery-isolated',
+      comment: 'Trang /dev/ui chỉ được nạp từ main.tsx sau điều kiện import.meta.env.DEV.',
+      severity: 'error',
+      from: { pathNot: ['^apps/app/src/web/main\\.tsx$', '^apps/app/src/web/dev/'] },
+      to: { path: '^apps/app/src/web/dev/' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
     {
       name: 'no-test-in-prod',

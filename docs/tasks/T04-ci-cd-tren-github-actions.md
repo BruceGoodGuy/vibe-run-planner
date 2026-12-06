@@ -43,3 +43,5 @@ semgrep (`p/...` + `.semgrep/`) có 17 phát hiện trong `.github/`; CI chạy 
 - Local trên Windows cần `PYTHONUTF8=1` cho semgrep (đã thêm vào `scripts/security-scan.sh` ở T01).
 - `pnpm-workspace.yaml`: nâng `minimumReleaseAge` từ 1440 lên 10080 (7 ngày) và bỏ dòng `# nosemgrep` phía trên nó. Ở T01 chưa nâng được vì lockfile có 55 gói mới hơn 7 ngày. Nhớ thêm `cooldown` 7 ngày cho Dependabot để khớp.
 - `security.yml`: `google/osv-scanner-action/osv-scanner-action@v2` không resolve được ("unable to find version `v2`"), nên job Security hỏng ngay ở bước Set up job trên PR #7 (T01). Ghim theo SHA của một release có thật.
+- Từ T02 (security-reviewer, Medium): `ci.yml` thêm bước `pnpm check:build` (build production + `scripts/assert-no-dev-ui.cjs`); `deploy.yml` chạy `node scripts/assert-no-dev-ui.cjs` ngay sau `pnpm build`, trước bước đưa lên Cloudflare, để trang `/dev/ui` không thể lên production nếu điều kiện `import.meta.env.DEV` bị phá.
+- Từ T02 (Low): `@cloudflare/vite-plugin` chép `.dev.vars` vào `apps/app/dist/run_planner/` khi build; đảm bảo không job hay artifact nào gom `dist/`.

@@ -1,0 +1,4 @@
+/* CSS của app: design system + quét class Tailwind trong code web. */
+@import '@run-planner/ui/styles.css';
+@source './**/*.tsx';
+@source not './**/*.test.tsx';
