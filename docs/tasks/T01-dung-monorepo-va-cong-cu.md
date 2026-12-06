@@ -64,4 +64,16 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - `@cloudflare/vitest-pool-workers` đã deprecated, đổi tên thành `@cloudflare/vitest-plugin`; đổi gói cần Penn duyệt.
 - `worker-configuration.d.ts` tạm chép từ template (Env rỗng), sinh lại bằng `wrangler types` khi workerd chạy được.
 
+Penn trả lời (2026-12-06):
+- Device Guard → chuyển sang làm trong **WSL2 Ubuntu** (giống CI).
+- Cho phép đổi `@cloudflare/vitest-pool-workers` sang `@cloudflare/vitest-plugin` ^1.10.3 và nâng Vitest lên ^5.1.
+
+### Việc còn lại khi mở lại T01 trong WSL
+1. `./scripts/bootstrap.sh`; cài thêm `semgrep` (pipx) và `osv-scanner`.
+2. Đổi sang `@cloudflare/vitest-plugin` + Vitest 5 (sửa `apps/app/package.json`, `apps/app/vitest.config.ts`, `types` trong `apps/app/tsconfig.worker.json`).
+3. `wrangler types` sinh lại `worker-configuration.d.ts`; nâng `compatibility_date` trong `wrangler.jsonc` theo workerd đã cài.
+4. `pnpm exec lefthook install`; thử `pnpm dev` (trang "Run Planner", `/api/health` 200).
+5. `pnpm test:e2e` cả 2 profile; `./scripts/bootstrap.sh` chạy lại không lỗi.
+6. Bước 4–7 của `/task`: e2e-tester, security-scan, security-reviewer, code-reviewer, chuyển sang `review`. Chưa có remote nên dừng ở commit local (Penn đã chấp nhận).
+
 Penn cũng duyệt: lấy template bằng `git clone` sparse, danh sách thư viện trong plan, build script `esbuild`/`workerd`, sửa `.dependency-cruiser.cjs` (regex zod cho pnpm, bỏ qua file test, exclude `design/`), format `playwright.config.ts`, `.gitignore`.
