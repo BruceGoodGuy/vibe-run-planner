@@ -8,7 +8,8 @@ allowBuilds:
   lefthook: false
 
 # Chống tấn công chuỗi cung ứng (Penn duyệt ở T01).
-# Tạm 1 ngày: lockfile có gói mới hơn 7 ngày. T04 nâng lên 10080 (Penn duyệt ở T01).
+# Tạm 1 ngày: lockfile có gói mới hơn 7 ngày (T04 thử 2026-12-06: ~45 gói, mới nhất 2026-12-04).
+# Nâng lên 10080 và bỏ nosemgrep sớm nhất 2026-12-13; kiểm bằng `pnpm install --frozen-lockfile --force`.
 # nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age
 minimumReleaseAge: 1440 # phút
 blockExoticSubdeps: true

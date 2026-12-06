@@ -4,25 +4,49 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  # Deploy lại thủ công; chỉ nhận main (guard ở `if`) và vẫn qua bước duyệt environment.
+  workflow_dispatch:
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 permissions:
   contents: read
 
+# Action ghim theo SHA commit (comment là tag); Dependabot cập nhật cả hai.
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # `branches: [main]` của workflow_run lọc theo TÊN nhánh head, nên PR từ fork có nhánh `main`
+    # cũng khớp. Chỉ deploy khi CI xanh cho một lần push vào main của chính repo này.
+    # Không checkout theo head_sha của workflow_run: checkout mặc định là đầu nhánh main, và chỉ deploy
+    # khi đầu main đúng là commit CI vừa kiểm. Có push mới hơn thì bỏ qua; CI của push đó sẽ deploy.
+    if: >-
+      ${{
+        (github.event_name == 'workflow_run'
+          && github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push'
+          && github.event.workflow_run.head_branch == 'main'
+          && github.event.workflow_run.head_repository.full_name == github.repository
+          && github.event.workflow_run.head_sha == github.sha)
+        || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      }}
     runs-on: ubuntu-latest
-    environment: production # cần Penn bấm duyệt trên GitHub
+    environment:
+      name: production # cần Penn bấm duyệt trên GitHub
+      url: ${{ vars.APP_URL }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # Build production rồi chạy scripts/assert-no-dev-ui.cjs: trang /dev/ui không được lên production.
+      - run: pnpm check:build
+      # Chưa có binding D1 thì chưa có migration (T08 thêm). Migration chạy trước khi đưa Worker mới
+      # lên, nên phải tương thích ngược với Worker đang chạy.
       - name: D1 migrations
+        if: ${{ hashFiles('apps/app/migrations/**/*.sql') != '' }}
         working-directory: apps/app
         run: pnpm exec wrangler d1 migrations apply DB --remote
         env:
@@ -34,3 +58,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test /api/health
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then echo "::error::Chưa đặt biến repo APP_URL (scripts/setup-github.sh)"; exit 1; fi
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors \
+            --max-time 10 "$APP_URL/api/health"
