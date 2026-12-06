@@ -35,3 +35,14 @@ Có bộ component dùng chung đúng Swiss Athletic Telemetry để mọi màn 
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Câu hỏi và trả lời (2026-12-06)
+Penn duyệt plan của planner và các thư viện: `tailwindcss` + `@tailwindcss/vite` 4.3.5, `@testing-library/react`/`dom`/`user-event`/`jest-dom`, `jsdom` 31. Font Be Vietnam Pro + JetBrains Mono (OFL 1.1) tự host.
+1. Nguồn font → chép một lần woff2 (subset vietnamese, latin, latin-ext) từ Fontsource, không giữ làm dependency, không tự subset.
+2. Màu ngoài DESIGN.md → #BFD0FF đổi thành #A9BFFF; bỏ viền #F3D58A (card cảnh báo chỉ nền #FEF3C7); #8C95A6 thành token `ink-muted` chỉ cho viền/trang trí, cấm làm màu chữ, bổ sung DESIGN.md §1; không đưa cyan.
+3. Thêm Be Vietnam Pro 400 italic; JetBrains Mono 400 và 700.
+4. jsdom thay happy-dom.
+5. `assert-no-dev-ui` chạy trong `pnpm check`.
+6. Bỏ Google Fonts khỏi CSP mẫu trong SECURITY.md §2 ngay ở T02.
+7. Lớp trắng trên cobalt: 0,15 (gộp 0,14), 0,24, 0,55; bỏ 0,3/0,35; chữ ≥ 0,88.
+8. Không thêm `eslint-plugin-jsx-a11y`.
