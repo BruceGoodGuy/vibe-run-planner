@@ -76,6 +76,9 @@ export default tseslint.config(
         { object: 'Math', property: 'random', message: 'Domain phải tất định.' },
         { object: 'Date', property: 'now', message: 'Truyền thời gian qua tham số.' },
         { object: 'crypto', property: 'randomUUID', message: 'Truyền IdGenerator qua tham số.' },
+        { object: 'performance', property: 'now', message: 'Truyền thời gian qua tham số.' },
+        { object: 'globalThis', property: 'fetch', message: 'Domain không có I/O.' },
+        { object: 'self', property: 'fetch', message: 'Domain không có I/O.' },
       ],
       'no-restricted-globals': [
         'error',
@@ -87,6 +90,10 @@ export default tseslint.config(
         {
           selector: "NewExpression[callee.name='Date'][arguments.length=0]",
           message: 'new Date() không tham số phụ thuộc giờ chạy. Truyền thời gian qua tham số.',
+        },
+        {
+          selector: "CallExpression[callee.name='Date']",
+          message: 'Date() trả giờ hiện tại. Truyền thời gian qua tham số.',
         },
         {
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",

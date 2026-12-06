@@ -27,12 +27,12 @@ Có khung repo chạy được local và deploy được, đúng cấu trúc pac
 - Giao diện thật, DB schema, auth
 
 ## Tiêu chí nghiệm thu
-- [ ] `pnpm install && pnpm check` xanh trên máy sạch
-- [ ] `pnpm dev` mở được trang trắng có chữ "Run Planner" và `/api/health` trả 200
-- [ ] Vi phạm quy tắc phụ thuộc (ví dụ domain import `db`) làm `pnpm check` đỏ
-- [ ] `./scripts/bootstrap.sh` chạy lại không lỗi sau khi có `package.json`
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] `pnpm install && pnpm check` xanh trên máy sạch
+- [x] `pnpm dev` mở được trang trắng có chữ "Run Planner" và `/api/health` trả 200
+- [x] Vi phạm quy tắc phụ thuộc (ví dụ domain import `db`) làm `pnpm check` đỏ
+- [x] `./scripts/bootstrap.sh` chạy lại không lỗi sau khi có `package.json`
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - 1 unit test mẫu cho domain
@@ -95,3 +95,10 @@ Penn cũng duyệt: lấy template bằng `git clone` sparse, danh sách thư vi
 5. `trustPolicy: no-downgrade` chặn `undici-types@6.21.0` (do `@types/node@22` kéo vào; cùng người phát hành với 6.19/6.20, các bản 6.x đều không có provenance; Claude đánh giá là báo nhầm) → Penn: thêm `trustPolicyExclude` cho đúng bản này.
 6. semgrep đòi `minimumReleaseAge` ≥ 10080, nhưng lockfile có 55 gói mới hơn 7 ngày → Penn: giữ 1440 kèm `# nosemgrep`; T04 nâng lên 10080 (đã ghi vào Ghi chú T04).
 - Đã kiểm: hook gitleaks chặn commit có key AWS giả (exit 1); ESLint bắt `eval`, `new Function`, `setTimeout('...')`, `createElement(..., { dangerouslySetInnerHTML })`.
+
+### Hoàn tất (2026-12-06)
+- code-reviewer: không có "Phải sửa". Đã làm gợi ý: ESLint domain chặn thêm `Date()`, `performance.now`, `globalThis.fetch`, `self.fetch`.
+- Kiểm "máy sạch": clone mới vào thư mục tạm, `pnpm install && pnpm check` xanh (18 test, 0 vi phạm phụ thuộc).
+- Để lại, chờ Penn quyết: `.dependency-cruiser.cjs` loại toàn bộ file test khỏi `domain-is-pure`, nên test của domain import `db`/`adapters` vẫn qua; comment "luật tất định cho test do ESLint lo" sai (ESLint bỏ qua `*.test.ts` của domain). File harness nên chưa sửa.
+- Gợi ý cho task sau: tách `tsconfig` cho test worker (types của vitest-plugin), mở rộng glob unit test cho `*.test.tsx` ở T02, `requestId` trong log lỗi khi làm middleware.
+- Chưa có remote nên dừng ở commit local, chưa push/PR (Penn đã chấp nhận).
