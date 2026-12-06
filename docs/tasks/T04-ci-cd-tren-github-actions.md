@@ -24,7 +24,7 @@ Mỗi PR tự chạy đủ kiểm tra; merge vào `main` thì tự deploy sau kh
 
 ## Tiêu chí nghiệm thu
 - [x] PR mẫu chạy xanh cả 3 job (PR #10: check, e2e, security; gitleaks, osv-scanner, semgrep đều chạy thật và sạch)
-- [ ] Deploy thử thành công lên `vibe-run-planner.khoauth.workers.dev`
+- [x] Deploy thử thành công lên `vibe-run-planner.khoauth.workers.dev` (run 47650089725, Penn duyệt; `/api/health` trả 200 `{"ok":true,"version":"0.1.0"}`)
 - [x] `pnpm check` và `pnpm test:e2e` xanh
 - [x] Qua `security-reviewer`
 
@@ -76,3 +76,7 @@ semgrep (`p/...` + `.semgrep/`) có 17 phát hiện trong `.github/`; CI chạy 
 2. Xoá `apps/app/dist/` ở máy local (bản build cũ còn bản chép `.dev.vars`).
 3. Khi PR xanh: chạy `./scripts/setup-github.sh`, rồi **merge ngay** (script bật bắt buộc ghim SHA cho cả repo; workflow cũ trên `main` dùng tag `@v4` sẽ hỏng tới khi merge).
 4. Sau merge: bấm duyệt trên GitHub; kiểm `https://vibe-run-planner.khoauth.workers.dev/api/health`. Đạt thì tick 2 tiêu chí còn lại.
+
+### Sau merge (2026-12-06)
+- PR #10 merge; Penn chạy `scripts/setup-github.sh` (environment `production` có required_reviewers + branch_policy; secret chỉ trong environment; `APP_URL` đã đặt).
+- Lần chạy đầu đỏ: `CLOUDFLARE_ACCOUNT_ID` nhập sai (không phải chuỗi 32 ký tự hex). Penn đặt lại secret, chạy lại, duyệt → xanh: build + kiểm `/dev/ui`, D1 bỏ qua (chưa có migration), smoke test `/api/health` 200.
