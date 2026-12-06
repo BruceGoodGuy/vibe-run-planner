@@ -14,7 +14,7 @@ describe('Pill', () => {
     ['lime', 'bg-lime'],
   ] as const)('tone %s luôn có chữ', (tone, cls) => {
     render(<Pill tone={tone}>Thấp</Pill>);
-    expect(screen.getByText('Thấp')).toHaveClass(cls);
+    expect(screen.getByText('Thấp')).toHaveClass(cls, 'w-fit');
   });
 
   it('caps in hoa; dot thêm chấm lime ẩn với trình đọc màn hình', () => {

@@ -23,5 +23,7 @@ describe('SourceTag', () => {
     render(<SourceTag source="garmin" detail="06:40" onCobalt />);
     const tag = screen.getByText('Garmin · 06:40');
     expect(tag).toHaveClass('bg-on-cobalt-surface', 'text-white');
+    // Không bị kéo giãn hết bề ngang trong khung flex-col (Card).
+    expect(tag).toHaveClass('w-fit');
   });
 });

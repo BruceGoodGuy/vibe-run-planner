@@ -30,7 +30,7 @@ export function Pill({ tone = 'neutral', children, caps, dot, className }: PillP
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold leading-tight',
+        'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold leading-tight',
         caps && 'uppercase tracking-[0.04em]',
         tones[tone],
         className,

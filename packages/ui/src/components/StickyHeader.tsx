@@ -18,7 +18,7 @@ export type StickyHeaderProps = {
  */
 export function StickyHeader({ backHref, backLabel, aside, className }: StickyHeaderProps) {
   return (
-    <div
+    <header
       className={cn(
         'sticky top-0 z-10 flex items-center justify-between border-b border-hairline bg-sticky px-3 pt-[max(8px,env(safe-area-inset-top))] pb-2 backdrop-blur-md',
         className,
@@ -32,6 +32,6 @@ export function StickyHeader({ backHref, backLabel, aside, className }: StickyHe
         {backLabel}
       </a>
       {aside}
-    </div>
+    </header>
   );
 }

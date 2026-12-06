@@ -152,6 +152,7 @@ export function UiGallery() {
             <p className="m-0 text-[15px] leading-normal">
               Từ 1:40:09 xuống 1:35:00 cần nhanh hơn khoảng 5%.
             </p>
+            <SourceTag source="rule" detail="ước tính từ thể lực hiện tại" />
           </Card>
         </Section>
 
@@ -184,9 +185,10 @@ export function UiGallery() {
           </Card>
           <Card title="Vòng 300°">
             <div className="flex gap-4">
-              <ArcRing label="Tuân thủ plan" value={82} max={100} sweep={300} tone="lime" />
+              <ArcRing label="Tuân thủ plan" value={82} max={100} sweep={300} />
               <ArcRing label="Km tuần" value={11.4} max={31} sweep={300} size={112} />
             </div>
+            <SourceTag source="app" detail="từ dữ liệu Garmin" />
           </Card>
         </Section>
 
@@ -232,12 +234,7 @@ export function UiGallery() {
             disabled
           />
           <Field label="Mục tiêu" defaultValue="1:35:00" inputMode="numeric" />
-          <Field
-            label="Ngày race"
-            type="date"
-            defaultValue="2027-05-16"
-            hint="Dạng ngày/tháng/năm"
-          />
+          <Field label="Ngày race" type="date" defaultValue="2027-05-16" hint="Ngày diễn ra giải" />
           <Field label="Km tuần" defaultValue="-5" error="Km tuần phải lớn hơn 0" />
           <Field label="Nguồn" defaultValue="Garmin" disabled />
         </Section>

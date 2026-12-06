@@ -44,9 +44,10 @@ export function Field({
         aria-invalid={error !== undefined ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'box-border min-h-12 w-full rounded-xl border bg-white px-3 text-base text-ink',
+          'box-border min-h-12 w-full rounded-xl border px-3 text-base',
           error !== undefined ? 'border-err' : 'border-input-border',
-          disabled && 'cursor-not-allowed bg-subtle text-ink-2',
+          // Chọn một trong hai, vì `cn` không gộp class trùng thuộc tính.
+          disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-white text-ink',
         )}
       />
       {hint !== undefined && (

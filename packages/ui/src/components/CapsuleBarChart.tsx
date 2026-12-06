@@ -11,6 +11,8 @@ export type CapsuleBarChartProps = {
   unit?: string;
   /** Ghi đè toàn bộ aria-label. */
   ariaLabel?: string;
+  /** Dòng chú giải cột đặc / nét đứt dưới biểu đồ (mặc định bật). */
+  legend?: boolean;
   className?: string;
 };
 
@@ -90,27 +92,49 @@ export function CapsuleBarChart({
   max,
   unit,
   ariaLabel,
+  legend = true,
   className,
 }: CapsuleBarChartProps) {
+  const hasDone = bars.some((b) => b.kind === 'done' && b.value > 0);
+  const hasPlanned = bars.some((b) => b.kind === 'planned' && b.value > 0);
   return (
-    <div
-      role="img"
-      aria-label={ariaLabel ?? capsuleChartLabel(title, bars, unit)}
-      className={cn('flex items-end justify-between gap-1.5', className)}
-    >
-      {bars.map((bar) => (
-        <div key={bar.label} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-          <Column bar={bar} max={max} />
-          <span
-            className={cn(
-              'w-full rounded-full py-0.5 text-center text-xs',
-              bar.isToday ? 'bg-lime font-bold text-ink' : 'text-ink-2',
-            )}
-          >
-            {bar.label}
-          </span>
+    <div className={cn('flex flex-col gap-2', className)}>
+      <div
+        role="img"
+        aria-label={ariaLabel ?? capsuleChartLabel(title, bars, unit)}
+        className="flex items-end justify-between gap-1.5"
+      >
+        {bars.map((bar) => (
+          <div key={bar.label} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+            <Column bar={bar} max={max} />
+            <span
+              className={cn(
+                'w-full rounded-full py-0.5 text-center text-xs',
+                bar.isToday ? 'bg-lime font-bold text-ink' : 'text-ink-2',
+              )}
+            >
+              {bar.label}
+            </span>
+          </div>
+        ))}
+      </div>
+      {legend && (hasDone || hasPlanned) && (
+        // aria-hidden: aria-label của biểu đồ đã nói rõ đã chạy / kế hoạch.
+        <div aria-hidden="true" className="flex gap-3.5 text-xs text-ink-2">
+          {hasDone && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-cobalt" />
+              {unit ? `Đã chạy (${unit})` : 'Đã chạy'}
+            </span>
+          )}
+          {hasPlanned && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="box-border size-2.5 rounded-full border-[1.5px] border-dashed border-cobalt bg-data-50" />
+              Kế hoạch
+            </span>
+          )}
         </div>
-      ))}
+      )}
     </div>
   );
 }

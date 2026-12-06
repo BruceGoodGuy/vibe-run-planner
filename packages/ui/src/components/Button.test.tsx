@@ -20,6 +20,14 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toHaveClass(cls);
   });
 
+  it('ghost dùng min-h-11 và px-3, không kèm min-h-12/px-5 của biến thể khác', () => {
+    render(<Button variant="ghost">Bỏ qua</Button>);
+    const button = screen.getByRole('button');
+    expect(button).toHaveClass('min-h-11', 'px-3');
+    expect(button).not.toHaveClass('min-h-12');
+    expect(button).not.toHaveClass('px-5');
+  });
+
   it('gọi onClick và nhận focus bằng Tab', async () => {
     const onClick = vi.fn();
     const user = userEvent.setup();

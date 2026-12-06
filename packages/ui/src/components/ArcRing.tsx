@@ -9,6 +9,7 @@ export type ArcRingProps = {
   max: number;
   /** Góc mở của vòng: 270° hoặc 300°. */
   sweep?: 270 | 300;
+  /** `lime` chỉ cho chỉ số cao nhất hoặc mục đang chọn (DESIGN.md §1); còn lại dùng `cobalt`. */
   tone?: 'cobalt' | 'lime';
   /** Chữ lớn ở tâm; mặc định là `value` định dạng kiểu Việt. */
   centerText?: string;
@@ -20,6 +21,13 @@ export type ArcRingProps = {
   size?: number;
   className?: string;
 };
+
+/** Cỡ chữ ở tâm theo cạnh vòng, để chữ không chạm nét (132 px ứng với 40 px như màn mẫu). */
+function centerTextClass(size: number): string {
+  if (size >= 128) return 'text-[40px]';
+  if (size >= 104) return 'text-[32px]';
+  return 'text-2xl';
+}
 
 const R = 50;
 const CIRCUMFERENCE = 2 * Math.PI * R;
@@ -75,7 +83,12 @@ export function ArcRing({
         )}
       </svg>
       <div className="col-start-1 row-start-1 flex flex-col items-center justify-center">
-        <div className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums">
+        <div
+          className={cn(
+            'leading-none font-bold tracking-[-0.02em] tabular-nums',
+            centerTextClass(size),
+          )}
+        >
           {centerText ?? formatNumberVi(value)}
         </div>
         <div className="mt-0.5 text-xs text-ink-2">{subText ?? `/ ${formatNumberVi(max)}`}</div>

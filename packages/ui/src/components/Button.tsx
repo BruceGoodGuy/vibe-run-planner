@@ -31,16 +31,19 @@ export type ButtonAsLinkProps = CommonProps &
 
 export type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps;
 
+// `cn` chỉ nối chuỗi, không gộp class trùng thuộc tính: thuộc tính mà biến thể đổi
+// (chiều cao, padding) chỉ được đặt trong từng biến thể, không đặt ở `base`.
 const base =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold no-underline select-none cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-full text-sm font-bold no-underline select-none cursor-pointer';
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-cobalt text-white uppercase tracking-[0.02em] hover:bg-cobalt-hover hover:text-white',
+    'min-h-12 px-5 bg-cobalt text-white uppercase tracking-[0.02em] hover:bg-cobalt-hover hover:text-white',
   secondary:
-    'border-[1.5px] border-cobalt bg-white text-cobalt uppercase tracking-[0.02em] hover:border-cobalt-hover hover:text-cobalt-hover',
-  inverse: 'bg-white text-cobalt uppercase tracking-[0.02em] hover:bg-data-50 hover:text-cobalt',
-  ghost: 'min-h-11 bg-transparent px-3 text-cobalt hover:bg-subtle hover:text-cobalt-hover',
+    'min-h-12 px-5 border-[1.5px] border-cobalt bg-white text-cobalt uppercase tracking-[0.02em] hover:border-cobalt-hover hover:text-cobalt-hover',
+  inverse:
+    'min-h-12 px-5 bg-white text-cobalt uppercase tracking-[0.02em] hover:bg-data-50 hover:text-cobalt',
+  ghost: 'min-h-11 px-3 bg-transparent text-cobalt hover:bg-subtle hover:text-cobalt-hover',
 };
 
 const disabledClass = 'cursor-not-allowed opacity-60';

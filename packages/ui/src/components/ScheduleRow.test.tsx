@@ -15,6 +15,8 @@ describe('ScheduleRow', () => {
     const link = screen.getByRole('link', { name: /Ngưỡng \+ VO2/ });
     expect(link).toHaveAttribute('href', '/week/3');
     expect(link).toHaveClass('min-h-14');
+    // ScheduleList có overflow-hidden: viền focus phải vẽ vào trong để không bị cắt.
+    expect(link).toHaveClass('focus-visible:outline-offset-[-3px]');
     expect(link.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
   });
 
@@ -37,7 +39,12 @@ describe('ScheduleRow', () => {
       </ul>,
     );
     const button = screen.getByRole('button', { name: /Plan HM/ });
-    expect(button).toHaveClass('bg-cobalt', 'text-white', 'on-cobalt');
+    expect(button).toHaveClass(
+      'bg-cobalt',
+      'text-white',
+      'on-cobalt',
+      'focus-visible:outline-white',
+    );
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();

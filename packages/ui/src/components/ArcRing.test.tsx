@@ -37,6 +37,15 @@ describe('ArcRing', () => {
     expect(progress).toHaveClass('stroke-lime');
   });
 
+  it.each([
+    [132, 'text-[40px]'],
+    [112, 'text-[32px]'],
+    [88, 'text-2xl'],
+  ])('cạnh %i px thì chữ ở tâm là %s', (size, cls) => {
+    render(<ArcRing label="Km" value={11.4} max={31} size={size} />);
+    expect(screen.getByText('11,4')).toHaveClass(cls);
+  });
+
   it('giá trị 0 chỉ vẽ rãnh; chữ ở tâm và aria-label ghi đè được', () => {
     const { container } = render(
       <ArcRing

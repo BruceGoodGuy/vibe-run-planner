@@ -25,6 +25,10 @@ describe('Field', () => {
 
   it('disabled', () => {
     render(<Field label="Tên" disabled />);
-    expect(screen.getByLabelText('Tên')).toBeDisabled();
+    const input = screen.getByLabelText('Tên');
+    expect(input).toBeDisabled();
+    // Nền xám thay vì trắng để nhìn ra là đang tắt (không để hai class nền cùng lúc).
+    expect(input).toHaveClass('bg-subtle');
+    expect(input).not.toHaveClass('bg-white');
   });
 });

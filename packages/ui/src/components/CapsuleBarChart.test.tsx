@@ -64,6 +64,26 @@ describe('CapsuleBarChart', () => {
     expect(heights).toEqual([108, 108, 30]);
   });
 
+  it('có chú giải đã chạy kèm đơn vị và kế hoạch; tắt được bằng legend={false}', () => {
+    const { rerender } = render(<CapsuleBarChart title="Km" bars={week} max={12} unit="km" />);
+    expect(screen.getByText('Đã chạy (km)')).toBeInTheDocument();
+    expect(screen.getByText('Kế hoạch')).toBeInTheDocument();
+    rerender(<CapsuleBarChart title="Km" bars={week} max={12} legend={false} />);
+    expect(screen.queryByText('Kế hoạch')).toBeNull();
+  });
+
+  it('chú giải chỉ có loại cột đang xuất hiện', () => {
+    render(
+      <CapsuleBarChart
+        title="Km"
+        max={10}
+        bars={[{ label: 'T2', value: 5, valueText: '5', kind: 'done' }]}
+      />,
+    );
+    expect(screen.getByText('Đã chạy')).toBeInTheDocument();
+    expect(screen.queryByText('Kế hoạch')).toBeNull();
+  });
+
   it('nhãn hôm nay tô lime', () => {
     render(<CapsuleBarChart title="Km" bars={week} max={12} />);
     expect(screen.getByText('T5')).toHaveClass('bg-lime', 'text-ink');

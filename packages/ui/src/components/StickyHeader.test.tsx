@@ -8,6 +8,7 @@ describe('StickyHeader', () => {
     const link = screen.getByRole('link', { name: 'Plan' });
     expect(link).toHaveAttribute('href', '/plan');
     expect(link).toHaveClass('min-h-11');
+    expect((container.firstChild as HTMLElement).tagName).toBe('HEADER');
     expect(container.firstChild).toHaveClass(
       'sticky',
       'top-0',

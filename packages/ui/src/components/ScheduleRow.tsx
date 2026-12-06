@@ -16,12 +16,15 @@ export type ScheduleRowProps = {
   className?: string;
 };
 
-const rowBase = 'flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left no-underline';
+// Viền focus vẽ vào trong (offset âm): ScheduleList có overflow-hidden nên viền ngoài bị cắt.
+const rowBase =
+  'flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left no-underline focus-visible:outline-offset-[-3px]';
 
 const activeClasses = {
   none: 'text-ink',
   today: 'bg-lime text-ink',
-  selected: 'on-cobalt bg-cobalt text-white',
+  // Trên nền cobalt viền focus màu trắng (DESIGN.md §2); `.on-cobalt :focus-visible` chỉ áp cho con.
+  selected: 'on-cobalt bg-cobalt text-white focus-visible:outline-white',
 } as const;
 
 /** Một hàng trong `ScheduleList`. Cả hàng là một vùng bấm khi có `href` hoặc `onClick`. */
@@ -41,7 +44,7 @@ export function ScheduleRow({
     <>
       {leading}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold uppercase tracking-[0.02em]">{title}</span>
+        <span className="block text-sm font-bold uppercase tracking-[0.01em]">{title}</span>
         {description !== undefined && (
           <span
             className={cn(
