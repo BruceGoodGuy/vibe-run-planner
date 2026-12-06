@@ -41,3 +41,14 @@ Có khung repo chạy được local và deploy được, đúng cấu trúc pac
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Câu hỏi và trả lời (2026-12-06)
+1. `main` chưa có commit, chưa có remote → Penn: chấp nhận T01 dừng ở commit local, chưa push/PR. Claude tạo commit `chore: initial harness` (`ea3da9b`) trên `main` sau khi gitleaks quét sạch, set bit thực thi cho `scripts/*.sh`.
+2. `.prettierignore` loại `docs/`, `CLAUDE.md`, `README.md`, `.claude/`, `.github/` → Penn: có.
+3. Nguồn `version` của `/api/health` → Penn: Claude chọn best-practice. Quyết định: lấy `version` từ `apps/app/package.json`, nhúng lúc build (import JSON). Không cần binding hay secret, tất định trong test. T04 có thể nối thêm git SHA.
+4. `Result<T, E>` đặt ở đâu → Penn: `packages/contracts` (adapters cũng dùng được).
+5. Loại `design/` khỏi semgrep trong `security-scan.sh` và `.github/workflows/security.yml` → Penn: làm ngay trong T01.
+6. dependency-cruiser bản mới đọc được TypeScript 6 → Penn: nâng lên.
+7. Cài semgrep, osv-scanner trên máy → Penn: có.
+
+Penn cũng duyệt: lấy template bằng `git clone` sparse, danh sách thư viện trong plan, build script `esbuild`/`workerd`, sửa `.dependency-cruiser.cjs` (regex zod cho pnpm, bỏ qua file test, exclude `design/`), format `playwright.config.ts`, `.gitignore`.
