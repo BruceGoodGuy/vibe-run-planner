@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Mã khôi phục</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Đăng nhập bằng mã khôi phục. Khung 430 × 932 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#EEF3FF}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div class="on-cobalt" style="width: 430px; min-height: 932px; box-sizing: border-box; background: #0038FF; color: #FFFFFF; font-family: 'Be Vietnam Pro', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px; padding: max(16px, env(safe-area-inset-top)) 24px max(40px, env(safe-area-inset-bottom))">
+<a href="MLogin.dc.html" style="min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; font-size: 15px; font-weight: 600; text-decoration: none">← Quay lại</a>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700">Mã khôi phục</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, 0.8)">Dùng khi mất điện thoại. Mỗi mã chỉ dùng được một lần. Sau khi vào, hãy thêm passkey cho thiết bị mới.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="code" style="font-size: 14px; font-weight: 600">Mã gồm 12 ký tự</label>
+<input id="code" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" style="min-height: 56px; box-sizing: border-box; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.14); color: #FFFFFF; border-radius: 14px; padding: 0 16px; font: inherit; font-size: 20px; letter-spacing: 2px">
+</div>
+<div style="min-height: 64px; border: 1px dashed rgba(255, 255, 255, 0.24); border-radius: 12px; display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: rgba(255, 255, 255, 0.8)">Ô xác minh Cloudflare Turnstile</div>
+<button type="button" style="min-height: 56px; border: 0; border-radius: 999px; background: #FFFFFF; color: #0038FF; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 17px; font-weight: 700">Đăng nhập</button>
+<p style="margin: auto 0 0; font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.88)">Sai 5 lần liên tiếp sẽ khoá đăng nhập bằng mã trong 15 phút. Mỗi lần dùng mã, app gửi email báo cho Penn.</p>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":932}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

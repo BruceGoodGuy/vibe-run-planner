@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Đánh giá buổi chạy</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Đánh giá sau buổi chạy. Khung 430 × 3060 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+.card{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:20px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5E6675}
+.src{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.g{background:#EDF1F7;color:#5E6675}.ai{background:#0038FF;color:#FFFFFF}.rule{background:#EEF3FF;color:#0038FF}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.45}
+.rw:first-of-type{border-top:0}
+.k{font-size:12px;color:#5E6675}.v{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.seg{flex:1;min-height:44px;border-radius:999px;border:1px solid #D9E0EC;background:#FFFFFF;font:inherit;font-size:14px;font-weight:700;color:#111318}
+.seg.on{background:#0038FF;border-color:#0038FF;color:#FFFFFF}
+.in{min-height:48px;box-sizing:border-box;border:1px solid #7D8799;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;color:#111318;background:#FFFFFF;width:100%}
+.cite{font-size:12px;color:#5E6675;line-height:1.5}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.35}
+.dd{font-size:12px;font-weight:700;color:#5E6675;text-transform:uppercase}
+.t{font-weight:700}.s{font-size:13px;color:#5E6675}
+.km{font-size:13px;font-weight:700}
+.rest .t{font-weight:500;color:#5E6675}
+
+a{color:#0038FF}a:hover{color:#002ECC}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0"><a href="MToday.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Hôm nay</a></div><div style="padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px"><header><div style="font-size: 14px; color: #5E6675">T3 15/12 · 19:00 · 30°C, ẩm 74% · Epix Gen 2</div><h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 700">Test 5K hết sức</h1></header>
+<section aria-label="Kết quả" style="background: #0038FF; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.88)">Đánh giá buổi chạy</span><span style="font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.15); border-radius: 999px; padding: 3px 10px">Khớp bài kế hoạch</span></div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 48px; font-weight: 700; letter-spacing: -0.02em; line-height: 1">21:18</div><span style="display: inline-block; margin-top: 10px; background: #FFFFFF; color: #0038FF; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px">mốc dự kiến 21:05 · chậm 13 giây</span></div>
+<svg width="120" height="64" viewBox="0 0 120 64" role="img" aria-label="Pace từng km nhanh dần: 4:19, 4:17, 4:16, 4:15, 4:11"><path d="M4 50 C 20 47, 28 44, 34 42 S 58 38, 64 36 S 88 32, 94 30 S 108 14, 116 10" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"></path><circle cx="116" cy="10" r="4" fill="#9BE12C"></circle></svg>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13px"><div><div style="color: rgba(255, 255, 255, 0.88)">Pace TB</div><b style="font-size: 17px">4:16</b></div><div><div style="color: rgba(255, 255, 255, 0.88)">Tim TB / max</div><b style="font-size: 17px">173 / 183</b></div><div><div style="color: rgba(255, 255, 255, 0.88)">Cadence</div><b style="font-size: 17px">178</b></div></div>
+</section>
+<section class="card" aria-label="So với kế hoạch">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">So với kế hoạch</h2><span class="src rule">Tính trong app</span></div>
+<div>
+<div class="rw" style="align-items: flex-start"><span style="flex: 1"><b>Mở bài</b><br><span class="s">Kế hoạch: km 1 không nhanh hơn 4:15</span><br><span style="font-size: 13px">Thực tế: 4:19</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đạt</span></div>
+<div class="rw" style="align-items: flex-start"><span style="flex: 1"><b>Chia sức</b><br><span class="s">Kế hoạch: km sau không chậm hơn km trước</span><br><span style="font-size: 13px">Thực tế: nhanh dần, km 5 nhanh nhất 4:11</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đạt</span></div>
+<div class="rw" style="align-items: flex-start"><span style="flex: 1"><b>Đủ gắng sức để làm mốc</b><br><span class="s">Kế hoạch: tim TB nửa sau từ 170 (90% HRmax 189)</span><br><span style="font-size: 13px">Thực tế: 177</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đạt</span></div>
+<div class="rw" style="align-items: flex-start"><span style="flex: 1"><b>Điều kiện</b><br><span class="s">Kế hoạch: không quá 28°C, không tập chân 48 giờ trước</span><br><span style="font-size: 13px">Thực tế: 30°C; gym chân tối T2, cách 24 giờ</span></span><span class="src" style="background: #FEF3C7; color: #92400E">Gắn cờ</span></div>
+</div>
+<div class="s">Kết quả vẫn dùng được làm mốc nhưng bị gắn cờ: pace mới tính từ kết quả này sẽ hơi chậm so với sức thật.</div>
+</section>
+<section class="card" aria-label="Từng km">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="lbl">Từng km</h2><span class="s">thanh dài hơn là nhanh hơn · nhịp tim</span></div>
+<div role="img" aria-label="Pace và nhịp tim từng km: km 1 4:19 tim 165; km 2 4:17 tim 170; km 3 4:16 tim 174; km 4 4:15 tim 177; km 5 4:11 tim 181"><div style="display: grid; grid-template-columns: 40px minmax(0,1fr) 52px 44px; gap: 10px; align-items: center; padding: 6px 0"><span class="dd">Km 1</span><div style="height: 28px; background: #EDF1F7; border-radius: 999px; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 43%; background: #0038FF; border-radius: 999px"></div></div><b style="font-size: 14px">4:19</b><span class="s">165</span></div><div style="display: grid; grid-template-columns: 40px minmax(0,1fr) 52px 44px; gap: 10px; align-items: center; padding: 6px 0"><span class="dd">Km 2</span><div style="height: 28px; background: #EDF1F7; border-radius: 999px; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 57%; background: #0038FF; border-radius: 999px"></div></div><b style="font-size: 14px">4:17</b><span class="s">170</span></div><div style="display: grid; grid-template-columns: 40px minmax(0,1fr) 52px 44px; gap: 10px; align-items: center; padding: 6px 0"><span class="dd">Km 3</span><div style="height: 28px; background: #EDF1F7; border-radius: 999px; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 64%; background: #0038FF; border-radius: 999px"></div></div><b style="font-size: 14px">4:16</b><span class="s">174</span></div><div style="display: grid; grid-template-columns: 40px minmax(0,1fr) 52px 44px; gap: 10px; align-items: center; padding: 6px 0"><span class="dd">Km 4</span><div style="height: 28px; background: #EDF1F7; border-radius: 999px; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 71%; background: #0038FF; border-radius: 999px"></div></div><b style="font-size: 14px">4:15</b><span class="s">177</span></div><div style="display: grid; grid-template-columns: 40px minmax(0,1fr) 52px 44px; gap: 10px; align-items: center; padding: 6px 0"><span class="dd">Km 5</span><div style="height: 28px; background: #EDF1F7; border-radius: 999px; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #0038FF; border-radius: 999px"></div></div><b style="font-size: 14px">4:11</b><span class="s">181</span></div></div>
+<div class="s">Khởi động 14' ở 6:02/km · thả lỏng 10' ở 6:15/km</div>
+</section>
+<section class="card" aria-label="Chỉ số tính trong app">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">Chỉ số buổi này</h2><span class="src rule">Công thức trong app</span></div>
+<div>
+<div class="rw"><span>Tải buổi tập (session-RPE)</span><b>405</b></div>
+<details style="background: #EDF1F7; border-radius: 14px; padding: 0 12px"><summary style="min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #0038FF; cursor: pointer">Công thức tải buổi tập</summary><div style="font-size: 13px; line-height: 1.55; padding-bottom: 10px">RPE cả buổi × số phút = 9 × 45 = 405. RPE do bạn nhập sau buổi chạy theo thang 0–10. Phương pháp của Foster và cộng sự (2001), đã được kiểm chứng độ tin cậy trong nhiều môn thể thao.</div></details>
+<div class="rw"><span>Quy đổi nếu trời mát (15°C)</span><b>≈ 20:53</b></div>
+<details style="background: #EDF1F7; border-radius: 14px; padding: 0 12px"><summary style="min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #0038FF; cursor: pointer">Công thức quy đổi nhiệt</summary><div style="font-size: 13px; line-height: 1.55; padding-bottom: 10px">21:18 ÷ (1 + 2,0%) = 20:53. Mức 2,0% cho 30°C lấy từ bảng hiệu chỉnh nhiệt của app. Bảng này suy từ dữ liệu marathon của Ely và cộng sự (2007), nên với 5K chỉ là ước tính và được ghi nhãn "quy tắc app".</div></details>
+<div class="rw"><span>Nhịp tim ở pace 4:15–4:20</span><b>172 · thấp hơn 4</b></div>
+<details style="background: #EDF1F7; border-radius: 14px; padding: 0 12px"><summary style="min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #0038FF; cursor: pointer">Cách so sánh</summary><div style="font-size: 13px; line-height: 1.55; padding-bottom: 10px">Trung bình nhịp tim km 1–4 hôm nay (pace 4:15–4:19) là 172. Trung bình ở cùng dải pace trong 8 tuần qua của bạn là 176, lấy từ 6 buổi trên Garmin. Cùng pace mà tim thấp hơn thường cho thấy thể lực tốt lên; nhưng chênh 4 nhịp còn nằm trong sai số giữa các buổi, nên app chỉ ghi nhận, chưa kết luận.</div></details>
+<div class="rw"><span>Cadence</span><b>178 · TB 8 tuần 176</b></div>
+</div>
+</section>
+<section class="card" aria-label="Bối cảnh của bạn">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">Bối cảnh của bạn</h2><span class="src g">Garmin</span></div>
+<div>
+<div class="rw"><span>Ngủ đêm trước</span><b>6h06</b></div>
+<div class="rw"><span>HRV đêm trước</span><b>50 ms · trong nền 48–58</b></div>
+<div class="rw"><span>Gym gần nhất</span><b style="color: #92400E">Chân · T2 19:00</b></div>
+<div class="rw"><span>PB 5K</span><b>21:12 · 31/05/2025</b></div>
+</div>
+</section>
+<section class="card" aria-label="Nhận xét AI">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><h2 class="lbl">Nhận xét</h2><span class="src ai">AI</span></div><span class="src" style="background: #E6F4EA; color: #146C34">4/4 đã đối chiếu</span></div>
+<div>
+<div style="display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; padding: 12px 0; border-top: 1px solid #E2E7F0"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span><div><div style="font-size: 14px; line-height: 1.55">Chia sức tốt: km 5 nhanh hơn km 1 tám giây và nhịp tim tăng đều, không có km nào chậm lại. Lần test sau có thể mở km 1 ở 4:15.</div><div><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">km 1: 4:19</span><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">km 5: 4:11</span><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">tim 165 → 181</span></div></div></div>
+<div style="display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; padding: 12px 0; border-top: 1px solid #E2E7F0"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span><div><div style="font-size: 14px; line-height: 1.55">Trời 30°C có thể đã lấy của bạn khoảng 25 giây. Vì pace mới đang tính từ 21:18 chưa hiệu chỉnh, nên test lại vào sáng sớm trước khi chốt mục tiêu dài hạn.</div><div><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">30°C</span><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">quy đổi ≈ 20:53</span></div></div></div>
+<div style="display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; padding: 12px 0; border-top: 1px solid #E2E7F0"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span><div><div style="font-size: 14px; line-height: 1.55">Gym chân tối thứ Hai chỉ cách bài test 24 giờ, ít hơn mức 48 giờ của plan. Lần sau nên đổi gym chân sang sau bài test.</div><div><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">gym chân T2 19:00</span><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">quy tắc V08: 48 giờ</span></div></div></div>
+<div style="display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; padding: 12px 0; border-top: 1px solid #E2E7F0"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">4</span><div><div style="font-size: 14px; line-height: 1.55">Ở cùng pace, nhịp tim hôm nay thấp hơn trung bình 8 tuần 4 nhịp. Đây là tín hiệu tốt nhưng chưa đủ để kết luận thể lực tăng.</div><div><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">172 so với 176</span><span style="display: inline-block; margin: 6px 6px 0 0; font-size: 12px; font-weight: 600; background: #EEF3FF; color: #0038FF; border-radius: 999px; padding: 3px 10px">6 buổi trong 8 tuần</span></div></div></div>
+</div>
+<div style="background: #EDF1F7; border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.5"><b>1 câu đã bị loại:</b> "Với đà này bạn sẽ chạy 5K dưới 20 phút trong 4 tuần." Câu này là dự đoán, không có số liệu nào trong buổi chạy để đối chiếu.</div>
+<div class="cite">AI chỉ nhận số liệu của buổi này, 8 tuần gần nhất và hồ sơ lập plan; không nhận vị trí GPS. Mỗi câu phải dẫn tới ít nhất một số liệu, và app so lại từng con số trước khi hiện. Viết lúc 19:41 · Claude.</div>
+</section>
+<section class="card" aria-label="Ảnh hưởng tới plan">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">Ảnh hưởng tới plan</h2><span class="src rule">Công thức trong app</span></div>
+<div>
+<div class="rw"><span>VDOT</span><b>46,4 · tra từ 21:18</b></div>
+<div class="rw"><span>Threshold</span><b>4:10–4:20 → 4:15–4:25</b></div>
+<div class="rw"><span>Pace 5K</span><b>3:55–4:00 → 4:00–4:05</b></div>
+</div>
+<details style="background: #EDF1F7; border-radius: 14px; padding: 0 12px"><summary style="min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #0038FF; cursor: pointer">Công thức</summary><div style="font-size: 13px; line-height: 1.55; padding-bottom: 10px">Tra VDOT từ 21:18 theo bảng Daniels, rồi lấy các vùng pace của VDOT mới. Vì kết quả bị gắn cờ nhiệt, thay đổi chỉ là đề xuất và chờ bạn duyệt.</div></details>
+</section>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px"><a href="MProposal.dc.html" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Xem đề xuất đổi pace</a><a href="MCheckin.dc.html" style="min-height: 48px; border: 1.5px solid #0038FF; background: #FFFFFF; color: #0038FF; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; text-decoration: none">Sửa RPE và cảm nhận</a></div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":3060}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

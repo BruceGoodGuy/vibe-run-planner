@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Tạo plan mới</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Tạo plan mới (5K → Full). Khung 430 × 1480 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.c{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:18px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.h{margin:0;font-size:16px}
+.d{min-width:44px;min-height:44px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;border:1px solid #D9E0EC;background:#FFFFFF;color:#111318}
+.on{background:#0038FF;color:#FFFFFF;border-color:#0038FF}
+.gy{background:#EEF3FF;color:#0038FF;border-color:#BFD0FF}
+.in{min-height:48px;box-sizing:border-box;border:1px solid #7D8799;border-radius:12px;padding:0 12px;font:inherit;font-size:16px;width:100%}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0">
+<a href="MPlan.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Plan</a>
+</div>
+<div style="padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Dùng sau khi xong plan 5K</div>
+<h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 700">Tạo plan mới</h1>
+</header>
+<section class="c">
+<h2 class="h">Cự ly</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ dists }}" as="x" hint-placeholder-count="4">
+<button type="button" onClick="{{ x.pick }}" aria-pressed="{{ x.on }}" style="{{ x.style }}">{{ x.name }}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5E6675">Ngày race<input class="in" type="date" value="2027-05-16" style="color: #111318"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5E6675">Mục tiêu<input class="in" type="text" inputmode="numeric" value="{{ goal }}" style="color: #111318"></label>
+</div>
+</section>
+<section class="c">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="h">Thể lực hiện tại</h2><span style="font-size: 12px; font-weight: 700; background: #D9E0EC; border-radius: 6px; padding: 2px 7px">Tự điền từ Garmin</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 14px">
+<div><div style="font-size: 12px; color: #5E6675">VO2 max</div><b>52</b></div>
+<div><div style="font-size: 12px; color: #5E6675">Km/tuần TB 4 tuần</div><b>38 km</b></div>
+<div><div style="font-size: 12px; color: #5E6675">5K gần nhất</div><b>21:18 · 15/12/2026</b></div>
+<div><div style="font-size: 12px; color: #5E6675">{{ prLabel }}</div><b>{{ pr }}</b></div>
+</div>
+</section>
+<section class="c">
+<h2 class="h">Ngày chạy được</h2>
+<div style="display: flex; justify-content: space-between">
+<button type="button" class="d">T2</button><button type="button" class="d on">T3</button><button type="button" class="d">T4</button><button type="button" class="d on">T5</button><button type="button" class="d">T6</button><button type="button" class="d on">T7</button><button type="button" class="d on">CN</button>
+</div>
+<h2 class="h" style="margin-top: 4px">Ngày gym chân</h2>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{ gyms }}" as="g" hint-placeholder-count="7">
+<button type="button" onClick="{{ g.toggle }}" aria-pressed="{{ g.on }}" style="{{ g.style }}">{{ g.l }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ hasConflict }}" hint-placeholder-val="{{ true }}">
+<div role="status" style="background: #FEF3C7; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; line-height: 1.5; color: #0026B3">{{ conflictText }}</div>
+<button type="button" onClick="{{ applySuggest }}" style="min-height: 44px; border: 1px solid #92400E; background: #FFFFFF; color: #92400E; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700">Áp dụng gợi ý: gym chân tối T3 và T5, sau buổi chạy</button>
+</div>
+</sc-if>
+<sc-if value="{{ noConflict }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #146C34">Không có bài nặng nào rơi vào ngày sau gym chân.</div>
+</sc-if>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 14px"><input type="checkbox" checked style="width: 22px; height: 22px; flex: none">Không xếp bài nặng ngay sau ngày gym chân</label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5E6675">Ngày chạy dài<select class="in" style="color: #111318; background: #FFFFFF"><option>Chủ nhật</option><option>Thứ Bảy</option></select></label>
+</section>
+<section class="c" style="background: #FEF3C7; border-color: #F3D58A">
+<h2 class="h">Kiểm tra mục tiêu</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55">{{ check }}</p>
+<div style="font-size: 12px; color: #5E6675">Ước tính bằng quy tắc trong app từ thể lực hiện tại và số tuần còn lại.</div>
+</section>
+<button type="button" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 16px; font-weight: 700">Tạo bản nháp để xem trước</button>
+<div style="font-size: 13px; color: #5E6675; text-align: center">Bản nháp chưa đẩy lên đồng hồ cho tới khi bạn duyệt.</div>
+</div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = (this.state && this.state.d) || 'HM';
+    const info = {
+      '5K': { goal: '19:59', prLabel: 'PR 5K', pr: '21:12 · 05/2025', check: 'Từ 21:18 xuống 19:59 cần nhanh hơn khoảng 6%. Khả thi trong 11 tuần (01/03 → 16/05/2027); mốc an toàn 20:30.' },
+      '10K': { goal: '42:00', prLabel: 'PR 10K', pr: '44:41 · 01/2026', check: 'Từ 44:41 xuống 42:00 cần nhanh hơn khoảng 6%. Khả thi trong 11 tuần nếu giữ 4 buổi chạy mỗi tuần.' },
+      'HM': { goal: '1:35:00', prLabel: 'PR HM', pr: '1:40:09 · 02/2026', check: 'Từ 1:40:09 xuống 1:35:00 cần nhanh hơn khoảng 5%, và tăng km tuần từ 38 lên khoảng 50 trong 11 tuần. Sát nhưng khả thi; mốc an toàn 1:37:00.' },
+      'FM': { goal: '3:30:00', prLabel: 'Chạy dài nhất', pr: '21,1 km', check: 'Chưa có full marathon. Full cần ít nhất 18 tuần và km tuần khoảng 60, nhưng ngày race này chỉ còn 11 tuần. Nên chọn giải muộn hơn.' }
+    };
+    const dists = [['5K', '5K'], ['10K', '10K'], ['HM', 'HM'], ['FM', 'Full']].map(([k, n]) => ({
+      name: n, on: k === sel,
+      style: 'min-height: 48px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; ' + (k === sel ? 'border: 0; background: #0038FF; color: #FFFFFF' : 'border: 1px solid #D9E0EC; background: #FFFFFF; color: #111318'),
+      pick: () => this.setState({ d: k })
+    }));
+    const gs = (this.state && this.state.g) || [0, 2];
+    const L = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    const hard = { 1: 'interval', 3: 'threshold', 6: 'long run' };
+    const gyms = L.map((l, i) => {
+      const on = gs.indexOf(i) >= 0;
+      return { l, on, style: 'min-width: 44px; min-height: 44px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; ' + (on ? 'border: 1px solid #BFD0FF; background: #EEF3FF; color: #0038FF' : 'border: 1px solid #D9E0EC; background: #FFFFFF; color: #111318'),
+        toggle: () => this.setState({ g: on ? gs.filter((x) => x !== i) : gs.concat(i) }) };
+    });
+    const bad = gs.filter((d) => hard[(d + 1) % 7] && d !== 6).map((d) => 'Gym chân ' + L[d] + ' rồi ' + hard[d + 1] + ' ' + L[d + 1]);
+    return { dists, ...info[sel], gyms, hasConflict: bad.length > 0, noConflict: bad.length === 0,
+      conflictText: bad.join('; ') + '. Chân còn mỏi sẽ khó đạt pace bài nặng.',
+      applySuggest: () => this.setState({ g: [1, 3] }) };
+  }
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

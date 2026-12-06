@@ -1,0 +1,13 @@
+# Cài bằng: pnpm exec lefthook install (bootstrap.sh tự chạy)
+pre-commit:
+  parallel: true
+  commands:
+    gitleaks:
+      run: command -v gitleaks >/dev/null && gitleaks protect --staged --no-banner --redact || echo "gitleaks chưa cài, bỏ qua (CI vẫn quét)"
+    prettier:
+      glob: "*.{ts,tsx,js,mjs,cjs,json,css,md,yml,yaml}"
+      run: pnpm exec prettier --check {staged_files}
+pre-push:
+  commands:
+    quick:
+      run: pnpm -s check:quick

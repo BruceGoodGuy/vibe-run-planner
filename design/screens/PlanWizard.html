@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Tạo plan mới</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Tạo plan mới. Khung 1280 × 1040 px, trang desktop. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0;background-color:#F6F8FB;background-image:linear-gradient(to right,rgba(17,19,24,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(17,19,24,.045) 1px,transparent 1px);background-size:32px 32px}
+a{color:#0038FF}a:hover{color:#002ECC}
+.card{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.lb{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#5E6675}
+.in{min-height:44px;box-sizing:border-box;border:1px solid #7D8799;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;color:#111318;background:#FFFFFF}
+.seg{flex:1;min-height:44px;border-radius:999px;font:inherit;font-size:14px;font-weight:700;border:1px solid #D9E0EC;background:#FFFFFF;color:#111318}
+.d{min-width:44px;min-height:44px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;border:1px solid #D9E0EC;background:#FFFFFF;color:#111318}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #D9E0EC;white-space:nowrap}
+th{font-size:12px;color:#5E6675;font-weight:600}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #111318; display: flex; flex-wrap: wrap; min-height: 100vh; font-variant-numeric: tabular-nums">
+<nav aria-label="Điều hướng chính" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; color: #111318; border-right: 1px solid #E2E7F0; padding: 28px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-transform: uppercase">Run <span style="color: #0038FF">Planner</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+<a href="Main.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Tuần này</a>
+<a href="Plans.dc.html" style="color: #FFFFFF; background: #0038FF; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none; font-weight: 600">Plan</a>
+<a href="Review.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Đánh giá</a>
+<a href="Workout.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Buổi tập</a>
+<a href="AiReview.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; border-radius: 999px; text-decoration: none">Đề xuất AI <span style="background: #0038FF; color: #FFFFFF; border-radius: 999px; padding: 0 9px; font-size: 13px; font-weight: 600">2</span></a>
+<a href="Connections.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Kết nối</a>
+</div>
+<div style="margin-top: auto; font-size: 13px; color: #5E6675; line-height: 1.5">Plan chính<br><span style="color: #111318; font-weight: 700; font-size: 15px">5K dưới 20:00</span><br>Race 28/02/2027</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; max-width: 1180px">
+<header>
+<a href="Plans.dc.html" style="font-size: 14px; display: inline-flex; align-items: center; min-height: 44px">← Tất cả plan</a>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Tạo plan mới</h1>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<section class="card">
+<h2 style="margin: 0; font-size: 16px">1. Mục tiêu</h2>
+<div style="display: flex; gap: 6px"><button type="button" class="seg">5K</button><button type="button" class="seg">10K</button><button type="button" class="seg" style="background: #0038FF; color: #FFFFFF; border-color: #0038FF">HM</button><button type="button" class="seg">Full</button></div>
+<div style="display: flex; gap: 10px">
+<label class="lb" style="flex: 1">Ngày race<input class="in" type="date" value="2027-05-16"></label>
+<label class="lb" style="flex: 1">Thời gian mục tiêu<input class="in" type="text" value="1:35:00"></label>
+</div>
+<label class="lb">Bắt đầu<select class="in"><option>Khi plan 5K kết thúc (01/03/2027)</option><option>Ngay tuần sau</option><option>Chọn ngày</option></select></label>
+<div style="background: #EDF1F7; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6">Từ Garmin: VO2 max 52 · 38 km/tuần TB · 5K 21:18 (15/12/2026) · PR HM 1:40:09 (02/2026)</div>
+</section>
+<section class="card">
+<h2 style="margin: 0; font-size: 16px">2. Lịch tuần</h2>
+<div class="lb">Ngày chạy<div style="display: flex; gap: 6px; flex-wrap: wrap"><button type="button" class="d">T2</button><button type="button" class="d" style="background: #0038FF; color: #FFFFFF">T3</button><button type="button" class="d">T4</button><button type="button" class="d" style="background: #0038FF; color: #FFFFFF">T5</button><button type="button" class="d">T6</button><button type="button" class="d" style="background: #0038FF; color: #FFFFFF">T7</button><button type="button" class="d" style="background: #0038FF; color: #FFFFFF">CN</button></div></div>
+<div class="lb">Gym chân (tối, sau buổi chạy)<div style="display: flex; gap: 6px; flex-wrap: wrap"><button type="button" class="d">T2</button><button type="button" class="d" style="background: #EEF3FF; color: #0038FF; border-color: #BFD0FF">T3</button><button type="button" class="d">T4</button><button type="button" class="d" style="background: #EEF3FF; color: #0038FF; border-color: #BFD0FF">T5</button><button type="button" class="d">T6</button><button type="button" class="d">T7</button><button type="button" class="d">CN</button></div></div>
+<div style="font-size: 13px; color: #146C34">Không có bài nặng nào rơi vào ngày sau gym chân.</div>
+<div style="display: flex; gap: 10px">
+<label class="lb" style="flex: 1">Chạy dài<select class="in"><option>Chủ nhật</option></select></label>
+<label class="lb" style="flex: 1">Km/tuần tối đa<input class="in" type="text" inputmode="numeric" value="52"></label>
+</div>
+</section>
+<section class="card" style="background: #FEF3C7; border-color: #F3D58A">
+<h2 style="margin: 0; font-size: 16px">Kiểm tra mục tiêu</h2>
+<div style="font-size: 14px; line-height: 1.55">Từ 1:40:09 xuống 1:35:00 cần nhanh hơn khoảng 5% và tăng km tuần từ 38 lên khoảng 50 trong 11 tuần. Sát nhưng khả thi; mốc an toàn 1:37:00.</div>
+<div style="font-size: 12px; color: #5E6675">Ước tính bằng quy tắc trong app.</div>
+</section>
+</div>
+<section class="card" style="flex: 1.4 1 460px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center">
+<h2 style="margin: 0; font-size: 16px">3. Bản nháp · 11 tuần</h2>
+<span style="font-size: 13px; color: #5E6675">Pace HM 4:30/km · threshold 4:15–4:22/km</span>
+</div>
+<div style="display: flex; gap: 3px; height: 10px"><div style="flex: 1; background: #D9E0EC; border-radius: 5px"></div><div style="flex: 4; background: #A9BFFF; border-radius: 5px"></div><div style="flex: 4; background: #0038FF; border-radius: 5px"></div><div style="flex: 2; background: #111318; border-radius: 5px"></div></div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr><th>Tuần</th><th>Bắt đầu</th><th>Trọng tâm</th><th>Bài chính</th><th>Chạy dài</th><th>Km</th><th></th></tr></thead>
+<tbody>
+<tr><td>1</td><td>01/03</td><td>Hồi phục sau 5K</td><td>3 buổi easy + strides</td><td>14 km</td><td>32</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>2</td><td>08/03</td><td>Nền</td><td>Tempo 20' @ 4:20</td><td>16 km</td><td>38</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>3</td><td>15/03</td><td>Nền</td><td>5 × 1 km @ 4:05</td><td>17 km</td><td>41</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>4</td><td>22/03</td><td>Ngưỡng</td><td>3 × 3 km @ 4:18</td><td>18 km</td><td>44</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>5</td><td>29/03</td><td>Giảm tải</td><td>Tempo 15'</td><td>14 km</td><td>34</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>6</td><td>05/04</td><td>Ngưỡng</td><td>2 × 5 km @ 4:20</td><td>19 km</td><td>47</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>7</td><td>12/04</td><td>Đặc thù HM</td><td>10 km @ 4:30</td><td>20 km</td><td>50</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>8</td><td>19/04</td><td>Đặc thù HM</td><td>3 × 4 km @ 4:25</td><td>21 km, 5 km cuối @ 4:30</td><td>52</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>9</td><td>26/04</td><td>Đặc thù HM</td><td>12 km @ 4:30</td><td>18 km</td><td>48</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>10</td><td>03/05</td><td>Taper</td><td>6 km @ 4:30</td><td>14 km</td><td>38</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+<tr><td>11</td><td>10/05</td><td>Tuần race</td><td>3 km @ 4:30</td><td style="font-weight: 700; color: #0038FF">Race 16/05</td><td>32</td><td><a href="MWorkoutEdit.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 8px; font-weight: 600">Sửa</a></td></tr>
+</tbody>
+</table>
+</div>
+<div style="font-size: 12px; color: #5E6675">Km tuần tăng không quá 10%, có 1 tuần giảm tải mỗi 4 tuần. Mỗi tuần còn 1 buổi easy không ghi trong bảng.</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 0 18px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-weight: 600">Lưu và xếp hàng sau plan 5K</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit">Lưu bản nháp</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit">Nhờ AI xem lại</button>
+</div>
+</section>
+</div>
+</main>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

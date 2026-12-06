@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Dữ liệu lập plan</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Dữ liệu lập plan (chặn khi thiếu). Khung 430 × 2180 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+.card{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:20px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5E6675}
+.src{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.g{background:#EDF1F7;color:#5E6675}.ai{background:#0038FF;color:#FFFFFF}.rule{background:#EEF3FF;color:#0038FF}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.45}
+.rw:first-of-type{border-top:0}
+.k{font-size:12px;color:#5E6675}.v{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.seg{flex:1;min-height:44px;border-radius:999px;border:1px solid #D9E0EC;background:#FFFFFF;font:inherit;font-size:14px;font-weight:700;color:#111318}
+.seg.on{background:#0038FF;border-color:#0038FF;color:#FFFFFF}
+.in{min-height:48px;box-sizing:border-box;border:1px solid #7D8799;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;color:#111318;background:#FFFFFF;width:100%}
+.cite{font-size:12px;color:#5E6675;line-height:1.5}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.35}
+.dd{font-size:12px;font-weight:700;color:#5E6675;text-transform:uppercase}
+.t{font-weight:700}.s{font-size:13px;color:#5E6675}
+.km{font-size:13px;font-weight:700}
+.rest .t{font-weight:500;color:#5E6675}
+
+a{color:#0038FF}a:hover{color:#002ECC}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0"><a href="MCrazySetup.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Crazy mode</a></div><div style="padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px"><header><div style="font-size: 14px; color: #5E6675">Plan chỉ được lập khi đủ các mục bắt buộc</div><h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 700">Dữ liệu lập plan</h1></header>
+<section aria-label="Tình trạng dữ liệu" style="background: #0038FF; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; align-items: center; gap: 16px">
+<div style="position: relative; width: 104px; height: 104px; flex: none">
+<svg width="104" height="104" viewBox="0 0 120 120" role="img" aria-label="Đủ 11 trên 12 mục bắt buộc">
+<circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255, 255, 255, 0.24)" stroke-width="10" stroke-linecap="round" stroke-dasharray="235.6 314.2" transform="rotate(135 60 60)"></circle>
+<circle cx="60" cy="60" r="50" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-dasharray="216 314.2" transform="rotate(135 60 60)"></circle>
+</svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><div style="font-size: 24px; font-weight: 700; line-height: 1">11/12</div><div style="font-size: 12px; color: rgba(255, 255, 255, 0.88)">bắt buộc</div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.88)">Chưa lập plan được</div><div style="font-size: 15px; line-height: 1.5">Còn thiếu đánh giá đau hiện tại. App hỏi lại mục này mỗi lần tạo plan.</div></div>
+</section>
+<section class="card" style="gap: 4px"><h2 class="lbl" style="padding-bottom: 4px">Race</h2><div><div class="rw"><span><b>Cự ly và ngày</b><br><span class="s">HM · CN 10/01/2027 · xuất phát 5:00 · bạn nhập</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Leo dốc của đường chạy</b><br><span class="s">42 m · từ file GPX của ban tổ chức</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Nhiệt độ lúc xuất phát</b><br><span class="s">26°C · trung bình khí hậu tháng 1; còn hơn 10 ngày nên chưa có dự báo</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div></div></section><section class="card" style="gap: 4px"><h2 class="lbl" style="padding-bottom: 4px">Lịch sử tập</h2><div><div class="rw"><span><b>Km mỗi tuần, 12 tuần</b><br><span class="s">TB 4 tuần 38 km · Garmin, đồng bộ 06:40</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Số buổi chạy mỗi tuần</b><br><span class="s">4–5 buổi · Garmin</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Chạy dài nhất 4 tuần</b><br><span class="s">16 km · Garmin</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div></div></section><section class="card" style="gap: 4px"><h2 class="lbl" style="padding-bottom: 4px">Thành tích và nhịp tim</h2><div><div class="rw"><span><b>Mốc thành tích</b><br><span class="s">Test 5K 21:05 · 19/12 · hợp lệ · Garmin + check-in</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>HRmax đo được</b><br><span class="s">189 · race 10K 06/12/2026</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Nhịp tim nghỉ</b><br><span class="s">54 · Garmin, 7 ngày</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div></div></section><section class="card" style="gap: 4px"><h2 class="lbl" style="padding-bottom: 4px">Cuộc sống và cơ thể</h2><div><div class="rw"><span><b>Ngày chạy được, thời gian tối đa</b><br><span class="s">T3–CN · ngày thường 75 phút · cuối tuần 150 phút · bạn nhập</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Lịch gym</b><br><span class="s">Chân T4 · phần trên T2, T6 · bạn nhập + Garmin</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Đau hiện tại</b><br><span class="s">Chưa trả lời · hỏi lại mỗi lần tạo plan</span></span><span class="src" style="background: #FEE2E2; color: #B91C1C">Thiếu</span></div><div class="rw"><span><b>Chấn thương 6 tháng</b><br><span class="s">Không · bạn nhập 06/12</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div><div class="rw"><span><b>Bảng câu hỏi sức khoẻ PAR-Q+</b><br><span class="s">Không có câu "Có" · bạn nhập 01/2026, còn hạn tới 01/2027</span></span><span class="src" style="background: #E6F4EA; color: #146C34">Đủ</span></div></div></section><section class="card" style="gap: 4px"><h2 class="lbl" style="padding-bottom: 4px">Không bắt buộc, giúp plan chính xác hơn</h2><div><div class="rw"><span><b>HRV ban đêm</b><br><span class="s">Nền 48–58 ms, 41 đêm · Garmin</span></span><span class="src" style="background: #EDF1F7; color: #5E6675">Không bắt buộc</span></div><div class="rw"><span><b>Giấc ngủ</b><br><span class="s">TB 6h36, 7 đêm · Garmin</span></span><span class="src" style="background: #EDF1F7; color: #5E6675">Không bắt buộc</span></div><div class="rw"><span><b>Cảm nhận sau buổi chạy</b><br><span class="s">12 lần trong 4 tuần · check-in</span></span><span class="src" style="background: #EDF1F7; color: #5E6675">Không bắt buộc</span></div></div></section>
+<section class="card" aria-label="Đánh giá đau">
+<h2 class="lbl">Đau hiện tại</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5">Chọn mức đau lúc chạy trong 7 ngày qua. Từ 3/10 trở lên, plan không xếp bài nặng.</p>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><button type="button" class="seg" aria-pressed="false">0</button><button type="button" class="seg" aria-pressed="false">1</button><button type="button" class="seg" aria-pressed="false">2</button><button type="button" class="seg" aria-pressed="false">3</button><button type="button" class="seg" aria-pressed="false">4</button><button type="button" class="seg" aria-pressed="false">5+</button></div>
+</section>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px"><button type="button" disabled style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none; background: #EDF1F7; color: #5E6675">Lập plan · còn thiếu 1 mục</button></div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":2180}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

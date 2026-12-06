@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Thiết lập lần đầu</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Thiết lập lần đầu. Khung 430 × 1080 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.st{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:16px;padding:14px 16px;display:flex;gap:12px}
+.n{width:32px;height:32px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:#D9E0EC}
+.t{font-size:16px;font-weight:700}.s{font-size:13px;color:#5E6675;line-height:1.5}
+.ok{color:#146C34;font-weight:700}.q{color:#92400E;font-weight:700}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; display: flex; flex-direction: column; padding: 24px 20px 32px; gap: 14px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Bước 2 / 4</div>
+<h1 style="margin: 2px 0 8px; font-size: 26px; font-weight: 700">Thiết lập Run Planner</h1>
+<div style="display: flex; gap: 4px; height: 6px"><div style="flex: 1; background: #0038FF; border-radius: 999px"></div><div style="flex: 1; background: #0038FF; border-radius: 3px"></div><div style="flex: 1; background: #E2E7F0; border-radius: 3px"></div><div style="flex: 1; background: #E2E7F0; border-radius: 3px"></div></div>
+</header>
+<section class="st"><div class="n" style="background: #E6F4EA; color: #146C34">✓</div><div><div class="t">Passkey cho iPhone</div><div class="s">Đã đăng ký Face ID. Đã lưu 10 mã khôi phục.</div></div></section>
+<section class="st" style="border: 2px solid #0038FF; flex-direction: column">
+<div style="display: flex; gap: 12px"><div class="n" style="background: #0038FF; color: #FFFFFF">2</div><div><div class="t">Nối Garmin</div><div class="s">Lấy Personal API key trên Garmin Connect bản web, trong phần cài đặt tài khoản. Key được mã hoá và chỉ máy chủ của app đọc được.</div></div></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5E6675">Personal API key
+<input type="password" autocomplete="off" spellcheck="false" value="••••••••••••••••" style="min-height: 48px; box-sizing: border-box; border: 1px solid #7D8799; border-radius: 12px; padding: 0 12px; font: inherit; font-size: 16px; color: #111318">
+</label>
+<button type="button" style="min-height: 48px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700">Kiểm tra và lưu</button>
+<div style="background: #EDF1F7; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+<div style="font-weight: 700">Đã thử kéo dữ liệu 1 đêm</div>
+<div style="display: flex; justify-content: space-between"><span>Buổi chạy + file FIT</span><span class="ok">Có</span></div>
+<div style="display: flex; justify-content: space-between"><span>Giấc ngủ, sleep score</span><span class="ok">Có</span></div>
+<div style="display: flex; justify-content: space-between"><span>HRV đêm</span><span class="ok">Có</span></div>
+<div style="display: flex; justify-content: space-between"><span>Body Battery, nhịp tim nghỉ</span><span class="ok">Có</span></div>
+<div style="display: flex; justify-content: space-between"><span>VO2 max</span><span class="q">Chưa thấy</span></div>
+<div class="s">Thiếu chỉ số nào thì app tắt phần dùng chỉ số đó, hoặc cho nhập tay.</div>
+</div>
+</section>
+<section class="st"><div class="n">3</div><div><div class="t">Nối intervals.icu</div><div class="s">Để đẩy bài lên Epix. Tạo tài khoản, nối Garmin, bật "Upload planned workouts", rồi dán athlete ID và API key.</div></div></section>
+<a href="MPlanWizard.dc.html" class="st" style="text-decoration: none; color: #111318"><div class="n">4</div><div><div class="t">Đặt mục tiêu và tạo plan</div><div class="s">Thể lực hiện tại được điền sẵn từ dữ liệu Garmin.</div></div></a>
+<a href="MToday.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-decoration: none; color: #5E6675">Để sau, vào app</a>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

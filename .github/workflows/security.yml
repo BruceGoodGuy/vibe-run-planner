@@ -1,0 +1,33 @@
+name: Security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 1 * * 1" # 8:00 sáng thứ Hai giờ Việt Nam
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: osv-scanner
+        uses: google/osv-scanner-action/osv-scanner-action@v2
+        with:
+          scan-args: |-
+            --lockfile=pnpm-lock.yaml
+        continue-on-error: ${{ hashFiles('pnpm-lock.yaml') == '' }}
+      - name: semgrep
+        run: |
+          pipx install semgrep
+          semgrep scan --error --config p/typescript --config p/react --config p/owasp-top-ten --config .semgrep/ \
+            --exclude node_modules --exclude dist .

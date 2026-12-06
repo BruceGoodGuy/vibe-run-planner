@@ -1,0 +1,109 @@
+# Kiến trúc Run Planner
+
+## 1. Tổng quan
+
+- **Hình thức:** modular monolith. Một Cloudflare Worker phục vụ cả API (Hono) lẫn React PWA (static assets). Deploy bằng một lệnh.
+- **Hạ tầng:** dùng URL mặc định của Cloudflare là `run-planner.<subdomain>.workers.dev`, để chi phí bằng 0.
+- **Cảnh báo về tên miền:** passkey gắn với hostname. **Không đổi tên Worker `run-planner` hay subdomain sau khi đã đăng ký passkey đầu tiên**, vì đổi là mọi passkey mất hiệu lực.
+
+```
+Penn (PWA trên iPhone)
+   │  HTTPS
+   ▼
+Cloudflare Worker "run-planner"
+   ├─ static assets: React PWA (service worker, manifest)
+   ├─ /api/*  Hono  ──►  D1 (dữ liệu) · R2 (file FIT) · KV (token mã hoá)
+   │                ──►  intervals.icu  ──►  Garmin Connect ──► đồng hồ
+   │                ──►  AI Gateway  ──►  nhà cung cấp AI
+   └─ scheduled (Cron)  ◄── kéo dữ liệu từ Garmin
+```
+
+## 2. Cấu trúc repo (pnpm workspaces)
+
+```
+apps/
+  app/
+    src/worker/
+      index.ts                 # gắn route, scheduled handler
+      middleware/              # session, origin check, security headers, rate limit
+      modules/<module>/
+        routes.ts              # Hono route: validate bằng Zod rồi gọi service
+        service.ts             # use-case: điều phối domain + repository + adapter
+        index.ts               # export public của module
+    src/web/
+      app/                     # router, providers, layout có tab bar
+      features/<module>/       # màn hình, hook TanStack Query, component riêng
+      pwa/                     # đăng ký service worker, banner cập nhật, hướng dẫn cài
+    migrations/                # D1 migrations (sinh bằng drizzle-kit)
+    wrangler.jsonc
+packages/
+  domain/       # LÕI THUẦN. plan engine, VDOT, validator, chỉ số sau buổi chạy
+  contracts/    # schema Zod + type: API DTO, Plan, Workout, Insight, ImportPlan
+  db/           # Drizzle schema + repository (cài đặt các port của service)
+  adapters/     # garmin/, intervals-icu/, ai/, push/, weather/
+  ui/           # design system Swiss Athletic Telemetry (React)
+  test-fixtures/# hồ sơ mẫu + plan kỳ vọng (golden fixtures), file FIT mẫu
+e2e/            # Playwright
+docs/
+```
+
+## 3. Các tầng và quy tắc phụ thuộc
+
+```
+web/features ──► contracts, ui
+worker/routes ──► service ──► domain, contracts
+                       └──► ports (interface) ◄── db, adapters (cài đặt)
+domain ──► contracts (CHỈ có vậy)
+```
+
+**Được kiểm tự động bằng `dependency-cruiser`** (`pnpm check`):
+
+| Quy tắc | Lý do |
+|---|---|
+| `packages/domain` không import gì ngoài `packages/contracts` và thư viện thuần (không có `fetch`, `crypto.randomUUID`, `Date.now`) | Đảm bảo tính tất định và test được không cần mạng |
+| Module A không import file nội bộ của module B, chỉ được import qua `modules/B/index.ts` | Module độc lập, dễ bảo trì |
+| `web` không import `worker`, `db`, `adapters` | Không lộ code server ra client |
+| `adapters` không import `domain` | Adapter chỉ chuyển đổi dữ liệu, không chứa nghiệp vụ |
+| Không có vòng phụ thuộc | |
+
+**Ports & adapters:** service chỉ biết interface, ví dụ `ActivitySource`, `WorkoutSink`, `InsightWriter`, `WeatherSource`, `Clock`, `IdGenerator`. Phần cài đặt nằm ở `adapters/` và `db/`, gắn vào service ở `worker/index.ts` (composition root). Test dùng bản giả (fake) cho các port.
+
+## 4. Module
+
+| Module | Trách nhiệm | Port chính |
+|---|---|---|
+| `auth` | Passkey, phiên đăng nhập, mã khôi phục, nhật ký đăng nhập | `SessionRepo`, `CredentialRepo`, `Mailer` |
+| `profile` | Dữ liệu lập plan, hạn dùng của từng mục, cổng chặn khi thiếu (spec mục 1) | `ProfileRepo`, `ActivityStats` |
+| `engine` | Bọc `packages/domain`: sinh plan, kiểm tra, truy vết | (chỉ domain) |
+| `plans` | Plan thường, Crazy mode, import JSON, danh sách plan, kích hoạt | `PlanRepo` |
+| `sync` | Kéo Garmin (cron), đọc FIT, ghép buổi với kế hoạch, đẩy bài lên intervals.icu | `ActivitySource`, `WorkoutSink`, `BlobStore` |
+| `analysis` | Chỉ số sau buổi chạy, so với kế hoạch, check-in RPE (spec mục 11) | `ActivityRepo`, `CheckinRepo` |
+| `insights` | Gọi AI, kiểm chứng nhận định, lưu bản gốc | `InsightWriter`, `InsightRepo` |
+| `readiness` | Điểm sẵn sàng, điều chỉnh theo HRV và đau (spec mục 5) | `HealthRepo` |
+| `proposals` | Đề xuất chỉnh plan, duyệt hoặc từ chối, áp dụng | `ProposalRepo` |
+| `notifications` | Web Push: đăng ký, nhắc bài sáng, nhắc check-in | `PushSender`, `SubscriptionRepo` |
+
+## 5. Dữ liệu và trạng thái
+
+- **D1 qua Drizzle.** Schema ở `packages/db/schema/`. Migration sinh bằng `drizzle-kit generate` và **không bao giờ sửa migration đã commit**.
+- **Plan lưu `inputs_snapshot`, `inputs_hash`, `engine_version`** và kết quả validator (spec mục 0).
+- **Thời gian:** lưu UTC ISO-8601. Hiển thị theo `Asia/Ho_Chi_Minh`. Domain nhận `today` dạng `LocalDate` qua tham số.
+- **Client:** TanStack Query cho dữ liệu server. IndexedDB (qua `idb`) cho cache offline và hàng đợi check-in.
+
+## 6. Xử lý lỗi và log
+
+- Domain và service trả về `Result<T, DomainError>`. Route đổi lỗi thành HTTP theo dạng `{ error: { code, message } }`.
+- Log dạng JSON, không chứa token, nội dung FIT hay dữ liệu sức khoẻ thô. Có `requestId` cho mỗi request.
+
+## 7. Cấu hình và secret
+
+- **Binding** khai báo trong `wrangler.jsonc`: `DB` (D1), `FILES` (R2), `TOKENS` (KV), `RATE_LIMIT` (rate limiting), `ASSETS`.
+- **Secret** đặt bằng `wrangler secret put`, local nằm trong `.dev.vars` (không commit, Claude không được đọc):
+  - `SETUP_TOKEN`, `TOKEN_ENC_KEY`, `GARMIN_*`, `INTERVALS_API_KEY`, `AI_GATEWAY_*`, `VAPID_*`, `TURNSTILE_SECRET`.
+- Mọi biến môi trường được parse bằng Zod lúc khởi động. Thiếu biến là báo lỗi rõ ràng.
+
+## 8. Quy ước đặt tên
+
+- File `kebab-case.ts`, component `PascalCase.tsx`, hàm `camelCase`.
+- Mỗi module có `index.ts` export public; không export ngầm.
+- Test nằm cạnh code: `*.test.ts`. E2E nằm trong `e2e/<feature>.spec.ts`.

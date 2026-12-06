@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Import plan</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Import plan. Khung 430 × 1120 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.c{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:18px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.n{width:26px;height:26px;border-radius:13px;background:#0038FF;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.b{flex:1;min-height:48px;border:1px solid #D9E0EC;background:#FFFFFF;border-radius:999px;font:inherit;font-size:14px;font-weight:600;color:#111318}
+.row{display:flex;gap:8px;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.45}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0">
+<a href="MPlans.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Plan</a>
+</div>
+<div style="padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<header>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Import plan</h1>
+<p style="margin: 6px 0 0; font-size: 14px; color: #5E6675; line-height: 1.5">Nhờ AI bên ngoài soạn plan theo định dạng runplanner.plan/v1, rồi dán vào đây.</p>
+</header>
+<section class="c">
+<div style="display: flex; gap: 10px; align-items: center"><span class="n">1</span><b>Sao chép prompt mẫu</b></div>
+<div style="font-size: 13px; color: #5E6675; line-height: 1.5">Đã kèm schema và thể lực hiện tại của bạn.</div>
+<button type="button" style="min-height: 48px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700">Sao chép prompt</button>
+</section>
+<section class="c">
+<div style="display: flex; gap: 10px; align-items: center"><span class="n">2</span><b>Dán kết quả</b></div>
+<label for="json" style="position: absolute; left: -9999px">JSON của plan</label>
+<textarea id="json" rows="6" spellcheck="false" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.5; padding: 12px; border: 1px solid #7D8799; border-radius: 12px; resize: vertical">{ "format": "runplanner.plan/v1",
+  "name": "HM 1:35",
+  "start_date": "2027-03-01",
+  "weeks": [ … 11 tuần … ] }</textarea>
+<div style="display: flex; gap: 8px"><button type="button" class="b">Dán từ clipboard</button><button type="button" class="b">Chọn file</button></div>
+</section>
+<section class="c">
+<div style="display: flex; gap: 10px; align-items: center"><span class="n">3</span><b>Kết quả kiểm tra</b></div>
+<div class="row" style="background: #E6F4EA"><b style="color: #146C34">✓</b><span>11 tuần · 44 bài · 01/03 → race 16/05/2027</span></div>
+<div class="row" style="background: #FEE2E2"><b style="color: #B91C1C">✕</b><span><b>Tuần 4, T3:</b> pace 3:20–3:30/km quá nhanh so với thể lực hiện tại.</span></div>
+<div class="row" style="background: #FEF3C7"><b style="color: #92400E">!</b><span><b>Tuần 7:</b> km tuần tăng 18% (tối đa 10%).</span></div>
+<div class="row" style="background: #FEF3C7"><b style="color: #92400E">!</b><span><b>Tuần 8:</b> bài nặng ngay sau gym chân.</span></div>
+</section>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px">
+<button type="button" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 16px; font-weight: 700">Sửa 1 lỗi rồi lưu bản nháp</button>
+<button type="button" style="min-height: 44px; border: 0; background: none; font: inherit; font-size: 15px; color: #0038FF; font-weight: 600">Nhờ AI của app sửa giúp</button>
+</div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1120}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

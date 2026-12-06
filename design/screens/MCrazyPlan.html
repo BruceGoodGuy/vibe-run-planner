@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Plan Crazy mode</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Crazy mode · plan từng ngày. Khung 430 × 3340 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+.card{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:20px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5E6675}
+.src{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.g{background:#EDF1F7;color:#5E6675}.ai{background:#0038FF;color:#FFFFFF}.rule{background:#EEF3FF;color:#0038FF}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.45}
+.rw:first-of-type{border-top:0}
+.k{font-size:12px;color:#5E6675}.v{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.seg{flex:1;min-height:44px;border-radius:999px;border:1px solid #D9E0EC;background:#FFFFFF;font:inherit;font-size:14px;font-weight:700;color:#111318}
+.seg.on{background:#0038FF;border-color:#0038FF;color:#FFFFFF}
+.in{min-height:48px;box-sizing:border-box;border:1px solid #7D8799;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;color:#111318;background:#FFFFFF;width:100%}
+.cite{font-size:12px;color:#5E6675;line-height:1.5}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.35}
+.dd{font-size:12px;font-weight:700;color:#5E6675;text-transform:uppercase}
+.t{font-weight:700}.s{font-size:13px;color:#5E6675}
+.km{font-size:13px;font-weight:700}
+.rest .t{font-weight:500;color:#5E6675}
+
+a{color:#0038FF}a:hover{color:#002ECC}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0"><a href="MCrazyGoal.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Mục tiêu</a></div><div style="padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px"><header><div style="font-size: 14px; color: #5E6675">HM 10/01/2027 · mục tiêu 1:39:30 · chờ duyệt</div><h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 700">Plan 22 ngày</h1></header>
+<a href="MPlanCheck.dc.html" style="background: #FFFFFF; border: 1.5px solid #0038FF; border-radius: 20px; padding: 14px 16px; text-decoration: none; color: #111318; display: flex; align-items: center; gap: 12px; min-height: 44px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: #0038FF; display: flex; align-items: center; justify-content: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>
+<div style="flex: 1"><div style="font-size: 15px; font-weight: 700; text-transform: uppercase">15/15 quy tắc đạt</div><div class="s">Tính bằng công thức, không ngẫu nhiên. Xem từng quy tắc và nguồn.</div></div>
+<span aria-hidden="true" style="color: #0038FF; font-size: 22px">›</span>
+</a>
+<section class="card" aria-label="Km mỗi tuần">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="lbl">Km mỗi tuần</h2><span class="s">tuần cuối chưa tính race</span></div>
+<div role="img" aria-label="Km mỗi tuần: trung bình 4 tuần qua 38; 21 đến 27/12 là 44; 28/12 đến 3/1 là 38; 4 đến 10/1 là 24 cộng race" style="display: flex; align-items: flex-end; gap: 8px; height: 140px"><div style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1"><div style="width: 40px; height: 95px; border-radius: 999px; background: #D9E0EC; color: #111318; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">38</div><span style="font-size: 12px; color: #5E6675; text-align: center">TB 4 tuần</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1"><div style="width: 40px; height: 110px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">44</div><span style="font-size: 12px; color: #5E6675; text-align: center">21–27/12</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1"><div style="width: 40px; height: 95px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">38</div><span style="font-size: 12px; color: #5E6675; text-align: center">28/12–3/1</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1"><div style="width: 40px; height: 60px; border-radius: 999px; background: #A9BFFF; color: #111318; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">24</div><span style="font-size: 12px; color: #5E6675; text-align: center">4–10/1</span></div></div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #5E6675"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 999px; background: #0038FF"></span>Tăng tải</span><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 999px; background: #A9BFFF"></span>Taper</span><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 999px; background: #D9E0EC"></span>Mức hiện tại</span></div>
+</section>
+<section class="card" aria-label="Nguyên tắc của plan">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">Nguyên tắc</h2><span class="src rule">Có nghiên cứu</span></div>
+<div>
+<div class="rw"><span><b>Km tăng tối đa 16%</b> so với trung bình 4 tuần. Người mới chạy tăng quá 30% trong 2 tuần có nguy cơ chấn thương cao hơn (Nielsen và cộng sự, JOSPT, 2014).</span></div>
+<div class="rw"><span><b>Taper 10 ngày, giảm khoảng 45% km</b>, giữ nguyên cường độ và số buổi. Phân tích tổng hợp cho thấy giảm 41–60% khối lượng trong khoảng 2 tuần mà không giảm cường độ là cách taper hiệu quả nhất (Bosquet và cộng sự, 2007).</span></div>
+<div class="rw"><span><b>Không có hai bài nặng liền nhau.</b> Gym chân không xếp trong 48 giờ trước bài chất lượng và dừng tập chân nặng từ 03/01, 7 ngày trước race.</span></div>
+</div>
+</section>
+<section class="card" style="gap: 4px"><div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px"><h2 style="margin: 0; font-size: 15px; font-weight: 700; text-transform: uppercase">Test và hồi phục</h2><span style="font-size: 13px; color: #5E6675">19–20/12 · <b style="color: #111318">16 km</b></span></div><div class="day "><span class="dd">T7 19</span><div><div class="t">Test 5K</div><div class="s">Xong · 21:05 · gồm khởi động và thả lỏng</div></div><span class="km">9 km</span></div><div class="day "><span class="dd">CN 20</span><div><div class="t">Chạy nhẹ 40'</div><div class="s">5:40–6:10/km, hồi phục sau test</div></div><span class="km">7 km</span></div></section><section class="card" style="gap: 4px"><div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px"><h2 style="margin: 0; font-size: 15px; font-weight: 700; text-transform: uppercase">Tuần 1 · Tăng tải</h2><span style="font-size: 13px; color: #5E6675">21–27/12 · <b style="color: #111318">44 km</b></span></div><div class="day rest"><span class="dd">T2 21</span><div><div class="t">Nghỉ chạy</div><div class="s">Gym phần trên</div></div><span class="km">–</span></div><div class="day "><span class="dd">T3 22</span><div><div class="t">2 × 2 km threshold</div><div class="s">4:25–4:32/km, nghỉ 2 phút</div></div><span class="km">10 km</span></div><details open style="margin: 0 0 8px; background: #EDF1F7; border-radius: 14px; padding: 4px 12px 10px">
+<summary style="min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #0038FF; cursor: pointer">Vì sao có bài này và số lấy từ đâu</summary>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5">
+<div><b>Mục đích:</b> nâng ngưỡng lactate, tức tốc độ giữ được lâu mà không tích axit lactic. Đây là năng lực chính của HM.</div>
+<div><b>Pace 4:25–4:32/km:</b> vùng T (threshold) của VDOT 46,8. VDOT tra từ test 5K 21:05 ngày 19/12 theo bảng Daniels.</div>
+<div><b>4 km ở pace T:</b> bằng 9% km tuần (44 km). Daniels khuyên mỗi buổi chạy pace T không quá 10% km tuần.</div>
+<div><b>Đặt vào thứ Ba:</b> cách bài test thứ Bảy 72 giờ và cách chạy dài Chủ nhật 5 ngày. Gym chân thứ Tư nằm sau bài, không phải trước, nên không vi phạm quy tắc 48 giờ.</div>
+<div><b>Nếu trời trên 28°C:</b> pace nới 5–10 s/km và chấm bài theo nhịp tim 165–174 (88–92% HRmax 189).</div>
+<div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5E6675">quy tắc: V05, V07, V11, V14 · engine v1.4.0</div>
+</div>
+</details><div class="day "><span class="dd">T4 23</span><div><div class="t">Chạy nhẹ</div><div class="s">5:40–6:10/km</div></div><span class="km">6 km</span></div><div class="day "><span class="dd">T5 24</span><div><div class="t">Chạy nhẹ + 6 lượt tăng tốc</div><div class="s">5:40–6:10/km</div></div><span class="km">5 km</span></div><div class="day rest"><span class="dd">T6 25</span><div><div class="t">Nghỉ</div></div><span class="km">–</span></div><div class="day "><span class="dd">T7 26</span><div><div class="t">Chạy nhẹ</div><div class="s">5:40–6:10/km</div></div><span class="km">5 km</span></div><div class="day "><span class="dd">CN 27</span><div><div class="t">Chạy dài 18 km</div><div class="s">5 km cuối ở 4:41–4:45/km</div></div><span class="km">18 km</span></div></section><section class="card" style="gap: 4px"><div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px"><h2 style="margin: 0; font-size: 15px; font-weight: 700; text-transform: uppercase">Tuần 2 · Vào taper</h2><span style="font-size: 13px; color: #5E6675">28/12–3/1 · <b style="color: #111318">38 km</b></span></div><div class="day rest"><span class="dd">T2 28</span><div><div class="t">Nghỉ chạy</div><div class="s">Gym phần trên</div></div><span class="km">–</span></div><div class="day "><span class="dd">T3 29</span><div><div class="t">3 × 1 km</div><div class="s">4:05–4:10/km, nghỉ 3 phút</div></div><span class="km">10 km</span></div><div class="day "><span class="dd">T4 30</span><div><div class="t">Chạy nhẹ</div><div class="s">5:40–6:10/km</div></div><span class="km">7 km</span></div><div class="day "><span class="dd">T5 31</span><div><div class="t">Chạy nhẹ + 4 lượt tăng tốc</div><div class="s">Taper bắt đầu</div></div><span class="km">6 km</span></div><div class="day rest"><span class="dd">T6 1/1</span><div><div class="t">Nghỉ</div></div><span class="km">–</span></div><div class="day "><span class="dd">T7 2/1</span><div><div class="t">Chạy dài 15 km</div><div class="s">6 km giữa bài ở 4:41–4:45/km</div></div><span class="km">15 km</span></div><div class="day rest"><span class="dd">CN 3/1</span><div><div class="t">Nghỉ</div></div><span class="km">–</span></div></section><section class="card" style="gap: 4px"><div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px"><h2 style="margin: 0; font-size: 15px; font-weight: 700; text-transform: uppercase">Tuần 3 · Taper và race</h2><span style="font-size: 13px; color: #5E6675">4–10/1 · <b style="color: #111318">24 km + race</b></span></div><div class="day rest"><span class="dd">T2 4</span><div><div class="t">Nghỉ</div></div><span class="km">–</span></div><div class="day "><span class="dd">T3 5</span><div><div class="t">3 × 1,6 km pace race</div><div class="s">4:41–4:45/km, nghỉ 1 phút</div></div><span class="km">9 km</span></div><div class="day "><span class="dd">T4 6</span><div><div class="t">Chạy nhẹ</div><div class="s">5:40–6:10/km</div></div><span class="km">6 km</span></div><div class="day "><span class="dd">T5 7</span><div><div class="t">Chạy nhẹ + 4 × 200 m nhanh</div><div class="s">5:40–6:10/km</div></div><span class="km">5 km</span></div><div class="day rest"><span class="dd">T6 8</span><div><div class="t">Nghỉ</div></div><span class="km">–</span></div><div class="day "><span class="dd">T7 9</span><div><div class="t">Chạy nhẹ 20' + 4 lượt tăng tốc</div><div class="s">Đi ngủ trước 22:00</div></div><span class="km">4 km</span></div><div class="day " style="background: #9BE12C; margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-top-color: #9BE12C"><span class="dd" style="color: #111318">CN 10</span><div><div class="t">Race HM · 1:39:30</div><div class="s" style="color: #111318">Km 1–5 ở 4:45, km 6–15 ở 4:43, từ km 16 khoảng 4:41</div></div><span class="km">21,1</span></div></section><div style="position: relative; background: #FFFFFF; border: 1.5px solid #0038FF; border-radius: 18px; box-shadow: 0 6px 18px rgba(0, 56, 255, 0.06); padding: 20px 14px 14px; margin-top: 6px"><span style="position: absolute; top: -11px; left: 14px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px">AI lưu ý</span><div style="font-size: 15px; line-height: 1.55; font-style: italic; color: #0038FF">24/12 và 31/12 là ngày lễ. Nếu bận, app chỉ dời các buổi chạy nhẹ; buổi 18 km ngày 27/12 và bài 3 × 1 km ngày 29/12 nên giữ đúng ngày vì cả plan xoay quanh hai buổi này.</div></div>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px"><button type="button" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Duyệt và đẩy lên đồng hồ</button><a href="MReschedule.dc.html" style="min-height: 48px; border: 1.5px solid #0038FF; background: #FFFFFF; color: #0038FF; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; text-decoration: none">Đổi lịch</a></div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":3340}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

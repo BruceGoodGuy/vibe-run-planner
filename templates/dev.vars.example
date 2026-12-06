@@ -1,0 +1,18 @@
+# Sao chép thành apps/app/.dev.vars (bootstrap.sh tự làm) rồi điền giá trị.
+# File .dev.vars KHÔNG được commit và Claude không được đọc.
+# Production: đặt bằng `pnpm exec wrangler secret put <TÊN>` (Penn tự chạy).
+ENV=development
+SETUP_TOKEN=            # chuỗi ngẫu nhiên dài, dùng 1 lần để tạo passkey đầu tiên: openssl rand -hex 32
+TOKEN_ENC_KEY=          # khoá AES-256 base64: openssl rand -base64 32
+GARMIN_CLIENT_ID=
+GARMIN_CLIENT_SECRET=
+INTERVALS_ATHLETE_ID=
+INTERVALS_API_KEY=
+AI_GATEWAY_ACCOUNT_ID=
+AI_GATEWAY_ID=
+AI_PROVIDER=anthropic
+AI_API_KEY=
+VAPID_PUBLIC_KEY=       # npx web-push generate-vapid-keys
+VAPID_PRIVATE_KEY=
+TURNSTILE_SITE_KEY=1x00000000000000000000AA      # key test của Cloudflare, đổi khi deploy
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA

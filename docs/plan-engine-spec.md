@@ -1,0 +1,225 @@
+# Run Planner — Đặc tả bộ máy lập plan
+
+Tài liệu này là luật cho mọi code sinh plan trong Run Planner: plan thường, Crazy mode và mọi đề xuất chỉnh plan. Code nào sinh hoặc sửa bài tập phải tuân theo đúng tài liệu này. Khi một quy tắc ở đây thay đổi, phải tăng `ENGINE_VERSION`.
+
+## 0. Ba nguyên tắc không được phá
+
+1. **Tất định (deterministic).** Cùng một bộ dữ liệu đầu vào và cùng `ENGINE_VERSION` thì luôn ra đúng một plan, giống nhau từng buổi. Không dùng số ngẫu nhiên, không dùng seed, không phụ thuộc giờ chạy code.
+2. **Con số do code tính, không do AI.** Pace, km, số buổi, ngày taper, mục tiêu thời gian đều tính bằng hàm thuần trong `engine/`. Mô hình ngôn ngữ (LLM) chỉ được làm hai việc:
+   - viết phần giải thích và nhận xét (hiện trên trang với nhãn **AI**);
+   - đề xuất thay đổi dưới dạng diff có cấu trúc. Diff này phải chạy qua bộ kiểm tra ở mục 7 như mọi plan khác, và người dùng phải duyệt.
+3. **Không đủ dữ liệu thì không lập plan.** Nếu thiếu dữ liệu bắt buộc ở mục 1, app hiện danh sách còn thiếu và cách lấy. App không tự đoán và không dùng giá trị mặc định thay cho dữ liệu bắt buộc.
+
+Mỗi plan lưu kèm:
+- `inputs_snapshot`: toàn bộ dữ liệu đầu vào tại thời điểm tạo, dạng JSON đã chuẩn hoá;
+- `inputs_hash`: SHA-256 của snapshot;
+- `engine_version`;
+- kết quả từng quy tắc kiểm tra (mục 7);
+- `rationale` cho từng buổi: buổi này để làm gì, pace lấy từ đâu.
+
+## 1. Dữ liệu cá nhân hoá
+
+### 1.1 Bắt buộc (thiếu là không tạo plan)
+
+| Nhóm | Dữ liệu | Nguồn | Hạn dùng |
+|---|---|---|---|
+| Race | Cự ly, ngày, tổng leo dốc của đường chạy, giờ xuất phát | Người dùng nhập | — |
+| Race | Nhiệt độ dự kiến lúc xuất phát | Dự báo thời tiết; nếu race còn hơn 10 ngày thì lấy trung bình khí hậu của tháng đó | Cập nhật mỗi ngày trong 10 ngày cuối |
+| Lịch sử tập | Km mỗi tuần trong 12 tuần, số buổi chạy mỗi tuần, chạy dài nhất trong 4 tuần | Garmin | Đồng bộ trong 48 giờ gần nhất |
+| Mốc thành tích | Một race hoặc test hết sức từ 3 km trở lên, hợp lệ theo mục 2.2 | Garmin + check-in | Không cũ hơn 6 tuần; quá hạn thì xếp buổi test |
+| Nhịp tim | HRmax đo được (cao nhất trong 12 tháng ở bài hết sức) hoặc LTHR; nhịp tim nghỉ | Garmin | 12 tháng (HRmax), 7 ngày (nghỉ) |
+| Lịch sống | Ngày chạy được, thời gian tối đa mỗi ngày, ngày chạy dài | Người dùng nhập | — |
+| Gym | Ngày tập chân, ngày tập phần trên | Người dùng nhập + Garmin | — |
+| Chấn thương | Đau hiện tại (0–10, theo vị trí), chấn thương trong 6 tháng | Người dùng nhập | Hỏi lại mỗi lần tạo plan |
+| Sức khoẻ | Bảng câu hỏi PAR-Q+ | Người dùng nhập | 12 tháng |
+
+PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao. App khuyên hỏi bác sĩ trước và chỉ cho phép plan chạy nhẹ.
+
+### 1.2 Không bắt buộc (có thì plan chính xác hơn)
+
+- **HRV ban đêm:** cần ít nhất 14 đêm để có mức nền.
+- **Giấc ngủ:** thời lượng và điểm.
+- **Check-in sau buổi chạy:** RPE (cảm nhận mức gắng sức), đau, cảm giác chân.
+- **Km của giày đang dùng.**
+- **Thành tích cũ (PB):** chỉ để tham khảo, không dùng làm mốc vì không phản ánh sức hiện tại.
+
+## 2. Mốc thành tích và vùng tập
+
+### 2.1 Từ mốc ra vùng pace
+- Dùng hệ VDOT của Jack Daniels để quy mốc thành tích ra các vùng E, M, T, I, R. Bảng VDOT được lưu trong code dưới dạng hằng số, kèm test so với bảng gốc.
+- Mốc chạy trong nóng hoặc có leo dốc thì quy về điều kiện chuẩn trước khi tra VDOT. Dùng bảng hiệu chỉnh ở mục 3.3.
+- Vùng nhịp tim lấy từ HRmax hoặc LTHR đo được. **Không dùng công thức 220 − tuổi.**
+
+### 2.2 Điều kiện để một buổi test hoặc race được dùng làm mốc
+- Là buổi hết sức: RPE từ 9/10, hoặc nhịp tim trung bình nửa sau bài từ 90% HRmax.
+- Nhiệt độ không quá 28°C. Nóng hơn thì vẫn dùng được nhưng phải qua hiệu chỉnh nhiệt và bị gắn cờ.
+- Tổng leo dốc dưới 30 m cho mỗi 5 km.
+- GPS ổn định, hoặc quãng đường đã được đo chuẩn.
+- Đêm trước ngủ từ 6 giờ và không tập chân trong 48 giờ trước. Thiếu điều kiện này thì vẫn dùng được nhưng bị gắn cờ.
+
+## 3. Đặt mục tiêu
+
+### 3.1 Quy đổi
+- **Cự ly đích tới half marathon:** dùng công thức Riegel `T2 = T1 × (D2/D1)^1.06`.
+- **Marathon:** công thức Riegel cho kết quả quá nhanh với người chạy giải trí, nên phải dùng mô hình có km mỗi tuần (Vickers & Vertosick 2016), hoặc lấy Riegel cộng hiệu chỉnh sức bền.
+
+### 3.2 Hiệu chỉnh sức bền (áp dụng từ HM trở lên)
+Phần cộng thêm tăng khi:
+- km mỗi tuần trung bình 4 tuần thấp;
+- chạy dài nhất trong 4 tuần dưới 75% cự ly race (HM) hoặc dưới 24 km (marathon).
+
+Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc app" và phải ghi rõ nguồn suy ra.
+
+### 3.3 Hiệu chỉnh nhiệt
+- Dùng bảng tra theo nhiệt độ lúc xuất phát. Bảng được suy từ dữ liệu marathon của Ely và cộng sự 2007 và El Helou và cộng sự 2012: thành tích chậm dần khi trời ấm lên, và người chạy chậm bị ảnh hưởng nhiều hơn.
+- Bảng này là quy tắc app suy từ nghiên cứu, không phải số liệu gốc của nghiên cứu, nên phải ghi như vậy trên giao diện.
+
+### 3.4 Phần tiến bộ được tính vào mục tiêu
+- Chỉ được tính một phần nhỏ và có trần:
+  - tối đa 0,5% cho Crazy mode dưới 4 tuần;
+  - tối đa khoảng 0,5% mỗi tuần tập chất lượng cho plan dài, với trần chung theo cự ly.
+- Đây là quy tắc thận trọng của app, không phải kết quả nghiên cứu.
+- Lợi ích từ taper không cộng thêm nếu mốc thành tích đã được chạy khi chân còn tươi.
+
+### 3.5 Đầu ra
+Ba mức: An toàn, Mục tiêu, Tham vọng. Mỗi mức kèm pace và điều kiện để đạt. Không hiện "xác suất đạt" vì không có dữ liệu để tính xác suất đó một cách trung thực.
+
+## 4. Cấu trúc plan
+
+| Quy tắc | Giá trị | Cơ sở | Mức chặn |
+|---|---|---|---|
+| Mốc tính tăng km | Trung bình 4 tuần gần nhất, không lấy tuần cao nhất | Quy tắc app | Chặn |
+| Tăng km | Tổng tăng trong 2 tuần liên tiếp dưới 30% | Nielsen và cộng sự 2014: người mới tăng hơn 30% trong 2 tuần dễ chấn thương do quãng chạy hơn | Chặn |
+| Tuần hồi phục | Cứ 3–4 tuần có 1 tuần giảm 20–30% km | Thực hành huấn luyện phổ biến | Cảnh báo |
+| Phân bố cường độ | Ít nhất 75% thời gian chạy ở vùng nhẹ (E) | Stöggl & Sperlich 2015; Seiler: vận động viên sức bền tập khoảng 80% ở cường độ thấp | Chặn |
+| Số bài nặng | Mặc định 2 bài mỗi tuần, tối đa 3 | Stöggl & Sperlich 2015: 2 buổi cường độ cao mỗi tuần đủ tạo thích nghi | Chặn nếu hơn 3 |
+| Khoảng cách bài nặng | Ít nhất 48 giờ giữa hai bài nặng. Chạy dài trên 90 phút hoặc có đoạn pace race tính là bài nặng | Quy tắc app | Chặn |
+| Chạy dài | Không quá 30% km tuần (trừ tuần taper) và không quá 150 phút với HM | Quy tắc thực hành | Cảnh báo |
+| Gym chân | Không trong 48 giờ trước bài nặng. Dừng tập chân nặng 7 ngày trước race | Blagrove 2018: tập sức mạnh cải thiện hiệu quả chạy nên giữ gym, chỉ xếp lịch tránh bài nặng | Chặn |
+| Taper | 5K/10K 7–10 ngày; HM 10–14 ngày; marathon 14–21 ngày. Giảm 41–60% khối lượng, giữ cường độ và số buổi | Bosquet và cộng sự 2007; Wang và cộng sự 2023 | Chặn |
+| Nhiệt | Trời trên 28°C thì nới dải pace và chấm bài theo nhịp tim | Ely 2007 | Tự động |
+| Thời gian mỗi buổi | Không vượt thời gian tối đa người dùng đã nhập cho ngày đó | Dữ liệu cá nhân | Chặn |
+
+Mỗi buổi tập lưu: loại bài, mục đích, dải pace, dải nhịp tim, thời lượng, km ước tính, và vùng nào trong mục 2 sinh ra dải đó.
+
+## 5. Điều chỉnh hằng ngày
+
+- **Theo HRV:** nếu HRV sáng nằm ngoài khoảng dao động bình thường của người đó (smallest worthwhile change, tính từ ít nhất 14 đêm), bài nặng hôm đó được đề xuất đổi thành chạy nhẹ. Vesterinen và cộng sự 2016 cho thấy xếp bài nặng theo HRV mỗi sáng giúp cá nhân hoá thời điểm tập nặng.
+- **Đau:**
+  - đau từ 3/10 ở một vị trí, hoặc đau làm đổi dáng chạy: bỏ bài nặng, đề xuất nghỉ;
+  - đau kéo dài hơn 3 ngày: khuyên đi khám.
+- **Ốm có sốt:** không chạy. Quay lại bằng chạy nhẹ.
+- Mọi điều chỉnh đều là đề xuất và phải chạy lại bộ kiểm tra ở mục 7.
+
+## 6. Tỉ lệ tải 7 ngày / 28 ngày (ACWR)
+
+- Chỉ dùng để **theo dõi xu hướng**. Không dùng làm ngưỡng an toàn và không dùng để chặn plan.
+- Lý do: Impellizzeri và cộng sự (2020, 2021) chỉ ra các vấn đề về phương pháp và đề nghị bỏ ACWR làm mô hình dự báo chấn thương.
+- Giao diện không được ghi "vùng an toàn 0,8–1,3". Thay bằng "chỉ để theo dõi xu hướng tải".
+
+## 7. Bộ kiểm tra plan (validator)
+
+Chạy sau mỗi lần tạo plan, sửa plan, nhận đề xuất từ AI và đổi lịch. Plan chỉ hiện nút "Duyệt" khi mọi quy tắc **Chặn** đều đạt.
+
+| Mã | Kiểm tra |
+|---|---|
+| V01 | Đủ dữ liệu bắt buộc ở mục 1.1, và dữ liệu còn trong hạn dùng |
+| V02 | Mốc thành tích hợp lệ theo mục 2.2, hoặc plan có buổi test |
+| V03 | Mốc tính tăng km là trung bình 4 tuần, không phải tuần cao nhất |
+| V04 | Không có cửa sổ 2 tuần nào tăng từ 30% trở lên |
+| V05 | Ít nhất 75% thời gian chạy ở vùng nhẹ, tính từng tuần |
+| V06 | Không tuần nào có hơn 3 bài nặng |
+| V07 | Hai bài nặng cách nhau ít nhất 48 giờ |
+| V08 | Gym chân không rơi vào 48 giờ trước bài nặng |
+| V09 | Độ dài taper và mức giảm khối lượng đúng theo cự ly |
+| V10 | Mọi buổi nằm trong ngày rảnh và thời gian rảnh của người dùng |
+| V11 | Mọi dải pace và nhịp tim truy được về vùng tập ở mục 2 |
+| V12 | Mục tiêu không dùng phần tiến bộ vượt trần ở mục 3.4 |
+| V13 | Tính lại từ `inputs_snapshot` ra plan giống hệt plan đã lưu |
+| V14 | Mỗi buổi: pace T không quá 10% km tuần, pace I không quá 8% km tuần (Daniels) |
+| V15 | Mỗi buổi có `purpose` và `trace` đầy đủ (mục 10) |
+
+Kết quả từng mã kiểm tra được hiện trên màn "Kiểm tra plan", gồm giá trị thực, ngưỡng, nguồn và mức độ bằng chứng:
+- **Nghiên cứu:** có nghiên cứu hoặc phân tích tổng hợp trực tiếp;
+- **Còn tranh luận:** có nghiên cứu nhưng giới khoa học chưa thống nhất;
+- **Quy tắc app:** quy tắc thận trọng của app, chưa có nghiên cứu trực tiếp.
+
+## 8. Kiểm thử
+
+- **Bộ dữ liệu mẫu cố định (golden fixtures):** ít nhất 12 hồ sơ mẫu (người mới, chạy 30 km/tuần, chạy 60 km/tuần, có chấn thương, Crazy mode 7, 21 và 42 ngày, marathon thiếu chạy dài…), mỗi hồ sơ có plan kỳ vọng. Đổi quy tắc mà plan khác đi thì phải cập nhật fixture và tăng `ENGINE_VERSION`.
+- **Kiểm thử thuộc tính (property-based):** sinh ngẫu nhiên hồ sơ đầu vào **chỉ trong test** để kiểm tra rằng mọi plan đều qua V01–V15. Ngẫu nhiên chỉ được dùng trong test, không được có trong code sinh plan.
+- **Kiểm thử tất định:** chạy mỗi fixture 2 lần và so khớp từng byte.
+
+## 9. Nguồn
+
+- Riegel PS. Athletic records and human endurance. American Scientist, 1981.
+- Vickers AJ, Vertosick EA. An empirical study of race times in recreational endurance runners. BMC Sports Science, Medicine and Rehabilitation, 2016. https://doi.org/10.1186/s13102-016-0052-y
+- Daniels J. Daniels' Running Formula (bảng VDOT).
+- Nielsen RO và cộng sự. Excessive progression in weekly running distance and risk of running-related injuries. JOSPT, 2014.
+- Stöggl TL, Sperlich B. The training intensity distribution among well-trained and elite endurance athletes. Frontiers in Physiology, 2015. https://doi.org/10.3389/fphys.2015.00295
+- Bosquet L và cộng sự. Effects of tapering on performance: a meta-analysis. Med Sci Sports Exerc, 2007. https://pubmed.ncbi.nlm.nih.gov/17762369/
+- Wang Z và cộng sự. Effects of tapering on performance in endurance athletes: a systematic review and meta-analysis. PLoS One, 2023. https://pubmed.ncbi.nlm.nih.gov/37163550/
+- Ely MR và cộng sự. Impact of weather on marathon-running performance. Med Sci Sports Exerc, 2007.
+- El Helou N và cộng sự. Impact of environmental parameters on marathon running performance. PLoS One, 2012.
+- Vesterinen V và cộng sự. Individual endurance training prescription with heart rate variability. Med Sci Sports Exerc, 2016. https://pubmed.ncbi.nlm.nih.gov/26909534/
+- Blagrove RC và cộng sự. Effects of strength training on the physiological determinants of middle- and long-distance running performance: a systematic review. Sports Medicine, 2018. https://doi.org/10.1007/s40279-017-0835-7
+- Impellizzeri FM và cộng sự. What role do chronic workloads play in the acute to chronic workload ratio? Sports Medicine, 2021. https://doi.org/10.1007/s40279-020-01378-6
+- Warburton DER và cộng sự. PAR-Q+ (Physical Activity Readiness Questionnaire for Everyone).
+
+## 10. Truy vết công thức cho từng buổi
+
+Mỗi buổi tập lưu một `trace`, hiện trên app ở mục "Vì sao có bài này và số lấy từ đâu". `trace` gồm:
+
+- `purpose`: năng lực buổi này nhắm tới, ví dụ ngưỡng lactate, VO2max, sức bền, hồi phục. Chọn từ một danh sách cố định, không viết tự do.
+- `pace_source`: mốc thành tích, VDOT tra được, vùng pace, và mức nới nhiệt nếu có. Ví dụ: `test 5K 21:05 (19/12) → VDOT 46,8 → T 4:25–4:32`.
+- `hr_source`: HRmax hoặc LTHR, tỉ lệ phần trăm và dải nhịp tim.
+- `volume_rule`: phần trăm km tuần của phần chạy chất lượng và ngưỡng áp dụng (V14).
+- `placement`: khoảng cách tới bài nặng trước và sau, tới gym chân (V07, V08).
+- `rules`: danh sách mã quy tắc đã kiểm tra buổi này.
+
+Toàn bộ `trace` do code sinh. Giao diện hiện đúng các giá trị này, không qua AI viết lại.
+
+## 11. Đánh giá sau buổi chạy
+
+### 11.1 Thứ tự xử lý
+1. **Lấy file FIT** từ Garmin và ghép với buổi kế hoạch cùng ngày theo loại bài và thời lượng.
+2. **Tính chỉ số bằng code** (mục 11.2). Mỗi chỉ số lưu kèm công thức, đầu vào và phiên bản.
+3. **So với kế hoạch** (mục 11.3).
+4. **Gắn bối cảnh cá nhân:** giấc ngủ và HRV đêm trước, buổi gym gần nhất, check-in RPE, PB, mức trung bình 8 tuần của chính người dùng.
+5. **AI viết nhận xét** từ bộ số liệu trên, theo quy trình kiểm chứng ở mục 11.4.
+6. **Cập nhật plan nếu cần:** chỉ tạo đề xuất, chạy bộ kiểm tra ở mục 7, rồi chờ duyệt.
+
+### 11.2 Chỉ số và công thức
+
+| Chỉ số | Công thức | Mức bằng chứng |
+|---|---|---|
+| Pace, nhịp tim, cadence từng km và từng rep | Từ file FIT, tách theo lap của bài | Dữ liệu đo |
+| Tải buổi tập (session-RPE) | RPE cả buổi (0–10) × số phút. RPE hỏi sau buổi chạy khoảng 30 phút | Nghiên cứu (Foster 2001; Haddad 2017) |
+| Thời gian ở từng vùng nhịp tim | Theo HRmax hoặc LTHR đo được | Dữ liệu đo |
+| Trôi nhịp tim (HR drift) | Với chạy đều trên 40 phút: so tỉ lệ pace/nhịp tim nửa đầu và nửa sau, tính bằng % | Có cơ sở sinh lý (Coyle & González-Alonso 2001); ngưỡng diễn giải là quy tắc app |
+| Quy đổi nhiệt | Thời gian ÷ (1 + hệ số theo nhiệt độ) theo bảng ở mục 3.3 | Quy tắc app suy từ Ely 2007 |
+| So với chính mình | Nhịp tim ở cùng dải pace (±5 s/km), so với trung bình 8 tuần, cần ít nhất 4 buổi để so | Quy tắc app |
+| Chênh lệch dưới mức dao động thường ngày | Nếu chênh lệch nhỏ hơn độ lệch chuẩn của chính người đó trong 8 tuần thì ghi "chưa kết luận" | Quy tắc app |
+
+### 11.3 So với kế hoạch
+Mỗi bài kế hoạch có danh sách tiêu chí đo được, ví dụ: pace rep nằm trong dải, km đầu không nhanh hơn X, nhịp tim nửa sau từ Y, điều kiện test. Mỗi tiêu chí trả về **Đạt**, **Gắn cờ** hoặc **Không đạt**, kèm giá trị thực.
+
+Không gộp thành một "điểm tổng". Một điểm tổng sẽ che mất lý do và không có cơ sở khoa học để chọn trọng số.
+
+### 11.4 Kiểm chứng nhận xét của AI
+- **Đầu vào cho AI:** chỉ gồm số liệu buổi này, 8 tuần gần nhất, hồ sơ lập plan và kết quả mục 11.2–11.3. Không gửi vị trí GPS.
+- **Đầu ra:** AI trả về JSON, mỗi nhận định có dạng `{ text, evidence: [{ metric_id, value }], kind }`. Trong đó `kind` là `quan_sat`, `goi_y` hoặc `du_doan`.
+- **Bước kiểm (do code làm):**
+  1. Mỗi `metric_id` phải tồn tại trong bộ chỉ số của buổi.
+  2. Mỗi `value` phải khớp giá trị đã tính, sai số cho phép ±1 đơn vị hiển thị.
+  3. Mọi con số xuất hiện trong `text` phải có trong `evidence`.
+  4. `kind = du_doan` bị loại, trừ khi dự đoán lấy từ công thức của app (mục 3).
+  5. Gợi ý thay đổi bài tập không được hiện như lời khuyên trực tiếp mà phải đi qua quy trình đề xuất ở mục 7.
+- **Hiện ra:** chỉ những nhận định qua được bước kiểm, kèm các số liệu dẫn chứng. Nhận định bị loại vẫn được hiện kèm lý do, để người dùng thấy app đã lọc gì.
+- **Lưu lại:** prompt, phiên bản mô hình, đầu ra gốc và kết quả kiểm, để xem lại khi cần.
+
+## 12. Nguồn bổ sung
+
+- Foster C và cộng sự. A new approach to monitoring exercise training. J Strength Cond Res, 2001. https://pubmed.ncbi.nlm.nih.gov/11708692/
+- Haddad M và cộng sự. Session-RPE method for training load monitoring: validity, ecological usefulness, and influencing factors. Frontiers in Neuroscience, 2017. https://doi.org/10.3389/fnins.2017.00612
+- Coyle EF, González-Alonso J. Cardiovascular drift during prolonged exercise: new perspectives. Exercise and Sport Sciences Reviews, 2001.

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Cảm nhận sau buổi chạy</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Cảm nhận sau buổi chạy. Khung 430 × 1180 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.c{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:18px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.h{margin:0;font-size:16px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #D9E0EC;background:#FFFFFF;font:inherit;font-size:14px;color:#111318}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0">
+<a href="MToday.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Hôm nay</a>
+</div>
+<div style="padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Test 5K · T3 15/12 · 21:18</div>
+<h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 700">Buổi chạy thế nào?</h1>
+</header>
+<section class="c">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="h">Mức gắng sức (RPE)</h2><span style="font-size: 14px; font-weight: 700">{{ rpeText }}</span></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ rpes }}" as="r" hint-placeholder-count="10">
+<button type="button" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="{{ r.style }}">{{ r.n }}</button>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5E6675"><span>1 rất nhẹ</span><span>10 hết sức</span></div>
+<div style="font-size: 12px; color: #5E6675">Nếu Epix đã ghi cảm nhận sau buổi chạy và giá trị này có trong file FIT, app tự điền sẵn.</div>
+</section>
+<section class="c">
+<h2 class="h">Cơ thể</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" class="chip" style="background: #0038FF; color: #FFFFFF; border-color: #0038FF">Không đau</button>
+<button type="button" class="chip">Bắp chân</button>
+<button type="button" class="chip">Đầu gối</button>
+<button type="button" class="chip">Ống chân</button>
+<button type="button" class="chip">Gân Achilles</button>
+<button type="button" class="chip">Bàn chân</button>
+</div>
+<div style="font-size: 13px; color: #5E6675; line-height: 1.5">Ghi chỗ đau 2 buổi liên tiếp thì app tạm dừng bài nặng và đề xuất chạy nhẹ. Đau kéo dài trên 3 ngày nên đi khám.</div>
+</section>
+<section class="c">
+<h2 class="h">Giày</h2>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5E6675">Đôi đã chạy
+<select onChange="{{ pickShoe }}" style="min-height: 48px; border: 1px solid #7D8799; border-radius: 12px; padding: 0 10px; font: inherit; font-size: 16px; color: #111318; background: #FFFFFF"><option value="0">Giày tốc độ · 212 km</option><option value="1">Giày tập hằng ngày · 640 km</option></select>
+</label>
+<div style="{{ shoeStyle }}">{{ shoeText }}</div>
+</section>
+<section class="c">
+<label for="note" class="h" style="font-weight: 700">Ghi chú</label>
+<textarea id="note" rows="2" placeholder="Ví dụ: km 3 hơi ngộp, trời nóng" style="font: inherit; font-size: 16px; padding: 12px; border: 1px solid #7D8799; border-radius: 12px; resize: vertical"></textarea>
+</section>
+<button type="button" disabled="{{ noRpe }}" style="{{ saveStyle }}">{{ saveText }}</button>
+</div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const v = st.r || 0;
+    const words = ['', 'Rất nhẹ', 'Nhẹ', 'Nhẹ', 'Vừa', 'Vừa', 'Khá nặng', 'Nặng', 'Rất nặng', 'Gần hết sức', 'Hết sức'];
+    const rpes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
+      n, on: n === v,
+      style: 'min-height: 48px; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 700; ' + (n === v ? 'border: 0; background: #0038FF; color: #FFFFFF' : 'border: 1px solid #D9E0EC; background: #FFFFFF; color: #111318'),
+      pick: () => this.setState({ r: n })
+    }));
+    const shoe = st.s || 0;
+    const shoes = [{ km: 212, max: 600 }, { km: 640, max: 700 }];
+    const left = shoes[shoe].max - shoes[shoe].km;
+    return {
+      rpes,
+      rpeText: v ? v + ' · ' + words[v] : 'Chưa chọn',
+      noRpe: !v,
+      saveText: v ? 'Lưu' : 'Chọn RPE để lưu',
+      saveStyle: 'min-height: 52px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 700; ' + (v ? 'background: #0038FF; color: #FFFFFF' : 'background: #E2E7F0; color: #5E6675'),
+      pickShoe: (e) => this.setState({ s: Number(e.target.value) }),
+      shoeText: 'Còn ' + left + ' km tới mốc thay giày (' + shoes[shoe].max + ' km).',
+      shoeStyle: 'font-size: 13px; color: ' + (left < 100 ? '#92400E' : '#5E6675')
+    };
+  }
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

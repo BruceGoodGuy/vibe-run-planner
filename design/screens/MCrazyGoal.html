@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Mục tiêu Crazy mode</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Crazy mode · mục tiêu. Khung 430 × 1500 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+.card{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:20px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5E6675}
+.src{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.g{background:#EDF1F7;color:#5E6675}.ai{background:#0038FF;color:#FFFFFF}.rule{background:#EEF3FF;color:#0038FF}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.45}
+.rw:first-of-type{border-top:0}
+.k{font-size:12px;color:#5E6675}.v{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.seg{flex:1;min-height:44px;border-radius:999px;border:1px solid #D9E0EC;background:#FFFFFF;font:inherit;font-size:14px;font-weight:700;color:#111318}
+.seg.on{background:#0038FF;border-color:#0038FF;color:#FFFFFF}
+.in{min-height:48px;box-sizing:border-box;border:1px solid #7D8799;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;color:#111318;background:#FFFFFF;width:100%}
+.cite{font-size:12px;color:#5E6675;line-height:1.5}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.35}
+.dd{font-size:12px;font-weight:700;color:#5E6675;text-transform:uppercase}
+.t{font-weight:700}.s{font-size:13px;color:#5E6675}
+.km{font-size:13px;font-weight:700}
+.rest .t{font-weight:500;color:#5E6675}
+
+a{color:#0038FF}a:hover{color:#002ECC}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0"><a href="MCrazyTest.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Test 5K</a></div><div style="padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px"><header><div style="font-size: 14px; color: #5E6675">HM 10/01/2027 · từ test 5K 21:05 · còn 22 ngày</div><h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 700">Mục tiêu HM</h1></header>
+<section aria-label="Mục tiêu đề xuất" style="background: #0038FF; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.88)">Mục tiêu đề xuất</span><span style="font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.15); border-radius: 999px; padding: 3px 10px">Tính trong app</span></div>
+<div style="font-size: 52px; font-weight: 700; letter-spacing: -0.02em; line-height: 1">1:39:30</div>
+<div><span style="display: inline-block; background: #FFFFFF; color: #0038FF; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px">4:43 / km</span></div>
+</section>
+<section class="card" aria-label="Ba mức mục tiêu" style="padding: 6px 0">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #E2E7F0"><div style="flex: 1"><div style="font-size: 14px; font-weight: 700; text-transform: uppercase">An toàn · 1:41:30</div><div class="s">4:49/km. Đạt được nếu tập đủ các buổi chính.</div></div><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 999px; border: 1.5px solid #0038FF; display: flex; align-items: center; justify-content: center; flex: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0038FF" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #9BE12C"><div style="flex: 1"><div style="font-size: 14px; font-weight: 700; text-transform: uppercase">Mục tiêu · 1:39:30</div><div style="font-size: 13px">4:43/km. Cần hoàn thành buổi chạy dài 18 km ngày 27/12.</div></div><span style="font-size: 12px; font-weight: 700; text-transform: uppercase">Đang chọn</span></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px"><div style="flex: 1"><div style="font-size: 14px; font-weight: 700; text-transform: uppercase">Tham vọng · 1:38:00</div><div class="s">4:39/km. Chỉ nên thử nếu sáng race dưới 24°C và taper không bị ốm hay thiếu ngủ.</div></div><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 999px; border: 1.5px solid #0038FF; display: flex; align-items: center; justify-content: center; flex: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0038FF" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span></div>
+</section>
+<section class="card" aria-label="Cách tính">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">Cách tính</h2><span class="src rule">Công thức trong app</span></div>
+<div>
+<div class="rw"><span>Quy đổi 5K 21:05 sang HM<br><span class="s">Công thức Riegel, hệ số 1,06</span></span><b>1:37:00</b></div>
+<div class="rw"><span>Hiệu chỉnh sức bền<br><span class="s">38 km/tuần, chạy dài nhất 16 km</span></span><b>+2:15</b></div>
+<div class="rw"><span>Hiệu chỉnh nhiệt<br><span class="s">Dự báo 26°C lúc xuất phát</span></span><b>+0:45</b></div>
+<div class="rw"><span>Tiến bộ trong 22 ngày, gồm taper<br><span class="s">Ước tính thận trọng, khoảng 0,5%</span></span><b>−0:30</b></div>
+<div class="rw" style="border-top: 2px solid #111318"><b>Mục tiêu</b><b style="font-size: 18px">1:39:30</b></div>
+</div>
+<div class="cite">Công thức Riegel quy đổi khá sát tới cự ly HM, nhưng với người chạy ít km mỗi tuần thì thời gian quy đổi thường nhanh hơn thực tế, nên app cộng thêm hiệu chỉnh sức bền (Vickers &amp; Vertosick, BMC Sports Science, Medicine and Rehabilitation, 2016). Taper đúng cách giúp thành tích tốt hơn khoảng 2–3% so với lúc còn mệt (Bosquet và cộng sự, Med Sci Sports Exerc, 2007); app chỉ tính một phần vì bài test đã chạy khi chân còn tươi.</div>
+</section>
+<div style="position: relative; background: #FFFFFF; border: 1.5px solid #0038FF; border-radius: 18px; box-shadow: 0 6px 18px rgba(0, 56, 255, 0.06); padding: 20px 14px 14px; margin-top: 6px"><span style="position: absolute; top: -11px; left: 14px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 3px 10px">AI nhận xét</span><div style="font-size: 15px; line-height: 1.55; font-style: italic; color: #0038FF">Điểm yếu lớn nhất là sức bền cuối race: chạy dài nhất 4 tuần qua mới 16 km. Plan có một buổi 18 km ngày 27/12 với 5 km cuối ở pace mục tiêu. Nếu buổi đó phải chậm lại từ km 14, nên chọn mức An toàn.</div></div>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px"><a href="MCrazyPlan.dc.html" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Duyệt mục tiêu, xem plan</a><button type="button" style="min-height: 48px; border: 1.5px solid #0038FF; background: #FFFFFF; color: #0038FF; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; text-decoration: none">Chọn mức khác</button></div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

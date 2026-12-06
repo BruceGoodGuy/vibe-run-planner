@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Kết nối và sync</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Kết nối & sync. Khung 1280 × 960 px, trang desktop. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0;background-color:#F6F8FB;background-image:linear-gradient(to right,rgba(17,19,24,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(17,19,24,.045) 1px,transparent 1px);background-size:32px 32px}
+a{color:#0038FF}a:hover{color:#002ECC}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #D9E0EC;white-space:nowrap}
+th{font-size:13px;color:#5E6675;font-weight:600}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #111318; display: flex; flex-wrap: wrap; min-height: 100vh; font-variant-numeric: tabular-nums">
+<nav aria-label="Điều hướng chính" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; color: #111318; border-right: 1px solid #E2E7F0; padding: 28px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-transform: uppercase">Run <span style="color: #0038FF">Planner</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+<a href="Main.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Tuần này</a>
+<a href="Plans.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Plan</a>
+<a href="Review.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Đánh giá</a>
+<a href="Workout.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Buổi tập</a>
+<a href="AiReview.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; border-radius: 999px; text-decoration: none">Đề xuất AI <span style="background: #0038FF; color: #FFFFFF; border-radius: 999px; padding: 0 9px; font-size: 13px; font-weight: 600">2</span></a>
+<a href="Connections.dc.html" style="color: #FFFFFF; background: #0038FF; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none; font-weight: 600">Kết nối</a>
+</div>
+<div style="margin-top: auto; font-size: 13px; color: #5E6675; line-height: 1.5">Mục tiêu<br><span style="color: #111318; font-weight: 700; font-size: 15px">5K dưới 20:00</span><br>Race 28/02/2027</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; max-width: 1120px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Bài tập lên đồng hồ qua intervals.icu · dữ liệu phân tích lấy từ Garmin</div>
+<h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 700">Kết nối và sync</h1>
+</header>
+<section style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 1 1 400px; background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 17px">intervals.icu</h2><span style="font-size: 13px; font-weight: 600; color: #146C34">● Đã kết nối</span></div>
+<div style="font-size: 14px; color: #5E6675">Đẩy bài lên Garmin Connect · bật "Upload planned workouts"</div>
+<div style="font-size: 14px">Lần đẩy gần nhất: 06:12 hôm nay · 3 bài</div>
+<button type="button" style="align-self: flex-start; min-height: 44px; padding: 0 16px; margin-top: 4px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit">Đẩy lại tuần này</button>
+</div>
+<div style="flex: 1 1 400px; background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 17px">Garmin Connect (Personal API)</h2><span style="font-size: 13px; font-weight: 600; color: #146C34">● Đã kết nối</span></div>
+<div style="font-size: 14px; color: #5E6675">Kéo activity và file FIT · tự động mỗi 30 phút</div>
+<div style="font-size: 14px">Lần kéo gần nhất: 07:30 hôm nay · 0 bài mới</div>
+<button type="button" style="align-self: flex-start; min-height: 44px; padding: 0 16px; margin-top: 4px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit">Kéo ngay</button>
+</div>
+<div style="flex: 1 1 400px; background: #FFFFFF; border: 1px dashed #D9E0EC; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 17px">Strava</h2><span style="font-size: 13px; font-weight: 600; color: #5E6675">Tùy chọn · chưa kết nối</span></div>
+<div style="font-size: 14px; color: #5E6675">Chỉ hiển thị link và kudos. Dữ liệu Strava không bao giờ được gửi cho AI, theo điều khoản API của Strava.</div>
+<button type="button" style="align-self: flex-start; min-height: 44px; padding: 0 16px; margin-top: 4px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit">Kết nối Strava</button>
+</div>
+<div style="flex: 1 1 400px; background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 17px">AI provider</h2><span style="font-size: 13px; font-weight: 600; color: #146C34">● Qua AI Gateway</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<label style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5E6675">Provider<select style="min-height: 44px; font: inherit; font-size: 14px; color: #111318; border: 1px solid #7D8799; border-radius: 10px; padding: 0 10px; background: #FFFFFF"><option>Anthropic</option><option>OpenAI</option><option>Workers AI</option></select></label>
+<label style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #5E6675">Giới hạn mỗi tháng<input type="text" value="[HẠN MỨC USD]" style="min-height: 44px; box-sizing: border-box; font: inherit; font-size: 14px; color: #111318; border: 1px solid #7D8799; border-radius: 10px; padding: 0 10px"></label>
+</div>
+<div style="font-size: 14px; color: #5E6675">Tháng này: 9 phân tích buổi, 2 tổng kết tuần</div>
+</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 22px 24px">
+<h2 style="margin: 0 0 10px; font-size: 18px">Nhật ký sync</h2>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px">
+<thead><tr><th>Lúc</th><th>Chiều</th><th>Nội dung</th><th>Kết quả</th></tr></thead>
+<tbody>
+<tr><td>17/12 07:30</td><td>Garmin → app</td><td>Kéo activity</td><td style="color: #146C34; font-weight: 600">OK · 0 mới</td></tr>
+<tr><td>17/12 06:12</td><td>app → intervals.icu</td><td>Upsert 3 bài tuần 2</td><td style="color: #146C34; font-weight: 600">OK</td></tr>
+<tr><td>17/12 06:12</td><td>app → intervals.icu</td><td>CN 20/12 · 12 km long</td><td><span style="color: #92400E; font-weight: 600">Chờ · Garmin chưa nhận</span></td></tr>
+<tr><td>15/12 20:04</td><td>Garmin → app</td><td>Test 5K · ghép với bài kế hoạch</td><td style="color: #146C34; font-weight: 600">OK · đã phân tích AI</td></tr>
+<tr><td>15/12 19:31</td><td>Garmin → app</td><td>Kéo activity</td><td><span style="color: #B91C1C; font-weight: 600">Lỗi 401</span> <button type="button" style="min-height: 44px; margin-left: 6px; padding: 0 14px; border: 1.5px solid #0038FF; color: #0038FF; background: #FFFFFF; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700">Thử lại</button></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

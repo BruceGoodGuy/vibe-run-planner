@@ -1,0 +1,30 @@
+rules:
+  - id: domain-no-nondeterminism
+    message: packages/domain phải tất định — không dùng Math.random, Date.now, new Date() không tham số, crypto.randomUUID. Truyền Clock/IdGenerator qua tham số.
+    severity: ERROR
+    languages: [typescript]
+    paths: { include: ["packages/domain/**"] }
+    pattern-either:
+      - pattern: Math.random()
+      - pattern: Date.now()
+      - pattern: new Date()
+      - pattern: crypto.randomUUID()
+  - id: no-dangerously-set-inner-html
+    message: Không dùng dangerouslySetInnerHTML (XSS).
+    severity: ERROR
+    languages: [typescript]
+    pattern: <$X dangerouslySetInnerHTML={...} />
+  - id: no-raw-sql-concat
+    message: Không ghép chuỗi SQL. Dùng Drizzle hoặc prepare().bind().
+    severity: ERROR
+    languages: [typescript]
+    pattern-either:
+      - pattern: $DB.prepare(`...${$X}...`)
+      - pattern: $DB.exec(`...${$X}...`)
+  - id: no-log-secrets
+    message: Không log token, cookie hoặc header Authorization.
+    severity: ERROR
+    languages: [typescript]
+    pattern-either:
+      - pattern: console.$F(..., <... $R.headers.get("authorization") ...>, ...)
+      - pattern: console.$F(..., <... $R.headers.get("cookie") ...>, ...)

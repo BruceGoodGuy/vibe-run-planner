@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Đổi lịch tuần</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Đổi lịch tuần. Khung 430 × 1240 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.ic{min-width:44px;min-height:44px;border:1px solid #E2E7F0;background:#FFFFFF;border-radius:10px;font:inherit;font-size:16px;color:#111318}
+.ic:disabled{color:#D9E0EC}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0; display: flex; justify-content: space-between; align-items: center">
+<a href="MToday.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Hôm nay</a>
+<button type="button" onClick="{{ reset }}" style="min-height: 44px; border: 0; background: none; font: inherit; font-size: 15px; color: #5E6675; padding: 0 8px">Hoàn tác</button>
+</div>
+<div style="padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Tuần 3 · 21–27/12/2026</div>
+<h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 700">Đổi lịch tuần</h1>
+<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #5E6675">{{ hint }}</p>
+</header>
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+<div style="{{ d.rowStyle }}">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="font-size: 14px; font-weight: 700">{{ d.label }} <span style="font-weight: 400; color: #5E6675">{{ d.date }}</span></div>
+<button type="button" onClick="{{ d.toggleBusy }}" aria-pressed="{{ d.busy }}" style="{{ d.busyStyle }}">{{ d.busyText }}</button>
+</div>
+<sc-if value="{{ d.hasWorkout }}" hint-placeholder-val="{{ true }}">
+<div style="{{ d.cardStyle }}">
+<div style="width: 6px; align-self: stretch; border-radius: 3px; background: {{ d.w.color }}"></div>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 15px; font-weight: 700">{{ d.w.title }}</div>
+<div style="font-size: 13px; color: #5E6675">{{ d.w.detail }}</div>
+</div>
+<button type="button" class="ic" aria-label="Lên một ngày" onClick="{{ d.up }}" disabled="{{ d.upDisabled }}">↑</button>
+<button type="button" class="ic" aria-label="Xuống một ngày" onClick="{{ d.down }}" disabled="{{ d.downDisabled }}">↓</button>
+<button type="button" onClick="{{ d.pick }}" style="{{ d.pickStyle }}">{{ d.pickText }}</button>
+</div>
+</sc-if>
+<sc-if value="{{ d.canDrop }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ d.drop }}" style="min-height: 48px; border: 2px dashed #0038FF; background: #EEF3FF; color: #0038FF; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700">{{ d.dropText }}</button>
+</sc-if>
+</div>
+</sc-for>
+<label style="display: flex; gap: 12px; align-items: center; min-height: 48px; font-size: 14px; line-height: 1.4">
+<input type="checkbox" style="width: 22px; height: 22px; flex: none">
+Lưu các ngày bận làm mặc định cho những tuần sau
+</label>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ warnings }}" as="m" hint-placeholder-count="1">
+<div role="status" style="display: flex; gap: 8px; font-size: 13px; line-height: 1.45; color: #0026B3; background: #FEF3C7; border-radius: 10px; padding: 10px 12px"><b aria-hidden="true">!</b>{{ m.text }}</div>
+</sc-for>
+<div style="font-size: 13px; color: #5E6675">{{ summary }}</div>
+<button type="button" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 16px; font-weight: 700">Lưu và cập nhật đồng hồ</button>
+</div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.start = { w1: 1, w2: 3, w3: 5, w4: 6 };
+    this.state = { at: { ...this.start }, busy: [3], sel: null };
+  }
+  renderVals() {
+    const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    const names = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+    const W = {
+      w1: { title: '6 × 800 m @ 5K', detail: 'Interval · 4:00–4:05/km', color: '#0038FF', hard: true },
+      w2: { title: '4 × 1,6 km threshold', detail: 'Threshold · 4:15–4:25/km', color: '#2E5BFF', hard: true },
+      w3: { title: '45’ easy + 6 strides', detail: 'Easy · 5:50–6:25/km', color: '#A9BFFF', hard: false },
+      w4: { title: '12 km long', detail: 'Long · 5:40–6:10/km', color: '#111318', hard: true }
+    };
+    const { at, busy, sel } = this.state;
+    const byDay = {};
+    Object.keys(at).forEach((k) => { byDay[at[k]] = k; });
+    const move = (id, to) => {
+      if (to < 0 || to > 6) return;
+      const next = { ...at };
+      const other = byDay[to];
+      if (other) next[other] = at[id];
+      next[id] = to;
+      this.setState({ at: next, sel: null });
+    };
+    const days = labels.map((l, i) => {
+      const id = byDay[i];
+      const isBusy = busy.indexOf(i) >= 0;
+      const isSel = sel && sel === id;
+      const canDrop = !!sel && at[sel] !== i && !isBusy;
+      return {
+        label: l, date: (21 + i) + '/12', busy: isBusy,
+        busyText: isBusy ? 'Bận' : 'Rảnh',
+        busyStyle: 'min-height: 36px; min-width: 64px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; ' + (isBusy ? 'border: 0; background: #0038FF; color: #FFFFFF' : 'border: 1px solid #D9E0EC; background: #FFFFFF; color: #5E6675'),
+        toggleBusy: () => this.setState({ busy: isBusy ? busy.filter((b) => b !== i) : busy.concat(i) }),
+        rowStyle: 'display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 16px; ' + (isBusy ? 'background: repeating-linear-gradient(135deg, #D9E0EC 0 8px, #EDF1F7 8px 16px); border: 1px solid #E2E7F0' : 'background: #FFFFFF; border: 1px solid #E2E7F0'),
+        hasWorkout: !!id,
+        w: id ? W[id] : W.w1,
+        cardStyle: 'display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 12px; ' + (isSel ? 'background: #EEF3FF; outline: 2px solid #0038FF' : (isBusy ? 'background: #FEF3C7' : 'background: #EDF1F7')),
+        up: () => id && move(id, i - 1), down: () => id && move(id, i + 1),
+        upDisabled: i === 0, downDisabled: i === 6,
+        pick: () => this.setState({ sel: isSel ? null : id }),
+        pickText: isSel ? 'Huỷ' : 'Dời',
+        pickStyle: 'min-height: 44px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; ' + (isSel ? 'border: 0; background: #0038FF; color: #FFFFFF' : 'border: 1px solid #111318; background: #FFFFFF; color: #111318'),
+        canDrop, drop: () => sel && move(sel, i),
+        dropText: byDay[i] ? 'Đổi chỗ với bài này' : 'Chuyển vào ' + names[i]
+      };
+    });
+    const warnings = [];
+    busy.forEach((b) => { if (byDay[b]) warnings.push({ text: names[b] + ' đang bận nhưng vẫn có bài ' + W[byDay[b]].title + '. Hãy dời bài sang ngày khác.' }); });
+    for (let i = 0; i < 6; i++) {
+      const a = byDay[i], b = byDay[i + 1];
+      if (a && b && W[a].hard && W[b].hard) warnings.push({ text: 'Hai bài nặng liền nhau (' + labels[i] + ' và ' + labels[i + 1] + '). Nên cách nhau ít nhất 1 ngày chạy nhẹ hoặc nghỉ.' });
+    }
+    const changed = Object.keys(at).filter((k) => at[k] !== this.start[k]).length;
+    return {
+      days, warnings,
+      hint: sel ? 'Chọn ngày muốn chuyển bài tới. Ngày đã có bài sẽ được đổi chỗ.' : 'Bấm ↑ ↓ để dời từng ngày, hoặc bấm Dời rồi chọn ngày đích. Đánh dấu ngày bận để app cảnh báo.',
+      summary: changed ? changed + ' bài đổi ngày · bài trên đồng hồ sẽ cập nhật theo' : 'Chưa có thay đổi',
+      reset: () => this.setState({ at: { ...this.start }, busy: [3], sel: null })
+    };
+  }
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

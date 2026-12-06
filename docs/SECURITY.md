@@ -1,0 +1,62 @@
+# Bảo mật
+
+App chỉ có một người dùng, nhưng chứa dữ liệu sức khoẻ và token của Garmin và intervals.icu, và chạy trên internet công khai. Vì vậy mọi lớp bảo vệ đều bắt buộc.
+
+## 1. Mô hình đe doạ (rút gọn)
+
+| Đe doạ | Biện pháp | Test |
+|---|---|---|
+| Người lạ truy cập API | Mọi `/api/*` (trừ endpoint đăng nhập) cần phiên hợp lệ. Middleware mặc định chặn, route công khai phải khai báo trong allowlist | `e2e/security/auth.spec.ts`: gọi mọi route không có cookie phải nhận 401 |
+| Dò mã khôi phục, spam đăng nhập | Turnstile + Workers rate limiting (theo IP và theo endpoint); sai 5 lần thì khoá 15 phút | Unit test middleware rate limit |
+| CSRF | Cookie `SameSite=Strict`; kiểm header `Origin` khớp host cho mọi request khác GET | Test: POST với Origin lạ phải nhận 403 |
+| Cướp phiên | Cookie `__Host-session`: `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`; ID 256 bit; lưu hash trong D1; hết hạn 30 ngày; thu hồi được | Unit test thuộc tính cookie |
+| XSS | React escape mặc định; cấm `dangerouslySetInnerHTML` (luật ESLint); CSP chặt (mục 2) | Semgrep rule + test header |
+| Lộ token bên thứ ba | Token mã hoá AES-GCM bằng `TOKEN_ENC_KEY` trước khi lưu KV; không bao giờ trả token về client hay ghi vào log | Unit test: log không chứa chuỗi token |
+| Prompt injection từ dữ liệu | Ghi chú check-in, tên bài từ Garmin, file JSON import đều là **dữ liệu**. Đặt trong khối dữ liệu của prompt, không ghép vào phần chỉ dẫn. Output AI validate bằng Zod và qua bộ kiểm chứng (spec mục 11.4) | Test với ghi chú chứa "ignore previous instructions" |
+| Import JSON độc hại | Zod schema chặt, giới hạn 256 KB, giới hạn số buổi; không `eval` | Unit test kích thước và schema |
+| Tấn công qua file FIT | Giới hạn 10 MB, parse trong try/catch, timeout | Unit test file hỏng |
+| Thư viện có lỗ hổng | `osv-scanner` trong CI; Dependabot hằng tuần | CI `security.yml` |
+| Lộ secret vào git | `gitleaks` ở pre-commit và CI; `.dev.vars` trong `.gitignore`; hook chặn Claude đọc file secret | CI `security.yml` |
+| Ai cũng tạo được passkey đầu tiên | Không có trang đăng ký. Passkey đầu tiên chỉ tạo được bằng `SETUP_TOKEN` dùng một lần; thêm thiết bị phải từ thiết bị đã đăng nhập | E2E đăng ký |
+
+## 2. Header bảo mật (middleware `security-headers`)
+
+```
+Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;
+  img-src 'self' data: blob:; connect-src 'self'; frame-src https://challenges.cloudflare.com;
+  worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+Cross-Origin-Opener-Policy: same-origin
+```
+
+Font Google: ưu tiên tự host Be Vietnam Pro trong `public/fonts` để bỏ hai domain Google khỏi CSP (task T02).
+
+## 3. Checklist cho subagent `security-reviewer`
+
+Với mỗi diff, trả lời có hoặc không, kèm dòng code làm bằng chứng:
+
+1. Route mới có nằm sau middleware phiên không? Nếu công khai thì đã có trong allowlist và có lý do chưa?
+2. Mọi input (body, query, params, header dùng cho logic) đã validate bằng Zod chưa?
+3. Có dữ liệu nhạy cảm (token, dữ liệu sức khoẻ, cookie) nào bị log hay trả về client không?
+4. Có `dangerouslySetInnerHTML`, `eval`, `new Function`, hay URL ghép chuỗi tới dịch vụ ngoài không?
+5. Truy vấn D1 có tham số hoá không (Drizzle hoặc `.bind()`)? Có chuỗi SQL ghép tay không?
+6. Request khác GET có qua kiểm Origin không?
+7. Prompt gửi AI có tách phần chỉ dẫn khỏi dữ liệu người dùng không? Output AI có validate không?
+8. Service worker có cache response chứa cookie, auth hay dữ liệu cá nhân ngoài danh sách cho phép không?
+9. Có thư viện mới không? Nếu có thì giấy phép, số lần tải, lần cập nhật gần nhất ra sao?
+10. Có secret hay khoá nào bị hard-code không?
+
+Mỗi phát hiện ghi mức: **Critical / High / Medium / Low**, kèm cách sửa.
+
+## 4. Quét tự động
+
+| Công cụ | Ở đâu | Chặn merge khi |
+|---|---|---|
+| gitleaks | pre-commit (lefthook) và CI | Có phát hiện |
+| osv-scanner | CI mỗi PR và hằng tuần | Có lỗ hổng High hoặc Critical |
+| semgrep (`p/typescript`, `p/react`, `p/owasp-top-ten` và rule riêng trong `.semgrep/`) | CI | Có phát hiện mức ERROR |
+| Test bảo mật e2e (`e2e/security/*`) | CI | Test đỏ |

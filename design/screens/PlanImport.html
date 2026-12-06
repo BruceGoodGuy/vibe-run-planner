@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Import plan</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Import plan. Khung 1280 × 1180 px, trang desktop. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0;background-color:#F6F8FB;background-image:linear-gradient(to right,rgba(17,19,24,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(17,19,24,.045) 1px,transparent 1px);background-size:32px 32px}
+a{color:#0038FF}a:hover{color:#002ECC}
+.card{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.n{width:28px;height:28px;border-radius:14px;background:#0038FF;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
+.btn{min-height:44px;padding:0 16px;border:1px solid #D9E0EC;background:#FFFFFF;border-radius:10px;font:inherit;font-size:14px;color:#111318}
+.code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px;line-height:1.6;background:#111318;color:#E2E7F0;border-radius:12px;padding:14px 16px;white-space:pre;overflow-x:auto;margin:0}
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.5}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #D9E0EC;white-space:nowrap}
+th{font-size:12px;color:#5E6675;font-weight:600}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #111318; display: flex; flex-wrap: wrap; min-height: 100vh; font-variant-numeric: tabular-nums">
+<nav aria-label="Điều hướng chính" style="flex: 1 1 220px; max-width: 100%; background: #FFFFFF; color: #111318; border-right: 1px solid #E2E7F0; padding: 28px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em; text-transform: uppercase">Run <span style="color: #0038FF">Planner</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+<a href="Main.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Tuần này</a>
+<a href="Plans.dc.html" style="color: #FFFFFF; background: #0038FF; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none; font-weight: 600">Plan</a>
+<a href="Review.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Đánh giá</a>
+<a href="Workout.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Buổi tập</a>
+<a href="AiReview.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; border-radius: 999px; text-decoration: none">Đề xuất AI <span style="background: #0038FF; color: #FFFFFF; border-radius: 999px; padding: 0 9px; font-size: 13px; font-weight: 600">2</span></a>
+<a href="Connections.dc.html" style="color: #5E6675; padding: 0 16px; min-height: 44px; display: flex; align-items: center; border-radius: 999px; text-decoration: none">Kết nối</a>
+</div>
+<div style="margin-top: auto; font-size: 13px; color: #5E6675; line-height: 1.5">Plan chính<br><span style="color: #111318; font-weight: 700; font-size: 15px">5K dưới 20:00</span><br>Race 28/02/2027</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; max-width: 1180px">
+<header>
+<a href="Plans.dc.html" style="font-size: 14px; display: inline-flex; align-items: center; min-height: 44px">← Tất cả plan</a>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700">Import plan</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #5E6675; max-width: 760px; line-height: 1.5">Nhờ một model AI bất kỳ soạn plan theo định dạng runplanner.plan/v1, rồi dán vào đây. App kiểm tra từng bài trước khi lưu thành bản nháp; không có gì lên đồng hồ cho tới khi bạn duyệt.</p>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<section class="card">
+<div style="display: flex; gap: 10px; align-items: center"><span class="n">1</span><h2 style="margin: 0; font-size: 16px">Lấy prompt mẫu</h2></div>
+<div style="font-size: 14px; line-height: 1.5; color: #5E6675">Prompt gồm schema, ví dụ và thể lực hiện tại của bạn (VO2 max, km/tuần, thành tích gần nhất, ngày chạy, ngày gym chân). Dán vào ChatGPT, Gemini hay model nào cũng được.</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn" style="background: #0038FF; color: #FFFFFF; border-color: #0038FF; font-weight: 600">Sao chép prompt</button><button type="button" class="btn">Tải schema (.json)</button></div>
+</section>
+<section class="card">
+<div style="display: flex; gap: 10px; align-items: center"><span class="n">2</span><h2 style="margin: 0; font-size: 16px">Dán kết quả hoặc tải file</h2></div>
+<pre class="code">{
+  "format": "runplanner.plan/v1",
+  "name": "HM 1:35",
+  "goal": { "distance_m": 21097, "target_time": "1:35:00",
+            "race_date": "2027-05-16" },
+  "start_date": "2027-03-01",
+  "pace_groups": {
+    "easy": ["5:50", "6:20"],
+    "threshold": ["4:15", "4:22"],
+    "hm": ["4:28", "4:32"]
+  },
+  "weeks": [
+    { "week": 1, "focus": "Hồi phục",
+      "workouts": [
+        { "day": "tue", "kind": "easy",
+          "title": "40' easy + strides",
+          "steps": [
+            { "kind": "steady", "duration": "40m",
+              "pace": "easy" },
+            { "repeat": 6, "steps": [
+              { "kind": "work", "duration": "20s",
+                "effort": "strides" },
+              { "kind": "rest", "duration": "60s" } ] }
+          ] } ] }
+  ]
+}</pre>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn" style="background: #0038FF; color: #FFFFFF; border-color: #0038FF; font-weight: 600">Kiểm tra</button><button type="button" class="btn">Chọn file .json</button></div>
+</section>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<section class="card">
+<div style="display: flex; gap: 10px; align-items: center"><span class="n">3</span><h2 style="margin: 0; font-size: 16px">Kết quả kiểm tra</h2></div>
+<div class="row" style="background: #E6F4EA"><b style="color: #146C34">✓</b><span>Đúng định dạng v1 · 11 tuần · 44 bài · ngày race khớp với số tuần</span></div>
+<div class="row" style="background: #FEE2E2"><b style="color: #B91C1C">✕</b><span><b>Tuần 4, thứ Ba:</b> pace 3:20–3:30/km nhanh hơn pace 5K hiện tại của bạn (4:16) quá xa. Cần sửa trước khi lưu.</span></div>
+<div class="row" style="background: #FEF3C7"><b style="color: #92400E">!</b><span><b>Tuần 7:</b> km tuần tăng 18% so với tuần 6 (quy tắc của app: tối đa 10%).</span></div>
+<div class="row" style="background: #FEF3C7"><b style="color: #92400E">!</b><span><b>Tuần 8:</b> bài nặng thứ Tư ngay sau gym chân thứ Ba.</span></div>
+<div class="row" style="background: #EDF1F7"><b style="color: #5E6675">i</b><span>Bỏ qua 2 trường lạ: <code>notes_html</code>, <code>coach</code>. Nội dung chữ được hiển thị dạng văn bản thuần.</span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" class="btn" style="font-weight: 600">Sửa lỗi trong bản xem trước</button>
+<button type="button" class="btn">Nhờ AI của app sửa giúp</button>
+</div>
+</section>
+<section class="card">
+<h2 style="margin: 0; font-size: 16px">Xem trước</h2>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr><th>Tuần</th><th>Bắt đầu</th><th>Trọng tâm</th><th>Km</th><th>Trạng thái</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>01/03</td><td>Hồi phục</td><td>32</td><td style="color: #146C34">OK</td></tr>
+<tr><td>2–3</td><td>08/03</td><td>Nền</td><td>38 · 41</td><td style="color: #146C34">OK</td></tr>
+<tr><td>4</td><td>22/03</td><td>Ngưỡng</td><td>44</td><td style="color: #B91C1C; font-weight: 600">1 lỗi</td></tr>
+<tr><td>5–6</td><td>29/03</td><td>Giảm tải, ngưỡng</td><td>34 · 42</td><td style="color: #146C34">OK</td></tr>
+<tr><td>7–8</td><td>12/04</td><td>Đặc thù HM</td><td>50 · 52</td><td style="color: #92400E; font-weight: 600">2 cảnh báo</td></tr>
+<tr><td>9–11</td><td>26/04</td><td>Đặc thù, taper, race</td><td>48 · 38 · 32</td><td style="color: #146C34">OK</td></tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" disabled style="min-height: 44px; padding: 0 18px; border: 0; background: #E2E7F0; color: #5E6675; border-radius: 999px; font: inherit; font-weight: 600">Lưu thành bản nháp (sửa 1 lỗi trước)</button>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

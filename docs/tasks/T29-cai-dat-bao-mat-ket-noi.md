@@ -1,0 +1,31 @@
+# T29 · Cài đặt, bảo mật, kết nối
+
+| | |
+|---|---|
+| Giai đoạn | M6 · Màn hình |
+| Module | auth, sync, web |
+| Phụ thuộc | T07, T09, T18 |
+| Nhãn | `security` |
+| Màn hình mẫu | [`MSecurity`](../../design/screens/MSecurity.html), [`Connections`](../../design/screens/Connections.html) |
+| Spec | SECURITY.md |
+
+## Mục tiêu
+Quản lý passkey, phiên, mã khôi phục, kết nối và trạng thái đồng bộ.
+
+## Phạm vi
+- Danh sách passkey, phiên (đăng xuất từ xa), nhật ký đăng nhập
+- Kết nối Garmin, intervals.icu, AI provider: trạng thái, lần sync cuối, lỗi, thử lại
+
+## Ngoài phạm vi
+- Không có
+
+## Tiêu chí nghiệm thu
+- [ ] Không có giá trị token nào hiện ra client
+- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [ ] Qua `security-reviewer`
+
+## Test bắt buộc
+- E2E; test bảo mật không lộ token
+
+## Ghi chú
+_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--device",
+        "iPhone 14 Pro Max"
+      ]
+    }
+  }
+}

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Sửa bài tập</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Sửa bài tập. Khung 430 × 1400 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.c{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:18px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.lb{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#5E6675}
+.in{min-height:48px;box-sizing:border-box;border:1px solid #7D8799;border-radius:12px;padding:0 12px;font:inherit;font-size:16px;color:#111318;background:#FFFFFF;width:100%}
+.step{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#EDF1F7}
+.bar{width:6px;align-self:stretch;border-radius:3px}
+.sq{min-width:44px;min-height:44px;border:1px solid #D9E0EC;background:#FFFFFF;border-radius:999px;font:inherit;font-size:20px;color:#111318}
+.add{flex:1;min-height:44px;border:1.5px dashed #0038FF;background:#FFFFFF;border-radius:999px;font:inherit;font-size:14px;font-weight:700;color:#0038FF}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0">
+<a href="MPlan.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Plan 5K</a>
+</div>
+<div style="padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Tuần 3 · T3 22/12/2026</div>
+<h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 700">Sửa bài tập</h1>
+</header>
+<section class="c">
+<label class="lb">Tên bài<input class="in" type="text" value="{{ title }}"></label>
+<div style="display: flex; gap: 10px">
+<label class="lb" style="flex: 1">Loại<select class="in"><option>Interval</option><option>Threshold</option><option>Easy</option><option>Long</option><option>Test</option></select></label>
+<label class="lb" style="flex: 1">Ngày<input class="in" type="date" value="2026-12-22"></label>
+</div>
+</section>
+<section class="c">
+<h2 style="margin: 0; font-size: 16px">Các bước</h2>
+<div class="step"><div class="bar" style="background: #8C95A6"></div><div style="flex: 1"><div style="font-size: 15px; font-weight: 600">Khởi động 15'</div><div style="font-size: 13px; color: #5E6675">Easy · 5:50–6:25/km</div></div></div>
+<div style="border: 2px solid #0038FF; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 14px; font-weight: 700">Lặp lại</span>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" class="sq" aria-label="Bớt một lần" onClick="{{ dec }}">−</button>
+<span style="font-size: 20px; font-weight: 700; min-width: 40px; text-align: center">{{ reps }}×</span>
+<button type="button" class="sq" aria-label="Thêm một lần" onClick="{{ inc }}">+</button>
+</div>
+</div>
+<div class="step" style="background: #EEF3FF"><div class="bar" style="background: #0038FF"></div><div style="flex: 1"><div style="font-size: 15px; font-weight: 600">Chạy 800 m</div><div style="font-size: 13px; color: #5E6675">Pace 4:00–4:05/km</div></div><span style="font-size: 13px; color: #0038FF; font-weight: 600">Sửa</span></div>
+<div class="step"><div class="bar" style="background: #8C95A6"></div><div style="flex: 1"><div style="font-size: 15px; font-weight: 600">Nghỉ 2'</div><div style="font-size: 13px; color: #5E6675">Jog nhẹ hoặc đi bộ</div></div><span style="font-size: 13px; color: #0038FF; font-weight: 600">Sửa</span></div>
+</div>
+<div class="step"><div class="bar" style="background: #8C95A6"></div><div style="flex: 1"><div style="font-size: 15px; font-weight: 600">Thả lỏng 10'</div><div style="font-size: 13px; color: #5E6675">Easy · 5:50–6:25/km</div></div></div>
+<div style="display: flex; gap: 8px"><button type="button" class="add">+ Bước</button><button type="button" class="add">+ Khối lặp</button></div>
+</section>
+<section class="c" style="flex-direction: row; justify-content: space-around; text-align: center">
+<div><div style="font-size: 12px; color: #5E6675">Tổng</div><div style="font-size: 20px; font-weight: 700">{{ km }} km</div></div>
+<div><div style="font-size: 12px; color: #5E6675">Thời gian</div><div style="font-size: 20px; font-weight: 700">{{ mins }} phút</div></div>
+<div><div style="font-size: 12px; color: #5E6675">Chạy nhanh</div><div style="font-size: 20px; font-weight: 700">{{ fast }} km</div></div>
+</section>
+<sc-if value="{{ warn }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #FEF3C7; border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.5; color: #0026B3">{{ warnText }}</div>
+</sc-if>
+<section class="c">
+<h2 style="margin: 0; font-size: 16px">Áp dụng cho</h2>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px"><input type="radio" name="scope" checked style="width: 22px; height: 22px">Chỉ bài này</label>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px"><input type="radio" name="scope" style="width: 22px; height: 22px">Mọi bài interval còn lại trong plan</label>
+</section>
+<button type="button" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 16px; font-weight: 700">Lưu và cập nhật đồng hồ</button>
+<button type="button" style="min-height: 48px; border: 0; background: none; font: inherit; font-size: 15px; color: #B91C1C">Xoá bài này khỏi plan</button>
+</div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const n = (this.state && this.state.n) || 6;
+    const fast = n * 0.8;
+    const km = 2.5 + fast + n * 0.3 + 1.6;
+    const mins = Math.round(15 + n * (0.8 * 4.04 + 2) + 10);
+    const warn = n >= 9;
+    return {
+      reps: n,
+      title: n + ' × 800 m @ 5K',
+      km: km.toFixed(1).replace('.', ','),
+      fast: fast.toFixed(1).replace('.', ','),
+      mins,
+      warn,
+      warnText: 'Kế hoạch gốc là 6 lần (4,8 km chạy nhanh). ' + n + ' lần tăng ' + Math.round((n / 6 - 1) * 100) + '% khối lượng chạy nhanh. Nên tăng tối đa 1–2 lần mỗi tuần.',
+      inc: () => this.setState({ n: Math.min(n + 1, 16) }),
+      dec: () => this.setState({ n: Math.max(n - 1, 1) })
+    };
+  }
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

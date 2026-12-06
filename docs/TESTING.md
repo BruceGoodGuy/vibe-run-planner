@@ -1,0 +1,40 @@
+# Test
+
+## Các tầng
+
+| Tầng | Công cụ | Chạy ở đâu | Bắt buộc cho |
+|---|---|---|---|
+| Unit (domain) | Vitest | Node, không mạng | Mọi hàm trong `packages/domain`, mục tiêu ≥ 90% nhánh |
+| Golden fixtures | Vitest | Node | Engine: 12 hồ sơ mẫu ra đúng plan kỳ vọng, so khớp từng byte |
+| Property-based | Vitest + fast-check | Node | Engine: mọi plan sinh ra đều qua V01–V15. Ngẫu nhiên **chỉ** có trong test |
+| Integration (worker) | Vitest + `@cloudflare/vitest-pool-workers` | Runtime Workers, D1 local | Route, middleware, repository |
+| E2E | Playwright | Chromium (desktop), WebKit (iPhone) | Mọi màn hình và luồng chính |
+| Accessibility | `@axe-core/playwright` | Trong E2E | Mọi màn hình: không có vi phạm `serious` hoặc `critical` |
+| Bảo mật | Playwright + Vitest | CI | Xem `docs/SECURITY.md` |
+| PWA | Playwright | CI | Xem `docs/PWA.md` |
+
+## Profile Playwright
+
+| Tên | Engine | Viewport | Ghi chú |
+|---|---|---|---|
+| `iphone-14-pro-max` | WebKit | 430 × 932, DPR 3, touch | Thiết bị chính |
+| `desktop` | Chromium | 1280 × 900 | |
+
+## Quy ước
+
+- **Selector:** ưu tiên `getByRole` và `getByLabel`. `data-testid` chỉ dùng khi không có role phù hợp. Đây cũng là cách kiểm accessibility.
+- **Cô lập:** mỗi test tự tạo dữ liệu qua endpoint test-only, chỉ bật khi `ENV=test`. Không phụ thuộc thứ tự chạy.
+- **Ngoài ứng dụng:** Garmin, intervals.icu và AI được giả lập bằng fake adapter (inject qua `ENV=test`). **Không gọi dịch vụ thật trong test.**
+- **Đăng nhập trong E2E:** dùng virtual authenticator của Chromium (CDP `WebAuthn.addVirtualAuthenticator`). Profile WebKit dùng phiên tạo sẵn qua endpoint test-only.
+- **Thời gian:** đóng băng bằng `page.clock` (Playwright) và `Clock` giả trong worker. Ngày mẫu là thứ Năm 17/12/2026, giống trên canvas.
+- **Test không ổn định (flaky):** không được thêm `retry` để che. Phải tìm nguyên nhân.
+
+## Lệnh
+
+```bash
+pnpm test                    # unit + integration
+pnpm test:golden             # golden fixtures của engine
+pnpm test:e2e                # cả hai profile
+pnpm test:e2e --ui           # chế độ xem để debug
+pnpm exec playwright show-report
+```

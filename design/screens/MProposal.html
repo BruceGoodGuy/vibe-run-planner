@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Đề xuất lùi pace</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Chi tiết đề xuất lùi pace. Khung 430 × 1260 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #D9E0EC;font-size:14px}
+.old{color:#5E6675;text-decoration:line-through}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0">
+<a href="MAiReview.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Đề xuất</a>
+</div>
+<div style="padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Sau bài test 15/12 · chờ duyệt</div>
+<h1 style="margin: 2px 0 0; font-size: 26px; font-weight: 700; line-height: 1.25">Lùi các nhóm pace 5 s/km từ tuần 3</h1>
+</header>
+<section style="background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 16px">
+<div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px">Lý do</h2><span style="font-size: 12px; font-weight: 700; background: #0038FF; color: #FFFFFF; padding: 3px 10px; border-radius: 999px">AI</span></div>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55">Test 21:18 chậm hơn mốc 21:05 dùng để lập plan. Giữ pace cũ thì rep 5K tuần 3–5 gần mức hết sức. Lùi 5 s/km giữ đúng cường độ; mục tiêu sub-20 không đổi, kiểm tra lại ở test tuần 11.</p>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 8px 16px">
+<h2 style="margin: 8px 0 4px; font-size: 16px">Thay đổi</h2>
+<div class="row"><div><b>T3</b> 6 × 800 m</div><div><span class="old">3:55–4:00</span> <b>4:00–4:05</b></div></div>
+<div class="row"><div><b>T3</b> 4 × 1,6 km T</div><div><span class="old">4:10–4:20</span> <b>4:15–4:25</b></div></div>
+<div class="row"><div><b>T4</b> 5 × 1 km</div><div><span class="old">4:00–4:05</span> <b>4:05–4:10</b></div></div>
+<div class="row"><div><b>T4</b> Tempo 20'</div><div><span class="old">4:10–4:20</span> <b>4:15–4:25</b></div></div>
+<div class="row"><div><b>T5</b> 8 × 600 m</div><div><span class="old">3:40–3:48</span> <b>3:45–3:53</b></div></div>
+<div class="row"><div><b>T5</b> 3 × 2 km T</div><div><span class="old">4:10–4:20</span> <b>4:15–4:25</b></div></div>
+<div style="font-size: 13px; color: #5E6675; padding: 8px 0 10px; border-top: 1px solid #D9E0EC">+ 14 bài easy và long tuần 3–10 đổi theo. Tuần 11–12 giữ nguyên.</div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 16px">
+<h2 style="margin: 0; font-size: 16px">Kiểm tra trong code</h2>
+<ul style="margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45">
+<li><span style="color: #146C34; font-weight: 700">✓</span> Km tuần tăng không quá 10%</li>
+<li><span style="color: #146C34; font-weight: 700">✓</span> Ngày race và số buổi giữ nguyên</li>
+<li><span style="color: #146C34; font-weight: 700">✓</span> Chỉ dùng dữ liệu nguồn Garmin</li>
+</ul>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<label for="ask" style="font-size: 16px; font-weight: 700">Yêu cầu AI chỉnh plan</label>
+<textarea id="ask" rows="3" placeholder="Ví dụ: tuần 9 về quê ăn Tết, chỉ chạy được 3 buổi" style="font: inherit; font-size: 16px; padding: 12px; border: 1px solid #7D8799; border-radius: 12px; resize: vertical"></textarea>
+<button type="button" style="min-height: 48px; border: 1.5px solid #0038FF; background: #FFFFFF; color: #0038FF; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700">Gửi yêu cầu</button>
+</section>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px">
+<button type="button" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 16px; font-weight: 700">Duyệt và đẩy lên đồng hồ</button>
+<div style="display: flex; gap: 8px">
+<button type="button" style="flex: 1; min-height: 48px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit; font-size: 15px">Sửa</button>
+<button type="button" style="flex: 1; min-height: 48px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit; font-size: 15px">Từ chối</button>
+</div>
+</div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1260}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

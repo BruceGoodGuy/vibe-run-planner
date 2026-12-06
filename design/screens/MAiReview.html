@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Đề xuất</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Đề xuất (hộp thư). Khung 430 × 1100 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.c{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:18px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;align-self:flex-start}
+.h{margin:4px 4px 0;font-size:13px;font-weight:700;color:#5E6675;letter-spacing:.4px}
+.tab{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:#5E6675;text-decoration:none;position:relative}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="padding: max(20px, env(safe-area-inset-top)) 20px 24px; display: flex; flex-direction: column; gap: 12px">
+<header>
+<div style="font-size: 14px; color: #5E6675">Không thay đổi nào được áp dụng khi chưa duyệt</div>
+<h1 style="margin: 2px 0 0; font-size: 28px; font-weight: 700">Đề xuất</h1>
+</header>
+<h2 class="h">CHỜ DUYỆT · 2</h2>
+<section class="c" style="border-color: #F3D58A">
+<div style="display: flex; gap: 6px"><span class="tag" style="background: #FEF3C7; color: #92400E">Sẵn sàng 38/100</span><span class="tag" style="background: #EEF3FF; color: #0038FF">Quy tắc trong app</span></div>
+<div style="font-size: 16px; font-weight: 700">Đổi threshold hôm nay thành 40' easy, dời threshold sang T6 18/12</div>
+<div style="font-size: 13px; color: #5E6675">Hết hạn 17:00 hôm nay · sau đó giữ bài gốc</div>
+<div style="display: flex; gap: 8px">
+<button type="button" style="flex: 1; min-height: 48px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700">Duyệt</button>
+<button type="button" style="flex: 1; min-height: 48px; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; font: inherit; font-size: 15px">Từ chối</button>
+</div>
+</section>
+<a href="MProposal.dc.html" class="c" style="text-decoration: none; color: #111318">
+<div style="display: flex; gap: 6px"><span class="tag" style="background: #0038FF; color: #FFFFFF">AI</span><span class="tag" style="background: #D9E0EC">Sau test 15/12</span></div>
+<div style="font-size: 16px; font-weight: 700">Lùi các nhóm pace 5 s/km từ tuần 3</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px"><span style="color: #5E6675">6 bài nặng + 14 bài nhẹ thay đổi</span><span style="color: #0038FF; font-weight: 600">Xem chi tiết ›</span></div>
+</a>
+<h2 class="h">ĐÃ XỬ LÝ</h2>
+<section class="c" style="gap: 0; padding: 4px 16px">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #D9E0EC"><div><div style="font-size: 15px">Dời threshold T5 → T6</div><div style="font-size: 13px; color: #5E6675">Tuần 1 · 10/12</div></div><span style="font-size: 13px; font-weight: 600; color: #146C34">Đã duyệt</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0"><div><div style="font-size: 15px">Tăng long run lên 14 km</div><div style="font-size: 13px; color: #5E6675">08/12 · lý do: chân còn mỏi</div></div><span style="font-size: 13px; font-weight: 600; color: #5E6675">Đã từ chối</span></div>
+</section>
+<section class="c">
+<label for="ask" style="font-size: 16px; font-weight: 700">Yêu cầu AI chỉnh plan</label>
+<textarea id="ask" rows="3" placeholder="Ví dụ: tuần 9 về quê ăn Tết, chỉ chạy được 3 buổi" style="font: inherit; font-size: 16px; padding: 12px; border: 1px solid #7D8799; border-radius: 12px; resize: vertical"></textarea>
+<button type="button" style="min-height: 48px; border: 1.5px solid #0038FF; background: #FFFFFF; color: #0038FF; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700">Gửi yêu cầu</button>
+</section>
+</div>
+<nav aria-label="Điều hướng chính" style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 2px max(22px, env(safe-area-inset-bottom))">
+<a href="MToday.dc.html" class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"></path></svg>Hôm nay</a>
+<a href="MPlans.dc.html" class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Plan</a>
+<a href="MInsights.dc.html" class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 5-7"></path></svg>Chỉ số</a>
+<a href="MAiReview.dc.html" aria-current="page" class="tab" style="color: #0038FF; font-weight: 700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0038FF" stroke-width="2" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"></path></svg>Đề xuất<span style="position: absolute; top: 4px; left: 56%; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 0 6px">2</span></a>
+<a href="MSecurity.dc.html" class="tab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"></path></svg>Cài đặt</a>
+</nav>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

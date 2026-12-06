@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Plan</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Plan. Khung 430 × 1260 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+a{color:#0038FF}a:hover{color:#002ECC}
+.wk{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #E2E7F0}
+.n{width:32px;height:32px;border-radius:16px;background:#EDF1F7;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+.t{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.01em}.leg{font-size:12px;color:#5E6675}.s{font-size:13px;color:#5E6675;line-height:1.45}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="padding: max(20px, env(safe-area-inset-top)) 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<header>
+<a href="MPlans.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 600; text-decoration: none">‹ Tất cả plan</a>
+<div style="font-size: 14px; color: #5E6675">07/12/2026 → race 28/02/2027</div>
+<h1 style="margin: 2px 0 0; font-size: 28px; font-weight: 700">Plan 5K sub-20</h1>
+</header>
+<a href="MPlanWizard.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #D9E0EC; background: #FFFFFF; border-radius: 999px; text-decoration: none; color: #111318; font-size: 15px; font-weight: 600; margin-top: -4px">+ Tạo plan mới (5K, 10K, HM, Full)</a>
+<section aria-label="Giai đoạn" style="background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 14px 16px">
+<div style="display: flex; gap: 3px; height: 10px">
+<div style="flex: 2; background: #D9E0EC; border-radius: 5px"></div><div style="flex: 4; background: #A9BFFF; border-radius: 5px"></div><div style="flex: 4; background: #0038FF; border-radius: 5px"></div><div style="flex: 2; background: #111318; border-radius: 5px"></div>
+</div>
+<div style="display: flex; gap: 3px; margin-top: 8px; font-size: 12px; color: #5E6675"><div style="flex: 2">Hồi phục</div><div style="flex: 4">Ngưỡng + VO2</div><div style="flex: 4">Đặc thù 5K</div><div style="flex: 2">Race</div></div>
+</section>
+<section aria-label="Nhóm pace" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #FFFFFF; border: 1px solid #E2E7F0; border-radius: 16px; padding: 10px 12px"><div style="font-size: 12px; color: #5E6675">Easy</div><div style="font-size: 14px; font-weight: 700">5:45–6:20</div></div>
+<div style="background: #FFFFFF; border: 1px solid #E2E7F0; border-radius: 16px; padding: 10px 12px"><div style="font-size: 12px; color: #5E6675">Threshold</div><div style="font-size: 14px; font-weight: 700">4:10–4:20</div></div>
+<div style="background: #0038FF; color: #FFFFFF; border: 1px solid #0038FF; border-radius: 16px; padding: 10px 12px"><div style="font-size: 12px; color: rgba(255, 255, 255, 0.8)">5K</div><div style="font-size: 14px; font-weight: 700">3:55–4:00</div></div>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #E2E7F0; box-shadow: 0 8px 24px rgba(0, 56, 255, 0.04); border-radius: 18px; padding: 6px 16px">
+<div class="wk" style="border-top: 0"><div class="n" style="background: #E6F4EA; color: #146C34">✓</div><div><div class="t">Tuần 1 · Hồi phục</div><div class="s">07/12 · đã xong 4/4 buổi</div></div></div>
+<div class="wk" style="background: #9BE12C; margin: 0 -16px; padding-left: 16px; padding-right: 16px; border-top-color: #9BE12C"><div class="n" style="background: #111318; color: #FFFFFF">2</div><div style="flex: 1"><div class="t">Tuần 2 · Test lấy pace</div><div class="s" style="color: #111318">14/12 · Test 5K · 3 × 1,6 km T · 12 km</div></div><span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em">Tuần này</span></div>
+<a href="MWorkoutEdit.dc.html" class="wk" style="text-decoration: none; color: #111318"><div class="n">3</div><div style="flex: 1"><div class="t">Ngưỡng + VO2</div><div class="s">21/12 · 6 × 800 m · 4 × 1,6 km T · 12 km</div></div><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 999px; border: 1.5px solid #0038FF; color: #0038FF; display: flex; align-items: center; justify-content: center; flex: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0038FF" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span><span style="position: absolute; left: -9999px">Sửa tuần 3</span></a>
+<div class="wk"><div class="n">4</div><div><div class="t">Ngưỡng + VO2</div><div class="s">28/12 · 5 × 1 km · tempo 20' · 13 km</div></div></div>
+<div class="wk"><div class="n">5</div><div><div class="t">Ngưỡng + VO2</div><div class="s">04/01 · 8 × 600 m · 3 × 2 km T · 13 km</div></div></div>
+<div class="wk"><div class="n">6</div><div><div class="t">Giảm tải</div><div class="s">11/01 · 6 × 400 m · tempo 15' · 10 km</div></div></div>
+<div class="wk"><div class="n">7</div><div><div class="t">Đặc thù 5K</div><div class="s">18/01 · 5 × 1 km · 2 × 3 km T · 14 km</div></div></div>
+<div class="wk"><div class="n">8</div><div><div class="t">Đặc thù 5K</div><div class="s">25/01 · 12 × 400 m · tempo 25' · 14 km</div></div></div>
+<div class="wk"><div class="n">9</div><div><div class="t">Đặc thù 5K · Tết</div><div class="s">01/02 · 3 × 1,6 km · 4 × 1,6 km T · 13 km</div></div></div>
+<div class="wk"><div class="n">10</div><div><div class="t">Đặc thù 5K · Tết</div><div class="s">08/02 · 4 × 1,2 km · 2+1+1 km · 12 km</div></div></div>
+<div class="wk"><div class="n">11</div><div><div class="t">Test</div><div class="s">15/02 · Test 5K · 3 × 1,6 km T · 10 km</div></div></div>
+<div class="wk"><div class="n" style="background: #0038FF; color: #FFFFFF">12</div><div><div class="t">Taper + race</div><div class="s">22/02 · 4 × 400 m · 2 km @ 5K · race 28/02</div></div></div>
+</section>
+</div>
+<nav aria-label="Điều hướng chính" style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 2px max(22px, env(safe-area-inset-bottom))">
+<a href="MToday.dc.html" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; color: #5E6675; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"></path></svg>Hôm nay</a>
+<a href="MPlans.dc.html" aria-current="page" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 700; color: #0038FF; text-decoration: none; position: relative"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0038FF" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Plan</a>
+<a href="MInsights.dc.html" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; color: #5E6675; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><path d="M4 19h16M6 15l4-5 4 3 5-7"></path></svg>Chỉ số</a>
+<a href="MAiReview.dc.html" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; color: #5E6675; text-decoration: none; position: relative"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><path d="M5 5h14v10H9l-4 4z"></path></svg>Đề xuất<span style="position: absolute; top: 4px; left: 54%; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 0 6px">2</span></a>
+<a href="MSecurity.dc.html" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; color: #5E6675; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5E6675" stroke-width="2" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"></path></svg>Cài đặt</a>
+</nav>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1260}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>

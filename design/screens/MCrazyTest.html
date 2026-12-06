@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run Planner — Test pace</title>
+<!-- Màn mẫu đã chốt trên canvas thiết kế: Crazy mode · ngày test pace. Khung 430 × 1440 px, trang mobile. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+input,select,textarea{font-size:16px !important}
+input[type=checkbox],input[type=radio]{accent-color:#0038FF}
+html{-webkit-text-size-adjust:100%}
+button,a,input,select,label{touch-action:manipulation}
+:focus-visible{outline:3px solid #0038FF;outline-offset:2px}
+.on-cobalt :focus-visible{outline-color:#FFFFFF}
+h1{text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05}
+h1::after{content:"";display:block;width:36px;height:4px;background:#0038FF;border-radius:2px;margin-top:12px}
+.on-cobalt h1::after{background:#9BE12C}
+.tab[aria-current="page"]::before,nav[aria-label="Điều hướng chính"] > a[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:#0038FF}
+body{margin:0}
+.card{background:#FFFFFF;border:1px solid #E2E7F0;border-radius:20px;box-shadow:0 8px 24px rgba(0,56,255,.04);padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5E6675}
+.src{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.g{background:#EDF1F7;color:#5E6675}.ai{background:#0038FF;color:#FFFFFF}.rule{background:#EEF3FF;color:#0038FF}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.45}
+.rw:first-of-type{border-top:0}
+.k{font-size:12px;color:#5E6675}.v{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.seg{flex:1;min-height:44px;border-radius:999px;border:1px solid #D9E0EC;background:#FFFFFF;font:inherit;font-size:14px;font-weight:700;color:#111318}
+.seg.on{background:#0038FF;border-color:#0038FF;color:#FFFFFF}
+.in{min-height:48px;box-sizing:border-box;border:1px solid #7D8799;border-radius:14px;padding:0 14px;font:inherit;font-size:16px;color:#111318;background:#FFFFFF;width:100%}
+.cite{font-size:12px;color:#5E6675;line-height:1.5}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #E2E7F0;font-size:14px;line-height:1.35}
+.dd{font-size:12px;font-weight:700;color:#5E6675;text-transform:uppercase}
+.t{font-weight:700}.s{font-size:13px;color:#5E6675}
+.km{font-size:13px;font-weight:700}
+.rest .t{font-weight:500;color:#5E6675}
+
+a{color:#0038FF}a:hover{color:#002ECC}
+</style>
+</head>
+<body>
+<template id="dc-template">
+<div style="width: 430px; min-height: 932px; box-sizing: border-box; background-color: #F6F8FB; background-image: linear-gradient(to right, rgba(17, 19, 24, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(17, 19, 24, 0.045) 1px, transparent 1px); background-size: 32px 32px; color: #111318; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="position: sticky; top: 0; z-index: 2; background: rgba(246, 248, 251, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 1px solid #E2E7F0"><a href="MCrazySetup.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; text-decoration: none; padding: 0 8px">‹ Crazy mode</a></div><div style="padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 16px"><header><div style="font-size: 14px; color: #5E6675">T7 19/12 · 5:30 sáng · còn 22 ngày tới race</div><h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 700">Test 5K hết sức</h1></header>
+<section class="card" aria-label="Vì sao test">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">Vì sao là 5K</h2><span class="src rule">Quy tắc app</span></div>
+<p style="margin: 0; font-size: 14px; line-height: 1.55">Mục tiêu cần dựa trên sức hôm nay, không dựa trên PB cũ. 5K đủ dài để quy đổi sang HM và đủ ngắn để chân hồi lại sau 2–3 ngày, nên không ăn vào khối tăng tải.</p>
+</section>
+<section class="card" aria-label="Cách chạy">
+<h2 class="lbl">Cách chạy</h2>
+<div>
+<div class="rw"><span><b>Khởi động 15'</b><br><span class="s">Chạy nhẹ 5:40–6:10/km, cuối có 4 lượt tăng tốc 80 m</span></span></div>
+<div class="rw"><span><b>5K hết sức</b><br><span class="s">Đường phẳng, ít đèn đỏ. Km 1 không nhanh hơn 4:15, từ km 3 mới tăng dần</span></span></div>
+<div class="rw"><span><b>Thả lỏng 10'</b><br><span class="s">Chạy rất nhẹ hoặc đi bộ</span></span></div>
+</div>
+</section>
+<section class="card" aria-label="Điều kiện để kết quả hợp lệ">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="lbl">Điều kiện hợp lệ</h2><span class="src g">Garmin kiểm tra</span></div>
+<div>
+<div class="rw"><span>Ngủ đêm trước từ 6 giờ</span><b style="color: #146C34">7h05</b></div>
+<div class="rw"><span>Không tập chân 48 giờ trước</span><b style="color: #146C34">Đạt</b></div>
+<div class="rw"><span>Nhiệt độ lúc chạy không quá 28°C</span><b style="color: #146C34">26°C</b></div>
+<div class="rw"><span>Tổng leo dốc dưới 30 m</span><b style="color: #146C34">12 m</b></div>
+</div>
+</section>
+<section aria-label="Kết quả test" style="background: #0038FF; color: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.88)">Kết quả</span><span style="font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.15); border-radius: 999px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 999px; background: #9BE12C"></span>Epix · hợp lệ</span></div>
+<div><div style="font-size: 48px; font-weight: 700; letter-spacing: -0.02em; line-height: 1">21:05</div><span style="display: inline-block; margin-top: 10px; background: #FFFFFF; color: #0038FF; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px">nhanh hơn test 15/12: 13 giây</span></div>
+<div style="font-size: 14px; color: rgba(255, 255, 255, 0.88)">4:13/km · nhịp tim TB 176, tối đa 186</div>
+</section>
+<section class="card" aria-label="Pace từng km">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="lbl">Pace từng km</h2><span class="s">cột cao hơn là nhanh hơn</span></div>
+<div role="img" aria-label="Pace từng km: 4:16, 4:14, 4:13, 4:12, 4:10" style="display: flex; justify-content: space-between; align-items: flex-end; height: 120px"><div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 36px; height: 70px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">4:16</div><span style="font-size: 12px; color: #5E6675">km 1</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 36px; height: 80px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">4:14</div><span style="font-size: 12px; color: #5E6675">km 2</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 36px; height: 85px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">4:13</div><span style="font-size: 12px; color: #5E6675">km 3</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 36px; height: 90px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">4:12</div><span style="font-size: 12px; color: #5E6675">km 4</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="width: 36px; height: 100px; border-radius: 999px; background: #0038FF; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; justify-content: center; padding-top: 8px; box-sizing: border-box">4:10</div><span style="font-size: 12px; color: #5E6675">km 5</span></div></div>
+<div class="s">Chia sức đều, km cuối nhanh nhất: kết quả phản ánh đúng sức, dùng được để tính mục tiêu.</div>
+</section>
+</div>
+<div style="margin-top: auto; position: sticky; bottom: 0; background: #FFFFFF; border-top: 1px solid #E2E7F0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px"><a href="MCrazyGoal.dc.html" style="min-height: 52px; border: 0; background: #0038FF; color: #FFFFFF; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.02em; font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Tính mục tiêu</a></div>
+</div>
+</template>
+<div id="dc-root"></div>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":430,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+<script src="./dc-lite.js"></script>
+</body>
+</html>
