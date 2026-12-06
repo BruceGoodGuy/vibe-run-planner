@@ -1,0 +1,18 @@
+# Tài liệu và file harness giữ nguyên định dạng (TASKS.md được hook đọc theo từng dòng).
+docs/
+design/
+CLAUDE.md
+README.md
+.claude/
+.github/
+pnpm-lock.yaml
+**/worker-configuration.d.ts
+**/dist/
+**/.wrangler/
+playwright-report/
+test-results/
+coverage/
+# File harness: giữ nguyên, không format lại.
+.mcp.json
+.semgrep/
+lefthook.yml

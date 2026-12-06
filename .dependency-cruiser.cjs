@@ -5,14 +5,16 @@ module.exports = {
       name: 'domain-is-pure',
       comment: 'packages/domain chỉ được phụ thuộc packages/contracts và thư viện thuần (zod).',
       severity: 'error',
-      from: { path: '^packages/domain/' },
-      to: { pathNot: ['^packages/domain/', '^packages/contracts/', '^node_modules/zod/'] },
+      // File test được import vitest; luật tất định cho test do ESLint lo.
+      from: { path: '^packages/domain/', pathNot: '\\.(test|spec)\\.ts$' },
+      // pnpm resolve symlink ra node_modules/.pnpm/zod@x/node_modules/zod/ nên không neo ^.
+      to: { pathNot: ['^packages/domain/', '^packages/contracts/', '(^|/)node_modules/zod/'] },
     },
     {
       name: 'contracts-are-leaf',
       severity: 'error',
-      from: { path: '^packages/contracts/' },
-      to: { pathNot: ['^packages/contracts/', '^node_modules/zod/'] },
+      from: { path: '^packages/contracts/', pathNot: '\\.(test|spec)\\.ts$' },
+      to: { pathNot: ['^packages/contracts/', '(^|/)node_modules/zod/'] },
     },
     {
       name: 'adapters-no-domain',
@@ -58,6 +60,12 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     tsConfig: { fileName: 'tsconfig.json' },
     tsPreCompilationDeps: true,
-    exclude: { path: ['(^|/)dist/', '\\.wrangler/'] },
+    // design/ là màn mẫu để tham khảo, không phải code app.
+    exclude: { path: ['(^|/)dist/', '\\.wrangler/', '^design/'] },
+    // Resolve package workspace qua trường "exports" (trỏ thẳng vào src/index.ts).
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+    },
   },
 };

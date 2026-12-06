@@ -19,7 +19,7 @@ else echo "(bỏ qua: chưa cài osv-scanner; CI vẫn quét)"; fi
 echo "== semgrep"
 if has semgrep; then
   semgrep scan --error --quiet --config p/typescript --config p/react --config p/owasp-top-ten --config .semgrep/ \
-    --exclude node_modules --exclude dist . || status=1
+    --exclude node_modules --exclude dist --exclude design . || status=1
 else echo "(bỏ qua: chưa cài semgrep; CI vẫn quét)"; fi
 
 echo "== test bảo mật e2e"
