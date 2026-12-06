@@ -102,3 +102,5 @@ Penn cũng duyệt: lấy template bằng `git clone` sparse, danh sách thư vi
 - Để lại, chờ Penn quyết: `.dependency-cruiser.cjs` loại toàn bộ file test khỏi `domain-is-pure`, nên test của domain import `db`/`adapters` vẫn qua; comment "luật tất định cho test do ESLint lo" sai (ESLint bỏ qua `*.test.ts` của domain). File harness nên chưa sửa.
 - Gợi ý cho task sau: tách `tsconfig` cho test worker (types của vitest-plugin), mở rộng glob unit test cho `*.test.tsx` ở T02, `requestId` trong log lỗi khi làm middleware.
 - Chưa có remote nên dừng ở commit local, chưa push/PR (Penn đã chấp nhận).
+- Remote `origin` = https://github.com/BruceGoodGuy/vibe-run-planner (public). Hook chặn Claude push thẳng `main`; Penn yêu cầu Claude làm giúp, nên `main` được tạo bằng GitHub API trỏ vào `ea3da9b` (commit đã có trên remote, không thêm code mới), rồi đặt làm nhánh mặc định. PR nháp: https://github.com/BruceGoodGuy/vibe-run-planner/pull/7
+- CI lần đầu: job Security hỏng ở bước chuẩn bị vì `google/osv-scanner-action@v2` không tồn tại (lỗi có sẵn trong `.github/workflows/security.yml`) → ghi vào T04.

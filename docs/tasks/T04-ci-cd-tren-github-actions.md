@@ -42,3 +42,4 @@ semgrep (`p/...` + `.semgrep/`) có 17 phát hiện trong `.github/`; CI chạy 
 - Phụ: bước `d1 migrations apply DB` sẽ lỗi khi `wrangler.jsonc` chưa có binding `DB`.
 - Local trên Windows cần `PYTHONUTF8=1` cho semgrep (đã thêm vào `scripts/security-scan.sh` ở T01).
 - `pnpm-workspace.yaml`: nâng `minimumReleaseAge` từ 1440 lên 10080 (7 ngày) và bỏ dòng `# nosemgrep` phía trên nó. Ở T01 chưa nâng được vì lockfile có 55 gói mới hơn 7 ngày. Nhớ thêm `cooldown` 7 ngày cho Dependabot để khớp.
+- `security.yml`: `google/osv-scanner-action/osv-scanner-action@v2` không resolve được ("unable to find version `v2`"), nên job Security hỏng ngay ở bước Set up job trên PR #7 (T01). Ghim theo SHA của một release có thật.
