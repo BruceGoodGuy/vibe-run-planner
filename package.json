@@ -12,11 +12,12 @@
     "typecheck": "tsc -b",
     "lint": "eslint . && prettier --check .",
     "deps:check": "depcruise apps packages e2e --config .dependency-cruiser.cjs",
-    "test": "vitest run --project unit --project worker",
+    "test": "vitest run --project unit --project ui --project worker",
     "test:golden": "vitest run --project golden --passWithNoTests",
     "test:e2e": "playwright test",
-    "check": "pnpm -s typecheck && pnpm -s lint && pnpm -s deps:check && pnpm -s test && pnpm -s test:golden",
-    "check:quick": "tsc -b && eslint --cache . && vitest run --changed main --passWithNoTests"
+    "check": "pnpm -s typecheck && pnpm -s lint && pnpm -s deps:check && pnpm -s test && pnpm -s test:golden && pnpm -s check:build",
+    "check:quick": "tsc -b && eslint --cache . && vitest run --changed main --passWithNoTests",
+    "check:build": "pnpm -s build && node scripts/assert-no-dev-ui.cjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
