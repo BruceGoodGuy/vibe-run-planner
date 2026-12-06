@@ -4,30 +4,34 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 1 * * 1" # 8:00 sáng thứ Hai giờ Việt Nam
+    - cron: '0 1 * * 1' # 8:00 sáng thứ Hai giờ Việt Nam
 permissions:
   contents: read
-  security-events: write
 
+# Action ghim theo SHA commit (comment là tag); Dependabot cập nhật cả hai.
 jobs:
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Repo public: artifact báo cáo sẽ chứa secret dạng rõ nếu có phát hiện, nên không upload.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
+          GITLEAKS_ENABLE_COMMENTS: 'false'
       - name: osv-scanner
-        uses: google/osv-scanner-action/osv-scanner-action@v2
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
             --lockfile=pnpm-lock.yaml
-        continue-on-error: ${{ hashFiles('pnpm-lock.yaml') == '' }}
       - name: semgrep
+        env:
+          SEMGREP_VERSION: '1.188.0' # cùng bản local
         run: |
-          pipx install semgrep
+          pipx install "semgrep==${SEMGREP_VERSION}"
           semgrep scan --error --config p/typescript --config p/react --config p/owasp-top-ten --config .semgrep/ \
             --exclude node_modules --exclude dist --exclude design .

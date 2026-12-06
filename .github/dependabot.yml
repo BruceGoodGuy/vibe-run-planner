@@ -2,7 +2,9 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly, day: monday, time: "08:00", timezone: Asia/Ho_Chi_Minh }
+    schedule: { interval: weekly, day: monday, time: '08:00', timezone: Asia/Ho_Chi_Minh }
+    # Khớp minimumReleaseAge của pnpm: chỉ đề xuất bản đã phát hành đủ 7 ngày.
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
     groups:
       minor-and-patch:
@@ -10,3 +12,4 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
