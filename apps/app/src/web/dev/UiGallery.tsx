@@ -212,7 +212,7 @@ export function UiGallery() {
             />
             <ScheduleRow
               title="Plan HM"
-              description="Đang chọn"
+              description={picked ? 'Đang chọn' : 'Bấm để chọn'}
               active={picked ? 'selected' : undefined}
               onClick={() => setPicked((p) => !p)}
             />

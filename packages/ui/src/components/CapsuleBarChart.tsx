@@ -104,8 +104,11 @@ export function CapsuleBarChart({
         aria-label={ariaLabel ?? capsuleChartLabel(title, bars, unit)}
         className="flex items-end justify-between gap-1.5"
       >
-        {bars.map((bar) => (
-          <div key={bar.label} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+        {bars.map((bar, i) => (
+          <div // Nhãn có thể trùng (ví dụ biểu đồ theo tuần) nên dùng vị trí làm key.
+            key={i}
+            className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
+          >
             <Column bar={bar} max={max} />
             <span
               className={cn(

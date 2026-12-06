@@ -23,6 +23,25 @@ describe('Field', () => {
     expect(input).toHaveClass('border-err');
   });
 
+  it('error={false} hoặc hint={null} nghĩa là không có', () => {
+    const invalid = false;
+    render(<Field label="Km" hint={null} error={invalid && 'Sai'} />);
+    const input = screen.getByLabelText('Km');
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(input).not.toHaveAttribute('aria-describedby');
+    expect(input).toHaveClass('border-input-border');
+  });
+
+  it('giữ aria-describedby do người gọi truyền vào', () => {
+    render(
+      <>
+        <p id="ghi-chu">Ghi chú chung</p>
+        <Field label="Km" aria-describedby="ghi-chu" hint="Km mỗi tuần" />
+      </>,
+    );
+    expect(screen.getByLabelText('Km')).toHaveAccessibleDescription('Ghi chú chung Km mỗi tuần');
+  });
+
   it('disabled', () => {
     render(<Field label="Tên" disabled />);
     const input = screen.getByLabelText('Tên');

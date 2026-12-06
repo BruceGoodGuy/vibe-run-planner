@@ -27,12 +27,14 @@ describe('Card', () => {
 
   it('tone warn chỉ dùng nền vàng nhạt, không viền vàng riêng', () => {
     render(
-      <Card as="div" tone="warn" data-testid="c">
+      <Card as="div" tone="warn" title="Kiểm tra mục tiêu" data-testid="c">
         Cảnh báo
       </Card>,
     );
     const card = screen.getByTestId('c');
     expect(card.tagName).toBe('DIV');
+    // div không có role thì không gắn aria-labelledby (ARIA 1.2).
+    expect(card).not.toHaveAttribute('aria-labelledby');
     expect(card).toHaveClass('bg-warn-bg', 'border-warn-bg');
   });
 });

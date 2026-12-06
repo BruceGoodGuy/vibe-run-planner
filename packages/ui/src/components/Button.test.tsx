@@ -47,6 +47,10 @@ describe('Button', () => {
     );
     const button = screen.getByRole('button');
     expect(button).toBeDisabled();
+    // Nút tắt không đổi màu khi rê chuột như đang bấm được.
+    expect(button.className).not.toMatch(/hover:/);
+    expect(button).toHaveClass('cursor-not-allowed');
+    expect(button).not.toHaveClass('cursor-pointer');
     await userEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -62,5 +66,17 @@ describe('Button', () => {
     const link = screen.getByText('Xem plan');
     expect(link).not.toHaveAttribute('href');
     expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('link', { name: 'Xem plan' })).toBe(link);
+  });
+
+  it('link disabled không gọi onClick', async () => {
+    const onClick = vi.fn();
+    render(
+      <Button href="/plan" disabled onClick={onClick}>
+        Xem plan
+      </Button>,
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Xem plan' }));
+    expect(onClick).not.toHaveBeenCalled();
   });
 });

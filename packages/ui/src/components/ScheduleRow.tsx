@@ -13,6 +13,8 @@ export type ScheduleRowProps = {
   active?: 'today' | 'selected';
   href?: string;
   onClick?: () => void;
+  /** Hàng bấm được nhưng đang tắt: nút có `disabled`, link bỏ `href` và gắn `aria-disabled`. */
+  disabled?: boolean;
   className?: string;
 };
 
@@ -38,6 +40,7 @@ export function ScheduleRow({
   active,
   href,
   onClick,
+  disabled,
   className,
 }: ScheduleRowProps) {
   const tone = activeClasses[active ?? 'none'];
@@ -79,13 +82,18 @@ export function ScheduleRow({
     </>
   );
 
-  const classes = cn(rowBase, tone, className);
+  const classes = cn(rowBase, tone, disabled && 'cursor-not-allowed opacity-60', className);
+  // Trạng thái không chỉ thể hiện bằng màu (DESIGN.md §1): hôm nay là aria-current="date".
+  const current = active === 'today' ? 'date' : undefined;
   return (
     <li className="border-t border-hairline first:border-t-0">
       {href !== undefined ? (
         <a
-          href={href}
-          aria-current={active === 'today' ? 'date' : undefined}
+          href={disabled ? undefined : href}
+          role={disabled ? 'link' : undefined}
+          aria-disabled={disabled ? true : undefined}
+          // Link đang chọn: aria-current="true".
+          aria-current={active === 'selected' ? true : current}
           className={cn(classes, 'hover:text-current')}
         >
           {content}
@@ -94,8 +102,11 @@ export function ScheduleRow({
         <button
           type="button"
           onClick={onClick}
-          aria-pressed={active === 'selected' ? true : undefined}
-          className={cn(classes, 'cursor-pointer border-0 font-[inherit]')}
+          disabled={disabled}
+          // Nút là nút bật/tắt: luôn có aria-pressed (true hoặc false).
+          aria-pressed={active === 'selected'}
+          aria-current={current}
+          className={cn(classes, 'border-0 font-[inherit]', !disabled && 'cursor-pointer')}
         >
           {content}
         </button>

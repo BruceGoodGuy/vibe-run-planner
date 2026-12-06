@@ -51,10 +51,15 @@ export function ArcRing({
   // Xoay để khe hở nằm chính giữa phía dưới.
   const rotate = 90 + (360 - sweep) / 2;
   const transform = `rotate(${rotate} 60 60)`;
-  const label_ = ariaLabel ?? `${label} ${formatNumberVi(value)} trên ${formatNumberVi(max)}`;
+  const accessibleName =
+    ariaLabel ?? `${label} ${formatNumberVi(value)} trên ${formatNumberVi(max)}`;
 
   return (
-    <div role="img" aria-label={label_} className={cn('inline-grid h-fit flex-none', className)}>
+    <div
+      role="img"
+      aria-label={accessibleName}
+      className={cn('inline-grid h-fit flex-none', className)}
+    >
       <svg width={size} height={size} viewBox="0 0 120 120" className="col-start-1 row-start-1">
         <circle
           cx={60}
@@ -69,7 +74,6 @@ export function ArcRing({
         />
         {progress > 0 && (
           <circle
-            data-progress=""
             cx={60}
             cy={60}
             r={R}

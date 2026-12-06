@@ -52,6 +52,54 @@ describe('ScheduleRow', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it('nút chưa chọn vẫn là nút bật/tắt (aria-pressed=false); hàng hôm nay dạng nút có aria-current', () => {
+    render(
+      <ul>
+        <ScheduleRow title="Plan 10K" onClick={() => undefined} />
+        <ScheduleRow title="Hôm nay" active="today" onClick={() => undefined} />
+      </ul>,
+    );
+    expect(screen.getByRole('button', { name: /Plan 10K/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.getByRole('button', { name: /Hôm nay/ })).toHaveAttribute('aria-current', 'date');
+  });
+
+  it('link đang chọn có aria-current="true" (không chỉ dựa vào màu)', () => {
+    render(
+      <ul>
+        <ScheduleRow title="Plan HM" active="selected" href="/plans/hm" />
+      </ul>,
+    );
+    expect(screen.getByRole('link')).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('disabled: nút bị tắt và không gọi onClick', async () => {
+    const onClick = vi.fn();
+    render(
+      <ul>
+        <ScheduleRow title="Plan cũ" onClick={onClick} disabled />
+      </ul>,
+    );
+    const button = screen.getByRole('button', { name: /Plan cũ/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass('opacity-60');
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('disabled: link bỏ href, gắn aria-disabled, vẫn có role link', () => {
+    render(
+      <ul>
+        <ScheduleRow title="Tuần 9" href="/week/9" disabled />
+      </ul>,
+    );
+    const link = screen.getByRole('link', { name: /Tuần 9/ });
+    expect(link).not.toHaveAttribute('href');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('không có href/onClick thì không bấm được, không có mũi tên', () => {
     render(
       <ul>

@@ -26,8 +26,11 @@ export function Field({
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
+  // `false`/`null` là ReactNode hợp lệ (ví dụ `error={sai && '...'}`) nhưng nghĩa là không có.
+  const hasHint = hint !== undefined && hint !== null && hint !== false;
+  const hasError = error !== undefined && error !== null && error !== false;
   const describedBy =
-    [hint !== undefined ? hintId : null, error !== undefined ? errorId : null]
+    [rest['aria-describedby'], hasHint ? hintId : null, hasError ? errorId : null]
       .filter(Boolean)
       .join(' ') || undefined;
 
@@ -41,21 +44,21 @@ export function Field({
         id={inputId}
         type={type}
         disabled={disabled}
-        aria-invalid={error !== undefined ? true : undefined}
+        aria-invalid={hasError ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
           'box-border min-h-12 w-full rounded-xl border px-3 text-base',
-          error !== undefined ? 'border-err' : 'border-input-border',
+          hasError ? 'border-err' : 'border-input-border',
           // Chọn một trong hai, vì `cn` không gộp class trùng thuộc tính.
           disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-white text-ink',
         )}
       />
-      {hint !== undefined && (
+      {hasHint && (
         <p id={hintId} className="m-0 text-xs text-ink-2">
           {hint}
         </p>
       )}
-      {error !== undefined && (
+      {hasError && (
         <p id={errorId} className="m-0 text-[13px] font-semibold text-err">
           {error}
         </p>

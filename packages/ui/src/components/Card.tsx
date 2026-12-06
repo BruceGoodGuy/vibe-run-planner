@@ -5,7 +5,7 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   as?: 'section' | 'div' | 'article';
   /** `warn`: card cảnh báo, chỉ nền vàng nhạt (không viền vàng). */
   tone?: 'default' | 'warn';
-  /** Tiêu đề nhỏ in hoa; khi có thì card được đặt tên bằng tiêu đề này (`aria-labelledby`). */
+  /** Tiêu đề nhỏ in hoa; với `section`/`article` thì card được đặt tên bằng tiêu đề này (`aria-labelledby`). */
   title?: ReactNode;
   /** Nội dung bên phải tiêu đề, ví dụ `Pill` hoặc `SourceTag`. */
   aside?: ReactNode;
@@ -23,7 +23,8 @@ export function Card({
   ...rest
 }: CardProps) {
   const titleId = useId();
-  const labelled = title !== undefined && rest['aria-label'] === undefined;
+  // div không có role thì không được gắn aria-labelledby (ARIA 1.2), nên chỉ đặt tên cho section/article.
+  const labelled = title !== undefined && rest['aria-label'] === undefined && Tag !== 'div';
   return (
     <Tag
       {...rest}
