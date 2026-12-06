@@ -68,7 +68,9 @@ Penn trả lời (2026-12-06):
 - Device Guard → chuyển sang làm trong **WSL2 Ubuntu** (giống CI).
 - Cho phép đổi `@cloudflare/vitest-pool-workers` sang `@cloudflare/vitest-plugin` ^1.10.3 và nâng Vitest lên ^5.1.
 
-### Việc còn lại khi mở lại T01 trong WSL
+Penn đổi ý (2026-12-06): **không dùng WSL**. Cài tay không giúp được: osv-scanner cài bằng winget vẫn bị chặn, vì cả bốn binary đều không có chữ ký số và SAC không cho ngoại lệ theo từng file. Penn đã **tắt Smart App Control**; workerd 2026-12-01, lefthook 2.3.1, osv-scanner 2.7.1, semgrep 1.188.0 đều chạy được. Tiếp tục làm trên Windows.
+
+### Việc còn lại (làm trên Windows)
 1. `./scripts/bootstrap.sh`; cài thêm `semgrep` (pipx) và `osv-scanner`.
 2. Đổi sang `@cloudflare/vitest-plugin` + Vitest 5 (sửa `apps/app/package.json`, `apps/app/vitest.config.ts`, `types` trong `apps/app/tsconfig.worker.json`).
 3. `wrangler types` sinh lại `worker-configuration.d.ts`; nâng `compatibility_date` trong `wrangler.jsonc` theo workerd đã cài.
@@ -77,3 +79,19 @@ Penn trả lời (2026-12-06):
 6. Bước 4–7 của `/task`: e2e-tester, security-scan, security-reviewer, code-reviewer, chuyển sang `review`. Chưa có remote nên dừng ở commit local (Penn đã chấp nhận).
 
 Penn cũng duyệt: lấy template bằng `git clone` sparse, danh sách thư viện trong plan, build script `esbuild`/`workerd`, sửa `.dependency-cruiser.cjs` (regex zod cho pnpm, bỏ qua file test, exclude `design/`), format `playwright.config.ts`, `.gitignore`.
+
+### Tiến độ trên Windows (2026-12-06)
+- Đã chuyển sang `@cloudflare/vitest-plugin` ^1.10.3 + Vitest ^5.1.2; `compatibility_date` 2026-12-01; sinh lại `worker-configuration.d.ts` (`ff0bd12`).
+- `pnpm dev`: trang "Run Planner" và `/api/health` 200. `pnpm test:e2e` 4/4. `bootstrap.sh` chạy lại 2 lần không lỗi. Lefthook đã cài.
+- e2e-tester: đủ test; thêm đóng băng thời gian 17/12/2026 (`c2a9fae`).
+- security-reviewer: ĐẠT, có 1 Medium trong phạm vi (hook gitleaks).
+
+### Câu hỏi bảo mật và trả lời (2026-12-06)
+1. `lefthook.yml`: hook gitleaks dạng `cmd && gitleaks || echo` luôn thoát 0 → Penn: sửa sang `if ...; then ...; else ...; fi`.
+2. `scripts/security-scan.sh`: semgrep crash trên Windows (cp1252) → Penn: thêm `PYTHONUTF8=1`.
+3. `pnpm-workspace.yaml`: thêm `minimumReleaseAge: 1440`, `blockExoticSubdeps: true`, `trustPolicy: no-downgrade` → Penn: OK.
+4. 17 phát hiện semgrep trong `.github/` (action chưa ghim SHA, Dependabot thiếu `cooldown`, `deploy.yml` `workflow_run` có thể bị fork nhánh `main` kích hoạt) → Penn: để T04; ghi vào Ghi chú của T04.
+- Claude tự làm trong phạm vi: ESLint thêm `no-eval` và chặn `dangerouslySetInnerHTML` dạng thuộc tính object.
+5. `trustPolicy: no-downgrade` chặn `undici-types@6.21.0` (do `@types/node@22` kéo vào; cùng người phát hành với 6.19/6.20, các bản 6.x đều không có provenance; Claude đánh giá là báo nhầm) → Penn: thêm `trustPolicyExclude` cho đúng bản này.
+6. semgrep đòi `minimumReleaseAge` ≥ 10080, nhưng lockfile có 55 gói mới hơn 7 ngày → Penn: giữ 1440 kèm `# nosemgrep`; T04 nâng lên 10080 (đã ghi vào Ghi chú T04).
+- Đã kiểm: hook gitleaks chặn commit có key AWS giả (exit 1); ESLint bắt `eval`, `new Function`, `setTimeout('...')`, `createElement(..., { dangerouslySetInnerHTML })`.

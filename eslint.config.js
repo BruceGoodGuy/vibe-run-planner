@@ -38,7 +38,15 @@ export default tseslint.config(
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
           message: 'Không dùng dangerouslySetInnerHTML (XSS). Xem docs/SECURITY.md.',
         },
+        {
+          selector: "Property[key.name='dangerouslySetInnerHTML']",
+          message: 'Không dùng dangerouslySetInnerHTML (XSS). Xem docs/SECURITY.md.',
+        },
       ],
+      'no-eval': 'error',
+      'no-implied-eval': 'off',
+      '@typescript-eslint/no-implied-eval': 'error',
+      'no-new-func': 'error',
     },
   },
   {
@@ -82,6 +90,10 @@ export default tseslint.config(
         },
         {
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Không dùng dangerouslySetInnerHTML (XSS).',
+        },
+        {
+          selector: "Property[key.name='dangerouslySetInnerHTML']",
           message: 'Không dùng dangerouslySetInnerHTML (XSS).',
         },
       ],
