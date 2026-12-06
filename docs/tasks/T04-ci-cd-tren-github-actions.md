@@ -45,3 +45,14 @@ semgrep (`p/...` + `.semgrep/`) có 17 phát hiện trong `.github/`; CI chạy 
 - `security.yml`: `google/osv-scanner-action/osv-scanner-action@v2` không resolve được ("unable to find version `v2`"), nên job Security hỏng ngay ở bước Set up job trên PR #7 (T01). Ghim theo SHA của một release có thật.
 - Từ T02 (security-reviewer, Medium): `ci.yml` thêm bước `pnpm check:build` (build production + `scripts/assert-no-dev-ui.cjs`); `deploy.yml` chạy `node scripts/assert-no-dev-ui.cjs` ngay sau `pnpm build`, trước bước đưa lên Cloudflare, để trang `/dev/ui` không thể lên production nếu điều kiện `import.meta.env.DEV` bị phá.
 - Từ T02 (Low): `@cloudflare/vite-plugin` chép `.dev.vars` vào `apps/app/dist/run_planner/` khi build; đảm bảo không job hay artifact nào gom `dist/`.
+
+### Câu hỏi và trả lời (2026-12-06, Penn duyệt plan)
+1. `minimumReleaseAge` nếu lockfile còn gói dưới 7 ngày → giữ 1440 + `# nosemgrep`, ghi ngày nâng lên 10080; cooldown 7 ngày cho Dependabot thêm ngay.
+2. Bước D1 khi chưa có binding `DB` → giữ, chỉ chạy khi có file migration; ghi nhắc vào T08.
+3. Phiên bản action → bản mới nhất, ghim SHA kèm comment tag (checkout v7.0.1, pnpm/action-setup v6.1.1, setup-node v7.2.0, cache v6.1.0, upload-artifact v7.0.2, gitleaks-action v3.0.0, osv-scanner-action v2.7.1). `BruceGoodGuy` là tài khoản cá nhân, gitleaks không cần license.
+4. osv-scanner chặn mọi mức → đồng ý; bỏ qua lỗ hổng nào thì ghi `osv-scanner.toml` có lý do, hạn, và hỏi Penn.
+5. `workflow_dispatch` cho deploy (chỉ `main`, vẫn qua duyệt environment) → có.
+6. Smoke test `/api/health` sau deploy → có. Penn: URL `vibe-run-planner.khoauth.workers.dev`.
+7. Penn tự chạy `scripts/setup-github.sh` (secret, environment `production`, bảo vệ `main`) sau khi PR xanh, trước khi merge → có.
+8. Không cố ý tạo test đỏ để kiểm upload báo cáo; đối chiếu đường dẫn với `playwright.config.ts`.
+9. Không nối git SHA vào `/api/health` trong task này.
