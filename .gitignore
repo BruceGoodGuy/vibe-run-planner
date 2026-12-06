@@ -7,3 +7,9 @@ dist/
 playwright-report/
 test-results/
 .claude/settings.local.json
+.dev.vars.*
+!.dev.vars.example
+.env.*
+*.tsbuildinfo
+.eslintcache
+coverage/

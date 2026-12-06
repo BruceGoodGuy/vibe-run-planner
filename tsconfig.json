@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/contracts" },
+    { "path": "./packages/domain" },
+    { "path": "./packages/db" },
+    { "path": "./packages/adapters" },
+    { "path": "./packages/ui" },
+    { "path": "./packages/test-fixtures" },
+    { "path": "./apps/app" },
+    { "path": "./tsconfig.tooling.json" }
+  ]
+}

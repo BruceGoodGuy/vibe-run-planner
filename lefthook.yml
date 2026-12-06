@@ -3,7 +3,7 @@ pre-commit:
   parallel: true
   commands:
     gitleaks:
-      run: command -v gitleaks >/dev/null && gitleaks protect --staged --no-banner --redact || echo "gitleaks chưa cài, bỏ qua (CI vẫn quét)"
+      run: if command -v gitleaks >/dev/null; then gitleaks protect --staged --no-banner --redact; else echo "gitleaks chưa cài, bỏ qua (CI vẫn quét)"; fi
     prettier:
       glob: "*.{ts,tsx,js,mjs,cjs,json,css,md,yml,yaml}"
       run: pnpm exec prettier --check {staged_files}

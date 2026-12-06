@@ -1,0 +1,37 @@
+{
+  "name": "run-planner",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @run-planner/app dev",
+    "build": "pnpm --filter @run-planner/app build",
+    "typecheck": "tsc -b",
+    "lint": "eslint . && prettier --check .",
+    "deps:check": "depcruise apps packages e2e --config .dependency-cruiser.cjs",
+    "test": "vitest run --project unit --project worker",
+    "test:golden": "vitest run --project golden --passWithNoTests",
+    "test:e2e": "playwright test",
+    "check": "pnpm -s typecheck && pnpm -s lint && pnpm -s deps:check && pnpm -s test && pnpm -s test:golden",
+    "check:quick": "tsc -b && eslint --cache . && vitest run --changed main --passWithNoTests"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.19.0",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "lefthook": "^2.3.1",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

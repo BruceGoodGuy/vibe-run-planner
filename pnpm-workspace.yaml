@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+  lefthook: false
+
+# Chống tấn công chuỗi cung ứng (Penn duyệt ở T01).
+# Tạm 1 ngày: lockfile có gói mới hơn 7 ngày. T04 nâng lên 10080 (Penn duyệt ở T01).
+# nosemgrep: package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age
+minimumReleaseAge: 1440 # phút
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Báo nhầm: cùng người phát hành với 6.19/6.20, đều không có provenance; do @types/node@22 kéo vào (Penn duyệt ở T01).
+  - undici-types@6.21.0

@@ -1,0 +1,5 @@
+# Mọi file văn bản dùng LF, kể cả trên Windows (tránh hỏng .sh và prettier --check).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.fit binary

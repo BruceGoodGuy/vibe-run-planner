@@ -7,7 +7,7 @@
 | Unit (domain) | Vitest | Node, không mạng | Mọi hàm trong `packages/domain`, mục tiêu ≥ 90% nhánh |
 | Golden fixtures | Vitest | Node | Engine: 12 hồ sơ mẫu ra đúng plan kỳ vọng, so khớp từng byte |
 | Property-based | Vitest + fast-check | Node | Engine: mọi plan sinh ra đều qua V01–V15. Ngẫu nhiên **chỉ** có trong test |
-| Integration (worker) | Vitest + `@cloudflare/vitest-pool-workers` | Runtime Workers, D1 local | Route, middleware, repository |
+| Integration (worker) | Vitest + `@cloudflare/vitest-plugin` | Runtime Workers, D1 local | Route, middleware, repository |
 | E2E | Playwright | Chromium (desktop), WebKit (iPhone) | Mọi màn hình và luồng chính |
 | Accessibility | `@axe-core/playwright` | Trong E2E | Mọi màn hình: không có vi phạm `serious` hoặc `critical` |
 | Bảo mật | Playwright + Vitest | CI | Xem `docs/SECURITY.md` |

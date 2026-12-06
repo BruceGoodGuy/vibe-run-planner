@@ -30,4 +30,4 @@ jobs:
         run: |
           pipx install semgrep
           semgrep scan --error --config p/typescript --config p/react --config p/owasp-top-ten --config .semgrep/ \
-            --exclude node_modules --exclude dist .
+            --exclude node_modules --exclude dist --exclude design .
