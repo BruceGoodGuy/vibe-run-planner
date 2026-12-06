@@ -23,7 +23,7 @@ Mỗi PR tự chạy đủ kiểm tra; merge vào `main` thì tự deploy sau kh
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] PR mẫu chạy xanh cả 3 job
+- [x] PR mẫu chạy xanh cả 3 job (PR #10: check, e2e, security; gitleaks, osv-scanner, semgrep đều chạy thật và sạch)
 - [ ] Deploy thử thành công lên `vibe-run-planner.khoauth.workers.dev`
 - [x] `pnpm check` và `pnpm test:e2e` xanh
 - [x] Qua `security-reviewer`
