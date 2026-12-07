@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 // Công thức chỉ dùng trong test để soát chéo bảng đã sinh (Math.exp không có trong code chạy).
 import { secondsFor, vdotFor } from './daniels-gilbert';
 import { VDOT_DISTANCES_M, VDOT_MAX, VDOT_MIN, VDOT_TABLE } from './vdot-table';
-import { vdotFromPerformance } from './vdot';
+import { VDOT_O2_POINTS } from './fixtures/vdot-o2';
+import { timeAtVdot, vdotFromPerformance } from './vdot';
 
 describe('VDOT_TABLE', () => {
   it('đủ mọi VDOT nguyên 30–85, mỗi hàng đủ 6 cự ly', () => {
@@ -107,6 +108,28 @@ describe('vdotFromPerformance', () => {
     const input = { distanceM: 21097.5, timeS: 6300 };
     expect(vdotFromPerformance(input)).toStrictEqual(vdotFromPerformance(input));
   });
+});
 
-  // TODO(T12): ≥ 20 điểm gõ độc lập từ bảng gốc Daniels' Running Formula, Penn cung cấp.
+describe('đối chiếu VDOT O2 (máy tính chính thức của Daniels, 23 điểm, 2026-12-07)', () => {
+  it.each(VDOT_O2_POINTS.map((pt, i) => [i + 1, pt] as const))(
+    'điểm #%i: VDOT khớp trang trong ±0,05',
+    (_, pt) => {
+      const r = vdotFromPerformance({ distanceM: pt.distanceM, timeS: pt.timeS });
+      if (!r.ok) throw new Error(r.error);
+      // Trang hiển thị 1 chữ số; app làm tròn 1 chữ số, lệch tối đa một bước làm tròn.
+      expect(Math.abs(r.value.vdot - pt.vdot)).toBeLessThanOrEqual(0.1 + 1e-9);
+      expect(Math.abs(vdotFor(pt.distanceM, pt.timeS) - pt.vdot)).toBeLessThanOrEqual(0.05 + 1e-9);
+    },
+  );
+
+  it('thời gian tương đương ở VDOT của trang lệch < 0,3% (VDOT trang đã làm tròn 1 chữ số)', () => {
+    for (const pt of VDOT_O2_POINTS) {
+      VDOT_DISTANCES_M.forEach((d, i) => {
+        const o2 = pt.equivalentS[i] ?? 0;
+        expect(Math.abs(timeAtVdot(d, pt.vdot) - o2) / o2, `${pt.timeS}s → ${d} m`).toBeLessThan(
+          0.003,
+        );
+      });
+    }
+  });
 });
