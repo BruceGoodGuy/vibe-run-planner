@@ -2,7 +2,7 @@ import { ApiErrorSchema } from '@run-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import app from './index';
 import { isPublicRoute } from './middleware/require-session';
-import { ASSET_BODY, ORIGIN, fakeEnv, url } from './testing/fake-env';
+import { ASSET_BODY, ORIGIN, fakeEnv, fakeRateLimit, url } from './testing/fake-env';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
@@ -118,5 +118,45 @@ describe('endpoint test-only', () => {
   it.each(['production', 'development'])('ENV=%s: không dùng được (401)', async (mode) => {
     const res = await call('/api/__test__/ping', {}, fakeEnv({ ENV: mode }));
     expect(res.status).toBe(401);
+  });
+});
+
+describe('ENV=test chỉ chạy trên host local', () => {
+  it.each([
+    'https://vibe-run-planner.khoauth.workers.dev',
+    'https://vibe-run-planner-test.khoauth.workers.dev',
+    'https://example.com',
+    'https://localhost.evil.example',
+  ])('host %s với ENV=test bị từ chối (500)', async (origin) => {
+    const res = await app.request(`${origin}/api/__test__/ping`, {}, fakeEnv({ ENV: 'test' }));
+    expect(res.status).toBe(500);
+    expect(ApiErrorSchema.parse(await res.json()).error.code).toBe('misconfigured');
+  });
+
+  it.each(['http://localhost:4173', 'http://127.0.0.1:5173', 'https://run-planner.test'])(
+    'host %s với ENV=test được phục vụ',
+    async (origin) => {
+      const res = await app.request(`${origin}/api/__test__/ping`, {}, fakeEnv({ ENV: 'test' }));
+      expect(res.status).toBe(200);
+    },
+  );
+
+  it('ENV=production trên domain thật chạy bình thường', async () => {
+    const res = await app.request(
+      'https://vibe-run-planner.khoauth.workers.dev/api/health',
+      {},
+      fakeEnv(),
+    );
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('/api không có dấu / cuối', () => {
+  it('cũng bị rate limit, chặn phiên và no-store', async () => {
+    const limiter = fakeRateLimit();
+    const res = await call('/api', {}, fakeEnv({ RATE_LIMIT_API: limiter }));
+    expect(res.status).toBe(401);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(limiter.keys).toEqual(['api:unknown']);
   });
 });

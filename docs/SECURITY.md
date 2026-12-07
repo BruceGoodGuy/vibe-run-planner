@@ -38,7 +38,8 @@ Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` 
 **Đã cài ở T05** (`apps/app/src/worker/middleware/security-headers.ts`):
 - `style-src 'self'`: đã bỏ `'unsafe-inline'`. Nếu Turnstile (T07) cần thì nới lại và ghi lý do.
 - Header đặt cho mọi response, kể cả HTML và asset (`run_worker_first: true`); `/api/*` thêm `Cache-Control: no-store`.
-- Chỉ khi chạy `vite dev`, `script-src` và `style-src` có thêm `'unsafe-inline'` (react-refresh và `<style>` của Vite). Cờ là `import.meta.env.DEV`, Vite thay bằng hằng `false` lúc build. `e2e/security/headers.spec.ts` kiểm CSP thật trên bản build.
+- Chỉ khi chạy `vite dev` **và** `ENV` khác `production`, `script-src` và `style-src` có thêm `'unsafe-inline'` (react-refresh và `<style>` của Vite). Cờ dev là `import.meta.env.DEV`, Vite thay bằng hằng `false` lúc build. `e2e/security/headers.spec.ts` kiểm CSP thật trên bản build.
+- Endpoint test-only có ba lớp chặn: chỉ công khai khi `ENV=test` (`require-session`), route trả 404 ngoài `ENV=test` (`test-support`), và khi `ENV=test` Worker từ chối mọi host không phải `localhost`/`*.test` (`request-context`). Thêm vào đó `env.test` tắt `workers_dev`/`preview_urls`, và `scripts/assert-build-security.cjs` (trong `check:build`, chạy ngay trước bước đưa lên) chặn bản build có `ENV` khác `production`.
 
 ## 3. Checklist cho subagent `security-reviewer`
 

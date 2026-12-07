@@ -1,5 +1,8 @@
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
+import type { AppEnv } from '../lib/app-env';
+import { fakeEnv, url } from '../testing/fake-env';
+import { requestContext } from './request-context';
 import { contentSecurityPolicy, securityHeaderValues, securityHeaders } from './security-headers';
 
 // Header bắt buộc theo SECURITY §2 (style-src đã bỏ 'unsafe-inline', T05).
@@ -74,5 +77,39 @@ describe('securityHeaders', () => {
     const res = await appWith().request('/page');
     expect(res.headers.get('Content-Type')).toContain('text/html');
     expect(await res.text()).toBe('<p>x</p>');
+  });
+});
+
+describe('securityHeaders: điều kiện nới CSP cho vite dev', () => {
+  // Dựng app có requestContext để có config.mode thật từ env.
+  const devApp = (mode: string | undefined) => {
+    const app = new Hono<AppEnv>();
+    app.use('*', securityHeaders({ dev: true }));
+    app.use('*', requestContext());
+    app.get('*', (c) => c.text('ok'));
+    return app.request(url('/'), {}, fakeEnv({ ENV: mode }));
+  };
+
+  it.each(['development', 'test'])('vite dev + ENV=%s: nới cho HMR', async (mode) => {
+    const csp = (await devApp(mode)).headers.get('Content-Security-Policy');
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+  });
+
+  it.each([
+    ['production', 'production'],
+    ['env sai', 'staging'],
+    ['thiếu ENV', undefined],
+  ])('vite dev + %s: vẫn CSP chặt', async (_name, mode) => {
+    const csp = (await devApp(mode)).headers.get('Content-Security-Policy');
+    expect(csp).toBe(EXPECTED['Content-Security-Policy']);
+  });
+
+  it('bản build (dev=false) luôn chặt, kể cả ENV=development', async () => {
+    const app = new Hono<AppEnv>();
+    app.use('*', securityHeaders({ dev: false }));
+    app.use('*', requestContext());
+    app.get('*', (c) => c.text('ok'));
+    const res = await app.request(url('/'), {}, fakeEnv({ ENV: 'development' }));
+    expect(res.headers.get('Content-Security-Policy')).toBe(EXPECTED['Content-Security-Policy']);
   });
 });

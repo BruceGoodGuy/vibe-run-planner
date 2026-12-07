@@ -7,3 +7,6 @@ export function withHeaders(res: Response, headers: Readonly<Record<string, stri
   for (const [name, value] of Object.entries(headers)) copy.headers.set(name, value);
   return copy;
 }
+
+/** `/api` và mọi thứ dưới `/api/` (cùng phạm vi với `app.use('/api/*')` của Hono). */
+export const isApiPath = (path: string): boolean => path === '/api' || path.startsWith('/api/');
