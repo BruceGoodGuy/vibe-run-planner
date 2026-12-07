@@ -53,3 +53,10 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - Pace tập: từ VDOT 40 dùng % VO2max khớp từ VDOT O2 (E 62,1–70,15%, T 88%, I 97,25%); dưới 40 nội suy giữa các điểm VDOT O2. M = pace marathon tương đương, R = I − 15 s/km (đúng ở cả 31 điểm). Lệch trang ≤ 2 s/km. Lưu ý: test pace so với chính số liệu dùng để khớp, nên là kiểm tra độ khớp, không phải kiểm độc lập.
 - Vùng HR Daniels (%HRmax) chưa đối chiếu được nguồn (VDOT O2 không hiện); science-checker xét.
 - Việc chuyển sang task sau (code-reviewer T12): (1) chưa có Zod schema trong `contracts` cho `BenchmarkCandidate`/`Performance`/input HR — domain throw `RangeError` với dữ liệu hỏng, tầng route (T11/T13) phải parse bằng Zod trước; (2) script sinh bảng cần Node ≥ 22.18 (chạy thẳng `.ts`) trong khi `engines.node` là `>=22.12` — cần Penn duyệt nếu nâng.
+
+### Quyết định sau science-checker (Penn duyệt 2026-12-07)
+- Hiệu chỉnh nhiệt chỉ áp cho mốc từ HM; mốc 3K–15K dùng thời gian thật, nóng thì gắn cờ `HOT` (`applied: false`).
+- Vùng HR Daniels giữ, gắn `unverifiedSource: true` ("Quy tắc app (theo Daniels, chưa đối chiếu)"); vùng I `gradeByHr: false`, I/R luôn chấm theo pace.
+- Sửa spec: §2.1 (quyết định trên, khe vùng, bản chất test pace), §3.3, §4, §9 (thêm nguồn), §11.2 (Ely → El Helou).
+- Xác nhận quy tắc thiếu dữ liệu (câu 8 mở rộng).
+- Còn mở cho task sau: chọn nhóm El Helou theo tốc độ đã hiệu chỉnh (lặp) — spec ghi rõ đang dùng tốc độ chưa hiệu chỉnh; nhãn mức bằng chứng (§7) đưa vào task UI/validator; bộ điểm VDOT O2 giữ riêng để kiểm pace độc lập (tuỳ chọn).

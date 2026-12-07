@@ -20,6 +20,13 @@ export const HEAT_STEPS_C = [0, 5, 10, 15, 20] as const;
  */
 export const HEAT_MAX_TEMPERATURE_C = 32;
 
+/**
+ * Chỉ hiệu chỉnh mốc từ half marathon trở lên (Penn duyệt 2026-12-07, sau science-checker T12):
+ * dữ liệu là marathon, áp cho bài 12–30 phút làm VDOT tăng tới 10–20 đơn vị. Mốc ngắn hơn dùng
+ * thời gian thật, chỉ gắn cờ nóng; không chắc thì pace nghiêng về chậm.
+ */
+export const HEAT_MIN_DISTANCE_M = 21097.5;
+
 export interface HeatGroup {
   readonly level: 'P1' | 'Q1' | 'Median' | 'Q3';
   readonly speedMps: number;

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { HEAT_GROUPS } from './heat-adjustment';
 import { normalizeForHeat, quadraticCoefficient } from './normalize';
 
-// Mốc rất nhanh (5K 14:00, tương đương marathon nhanh hơn nhóm P1) và rất chậm (5K 30:00,
+// Mốc HM rất nhanh (1:15:00, tương đương marathon nhanh hơn nhóm P1) và rất chậm (2:20:00,
 // chậm hơn nhóm Q3): hai mốc này lấy đúng một nhóm biên, nên kiểm được số của bảng.
-const FAST = { distanceM: 5000, timeS: 840 };
-const SLOW = { distanceM: 5000, timeS: 1800 };
+const FAST = { distanceM: 21097.5, timeS: 4500 };
+const SLOW = { distanceM: 21097.5, timeS: 8400 };
+const MID = { distanceM: 21097.5, timeS: 6300 };
 const P1 = HEAT_GROUPS[0];
 const Q3 = HEAT_GROUPS[3];
 
@@ -37,14 +38,14 @@ describe('bảng nhiệt (El Helou 2012, Table S3, nam)', () => {
 describe('normalizeForHeat', () => {
   it('không nóng hơn tối ưu: không hiệu chỉnh', () => {
     const r = lossAt(FAST, P1?.optimumC ?? 0);
-    expect(r).toMatchObject({ timeS: 840, speedLossPct: 0, coefficient: 0 });
-    expect(lossAt(SLOW, -5).timeS).toBe(1800); // lạnh hơn tối ưu cũng không hiệu chỉnh
+    expect(r).toMatchObject({ timeS: 4500, speedLossPct: 0, coefficient: 0 });
+    expect(lossAt(SLOW, -5).timeS).toBe(8400); // lạnh hơn tối ưu cũng không hiệu chỉnh
   });
 
   it('nhóm P1 ở tối ưu + 10°C: đúng 1,44% của bảng', () => {
     const r = lossAt(FAST, (P1?.optimumC ?? 0) + 10);
     expect(r.speedLossPct).toBe(1.44);
-    expect(r.timeS).toBe(Math.round(840 * (1 - 0.0144) * 10) / 10);
+    expect(r.timeS).toBe(Math.round(4500 * (1 - 0.0144) * 10) / 10);
   });
 
   it('nhóm Q3 ở tối ưu + 20°C: đúng 21,42%, chưa phải ngoại suy', () => {
@@ -69,20 +70,35 @@ describe('normalizeForHeat', () => {
   });
 
   it('cùng người: càng nóng càng hiệu chỉnh nhiều', () => {
-    const temps = [10, 15, 20, 23].map(
-      (t) => lossAt({ distanceM: 10000, timeS: 2700 }, t).speedLossPct,
-    );
+    const temps = [10, 15, 20, 23].map((t) => lossAt(MID, t).speedLossPct);
     for (let i = 1; i < temps.length; i += 1) expect(temps[i]).toBeGreaterThan(temps[i - 1] ?? 0);
   });
 
   it('hệ số khớp spec §11.2: thời gian ÷ (1 + hệ số)', () => {
-    const r = lossAt({ distanceM: 10000, timeS: 2700 }, 22);
+    const r = lossAt(MID, 22);
     expect(r.speedLossPct).toBeGreaterThan(0);
-    expect(Math.abs(2700 / (1 + r.coefficient) - r.timeS)).toBeLessThan(0.2);
+    expect(Math.abs(6300 / (1 + r.coefficient) - r.timeS)).toBeLessThan(0.5);
     expect(r.source).toBe('el-helou-2012-table-s3-men');
   });
 
-  it('mốc ngắn hơn marathon: gắn cờ ngoại suy theo cự ly', () => {
+  it('mốc ngắn hơn HM: không hiệu chỉnh, giữ thời gian thật (Penn duyệt 2026-12-07)', () => {
+    for (const perf of [
+      { distanceM: 3000, timeS: 780 },
+      { distanceM: 5000, timeS: 1500 },
+      { distanceM: 10000, timeS: 3000 },
+      { distanceM: 15000, timeS: 4800 },
+    ]) {
+      expect(lossAt(perf, 30)).toMatchObject({
+        timeS: perf.timeS,
+        speedLossPct: 0,
+        coefficient: 0,
+        applied: false,
+      });
+    }
+    expect(lossAt(FAST, 20).applied).toBe(true);
+  });
+
+  it('HM gắn cờ ngoại suy theo cự ly, marathon thì không', () => {
     expect(lossAt(FAST, 20).distanceExtrapolated).toBe(true);
     expect(lossAt({ distanceM: 42195, timeS: 12000 }, 20).distanceExtrapolated).toBe(false);
   });

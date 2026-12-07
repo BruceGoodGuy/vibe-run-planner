@@ -52,14 +52,17 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
   - VDOT từ 40: theo % VO2max của công thức Daniels & Gilbert, E 62,1–70,15%, T 88%, I 97,25%. Các % này khớp từ số liệu VDOT O2, không phải số của sách.
   - VDOT dưới 40: VDOT O2 cho pace E/T/I nhanh hơn công thức, chênh tới 46 s/km ở VDOT 28,5. App nội suy tuyến tính giữa các điểm VDOT O2.
   - M = pace marathon tương đương. R = pace I − 15 s/km (6 s mỗi 400 m).
+  - Hai loại test khác nhau về bản chất: bảng VDOT và thời gian tương đương so với VDOT O2 là kiểm độc lập; pace E/T/I là kiểm độ khớp (các % và điểm nội suy lấy từ chính số liệu VDOT O2). Vùng dưới 40 có thêm kiểm chéo bỏ-một-điểm (lệch ≤ 2 s/km).
   - Dải M/T/I/R chạy từ pace ở VDOT tới pace ở VDOT − 1. Pace làm tròn tới giây, đầu nhanh làm tròn lên.
-- Mốc chạy trong nóng thì quy về nhiệt độ tối ưu trước khi tra VDOT, theo bảng ở mục 3.3. Mốc có leo dốc **không** hiệu chỉnh: leo từ 30 m mỗi 5 km thì không dùng làm mốc (mục 2.2).
+- Mốc từ half marathon chạy trong nóng thì quy về nhiệt độ tối ưu trước khi tra VDOT, theo bảng ở mục 3.3; mốc ngắn hơn dùng thời gian thật. Mốc có leo dốc **không** hiệu chỉnh: leo từ 30 m mỗi 5 km thì không dùng làm mốc (mục 2.2).
 - Vùng nhịp tim lấy từ HRmax hoặc LTHR đo được. **Không dùng công thức 220 − tuổi.** Có LTHR thì dùng vùng Friel theo %LTHR (Z1 < 85, Z2 85–89, Z3 90–94, Z4 95–99, Z5 ≥ 100); chỉ có HRmax thì dùng vùng Daniels theo %HRmax (E 65–79, M 80–90, T 88–92, I 98–100).
-- Thiếu dữ liệu để xét mốc: điều kiện bắt buộc (hết sức, leo dốc, GPS) thiếu số liệu thì không dùng mốc; điều kiện gắn cờ (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì vẫn dùng nhưng gắn cờ.
+  - Bảng Daniels %HRmax **chưa đối chiếu bản gốc**: giao diện ghi "Quy tắc app (theo Daniels, chưa đối chiếu)" (Penn duyệt 2026-12-07). Không chấm bài I/R theo nhịp tim (nhịp tim trễ, rep 3–5 phút hiếm khi lên 98% HRmax): I/R luôn chấm theo pace.
+  - Khe 79–80% và 92–98% không thuộc vùng nào; chỉ số thời gian ở từng vùng (mục 11.2) xếp nhịp rơi vào khe là "ngoài vùng". App gộp Z5a/b/c của Friel thành Z5 ≥ 100%.
+- Thiếu dữ liệu để xét mốc (Penn xác nhận 2026-12-07): điều kiện bắt buộc (hết sức, leo dốc, GPS) thiếu số liệu thì không dùng mốc; điều kiện gắn cờ (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì vẫn dùng nhưng gắn cờ.
 
 ### 2.2 Điều kiện để một buổi test hoặc race được dùng làm mốc
 - Là buổi hết sức: RPE từ 9/10, hoặc nhịp tim trung bình nửa sau bài từ 90% HRmax.
-- Nhiệt độ không quá 28°C. Nóng hơn thì vẫn dùng được nhưng phải qua hiệu chỉnh nhiệt và bị gắn cờ.
+- Nhiệt độ không quá 28°C. Nóng hơn thì vẫn dùng được nhưng bị gắn cờ (mốc từ HM thì qua hiệu chỉnh nhiệt ở mục 3.3). Trên 32°C thì không dùng làm mốc.
 - Tổng leo dốc dưới 30 m cho mỗi 5 km.
 - GPS ổn định, hoặc quãng đường đã được đo chuẩn.
 - Đêm trước ngủ từ 6 giờ và không tập chân trong 48 giờ trước. Thiếu điều kiện này thì vẫn dùng được nhưng bị gắn cờ.
@@ -78,7 +81,8 @@ Phần cộng thêm tăng khi:
 Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc app" và phải ghi rõ nguồn suy ra.
 
 ### 3.3 Hiệu chỉnh nhiệt
-- Dùng bảng tra theo nhiệt độ lúc xuất phát. Bảng được suy từ dữ liệu marathon của Ely và cộng sự 2007 và El Helou và cộng sự 2012: thành tích chậm dần khi trời ấm lên, và người chạy chậm bị ảnh hưởng nhiều hơn.
+- Dùng bảng tra theo nhiệt độ lúc xuất phát. Bảng được suy từ dữ liệu marathon của El Helou và cộng sự 2012 (Table S3): thành tích chậm dần khi trời ấm lên, và người chạy chậm bị ảnh hưởng nhiều hơn.
+- **Chỉ hiệu chỉnh mốc từ half marathon trở lên** (Penn duyệt 2026-12-07, sau science-checker T12). Mốc 3K–15K dùng thời gian thật, không hiệu chỉnh; nóng hơn 28°C thì gắn cờ `HOT` và gợi ý test lại khi trời mát. Lý do: áp dữ liệu marathon cho bài 12–30 phút làm VDOT tăng 10–20 đơn vị (ví dụ 5K 25:00 ở 30°C từ VDOT 38,3 lên 54,3), dễ ra pace quá nhanh và gây chấn thương. Không chắc thì pace nghiêng về chậm.
 - Bảng này là quy tắc app suy từ nghiên cứu, không phải số liệu gốc của nghiên cứu, nên phải ghi như vậy trên giao diện.
 - **Bảng đang dùng** (`packages/domain/src/benchmark/heat-adjustment.ts`, Penn duyệt 2026-12-07): số liệu nam của El Helou 2012, Supplementary Table S3. Bốn nhóm theo tốc độ marathon ở nhiệt độ tối ưu, % mất tốc độ khi nóng hơn tối ưu:
 
@@ -89,8 +93,8 @@ Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc
   | Trung vị | 2,96 m/s | 6,24°C | 0,95% | 3,91% | 9,26% | 17,73% |
   | Q3 | 2,62 m/s | 7,42°C | 1,12% | 4,61% | 11,01% | 21,42% |
 
-- **Cách dùng:** đổi mốc ra tốc độ marathon tương đương qua bảng VDOT; nội suy tuyến tính % mất tốc độ `L` theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai nhóm kề nhau (ngoài biên lấy nhóm biên). Thời gian chuẩn = thời gian × (1 − L), tức hệ số của mục 11.2 là `L / (1 − L)`. Lạnh hơn tối ưu thì không hiệu chỉnh. Nóng hơn tối ưu quá 20°C (Δ > 20) thì ngoại suy bậc hai, liên tục tại 20°C: `L(Δ) = L₂₀ + a·(Δ² − 400)`, với `a = (L₂₀ − L₁₅) / (400 − 225)` là độ dốc theo Δ² của đoạn cuối bảng. Kết quả gắn cờ `extrapolated` và giao diện phải ghi là ngoại suy. Trên 32°C thì không ngoại suy nữa: mốc không dùng được (`HEAT_BEYOND_DATA`). Penn duyệt 2026-12-07.
-- Dữ liệu là marathon; áp cho mốc 3K–HM là ngoại suy (bài ngắn chịu ảnh hưởng nhiệt ít hơn), giao diện phải ghi rõ. Ely 2007 chưa đọc được bản đầy đủ nên chưa dùng số liệu.
+- **Cách dùng:** đổi mốc ra tốc độ marathon tương đương qua bảng VDOT; nội suy tuyến tính % mất tốc độ `L` theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai nhóm kề nhau (ngoài biên lấy nhóm biên). Thời gian chuẩn = thời gian × (1 − L), tức hệ số của mục 11.2 là `L / (1 − L)`. Nhóm chọn theo tốc độ CHƯA hiệu chỉnh của mốc (đơn giản, và chỉ áp cho HM/marathon nên sai số nhỏ). Lạnh hơn tối ưu thì không hiệu chỉnh. Nóng hơn tối ưu quá 20°C (Δ > 20) thì ngoại suy bậc hai, liên tục tại 20°C: `L(Δ) = L₂₀ + a·(Δ² − 400)`, với `a = (L₂₀ − L₁₅) / (400 − 225)` là độ dốc theo Δ² của đoạn cuối bảng. Kết quả gắn cờ `extrapolated` và giao diện phải ghi là ngoại suy. Trên 32°C thì không ngoại suy nữa: mốc không dùng được (`HEAT_BEYOND_DATA`). Penn duyệt 2026-12-07.
+- Dữ liệu là marathon; áp cho HM là ngoại suy theo cự ly (cờ `distanceExtrapolated`), giao diện phải ghi rõ. Ely 2007 chưa đọc được bản đầy đủ nên chưa dùng số liệu.
 
 ### 3.4 Phần tiến bộ được tính vào mục tiêu
 - Chỉ được tính một phần nhỏ và có trần:
@@ -115,7 +119,7 @@ Ba mức: An toàn, Mục tiêu, Tham vọng. Mỗi mức kèm pace và điều 
 | Chạy dài | Không quá 30% km tuần (trừ tuần taper) và không quá 150 phút với HM | Quy tắc thực hành | Cảnh báo |
 | Gym chân | Không trong 48 giờ trước bài nặng. Dừng tập chân nặng 7 ngày trước race | Blagrove 2018: tập sức mạnh cải thiện hiệu quả chạy nên giữ gym, chỉ xếp lịch tránh bài nặng | Chặn |
 | Taper | 5K/10K 7–10 ngày; HM 10–14 ngày; marathon 14–21 ngày. Giảm 41–60% khối lượng, giữ cường độ và số buổi | Bosquet và cộng sự 2007; Wang và cộng sự 2023 | Chặn |
-| Nhiệt | Trời trên 28°C thì nới dải pace và chấm bài theo nhịp tim | Ely 2007 | Tự động |
+| Nhiệt | Trời trên 28°C thì nới dải pace và chấm bài theo nhịp tim (trừ I/R: luôn chấm theo pace) | Quy tắc app | Tự động |
 | Thời gian mỗi buổi | Không vượt thời gian tối đa người dùng đã nhập cho ngày đó | Dữ liệu cá nhân | Chặn |
 
 Mỗi buổi tập lưu: loại bài, mục đích, dải pace, dải nhịp tim, thời lượng, km ước tính, và vùng nào trong mục 2 sinh ra dải đó.
@@ -172,13 +176,16 @@ Kết quả từng mã kiểm tra được hiện trên màn "Kiểm tra plan", 
 
 - Riegel PS. Athletic records and human endurance. American Scientist, 1981.
 - Vickers AJ, Vertosick EA. An empirical study of race times in recreational endurance runners. BMC Sports Science, Medicine and Rehabilitation, 2016. https://doi.org/10.1186/s13102-016-0052-y
-- Daniels J. Daniels' Running Formula (bảng VDOT).
+- Daniels J. Daniels' Running Formula, 3rd ed. Human Kinetics (hệ VDOT; bảng %HRmax chưa đối chiếu bản gốc).
+- Daniels J, Gilbert J. Oxygen Power: Performance Tables for Distance Runners. 1979 (công thức sinh bảng VDOT).
+- VDOT O2, máy tính VDOT chính thức của Daniels. https://vdoto2.com/calculator (31 điểm, truy cập 2026-12-07).
+- Friel J. The Triathlete's Training Bible (vùng nhịp tim theo %LTHR).
 - Nielsen RO và cộng sự. Excessive progression in weekly running distance and risk of running-related injuries. JOSPT, 2014.
 - Stöggl TL, Sperlich B. The training intensity distribution among well-trained and elite endurance athletes. Frontiers in Physiology, 2015. https://doi.org/10.3389/fphys.2015.00295
 - Bosquet L và cộng sự. Effects of tapering on performance: a meta-analysis. Med Sci Sports Exerc, 2007. https://pubmed.ncbi.nlm.nih.gov/17762369/
 - Wang Z và cộng sự. Effects of tapering on performance in endurance athletes: a systematic review and meta-analysis. PLoS One, 2023. https://pubmed.ncbi.nlm.nih.gov/37163550/
 - Ely MR và cộng sự. Impact of weather on marathon-running performance. Med Sci Sports Exerc, 2007.
-- El Helou N và cộng sự. Impact of environmental parameters on marathon running performance. PLoS One, 2012.
+- El Helou N và cộng sự. Impact of environmental parameters on marathon running performance. PLoS One, 2012;7(5):e37407. https://doi.org/10.1371/journal.pone.0037407 (Supplementary Table S3).
 - Vesterinen V và cộng sự. Individual endurance training prescription with heart rate variability. Med Sci Sports Exerc, 2016. https://pubmed.ncbi.nlm.nih.gov/26909534/
 - Blagrove RC và cộng sự. Effects of strength training on the physiological determinants of middle- and long-distance running performance: a systematic review. Sports Medicine, 2018. https://doi.org/10.1007/s40279-017-0835-7
 - Impellizzeri FM và cộng sự. What role do chronic workloads play in the acute to chronic workload ratio? Sports Medicine, 2021. https://doi.org/10.1007/s40279-020-01378-6
@@ -215,7 +222,7 @@ Toàn bộ `trace` do code sinh. Giao diện hiện đúng các giá trị này,
 | Tải buổi tập (session-RPE) | RPE cả buổi (0–10) × số phút. RPE hỏi sau buổi chạy khoảng 30 phút | Nghiên cứu (Foster 2001; Haddad 2017) |
 | Thời gian ở từng vùng nhịp tim | Theo HRmax hoặc LTHR đo được | Dữ liệu đo |
 | Trôi nhịp tim (HR drift) | Với chạy đều trên 40 phút: so tỉ lệ pace/nhịp tim nửa đầu và nửa sau, tính bằng % | Có cơ sở sinh lý (Coyle & González-Alonso 2001); ngưỡng diễn giải là quy tắc app |
-| Quy đổi nhiệt | Thời gian ÷ (1 + hệ số theo nhiệt độ) theo bảng ở mục 3.3 | Quy tắc app suy từ Ely 2007 |
+| Quy đổi nhiệt | Thời gian ÷ (1 + hệ số theo nhiệt độ) theo bảng ở mục 3.3, chỉ cho mốc từ HM | Quy tắc app suy từ El Helou 2012, Table S3 |
 | So với chính mình | Nhịp tim ở cùng dải pace (±5 s/km), so với trung bình 8 tuần, cần ít nhất 4 buổi để so | Quy tắc app |
 | Chênh lệch dưới mức dao động thường ngày | Nếu chênh lệch nhỏ hơn độ lệch chuẩn của chính người đó trong 8 tuần thì ghi "chưa kết luận" | Quy tắc app |
 

@@ -23,6 +23,11 @@ export interface HrZone {
    */
   readonly minBpm: number | null;
   readonly maxBpm: number | null;
+  /**
+   * Được chấm bài theo nhịp tim ở vùng này không. Daniels I: KHÔNG (nhịp tim trễ, rep 3–5 phút
+   * hiếm khi lên 98% HRmax; chấm I/R theo pace). Penn duyệt 2026-12-07.
+   */
+  readonly gradeByHr: boolean;
 }
 
 export interface HrZones {
@@ -30,6 +35,10 @@ export interface HrZones {
   readonly basis: 'lthr' | 'hrmax';
   readonly referenceBpm: number;
   readonly source: 'friel-lthr' | 'daniels-hrmax';
+  /**
+   * true: bảng chưa đối chiếu bản gốc, giao diện ghi "Quy tắc app (theo Daniels, chưa đối chiếu)".
+   */
+  readonly unverifiedSource: boolean;
   readonly zones: readonly HrZone[];
 }
 
@@ -84,8 +93,15 @@ export function hrZones(input: {
       pctMax: z.pctMax,
       minBpm: z.pctMin === null ? null : ceilPct(z.pctMin, lthr),
       maxBpm: z.pctMax === null ? null : ceilPct(z.pctMax, lthr) - 1,
+      gradeByHr: true,
     }));
-    return ok({ basis: 'lthr', referenceBpm: lthr, source: 'friel-lthr', zones });
+    return ok({
+      basis: 'lthr',
+      referenceBpm: lthr,
+      source: 'friel-lthr',
+      unverifiedSource: false,
+      zones,
+    });
   }
   if (input.measuredHrMax !== undefined) {
     const hrMax = input.measuredHrMax;
@@ -96,8 +112,15 @@ export function hrZones(input: {
       pctMax: z.pctMax,
       minBpm: ceilPct(z.pctMin, hrMax),
       maxBpm: floorPct(z.pctMax, hrMax),
+      gradeByHr: z.name !== 'I',
     }));
-    return ok({ basis: 'hrmax', referenceBpm: hrMax, source: 'daniels-hrmax', zones });
+    return ok({
+      basis: 'hrmax',
+      referenceBpm: hrMax,
+      source: 'daniels-hrmax',
+      unverifiedSource: true,
+      zones,
+    });
   }
   return err('MISSING_HR_REFERENCE');
 }

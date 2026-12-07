@@ -3,6 +3,7 @@ import { timeAtVdot, vdotFromPerformance, type Performance, type VdotError } fro
 import {
   HEAT_GROUPS,
   HEAT_MAX_TEMPERATURE_C,
+  HEAT_MIN_DISTANCE_M,
   HEAT_STEPS_C,
   HEAT_TABLE_SOURCE,
   type HeatGroup,
@@ -21,8 +22,10 @@ export interface HeatNormalization {
   readonly coefficient: number;
   /** true khi nóng hơn tối ưu quá 20°C: ngoại suy bậc hai, phải gắn cờ trên giao diện. */
   readonly extrapolated: boolean;
-  /** true khi mốc ngắn hơn marathon: dữ liệu bảng là marathon, áp cho cự ly ngắn là ngoại suy. */
+  /** true khi mốc là HM: dữ liệu bảng là marathon, áp cho HM là ngoại suy theo cự ly. */
   readonly distanceExtrapolated: boolean;
+  /** false khi mốc ngắn hơn HM: không hiệu chỉnh, `timeS` = thời gian thật. */
+  readonly applied: boolean;
   readonly source: typeof HEAT_TABLE_SOURCE;
 }
 
@@ -87,6 +90,8 @@ function bracket(speed: number): readonly [HeatGroup, HeatGroup] {
 
 /**
  * Quy một mốc chạy trong nóng về nhiệt độ tối ưu (spec §2.1, §3.3, §11.2), trước khi tra VDOT.
+ * Chỉ áp cho mốc từ HM trở lên; mốc ngắn hơn trả nguyên thời gian (`applied: false`).
+ * Nhóm El Helou chọn theo tốc độ CHƯA hiệu chỉnh (ghi rõ ở spec §3.3).
  *
  * 1. Tốc độ marathon tương đương: VDOT của mốc → thời gian marathon cùng VDOT (bảng VDOT).
  * 2. % mất tốc độ L: nội suy tuyến tính theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai
@@ -106,6 +111,20 @@ export function normalizeForHeat(
   const vdot = vdotFromPerformance(perf);
   if (!vdot.ok) return vdot;
   const marathonSpeedMps = 42195 / timeAtVdot(42195, vdot.value.vdot);
+  if (perf.distanceM < HEAT_MIN_DISTANCE_M) {
+    return ok({
+      timeS: perf.timeS,
+      originalTimeS: perf.timeS,
+      temperatureC,
+      marathonSpeedMps: Math.round(marathonSpeedMps * 1000) / 1000,
+      speedLossPct: 0,
+      coefficient: 0,
+      extrapolated: false,
+      distanceExtrapolated: false,
+      applied: false,
+      source: HEAT_TABLE_SOURCE,
+    });
+  }
 
   const [faster, slower] = bracket(marathonSpeedMps);
   const lossFast = lossFor(faster, temperatureC);
@@ -129,6 +148,7 @@ export function normalizeForHeat(
     coefficient: Math.round((fraction / (1 - fraction)) * 10000) / 10000,
     extrapolated,
     distanceExtrapolated: perf.distanceM < 42195,
+    applied: true,
     source: HEAT_TABLE_SOURCE,
   });
 }
