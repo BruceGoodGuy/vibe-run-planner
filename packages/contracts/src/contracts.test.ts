@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ApiErrorSchema, HealthResponseSchema, LocalDateSchema, err, ok } from './index';
+import {
+  ApiErrorSchema,
+  HealthResponseSchema,
+  LocalDateSchema,
+  WorkerVarsSchema,
+  err,
+  ok,
+} from './index';
 
 describe('Result', () => {
   it('ok và err thu hẹp kiểu theo trường ok', () => {
@@ -36,5 +43,16 @@ describe('ApiErrorSchema', () => {
       true,
     );
     expect(ApiErrorSchema.safeParse({ error: 'x' }).success).toBe(false);
+  });
+});
+
+describe('WorkerVarsSchema', () => {
+  it('chỉ nhận ENV là production, development hoặc test', () => {
+    for (const ENV of ['production', 'development', 'test']) {
+      expect(WorkerVarsSchema.safeParse({ ENV }).success, ENV).toBe(true);
+    }
+    for (const ENV of ['', 'TEST', 'prod', undefined, 1]) {
+      expect(WorkerVarsSchema.safeParse({ ENV }).success, String(ENV)).toBe(false);
+    }
   });
 });

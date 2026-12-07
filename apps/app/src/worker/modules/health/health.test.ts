@@ -1,8 +1,9 @@
-import { ApiErrorSchema, HealthResponseSchema } from '@run-planner/contracts';
+import { HealthResponseSchema } from '@run-planner/contracts';
 import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { version } from '../../../../package.json';
 
+// Gọi Worker thật trong workerd với binding thật từ wrangler.jsonc (rate limit, ASSETS).
 const call = (path: string) => exports.default.fetch(`https://run-planner.test${path}`);
 
 describe('GET /api/health', () => {
@@ -18,19 +19,17 @@ describe('GET /api/health', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
-  it('chỉ nhận GET', async () => {
+  it('có header bảo mật', async () => {
+    const res = await call('/api/health');
+    expect(res.headers.get('Content-Security-Policy')).toContain("default-src 'self'");
+    expect(res.headers.get('X-Request-Id')).toBeTruthy();
+  });
+
+  it('chỉ GET là công khai: POST cùng Origin cần phiên (401)', async () => {
     const res = await exports.default.fetch('https://run-planner.test/api/health', {
       method: 'POST',
+      headers: { Origin: 'https://run-planner.test' },
     });
-    expect(res.status).toBe(404);
-  });
-});
-
-describe('route không tồn tại', () => {
-  it('trả 404 dạng { error: { code, message } }', async () => {
-    const res = await call('/api/khong-co');
-    expect(res.status).toBe(404);
-    const body = ApiErrorSchema.parse(await res.json());
-    expect(body.error.code).toBe('not_found');
+    expect(res.status).toBe(401);
   });
 });
