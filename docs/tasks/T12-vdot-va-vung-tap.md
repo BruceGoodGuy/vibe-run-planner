@@ -31,3 +31,19 @@ Từ một mốc thành tích ra VDOT và các vùng pace E/M/T/I/R; từ HRmax/
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Câu hỏi và trả lời (2026-12-07, Penn chấp nhận đề xuất)
+1. Bảng VDOT: **app tự tính từ công thức Daniels & Gilbert (1979)** bằng `scripts/generate-vdot-table.mjs`, lưu hằng số; không chép bảng của sách (repo public). Dải VDOT 30–85. Penn cung cấp ~20 điểm từ sách để test so độc lập.
+2. Cự ly không chuẩn: chỉ nhận 3K/5K/10K/15K/HM/M, cự ly khác trả lỗi `UNSUPPORTED_DISTANCE` (không dùng `Math.exp` khi chạy).
+3. VDOT lẻ: nội suy tuyến tính giữa hai hàng, làm tròn 1 chữ số. Pace làm tròn tới giây; đầu nhanh của dải làm tròn lên (chậm hơn).
+4. Dải T/M/I/R: từ pace ở VDOT tới pace ở VDOT − 1.
+5. Leo dốc: chặn theo §2.2 (≥ 30 m mỗi 5 km), bỏ phần "hiệu chỉnh leo dốc" ở §2.1; sửa `docs/plan-engine-spec.md` cho khớp (Penn duyệt).
+6. Bảng hiệu chỉnh nhiệt: Claude đề xuất bảng suy từ Ely 2007 / El Helou 2012, Penn duyệt rồi ghi vào spec §3.3.
+7. Vùng nhịp tim: Claude trình hai bảng (Daniels %HRmax, Friel %LTHR) kèm nguồn để Penn chọn; có cả hai thì ưu tiên LTHR.
+8. Thiếu dữ liệu: thiếu cả RPE lẫn HR nửa sau thì `block`; thiếu giấc ngủ thì `warn`.
+9. Tạo `ENGINE_VERSION` trong T12.
+10. `fast-check`: hoãn tới T14.
+
+### Quyết định khi làm (2026-12-07)
+- Công thức nằm ở `packages/domain/src/vdot/daniels-gilbert.ts`, chỉ script sinh bảng và test được import (luật dependency-cruiser `vdot-formula-only-for-generator`). Script sinh ở `scripts/` gốc repo vì `domain-is-pure` cấm `node:fs` trong `packages/domain`.
+- Mở rộng câu 8 cho các điều kiện khác (cần Penn xác nhận khi duyệt PR): điều kiện bắt buộc của §2.2 (leo dốc, GPS) thiếu số liệu thì `block`; điều kiện "dùng được nhưng gắn cờ" (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì `warn`. Thêm cờ `IN_FUTURE` (ngày sau `today`) và `TOO_SHORT`/`STALE` theo §1.1.
