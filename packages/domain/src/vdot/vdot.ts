@@ -29,9 +29,7 @@ const isTableDistance = (meters: number): meters is VdotDistanceM =>
  */
 export function vdotFromPerformance(perf: Performance): Result<VdotResult, VdotError> {
   if (!Number.isFinite(perf.timeS) || perf.timeS <= 0 || !Number.isFinite(perf.distanceM)) {
-    throw new RangeError(
-      `vdotFromPerformance: dữ liệu không hợp lệ (${perf.distanceM} m, ${perf.timeS} s)`,
-    );
+    throw new RangeError(`vdotFromPerformance: quãng đường hoặc thời gian không hợp lệ`);
   }
   if (!isTableDistance(perf.distanceM)) return err('UNSUPPORTED_DISTANCE');
   const column = 1 + VDOT_DISTANCES_M.indexOf(perf.distanceM);

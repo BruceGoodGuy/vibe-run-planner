@@ -61,6 +61,31 @@ export const BENCHMARK_RULES = {
   minSleepHours: 6,
 } as const;
 
+/** Số hữu hạn trong [min, max]; `undefined` là thiếu dữ liệu (hợp lệ). */
+const inRange = (x: number | undefined, min: number, max: number) =>
+  x === undefined || (Number.isFinite(x) && x >= min && x <= max);
+
+/**
+ * Dữ liệu hỏng (NaN, Infinity, âm, ngoài miền) là lỗi lập trình: lớp ngoài phải validate bằng Zod.
+ * Không để lọt vì so sánh với NaN luôn false, cổng sẽ "mở" sai (fail-open).
+ * Thông điệp chỉ nêu tên trường, không nhúng giá trị (dữ liệu sức khoẻ có thể lọt vào log).
+ */
+function assertValidCandidate(c: BenchmarkCandidate): void {
+  const checks: readonly [string, boolean][] = [
+    ['distanceM', Number.isFinite(c.distanceM) && c.distanceM > 0],
+    ['timeS', Number.isFinite(c.timeS) && c.timeS > 0],
+    ['rpe', inRange(c.rpe, 0, 10)],
+    ['secondHalfAvgHr', inRange(c.secondHalfAvgHr, 1, 300)],
+    ['measuredHrMax', inRange(c.measuredHrMax, 1, 300)],
+    ['temperatureC', inRange(c.temperatureC, -60, 60)],
+    ['elevationGainM', inRange(c.elevationGainM, 0, 100000)],
+    ['sleepHoursNightBefore', inRange(c.sleepHoursNightBefore, 0, 24)],
+  ];
+  for (const [field, ok] of checks) {
+    if (!ok) throw new RangeError(`checkBenchmarkValidity: ${field} không hợp lệ`);
+  }
+}
+
 /**
  * Xét một buổi có dùng làm mốc được không. Hàm thuần, `today` truyền vào.
  *
@@ -69,9 +94,7 @@ export const BENCHMARK_RULES = {
  * số liệu thì `warn`.
  */
 export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate): BenchmarkValidity {
-  if (!(c.distanceM > 0) || !(c.timeS > 0)) {
-    throw new RangeError(`checkBenchmarkValidity: quãng đường/thời gian phải > 0`);
-  }
+  assertValidCandidate(c);
   const r = BENCHMARK_RULES;
   const flags: BenchmarkFlag[] = [];
   const block = (

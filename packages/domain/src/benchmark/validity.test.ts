@@ -166,4 +166,23 @@ describe('checkBenchmarkValidity', () => {
   it('tất định', () => {
     expect(check({ rpe: undefined })).toStrictEqual(check({ rpe: undefined }));
   });
+
+  it.each([
+    ['distanceM', Number.POSITIVE_INFINITY],
+    ['timeS', Number.NaN],
+    ['rpe', 50],
+    ['rpe', Number.NaN],
+    ['elevationGainM', -10],
+    ['elevationGainM', Number.NaN],
+    ['temperatureC', Number.NaN],
+    ['sleepHoursNightBefore', Number.NaN],
+    ['secondHalfAvgHr', -1],
+    ['measuredHrMax', Number.POSITIVE_INFINITY],
+  ] as const)('dữ liệu hỏng %s = %d: lỗi lập trình, không lọt qua cổng', (field, value) => {
+    expect(() => check({ [field]: value })).toThrow(RangeError);
+  });
+
+  it('thông điệp lỗi không nhúng giá trị', () => {
+    expect(() => check({ rpe: 77 })).toThrow(/^checkBenchmarkValidity: rpe không hợp lệ$/);
+  });
 });

@@ -2,7 +2,8 @@
  * Điểm đối chiếu độc lập cho bảng VDOT và pace tập (T12). KHÔNG phải số app tính ra.
  *
  * Nguồn: máy tính VDOT O2 (https://vdoto2.com/calculator), máy tính chính thức của Daniels.
- * Penn nhập tay 31 thành tích (đơn vị km) và chép lại kết quả, truy cập ngày 2026-12-07.
+ * 31 thành tích MẪU (không phải thành tích của ai), chọn để phủ dải VDOT 28,5–81,5; Penn nhập
+ * tay vào trang (đơn vị km) và chép lại kết quả, truy cập ngày 2026-12-07.
  * Thời gian và pace tính bằng giây (pace là giây/km). Chỉ test và script sinh bảng pace được import file này.
  */
 export interface VdotO2Point {

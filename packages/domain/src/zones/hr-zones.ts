@@ -60,7 +60,8 @@ const floorPct = (pct: number, bpm: number) => Math.floor((pct * bpm) / 100);
 
 const assertBpm = (label: string, bpm: number, min: number, max: number) => {
   if (!Number.isInteger(bpm) || bpm < min || bpm > max) {
-    throw new RangeError(`hrZones: ${label} phải là số nguyên ${min}–${max}, nhận ${bpm}`);
+    // Không nhúng giá trị: dữ liệu sức khoẻ không được lọt vào log.
+    throw new RangeError(`hrZones: ${label} phải là số nguyên ${min}–${max}`);
   }
 };
 
