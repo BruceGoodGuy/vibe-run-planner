@@ -59,6 +59,30 @@ describe('trainingPaces đối chiếu VDOT O2 (31 điểm, 2026-12-07)', () => 
   );
 });
 
+describe('nội suy vùng VDOT < 40 (kiểm chéo bỏ-một-điểm)', () => {
+  it('bỏ từng điểm VDOT O2, nội suy từ hai điểm kề: lệch ≤ 2 s/km', () => {
+    // Kiểm khả năng dự đoán GIỮA các điểm neo, không chỉ độ khớp tại điểm neo.
+    const seen = new Set<number>();
+    const anchors = VDOT_O2_POINTS.filter((p) => p.vdot <= 40)
+      .toSorted((x, y) => x.vdot - y.vdot)
+      .filter((p) => (seen.has(p.vdot) ? false : (seen.add(p.vdot), true)));
+    expect(anchors.length).toBeGreaterThanOrEqual(10);
+    for (let k = 1; k + 1 < anchors.length; k += 1) {
+      const lo = anchors[k - 1];
+      const mid = anchors[k];
+      const hi = anchors[k + 1];
+      if (!lo || !mid || !hi) throw new Error('thiếu điểm');
+      const t = (mid.vdot - lo.vdot) / (hi.vdot - lo.vdot);
+      for (const c of [0, 1, 3, 4] as const) {
+        const predicted = lo.paceS[c] + t * (hi.paceS[c] - lo.paceS[c]);
+        expect(Math.abs(predicted - mid.paceS[c]), `VDOT ${mid.vdot} cột ${c}`).toBeLessThanOrEqual(
+          2,
+        );
+      }
+    }
+  });
+});
+
 describe('trainingPaces', () => {
   it('thứ tự E chậm > E nhanh > M > T > I > R, dải hợp lệ', () => {
     for (let v = VDOT_MIN; v <= VDOT_MAX; v += 0.5) {

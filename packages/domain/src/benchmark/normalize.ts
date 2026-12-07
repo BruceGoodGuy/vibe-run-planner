@@ -21,6 +21,8 @@ export interface HeatNormalization {
   readonly coefficient: number;
   /** true khi nóng hơn tối ưu quá 20°C: ngoại suy bậc hai, phải gắn cờ trên giao diện. */
   readonly extrapolated: boolean;
+  /** true khi mốc ngắn hơn marathon: dữ liệu bảng là marathon, áp cho cự ly ngắn là ngoại suy. */
+  readonly distanceExtrapolated: boolean;
   readonly source: typeof HEAT_TABLE_SOURCE;
 }
 
@@ -126,6 +128,7 @@ export function normalizeForHeat(
     speedLossPct: Math.round(lossPct * 100) / 100,
     coefficient: Math.round((fraction / (1 - fraction)) * 10000) / 10000,
     extrapolated,
+    distanceExtrapolated: perf.distanceM < 42195,
     source: HEAT_TABLE_SOURCE,
   });
 }

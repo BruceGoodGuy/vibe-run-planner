@@ -6,7 +6,9 @@ import { err, ok, type Result } from '@run-planner/contracts';
  * Quyết định T12, Penn duyệt 2026-12-07.
  *
  * Nguồn:
- * - Daniels J. Daniels' Running Formula, 3rd ed. Human Kinetics, 2013: %HRmax cho E/M/T/I.
+ * - Daniels J. Daniels' Running Formula, 3rd ed. Human Kinetics: %HRmax cho E/M/T/I.
+ *   CHƯA ĐỐI CHIẾU BẢN GỐC: số lấy theo các bản tóm tắt thứ cấp. Gắn nhãn "Quy tắc app (theo
+ *   Daniels, chưa đối chiếu)" cho tới khi Penn xác nhận nguồn (science-checker T12).
  * - Friel J. The Triathlete's Training Bible: vùng chạy theo %LTHR (Z1–Z5).
  * Phần trăm ghi trong `HR_ZONE_TABLES`; science-checker đối chiếu với sách.
  */

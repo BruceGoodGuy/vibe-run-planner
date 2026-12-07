@@ -82,6 +82,11 @@ describe('normalizeForHeat', () => {
     expect(r.source).toBe('el-helou-2012-table-s3-men');
   });
 
+  it('mốc ngắn hơn marathon: gắn cờ ngoại suy theo cự ly', () => {
+    expect(lossAt(FAST, 20).distanceExtrapolated).toBe(true);
+    expect(lossAt({ distanceM: 42195, timeS: 12000 }, 20).distanceExtrapolated).toBe(false);
+  });
+
   it('cự ly không chuẩn: trả lỗi của VDOT', () => {
     expect(normalizeForHeat({ distanceM: 4000, timeS: 1000 }, 25)).toEqual({
       ok: false,
