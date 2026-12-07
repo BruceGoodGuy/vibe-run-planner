@@ -36,3 +36,14 @@ Mọi request đi qua các lớp bảo vệ mặc định trước khi có tính
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Câu hỏi và trả lời (2026-12-07, Penn chấp nhận mọi đề xuất)
+1. E2E bảo mật chạy trên bản build: thêm `webServer` thứ hai (`vite build && vite preview`, cổng riêng) chỉ cho `e2e/security/*`; e2e khác vẫn chạy `pnpm dev`.
+2. Header cho static assets: `run_worker_first: true` + binding `ASSETS`, CSP định nghĩa một chỗ trong middleware (không dùng `_headers`).
+3. Schema env Zod đặt ở `packages/contracts`.
+4. Endpoint test-only: chỉ dựng khung `/api/__test__/ping` + guard theo `ENV`; T06/T08 thêm tạo phiên/dữ liệu.
+5. Rate limit: hai binding `RATE_LIMIT_API` (100/60s) và `RATE_LIMIT_AUTH` (10/60s), `namespace_id` 1001/1002. "Sai 5 lần khoá 15 phút" cần trạng thái (D1/KV) → T07.
+6. `ENV=test` cho Worker khi e2e: khối `env.test` trong `wrangler.jsonc` + `CLOUDFLARE_ENV=test`.
+7. Bỏ `'unsafe-inline'` khỏi `style-src` ngay ở T05; nới lại ở T07 nếu Turnstile cần.
+8. `Cache-Control: no-store` mặc định cho mọi `/api/*`.
+- Gộp commit chuyển T04 sang `done` (nhánh `chore/T04-done`) vào PR này.
