@@ -23,7 +23,7 @@ App chỉ có một người dùng, nhưng chứa dữ liệu sức khoẻ và t
 
 ```
 Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
-  style-src 'self' 'unsafe-inline'; font-src 'self';
+  style-src 'self'; font-src 'self';
   img-src 'self' data: blob:; connect-src 'self'; frame-src https://challenges.cloudflare.com;
   worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 Strict-Transport-Security: max-age=63072000; includeSubDomains
