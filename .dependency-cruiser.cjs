@@ -70,6 +70,13 @@ module.exports = {
     },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
     {
+      name: 'worker-testing-only-in-tests',
+      comment: 'Env giả trong worker/testing chỉ cho test, không được lọt vào code chạy thật.',
+      severity: 'error',
+      from: { pathNot: ['\\.(test|spec)\\.tsx?$', '^apps/app/src/worker/testing/'] },
+      to: { path: '^apps/app/src/worker/testing/' },
+    },
+    {
       name: 'no-test-in-prod',
       severity: 'error',
       from: { pathNot: '\\.(test|spec)\\.tsx?$|^e2e/|^packages/test-fixtures/' },

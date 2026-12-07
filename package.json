@@ -17,7 +17,7 @@
     "test:e2e": "playwright test",
     "check": "pnpm -s typecheck && pnpm -s lint && pnpm -s deps:check && pnpm -s test && pnpm -s test:golden && pnpm -s check:build",
     "check:quick": "tsc -b && eslint --cache . && vitest run --changed main --passWithNoTests",
-    "check:build": "pnpm -s build && node scripts/assert-no-dev-ui.cjs"
+    "check:build": "pnpm -s build && node scripts/assert-no-dev-ui.cjs && node scripts/assert-build-security.cjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

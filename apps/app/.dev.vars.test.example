@@ -1,0 +1,5 @@
+# Biến cho Worker khi chạy e2e (CLOUDFLARE_ENV=test). Sao chép thành apps/app/.dev.vars.test
+# (bootstrap.sh tự làm). Khi có file .dev.vars, Wrangler bỏ qua `vars` của khối env.test,
+# nên file này phải có để Worker thật sự chạy ENV=test trên máy. CI không có .dev.vars nên
+# không cần. KHÔNG đặt secret thật ở đây: e2e chỉ dùng fake adapter.
+ENV=test

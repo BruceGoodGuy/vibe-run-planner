@@ -33,7 +33,12 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 Cross-Origin-Opener-Policy: same-origin
 ```
 
-Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` (T02), nên CSP không có domain Google. Component trong `packages/ui` không dùng thuộc tính `style` inline; T05 có thể cân nhắc bỏ `'unsafe-inline'` khỏi `style-src`.
+Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` (T02), nên CSP không có domain Google. Component trong `packages/ui` không dùng thuộc tính `style` inline.
+
+**Đã cài ở T05** (`apps/app/src/worker/middleware/security-headers.ts`):
+- `style-src 'self'`: đã bỏ `'unsafe-inline'`. Nếu Turnstile (T07) cần thì nới lại và ghi lý do.
+- Header đặt cho mọi response, kể cả HTML và asset (`run_worker_first: true`); `/api/*` thêm `Cache-Control: no-store`.
+- Chỉ khi chạy `vite dev`, `script-src` và `style-src` có thêm `'unsafe-inline'` (react-refresh và `<style>` của Vite). Cờ là `import.meta.env.DEV`, Vite thay bằng hằng `false` lúc build. `e2e/security/headers.spec.ts` kiểm CSP thật trên bản build.
 
 ## 3. Checklist cho subagent `security-reviewer`
 
