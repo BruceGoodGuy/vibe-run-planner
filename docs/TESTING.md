@@ -28,6 +28,9 @@
 - **Đăng nhập trong E2E:** dùng virtual authenticator của Chromium (CDP `WebAuthn.addVirtualAuthenticator`). Profile WebKit dùng phiên tạo sẵn qua endpoint test-only.
 - **Thời gian:** đóng băng bằng `page.clock` (Playwright) và `Clock` giả trong worker. Ngày mẫu là thứ Năm 17/12/2026, giống trên canvas.
 - **Test không ổn định (flaky):** không được thêm `retry` để che. Phải tìm nguyên nhân.
+- **Hai server e2e** (`playwright.config.ts`): `pnpm dev` ở cổng 5173 cho màn hình và luồng; bản build production (`vite preview`, `PREVIEW_URL` cổng 4173 trong `e2e/helpers/urls.ts`) cho `e2e/security/*`, vì ở dev CSP phải nới cho Vite. Cả hai chạy với `CLOUDFLARE_ENV=test` (khối `env.test`: `ENV=test`, rate limit nới).
+- **`ENV=test` trên máy local:** khi có `apps/app/.dev.vars`, Wrangler dùng file đó thay cho `vars` của `env.test`. Cần thêm `apps/app/.dev.vars.test` (sao từ `.dev.vars.test.example`; `scripts/bootstrap.sh` tự làm). CI không có `.dev.vars` nên không cần.
+- **Integration Worker:** gọi app bằng `app.request(path, init, fakeEnv(...))` (`src/worker/testing/fake-env.ts`) để không phụ thuộc `.dev.vars` trên máy.
 
 ## Lệnh
 

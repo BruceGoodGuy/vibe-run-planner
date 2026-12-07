@@ -23,7 +23,7 @@ App chỉ có một người dùng, nhưng chứa dữ liệu sức khoẻ và t
 
 ```
 Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
-  style-src 'self' 'unsafe-inline'; font-src 'self';
+  style-src 'self'; font-src 'self';
   img-src 'self' data: blob:; connect-src 'self'; frame-src https://challenges.cloudflare.com;
   worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 Strict-Transport-Security: max-age=63072000; includeSubDomains
@@ -33,7 +33,13 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 Cross-Origin-Opener-Policy: same-origin
 ```
 
-Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` (T02), nên CSP không có domain Google. Component trong `packages/ui` không dùng thuộc tính `style` inline; T05 có thể cân nhắc bỏ `'unsafe-inline'` khỏi `style-src`.
+Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` (T02), nên CSP không có domain Google. Component trong `packages/ui` không dùng thuộc tính `style` inline.
+
+**Đã cài ở T05** (`apps/app/src/worker/middleware/security-headers.ts`):
+- `style-src 'self'`: đã bỏ `'unsafe-inline'`. Nếu Turnstile (T07) cần thì nới lại và ghi lý do.
+- Header đặt cho mọi response, kể cả HTML và asset (`run_worker_first: true`); `/api/*` thêm `Cache-Control: no-store`.
+- Chỉ khi chạy `vite dev` **và** `ENV` khác `production`, `script-src` và `style-src` có thêm `'unsafe-inline'` (react-refresh và `<style>` của Vite). Cờ dev là `import.meta.env.DEV`, Vite thay bằng hằng `false` lúc build. `e2e/security/headers.spec.ts` kiểm CSP thật trên bản build.
+- Endpoint test-only có ba lớp chặn: chỉ công khai khi `ENV=test` (`require-session`), route trả 404 ngoài `ENV=test` (`test-support`), và khi `ENV=test` Worker từ chối mọi host không phải `localhost`/`*.test` (`request-context`). Thêm vào đó `env.test` tắt `workers_dev`/`preview_urls`, và `scripts/assert-build-security.cjs` (trong `check:build`, chạy ngay trước bước đưa lên) chặn bản build có `ENV` khác `production`.
 
 ## 3. Checklist cho subagent `security-reviewer`
 

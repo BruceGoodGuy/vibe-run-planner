@@ -1,4 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { PREVIEW_URL } from './e2e/helpers/urls';
+
+// Worker chạy với khối env.test của cấu hình Cloudflare (ENV=test, bật /api/__test__/*).
+// Trên máy có apps/app/.dev.vars thì cần thêm apps/app/.dev.vars.test (bootstrap.sh tạo),
+// vì file đó được ưu tiên hơn vars của env.test.
+const testEnv = { CLOUDFLARE_ENV: 'test' };
 
 // Thiết bị chính: iPhone 14 Pro Max (430 × 932, WebKit). Xem docs/TESTING.md.
 export default defineConfig({
@@ -26,11 +32,21 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
     },
   ],
-  webServer: {
-    command: 'pnpm dev',
-    url: 'http://localhost:5173/api/health',
-    reuseExistingServer: !process.env.CI,
-    env: { ENV: 'test' },
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm dev',
+      url: 'http://localhost:5173/api/health',
+      reuseExistingServer: !process.env.CI,
+      env: testEnv,
+      timeout: 120_000,
+    },
+    {
+      command:
+        'pnpm --filter @run-planner/app build && pnpm --filter @run-planner/app exec vite preview --port 4173 --strictPort',
+      url: `${PREVIEW_URL}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      env: testEnv,
+      timeout: 180_000,
+    },
+  ],
 });

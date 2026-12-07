@@ -44,6 +44,11 @@ if [ -f package.json ]; then
     cp apps/app/.dev.vars.example apps/app/.dev.vars
     warn "Đã tạo apps/app/.dev.vars từ mẫu. Mở file và điền giá trị (Claude không đọc file này)."
   fi
+  # e2e chạy Worker với CLOUDFLARE_ENV=test; file này ưu tiên hơn .dev.vars (T05).
+  if [ -f apps/app/.dev.vars.test.example ] && [ ! -f apps/app/.dev.vars.test ]; then
+    cp apps/app/.dev.vars.test.example apps/app/.dev.vars.test
+    ok "Đã tạo apps/app/.dev.vars.test cho e2e (ENV=test)"
+  fi
   if [ -d apps/app/migrations ]; then
     (cd apps/app && pnpm exec wrangler d1 migrations apply DB --local) && ok "D1 local đã cập nhật"
   fi

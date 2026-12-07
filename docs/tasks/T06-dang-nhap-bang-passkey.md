@@ -35,3 +35,9 @@ Penn đăng nhập bằng Face ID; không ai khác tạo được tài khoản.
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Chuyển từ T05 (2026-12-07)
+- Cài `SessionVerifier` (`apps/app/src/worker/lib/session.ts`) bằng repository D1, thay `denyAllSessions` ở `src/worker/index.ts`.
+- security-reviewer T05 (Low): kiểm cookie `__Host-session` bằng Zod (độ dài, bảng chữ base64url của ID 256 bit) trước khi hash và truy vấn.
+- Endpoint tạo phiên cho e2e đặt dưới `/api/__test__/*` (module `test-support`), thêm vào `TEST_ONLY_PUBLIC_ROUTES` nếu cần công khai khi `ENV=test`.
+- Route đăng nhập đặt dưới `/api/auth/` để dùng binding `RATE_LIMIT_AUTH` (10/phút); thêm vào `PUBLIC_ROUTES` kèm lý do.

@@ -26,6 +26,8 @@ apps/
     src/worker/
       index.ts                 # gắn route, scheduled handler
       middleware/              # session, origin check, security headers, rate limit
+      lib/                     # env (Zod), log có che dữ liệu, port SessionVerifier, kiểu AppEnv
+      testing/                 # env giả cho test integration (chỉ file *.test.ts import)
       modules/<module>/
         routes.ts              # Hono route: validate bằng Zod rồi gọi service
         service.ts             # use-case: điều phối domain + repository + adapter
@@ -97,10 +99,12 @@ domain ──► contracts (CHỈ có vậy)
 
 ## 7. Cấu hình và secret
 
-- **Binding** khai báo trong `wrangler.jsonc`: `DB` (D1), `FILES` (R2), `TOKENS` (KV), `RATE_LIMIT` (rate limiting), `ASSETS`.
+- **Binding** khai báo trong `wrangler.jsonc`: `DB` (D1), `FILES` (R2), `TOKENS` (KV), `RATE_LIMIT_API` và `RATE_LIMIT_AUTH` (rate limiting, T05), `ASSETS`.
+- **Biến thường** (`vars`): `ENV` = `production` | `development` | `test`. Khối `env.test` chỉ dùng cho e2e (`CLOUDFLARE_ENV=test`), không bao giờ đưa lên; `scripts/assert-build-security.cjs` chặn bản build không phải `production`.
+- `run_worker_first: true`: mọi request (cả HTML, asset) qua Worker để middleware đặt header bảo mật; Worker chuyển phần không phải `/api` cho `ASSETS`.
 - **Secret** đặt bằng `wrangler secret put`, local nằm trong `.dev.vars` (không commit, Claude không được đọc):
   - `SETUP_TOKEN`, `TOKEN_ENC_KEY`, `GARMIN_*`, `INTERVALS_API_KEY`, `AI_GATEWAY_*`, `VAPID_*`, `TURNSTILE_SECRET`.
-- Mọi biến môi trường được parse bằng Zod lúc khởi động. Thiếu biến là báo lỗi rõ ràng.
+- Mọi biến môi trường được parse bằng Zod ở đầu mỗi request (middleware `request-context`; Workers không có bước khởi động có `env`). Thiếu hoặc sai biến thì trả 500 `misconfigured`, log chỉ ghi tên biến.
 
 ## 8. Quy ước đặt tên
 

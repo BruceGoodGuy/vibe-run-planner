@@ -9,6 +9,7 @@ test-results/
 .claude/settings.local.json
 .dev.vars.*
 !.dev.vars.example
+!.dev.vars.*.example
 .env.*
 *.tsbuildinfo
 .eslintcache
