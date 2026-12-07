@@ -21,9 +21,9 @@ Từ một mốc thành tích ra VDOT và các vùng pace E/M/T/I/R; từ HRmax/
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Hàm thuần, không I/O; cùng đầu vào ra cùng kết quả
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] Hàm thuần, không I/O; cùng đầu vào ra cùng kết quả
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Unit test bảng VDOT
@@ -60,3 +60,4 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - Sửa spec: §2.1 (quyết định trên, khe vùng, bản chất test pace), §3.3, §4, §9 (thêm nguồn), §11.2 (Ely → El Helou).
 - Xác nhận quy tắc thiếu dữ liệu (câu 8 mở rộng).
 - Còn mở cho task sau: chọn nhóm El Helou theo tốc độ đã hiệu chỉnh (lặp) — spec ghi rõ đang dùng tốc độ chưa hiệu chỉnh; nhãn mức bằng chứng (§7) đưa vào task UI/validator; bộ điểm VDOT O2 giữ riêng để kiểm pace độc lập (tuỳ chọn).
+- science-checker lần 2: KHỚP SPEC. Câu hỏi mở cho Penn khi duyệt PR: mốc HM chạy ở 20–28°C vẫn bị hiệu chỉnh từ nhiệt độ tối ưu (~4–7°C), có thể tăng VDOT vài đơn vị (Q3 ở 26°C giảm ~19% thời gian, ước tính). Hướng: giữ, hoặc đặt trần/chỉ hiệu chỉnh trên 28°C.

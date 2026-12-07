@@ -5,7 +5,8 @@
  * Nguồn: El Helou N và cộng sự. Impact of environmental parameters on marathon running
  * performance. PLoS ONE 2012;7(5):e37407, Supplementary Table S3 ("Optimal temperatures for
  * maximal running speeds of each level of performance, with speed losses associated with each
- * temperature increase"), số liệu NAM. Dữ liệu marathon: dùng cho mốc 3K–HM là ngoại suy.
+ * temperature increase"), số liệu NAM. Dữ liệu marathon: áp cho HM là ngoại suy theo
+ * cự ly; mốc ngắn hơn HM không hiệu chỉnh (`HEAT_MIN_DISTANCE_M`).
  *
  * Mỗi nhóm: tốc độ marathon trung bình (m/s) ở nhiệt độ tối ưu, nhiệt độ tối ưu (°C) và tỉ lệ
  * mất tốc độ (%) khi nóng hơn tối ưu 0, 5, 10, 15, 20°C. Phía lạnh hơn tối ưu không hiệu chỉnh.

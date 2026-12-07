@@ -146,7 +146,8 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
     block('GPS_UNRELIABLE', c.gpsStable ?? null, null);
   }
 
-  // Nhiệt ≤ 28°C; nóng hơn vẫn dùng được nhưng phải hiệu chỉnh và gắn cờ.
+  // Nhiệt ≤ 28°C; nóng hơn vẫn dùng được nhưng gắn cờ (mốc từ HM thì qua hiệu chỉnh nhiệt §3.3);
+  // trên 32°C thì chặn.
   if (c.temperatureC === undefined) warn('TEMPERATURE_UNKNOWN', null, r.maxTemperatureC);
   else if (c.temperatureC > HEAT_MAX_TEMPERATURE_C) {
     // Quá trần ngoại suy của bảng nhiệt (spec §3.3): không quy đổi được nên không dùng làm mốc.
