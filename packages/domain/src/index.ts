@@ -17,6 +17,13 @@ export {
   type VdotError,
   type VdotResult,
 } from './vdot/vdot';
+export {
+  REPETITION_FASTER_THAN_INTERVAL_S,
+  trainingPaces,
+  type PaceRange,
+  type TrainingPaceError,
+  type TrainingPaces,
+} from './vdot/training-paces';
 export { VDOT_DISTANCES_M, VDOT_MAX, VDOT_MIN, type VdotDistanceM } from './vdot/vdot-table';
 export {
   HR_ZONE_TABLES,

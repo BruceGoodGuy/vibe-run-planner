@@ -48,6 +48,11 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
 ### 2.1 Từ mốc ra vùng pace
 - Dùng hệ VDOT của Jack Daniels để quy mốc thành tích ra các vùng E, M, T, I, R. Bảng VDOT được lưu trong code dưới dạng hằng số, kèm test so với bảng gốc.
 - Bảng VDOT do app tính từ công thức Daniels & Gilbert (1979) cho VDOT 30–85 ở 3K, 5K, 10K, 15K, HM, marathon (`scripts/generate-vdot-table.mjs`); chỉ nhận mốc ở đúng các cự ly này. VDOT lẻ nội suy tuyến tính, làm tròn 1 chữ số.
+- Pace tập lưu trong bảng sinh sẵn (`scripts/generate-training-pace-table.mjs`), đối chiếu với máy tính chính thức của Daniels, VDOT O2 (vdoto2.com, 31 điểm Penn nhập ngày 2026-12-07, lệch tối đa 2 s/km):
+  - VDOT từ 40: theo % VO2max của công thức Daniels & Gilbert, E 62,1–70,15%, T 88%, I 97,25%. Các % này khớp từ số liệu VDOT O2, không phải số của sách.
+  - VDOT dưới 40: VDOT O2 cho pace E/T/I nhanh hơn công thức, chênh tới 46 s/km ở VDOT 28,5. App nội suy tuyến tính giữa các điểm VDOT O2.
+  - M = pace marathon tương đương. R = pace I − 15 s/km (6 s mỗi 400 m).
+  - Dải M/T/I/R chạy từ pace ở VDOT tới pace ở VDOT − 1. Pace làm tròn tới giây, đầu nhanh làm tròn lên.
 - Mốc chạy trong nóng thì quy về nhiệt độ tối ưu trước khi tra VDOT, theo bảng ở mục 3.3. Mốc có leo dốc **không** hiệu chỉnh: leo từ 30 m mỗi 5 km thì không dùng làm mốc (mục 2.2).
 - Vùng nhịp tim lấy từ HRmax hoặc LTHR đo được. **Không dùng công thức 220 − tuổi.** Có LTHR thì dùng vùng Friel theo %LTHR (Z1 < 85, Z2 85–89, Z3 90–94, Z4 95–99, Z5 ≥ 100); chỉ có HRmax thì dùng vùng Daniels theo %HRmax (E 65–79, M 80–90, T 88–92, I 98–100).
 - Thiếu dữ liệu để xét mốc: điều kiện bắt buộc (hết sức, leo dốc, GPS) thiếu số liệu thì không dùng mốc; điều kiện gắn cờ (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì vẫn dùng nhưng gắn cờ.

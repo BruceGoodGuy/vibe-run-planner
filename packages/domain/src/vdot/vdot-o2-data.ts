@@ -2,8 +2,8 @@
  * Điểm đối chiếu độc lập cho bảng VDOT và pace tập (T12). KHÔNG phải số app tính ra.
  *
  * Nguồn: máy tính VDOT O2 (https://vdoto2.com/calculator), máy tính chính thức của Daniels.
- * Penn nhập tay 23 thành tích (đơn vị km) và chép lại kết quả, truy cập ngày 2026-12-07.
- * Thời gian và pace tính bằng giây (pace là giây/km). Chỉ test được import file này.
+ * Penn nhập tay 31 thành tích (đơn vị km) và chép lại kết quả, truy cập ngày 2026-12-07.
+ * Thời gian và pace tính bằng giây (pace là giây/km). Chỉ test và script sinh bảng pace được import file này.
  */
 export interface VdotO2Point {
   readonly distanceM: number;
@@ -177,5 +177,61 @@ export const VDOT_O2_POINTS: readonly VdotO2Point[] = [
     vdot: 78.4,
     equivalentS: [466, 812, 1689, 2588, 3718, 7800],
     paceS: [236, 213, 185, 177, 163, 148],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1920,
+    vdot: 28.5,
+    equivalentS: [1122, 1920, 3990, 6146, 8820, 18052],
+    paceS: [477, 435, 428, 381, 337, 322],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1860,
+    vdot: 29.6,
+    equivalentS: [1087, 1860, 3866, 5956, 8551, 17523],
+    paceS: [469, 428, 415, 372, 331, 316],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1740,
+    vdot: 32.1,
+    equivalentS: [1017, 1740, 3617, 5573, 8008, 16454],
+    paceS: [452, 412, 390, 354, 318, 303],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1680,
+    vdot: 33.5,
+    equivalentS: [981, 1680, 3492, 5380, 7734, 15915],
+    paceS: [443, 404, 377, 345, 311, 296],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1620,
+    vdot: 35.0,
+    equivalentS: [946, 1620, 3367, 5187, 7460, 15372],
+    paceS: [434, 395, 364, 335, 304, 289],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1590,
+    vdot: 35.7,
+    equivalentS: [928, 1590, 3304, 5091, 7322, 15100],
+    paceS: [429, 391, 358, 330, 301, 286],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1560,
+    vdot: 36.6,
+    equivalentS: [910, 1560, 3241, 4994, 7184, 14827],
+    paceS: [424, 387, 351, 326, 297, 282],
+  },
+  {
+    distanceM: 5000,
+    timeS: 1530,
+    vdot: 37.4,
+    equivalentS: [893, 1530, 3179, 4897, 7046, 14552],
+    paceS: [420, 382, 345, 321, 294, 279],
   },
 ];

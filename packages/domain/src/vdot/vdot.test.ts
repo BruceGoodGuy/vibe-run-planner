@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // Công thức chỉ dùng trong test để soát chéo bảng đã sinh (Math.exp không có trong code chạy).
 import { secondsFor, vdotFor } from './daniels-gilbert';
 import { VDOT_DISTANCES_M, VDOT_MAX, VDOT_MIN, VDOT_TABLE } from './vdot-table';
-import { VDOT_O2_POINTS } from './fixtures/vdot-o2';
+import { VDOT_O2_POINTS } from './vdot-o2-data';
 import { timeAtVdot, vdotFromPerformance } from './vdot';
 
 describe('VDOT_TABLE', () => {
@@ -110,8 +110,16 @@ describe('vdotFromPerformance', () => {
   });
 });
 
-describe('đối chiếu VDOT O2 (máy tính chính thức của Daniels, 23 điểm, 2026-12-07)', () => {
-  it.each(VDOT_O2_POINTS.map((pt, i) => [i + 1, pt] as const))(
+describe('đối chiếu VDOT O2 (máy tính chính thức của Daniels, 31 điểm, 2026-12-07)', () => {
+  it('điểm dưới VDOT 30 (28,5): ngoài bảng', () => {
+    expect(vdotFromPerformance({ distanceM: 5000, timeS: 1920 })).toEqual({
+      ok: false,
+      error: 'VDOT_OUT_OF_RANGE',
+    });
+  });
+
+  const inTable = VDOT_O2_POINTS.filter((pt) => pt.vdot >= 30);
+  it.each(inTable.map((pt, i) => [i + 1, pt] as const))(
     'điểm #%i: VDOT khớp trang trong ±0,05',
     (_, pt) => {
       const r = vdotFromPerformance({ distanceM: pt.distanceM, timeS: pt.timeS });
@@ -123,7 +131,7 @@ describe('đối chiếu VDOT O2 (máy tính chính thức của Daniels, 23 đi
   );
 
   it('thời gian tương đương ở VDOT của trang lệch < 0,3% (VDOT trang đã làm tròn 1 chữ số)', () => {
-    for (const pt of VDOT_O2_POINTS) {
+    for (const pt of inTable) {
       VDOT_DISTANCES_M.forEach((d, i) => {
         const o2 = pt.equivalentS[i] ?? 0;
         expect(Math.abs(timeAtVdot(d, pt.vdot) - o2) / o2, `${pt.timeS}s → ${d} m`).toBeLessThan(

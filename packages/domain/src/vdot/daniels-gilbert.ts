@@ -37,3 +37,15 @@ export function secondsFor(meters: number, vdot: number): number {
   }
   return (lo + hi) / 2;
 }
+
+/**
+ * Pace (giây/km) chạy ở `fraction` × VDOT ml/kg/phút: nghiệm dương của phương trình chi phí oxy.
+ * Dùng cho `scripts/generate-training-pace-table.mjs`.
+ */
+export function paceAtFraction(fraction: number, vdot: number): number {
+  const a = 0.000104;
+  const b = 0.182258;
+  const c = -4.6 - fraction * vdot;
+  const metersPerMinute = (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a);
+  return 60000 / metersPerMinute;
+}

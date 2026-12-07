@@ -79,12 +79,12 @@ module.exports = {
     {
       name: 'vdot-formula-only-for-generator',
       comment:
-        'Code chạy thật tra bảng VDOT hằng số; công thức (Math.exp) chỉ cho script sinh bảng và test.',
+        'Code chạy thật tra bảng hằng số; công thức (Math.exp/sqrt) và số liệu VDOT O2 chỉ cho script sinh bảng và test.',
       severity: 'error',
       from: {
         pathNot: ['\\.(test|spec)\\.ts$', '^packages/domain/src/vdot/daniels-gilbert\\.ts$'],
       },
-      to: { path: '^packages/domain/src/vdot/daniels-gilbert\\.ts$' },
+      to: { path: '^packages/domain/src/vdot/(daniels-gilbert|vdot-o2-data)\\.ts$' },
     },
     {
       name: 'no-test-in-prod',
