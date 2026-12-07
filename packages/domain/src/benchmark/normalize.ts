@@ -13,20 +13,46 @@ export interface HeatNormalization {
   readonly speedLossPct: number;
   /** Hệ số của spec §11.2: thời gian chuẩn = thời gian ÷ (1 + hệ số). */
   readonly coefficient: number;
+  /** true khi nóng hơn tối ưu quá 20°C: ngoại suy bậc hai, phải gắn cờ trên giao diện. */
+  readonly extrapolated: boolean;
   readonly source: typeof HEAT_TABLE_SOURCE;
 }
 
-/** Nóng hơn tối ưu quá 20°C: ngoài dữ liệu của bảng, không ngoại suy. */
+/** Trên `HEAT_MAX_TEMPERATURE_C`: không ngoại suy, mốc không dùng được. */
 export type HeatError = VdotError | 'HEAT_BEYOND_DATA';
+
+/** Trần ngoại suy (Penn duyệt 2026-12-07). Dữ liệu gốc cao nhất 25,2°C (Boston 2004). */
+export const HEAT_MAX_TEMPERATURE_C = 32;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** % mất tốc độ của một nhóm ở `temperatureC`; `undefined` khi ngoài dữ liệu. */
-function lossFor(group: HeatGroup, temperatureC: number): number | undefined {
+/**
+ * Hệ số `a` (điểm %/°C²) để ngoại suy bậc hai: độ dốc của L theo Δ² trên đoạn cuối của bảng
+ * (15→20°C), a = (L₂₀ − L₁₅) / (20² − 15²). El Helou 2012 mô tả tốc độ theo nhiệt độ là hàm bậc
+ * hai có đỉnh ở nhiệt độ tối ưu. Không khớp một parabol qua gốc cho cả bảng: số liệu tăng nhanh
+ * hơn Δ² (Q1: 0,82 → 15,03 trong khi Δ² chỉ gấp 16), khớp toàn bảng sẽ đánh giá thấp phần nóng.
+ */
+export function quadraticCoefficient(group: HeatGroup): number {
+  const n = HEAT_STEPS_C.length;
+  const d1 = HEAT_STEPS_C[n - 2] ?? 0;
+  const d2 = HEAT_STEPS_C[n - 1] ?? 0;
+  const l1 = group.speedLossPct[n - 2] ?? 0;
+  const l2 = group.speedLossPct[n - 1] ?? 0;
+  return (l2 - l1) / (d2 * d2 - d1 * d1);
+}
+
+/**
+ * % mất tốc độ của một nhóm ở `temperatureC`. Trong dữ liệu (Δ ≤ 20°C): nội suy tuyến tính.
+ * Ngoài dữ liệu: L(20) + a·(Δ² − 20²), liên tục tại 20°C và tăng dần (ngoại suy, gắn cờ).
+ */
+function lossFor(group: HeatGroup, temperatureC: number): number {
   const above = temperatureC - group.optimumC;
   if (above <= 0) return 0;
   const last = HEAT_STEPS_C[HEAT_STEPS_C.length - 1] ?? 0;
-  if (above > last) return undefined;
+  if (above > last) {
+    const atLast = group.speedLossPct[HEAT_STEPS_C.length - 1] ?? 0;
+    return atLast + quadraticCoefficient(group) * (above * above - last * last);
+  }
   for (let i = 1; i < HEAT_STEPS_C.length; i += 1) {
     const lo = HEAT_STEPS_C[i - 1] ?? 0;
     const hi = HEAT_STEPS_C[i] ?? 0;
@@ -35,7 +61,7 @@ function lossFor(group: HeatGroup, temperatureC: number): number | undefined {
       return lerp(group.speedLossPct[i - 1] ?? 0, group.speedLossPct[i] ?? 0, t);
     }
   }
-  return undefined;
+  return 0; // không tới được: above ∈ (0, last]
 }
 
 /** Hai nhóm kề nhau kẹp `speed` (HEAT_GROUPS sắp giảm dần); ngoài biên thì trả nhóm biên hai lần. */
@@ -60,6 +86,7 @@ function bracket(speed: number): readonly [HeatGroup, HeatGroup] {
  * 1. Tốc độ marathon tương đương: VDOT của mốc → thời gian marathon cùng VDOT (bảng VDOT).
  * 2. % mất tốc độ L: nội suy tuyến tính theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai
  *    nhóm kề nhau; nhanh hơn P1 hoặc chậm hơn Q3 thì lấy nhóm biên.
+ *    Nóng hơn tối ưu quá 20°C thì ngoại suy bậc hai (`extrapolated: true`), tới 32°C.
  * 3. Thời gian chuẩn = thời gian × (1 − L) (tương đương ÷ (1 + L/(1 − L))).
  * Chỉ dùng phép + − × ÷: tất định trên mọi runtime.
  */
@@ -70,6 +97,7 @@ export function normalizeForHeat(
   if (!Number.isFinite(temperatureC)) {
     throw new RangeError(`normalizeForHeat: nhiệt độ không hợp lệ (${temperatureC})`);
   }
+  if (temperatureC > HEAT_MAX_TEMPERATURE_C) return err('HEAT_BEYOND_DATA');
   const vdot = vdotFromPerformance(perf);
   if (!vdot.ok) return vdot;
   const marathonSpeedMps = 42195 / timeAtVdot(42195, vdot.value.vdot);
@@ -77,7 +105,9 @@ export function normalizeForHeat(
   const [faster, slower] = bracket(marathonSpeedMps);
   const lossFast = lossFor(faster, temperatureC);
   const lossSlow = lossFor(slower, temperatureC);
-  if (lossFast === undefined || lossSlow === undefined) return err('HEAT_BEYOND_DATA');
+  const lastStep = HEAT_STEPS_C[HEAT_STEPS_C.length - 1] ?? 0;
+  const extrapolated =
+    temperatureC - faster.optimumC > lastStep || temperatureC - slower.optimumC > lastStep;
   const t =
     faster === slower
       ? 0
@@ -92,6 +122,7 @@ export function normalizeForHeat(
     marathonSpeedMps: Math.round(marathonSpeedMps * 1000) / 1000,
     speedLossPct: Math.round(lossPct * 100) / 100,
     coefficient: Math.round((fraction / (1 - fraction)) * 10000) / 10000,
+    extrapolated,
     source: HEAT_TABLE_SOURCE,
   });
 }

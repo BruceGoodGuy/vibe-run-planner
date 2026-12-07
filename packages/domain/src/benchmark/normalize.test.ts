@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HEAT_GROUPS } from './heat-adjustment';
-import { normalizeForHeat } from './normalize';
+import { normalizeForHeat, quadraticCoefficient } from './normalize';
 
 // Mốc rất nhanh (5K 14:00, tương đương marathon nhanh hơn nhóm P1) và rất chậm (5K 30:00,
 // chậm hơn nhóm Q3): hai mốc này lấy đúng một nhóm biên, nên kiểm được số của bảng.
@@ -47,12 +47,9 @@ describe('normalizeForHeat', () => {
     expect(r.timeS).toBe(Math.round(840 * (1 - 0.0144) * 10) / 10);
   });
 
-  it('nhóm Q3 ở tối ưu + 20°C: đúng 21,42%; nóng hơn nữa là ngoài dữ liệu', () => {
-    expect(lossAt(SLOW, (Q3?.optimumC ?? 0) + 20).speedLossPct).toBe(21.42);
-    expect(normalizeForHeat(SLOW, (Q3?.optimumC ?? 0) + 20.1)).toEqual({
-      ok: false,
-      error: 'HEAT_BEYOND_DATA',
-    });
+  it('nhóm Q3 ở tối ưu + 20°C: đúng 21,42%, chưa phải ngoại suy', () => {
+    const r = lossAt(SLOW, (Q3?.optimumC ?? 0) + 20);
+    expect(r).toMatchObject({ speedLossPct: 21.42, extrapolated: false });
   });
 
   it('nội suy theo nhiệt: giữa hai bước của bảng', () => {
@@ -100,10 +97,31 @@ describe('normalizeForHeat', () => {
     expect(normalizeForHeat(SLOW, 21.3)).toStrictEqual(normalizeForHeat(SLOW, 21.3));
   });
 
-  it('mốc khá nhanh (giữa P1 và Q1) trên ~23,8°C: ngoài dữ liệu của nhóm P1', () => {
-    expect(normalizeForHeat({ distanceM: 10000, timeS: 2700 }, 24)).toEqual({
-      ok: false,
-      error: 'HEAT_BEYOND_DATA',
-    });
+  it('nóng hơn tối ưu quá 20°C: ngoại suy bậc hai, liên tục, tăng dần, gắn cờ', () => {
+    const base = (P1?.optimumC ?? 0) + 20;
+    const atEdge = lossAt(FAST, base);
+    const justAbove = lossAt(FAST, base + 0.01);
+    expect(atEdge.extrapolated).toBe(false);
+    expect(justAbove.extrapolated).toBe(true);
+    expect(justAbove.speedLossPct - atEdge.speedLossPct).toBeLessThan(0.02); // không nhảy bậc
+    const losses = [24, 26, 28, 30, 32].map((t) => lossAt(FAST, t).speedLossPct);
+    for (let k = 1; k < losses.length; k += 1) {
+      expect(losses[k]).toBeGreaterThan(losses[k - 1] ?? 0);
+    }
+  });
+
+  it('ngoại suy: L(20) + a·(Δ² − 400), a là độ dốc theo Δ² của đoạn 15→20°C', () => {
+    // P1: a = (6 − 3,29) / (400 − 225); Δ = 25 → 6 + a·225 = 9,484...
+    expect(quadraticCoefficient(P1!)).toBeCloseTo(2.71 / 175, 10);
+    const r = lossAt(FAST, (P1?.optimumC ?? 0) + 25);
+    expect(r.speedLossPct).toBe(Math.round((6 + (2.71 / 175) * 225) * 100) / 100);
+    expect(r.extrapolated).toBe(true);
+    // Mỗi nhóm: a dương, nên phần ngoại suy tăng dần
+    for (const g of HEAT_GROUPS) expect(quadraticCoefficient(g), g.level).toBeGreaterThan(0);
+  });
+
+  it('trên 32°C: không ngoại suy nữa', () => {
+    expect(lossAt(SLOW, 32).extrapolated).toBe(true);
+    expect(normalizeForHeat(SLOW, 32.1)).toEqual({ ok: false, error: 'HEAT_BEYOND_DATA' });
   });
 });

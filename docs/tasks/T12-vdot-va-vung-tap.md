@@ -47,3 +47,5 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 ### Quyết định khi làm (2026-12-07)
 - Công thức nằm ở `packages/domain/src/vdot/daniels-gilbert.ts`, chỉ script sinh bảng và test được import (luật dependency-cruiser `vdot-formula-only-for-generator`). Script sinh ở `scripts/` gốc repo vì `domain-is-pure` cấm `node:fs` trong `packages/domain`.
 - Mở rộng câu 8 cho các điều kiện khác (cần Penn xác nhận khi duyệt PR): điều kiện bắt buộc của §2.2 (leo dốc, GPS) thiếu số liệu thì `block`; điều kiện "dùng được nhưng gắn cờ" (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì `warn`. Thêm cờ `IN_FUTURE` (ngày sau `today`) và `TOO_SHORT`/`STALE` theo §1.1.
+- Nguồn đối chiếu VDOT và pace tập (Penn không có sách): **VDOT O2 (vdoto2.com)**, máy tính chính thức của Daniels. Trang chặn truy cập tự động (403) nên Penn nhập tay và gửi ảnh chụp; test ghi nguồn "VDOT O2, truy cập ngày …".
+- Nhiệt nóng hơn tối ưu quá 20°C: ngoại suy bậc hai `L₂₀ + a·(Δ² − 400)`, `a` = độ dốc theo Δ² của đoạn 15→20°C, gắn cờ `extrapolated`, trần 32°C (Penn duyệt 2026-12-07). Không khớp parabol qua gốc cho cả bảng vì số liệu tăng nhanh hơn Δ², khớp toàn bảng sẽ đánh giá thấp phần nóng.

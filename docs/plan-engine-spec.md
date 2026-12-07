@@ -84,7 +84,7 @@ Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc
   | Trung vị | 2,96 m/s | 6,24°C | 0,95% | 3,91% | 9,26% | 17,73% |
   | Q3 | 2,62 m/s | 7,42°C | 1,12% | 4,61% | 11,01% | 21,42% |
 
-- **Cách dùng:** đổi mốc ra tốc độ marathon tương đương qua bảng VDOT; nội suy tuyến tính % mất tốc độ `L` theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai nhóm kề nhau (ngoài biên lấy nhóm biên). Thời gian chuẩn = thời gian × (1 − L), tức hệ số của mục 11.2 là `L / (1 − L)`. Lạnh hơn tối ưu thì không hiệu chỉnh. Nóng hơn tối ưu quá 20°C là ngoài dữ liệu: không ngoại suy, mốc không dùng được.
+- **Cách dùng:** đổi mốc ra tốc độ marathon tương đương qua bảng VDOT; nội suy tuyến tính % mất tốc độ `L` theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai nhóm kề nhau (ngoài biên lấy nhóm biên). Thời gian chuẩn = thời gian × (1 − L), tức hệ số của mục 11.2 là `L / (1 − L)`. Lạnh hơn tối ưu thì không hiệu chỉnh. Nóng hơn tối ưu quá 20°C (Δ > 20) thì ngoại suy bậc hai, liên tục tại 20°C: `L(Δ) = L₂₀ + a·(Δ² − 400)`, với `a = (L₂₀ − L₁₅) / (400 − 225)` là độ dốc theo Δ² của đoạn cuối bảng. Kết quả gắn cờ `extrapolated` và giao diện phải ghi là ngoại suy. Trên 32°C thì không ngoại suy nữa: mốc không dùng được (`HEAT_BEYOND_DATA`). Penn duyệt 2026-12-07.
 - Dữ liệu là marathon; áp cho mốc 3K–HM là ngoại suy (bài ngắn chịu ảnh hưởng nhiệt ít hơn), giao diện phải ghi rõ. Ely 2007 chưa đọc được bản đầy đủ nên chưa dùng số liệu.
 
 ### 3.4 Phần tiến bộ được tính vào mục tiêu
