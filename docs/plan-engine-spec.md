@@ -47,8 +47,10 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
 
 ### 2.1 Từ mốc ra vùng pace
 - Dùng hệ VDOT của Jack Daniels để quy mốc thành tích ra các vùng E, M, T, I, R. Bảng VDOT được lưu trong code dưới dạng hằng số, kèm test so với bảng gốc.
-- Mốc chạy trong nóng hoặc có leo dốc thì quy về điều kiện chuẩn trước khi tra VDOT. Dùng bảng hiệu chỉnh ở mục 3.3.
-- Vùng nhịp tim lấy từ HRmax hoặc LTHR đo được. **Không dùng công thức 220 − tuổi.**
+- Bảng VDOT do app tính từ công thức Daniels & Gilbert (1979) cho VDOT 30–85 ở 3K, 5K, 10K, 15K, HM, marathon (`scripts/generate-vdot-table.mjs`); chỉ nhận mốc ở đúng các cự ly này. VDOT lẻ nội suy tuyến tính, làm tròn 1 chữ số.
+- Mốc chạy trong nóng thì quy về nhiệt độ tối ưu trước khi tra VDOT, theo bảng ở mục 3.3. Mốc có leo dốc **không** hiệu chỉnh: leo từ 30 m mỗi 5 km thì không dùng làm mốc (mục 2.2).
+- Vùng nhịp tim lấy từ HRmax hoặc LTHR đo được. **Không dùng công thức 220 − tuổi.** Có LTHR thì dùng vùng Friel theo %LTHR (Z1 < 85, Z2 85–89, Z3 90–94, Z4 95–99, Z5 ≥ 100); chỉ có HRmax thì dùng vùng Daniels theo %HRmax (E 65–79, M 80–90, T 88–92, I 98–100).
+- Thiếu dữ liệu để xét mốc: điều kiện bắt buộc (hết sức, leo dốc, GPS) thiếu số liệu thì không dùng mốc; điều kiện gắn cờ (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì vẫn dùng nhưng gắn cờ.
 
 ### 2.2 Điều kiện để một buổi test hoặc race được dùng làm mốc
 - Là buổi hết sức: RPE từ 9/10, hoặc nhịp tim trung bình nửa sau bài từ 90% HRmax.
@@ -73,6 +75,17 @@ Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc
 ### 3.3 Hiệu chỉnh nhiệt
 - Dùng bảng tra theo nhiệt độ lúc xuất phát. Bảng được suy từ dữ liệu marathon của Ely và cộng sự 2007 và El Helou và cộng sự 2012: thành tích chậm dần khi trời ấm lên, và người chạy chậm bị ảnh hưởng nhiều hơn.
 - Bảng này là quy tắc app suy từ nghiên cứu, không phải số liệu gốc của nghiên cứu, nên phải ghi như vậy trên giao diện.
+- **Bảng đang dùng** (`packages/domain/src/benchmark/heat-adjustment.ts`, Penn duyệt 2026-12-07): số liệu nam của El Helou 2012, Supplementary Table S3. Bốn nhóm theo tốc độ marathon ở nhiệt độ tối ưu, % mất tốc độ khi nóng hơn tối ưu:
+
+  | Nhóm | Tốc độ | Tối ưu | +5°C | +10°C | +15°C | +20°C |
+  |---|---|---|---|---|---|---|
+  | P1 | 4,36 m/s | 3,81°C | 0,36% | 1,44% | 3,29% | 6,00% |
+  | Q1 | 3,32 m/s | 6,02°C | 0,82% | 3,38% | 7,93% | 15,03% |
+  | Trung vị | 2,96 m/s | 6,24°C | 0,95% | 3,91% | 9,26% | 17,73% |
+  | Q3 | 2,62 m/s | 7,42°C | 1,12% | 4,61% | 11,01% | 21,42% |
+
+- **Cách dùng:** đổi mốc ra tốc độ marathon tương đương qua bảng VDOT; nội suy tuyến tính % mất tốc độ `L` theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai nhóm kề nhau (ngoài biên lấy nhóm biên). Thời gian chuẩn = thời gian × (1 − L), tức hệ số của mục 11.2 là `L / (1 − L)`. Lạnh hơn tối ưu thì không hiệu chỉnh. Nóng hơn tối ưu quá 20°C là ngoài dữ liệu: không ngoại suy, mốc không dùng được.
+- Dữ liệu là marathon; áp cho mốc 3K–HM là ngoại suy (bài ngắn chịu ảnh hưởng nhiệt ít hơn), giao diện phải ghi rõ. Ely 2007 chưa đọc được bản đầy đủ nên chưa dùng số liệu.
 
 ### 3.4 Phần tiến bộ được tính vào mục tiêu
 - Chỉ được tính một phần nhỏ và có trần:

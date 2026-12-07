@@ -1,3 +1,5 @@
+export { HEAT_GROUPS, HEAT_TABLE_SOURCE, type HeatGroup } from './benchmark/heat-adjustment';
+export { normalizeForHeat, type HeatError, type HeatNormalization } from './benchmark/normalize';
 export {
   BENCHMARK_RULES,
   checkBenchmarkValidity,
@@ -9,9 +11,17 @@ export {
 export { ENGINE_VERSION } from './engine-version';
 export { addDays } from './local-date';
 export {
+  timeAtVdot,
   vdotFromPerformance,
   type Performance,
   type VdotError,
   type VdotResult,
 } from './vdot/vdot';
 export { VDOT_DISTANCES_M, VDOT_MAX, VDOT_MIN, type VdotDistanceM } from './vdot/vdot-table';
+export {
+  HR_ZONE_TABLES,
+  hrZones,
+  type HrZone,
+  type HrZoneError,
+  type HrZones,
+} from './zones/hr-zones';

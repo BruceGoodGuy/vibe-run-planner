@@ -56,3 +56,22 @@ export function vdotFromPerformance(perf: Performance): Result<VdotResult, VdotE
   }
   return err('VDOT_OUT_OF_RANGE');
 }
+
+/**
+ * Thời gian (giây, chưa làm tròn) ở cự ly chuẩn cho một VDOT, nội suy tuyến tính giữa hai hàng.
+ * VDOT ngoài 30–85 là lỗi lập trình (đầu vào phải lấy từ `vdotFromPerformance`).
+ */
+export function timeAtVdot(distanceM: VdotDistanceM, vdot: number): number {
+  const column = 1 + VDOT_DISTANCES_M.indexOf(distanceM);
+  const first = VDOT_TABLE[0]?.[0] ?? Number.NaN;
+  const index = Math.floor(vdot) - first;
+  const lower = VDOT_TABLE[index];
+  if (!Number.isFinite(vdot) || lower === undefined) {
+    throw new RangeError(`timeAtVdot: VDOT ${vdot} ngoài bảng`);
+  }
+  const tLower = lower[column] ?? Number.NaN;
+  const upper = VDOT_TABLE[index + 1];
+  if (upper === undefined) return tLower; // đúng VDOT_MAX
+  const tUpper = upper[column] ?? Number.NaN;
+  return tLower + (vdot - lower[0]) * (tUpper - tLower);
+}
