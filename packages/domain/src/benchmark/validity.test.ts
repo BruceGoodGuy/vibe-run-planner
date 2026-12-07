@@ -182,6 +182,24 @@ describe('checkBenchmarkValidity', () => {
     expect(() => check({ [field]: value })).toThrow(RangeError);
   });
 
+  it('nóng quá 32°C: chặn, khớp normalizeForHeat (HEAT_BEYOND_DATA)', () => {
+    expect(check({ temperatureC: 35 })).toEqual({
+      usable: false,
+      flags: [{ code: 'HEAT_BEYOND_DATA', severity: 'block', actual: 35, threshold: 32 }],
+    });
+    expect(codes({ temperatureC: 32 })).toEqual(['HOT']);
+  });
+
+  it('chỉ có HR mà chưa đạt: evidence là tỉ lệ HR, ngưỡng 0,9', () => {
+    const f = check({ rpe: undefined, secondHalfAvgHr: 170, measuredHrMax: 200 }).flags;
+    expect(f).toContainEqual({
+      code: 'NOT_MAX_EFFORT',
+      severity: 'block',
+      actual: 0.85,
+      threshold: 0.9,
+    });
+  });
+
   it('thông điệp lỗi không nhúng giá trị', () => {
     expect(() => check({ rpe: 77 })).toThrow(/^checkBenchmarkValidity: rpe không hợp lệ$/);
   });

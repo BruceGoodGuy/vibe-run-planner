@@ -120,7 +120,7 @@ describe('đối chiếu VDOT O2 (máy tính chính thức của Daniels, 31 đi
 
   const inTable = VDOT_O2_POINTS.filter((pt) => pt.vdot >= 30);
   it.each(inTable.map((pt, i) => [i + 1, pt] as const))(
-    'điểm #%i: VDOT khớp trang trong ±0,05',
+    'điểm #%i: công thức khớp trang ±0,05; app (nội suy bảng, làm tròn) ±0,1',
     (_, pt) => {
       const r = vdotFromPerformance({ distanceM: pt.distanceM, timeS: pt.timeS });
       if (!r.ok) throw new Error(r.error);
@@ -139,5 +139,13 @@ describe('đối chiếu VDOT O2 (máy tính chính thức của Daniels, 31 đi
         );
       });
     }
+  });
+});
+
+describe('timeAtVdot', () => {
+  it('ngoài 30–85 (kể cả 85,5): lỗi lập trình', () => {
+    expect(() => timeAtVdot(5000, 85.5)).toThrow(RangeError);
+    expect(() => timeAtVdot(5000, 29.9)).toThrow(RangeError);
+    expect(timeAtVdot(5000, 85)).toBe(VDOT_TABLE[VDOT_TABLE.length - 1]?.[2]);
   });
 });

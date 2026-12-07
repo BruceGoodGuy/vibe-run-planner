@@ -39,6 +39,17 @@ export function secondsFor(meters: number, vdot: number): number {
 }
 
 /**
+ * % VO2max của pace tập khi VDOT ≥ 40, khớp từ 31 điểm VDOT O2 (2026-12-07), lệch ≤ 2 s/km.
+ * Dùng chung cho script sinh bảng pace và test.
+ */
+export const TRAINING_FRACTIONS = {
+  easySlow: 0.621,
+  easyFast: 0.7015,
+  threshold: 0.88,
+  interval: 0.9725,
+} as const;
+
+/**
  * Pace (giây/km) chạy ở `fraction` × VDOT ml/kg/phút: nghiệm dương của phương trình chi phí oxy.
  * Dùng cho `scripts/generate-training-pace-table.mjs`.
  */

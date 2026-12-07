@@ -1,5 +1,6 @@
 import type { LocalDate } from '@run-planner/contracts';
 import { addDays } from '../local-date';
+import { HEAT_MAX_TEMPERATURE_C } from './heat-adjustment';
 
 /** Một buổi race hoặc test được xét làm mốc thành tích (spec §1.1, §2.2). */
 export interface BenchmarkCandidate {
@@ -30,6 +31,7 @@ export type FlagCode =
   | 'HILLY'
   | 'GPS_UNRELIABLE'
   | 'HOT'
+  | 'HEAT_BEYOND_DATA'
   | 'TEMPERATURE_UNKNOWN'
   | 'SHORT_SLEEP'
   | 'LEG_GYM_48H';
@@ -123,7 +125,12 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
       : undefined;
   const hrOk = hrFraction !== undefined && hrFraction >= r.minSecondHalfHrFraction;
   if (!rpeOk && !hrOk) {
-    block('NOT_MAX_EFFORT', c.rpe ?? (hrFraction === undefined ? null : hrFraction), r.minRpe);
+    // Evidence cùng đơn vị (spec §11.4): có RPE thì so RPE, chỉ có HR thì so tỉ lệ HR.
+    if (c.rpe === undefined && hrFraction !== undefined) {
+      block('NOT_MAX_EFFORT', hrFraction, r.minSecondHalfHrFraction);
+    } else {
+      block('NOT_MAX_EFFORT', c.rpe ?? null, r.minRpe);
+    }
   }
 
   // Leo dốc: < 30 m cho mỗi 5 km.
@@ -141,7 +148,10 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
 
   // Nhiệt ≤ 28°C; nóng hơn vẫn dùng được nhưng phải hiệu chỉnh và gắn cờ.
   if (c.temperatureC === undefined) warn('TEMPERATURE_UNKNOWN', null, r.maxTemperatureC);
-  else if (c.temperatureC > r.maxTemperatureC) warn('HOT', c.temperatureC, r.maxTemperatureC);
+  else if (c.temperatureC > HEAT_MAX_TEMPERATURE_C) {
+    // Quá trần ngoại suy của bảng nhiệt (spec §3.3): không quy đổi được nên không dùng làm mốc.
+    block('HEAT_BEYOND_DATA', c.temperatureC, HEAT_MAX_TEMPERATURE_C);
+  } else if (c.temperatureC > r.maxTemperatureC) warn('HOT', c.temperatureC, r.maxTemperatureC);
 
   if (c.sleepHoursNightBefore === undefined || c.sleepHoursNightBefore < r.minSleepHours) {
     warn('SHORT_SLEEP', c.sleepHoursNightBefore ?? null, r.minSleepHours);

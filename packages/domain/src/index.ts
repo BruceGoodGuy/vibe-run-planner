@@ -1,4 +1,9 @@
-export { HEAT_GROUPS, HEAT_TABLE_SOURCE, type HeatGroup } from './benchmark/heat-adjustment';
+export {
+  HEAT_GROUPS,
+  HEAT_MAX_TEMPERATURE_C,
+  HEAT_TABLE_SOURCE,
+  type HeatGroup,
+} from './benchmark/heat-adjustment';
 export { normalizeForHeat, type HeatError, type HeatNormalization } from './benchmark/normalize';
 export {
   BENCHMARK_RULES,

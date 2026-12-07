@@ -14,6 +14,12 @@ export const HEAT_TABLE_SOURCE = 'el-helou-2012-table-s3-men' as const;
 
 export const HEAT_STEPS_C = [0, 5, 10, 15, 20] as const;
 
+/**
+ * Trần ngoại suy (Penn duyệt 2026-12-07): nóng hơn thì mốc không dùng được. Dữ liệu gốc cao nhất
+ * 25,2°C (Boston 2004).
+ */
+export const HEAT_MAX_TEMPERATURE_C = 32;
+
 export interface HeatGroup {
   readonly level: 'P1' | 'Q1' | 'Median' | 'Q3';
   readonly speedMps: number;

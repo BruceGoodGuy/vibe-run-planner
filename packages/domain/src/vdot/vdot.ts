@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@run-planner/contracts';
-import { VDOT_DISTANCES_M, VDOT_TABLE, type VdotDistanceM } from './vdot-table';
+import { VDOT_DISTANCES_M, VDOT_MAX, VDOT_MIN, VDOT_TABLE, type VdotDistanceM } from './vdot-table';
 
 export interface Performance {
   /** Quãng đường (mét). Phải là một cự ly chuẩn của bảng: 3K, 5K, 10K, 15K, HM, M. */
@@ -60,6 +60,9 @@ export function vdotFromPerformance(perf: Performance): Result<VdotResult, VdotE
  * VDOT ngoài 30–85 là lỗi lập trình (đầu vào phải lấy từ `vdotFromPerformance`).
  */
 export function timeAtVdot(distanceM: VdotDistanceM, vdot: number): number {
+  if (!Number.isFinite(vdot) || vdot < VDOT_MIN || vdot > VDOT_MAX) {
+    throw new RangeError('timeAtVdot: VDOT ngoài bảng 30–85');
+  }
   const column = 1 + VDOT_DISTANCES_M.indexOf(distanceM);
   const first = VDOT_TABLE[0]?.[0] ?? Number.NaN;
   const index = Math.floor(vdot) - first;

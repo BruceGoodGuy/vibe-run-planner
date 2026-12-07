@@ -34,7 +34,7 @@ function render() {
   return `// FILE SINH TỰ ĐỘNG bởi scripts/generate-vdot-table.mjs. Không sửa tay.
 // Nguồn: công thức Daniels & Gilbert (1979), "Oxygen Power" (src/vdot/daniels-gilbert.ts).
 // Thời gian tính bằng giây, đã làm tròn. Bảng do app tính từ công thức đã công bố, không chép
-// từ sách Daniels' Running Formula; vdot.test.ts so với các điểm của bảng gốc.
+// từ sách Daniels' Running Formula; vdot.test.ts đối chiếu với 31 điểm của VDOT O2 (vdot-o2-data.ts).
 
 /** Cự ly chuẩn của bảng (mét), đúng thứ tự cột trong \`VDOT_TABLE\`. */
 export const VDOT_DISTANCES_M = [${DISTANCES.map(([, m]) => m).join(', ')}] as const;

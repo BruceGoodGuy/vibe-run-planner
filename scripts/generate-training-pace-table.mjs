@@ -13,14 +13,17 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { argv, stdout } from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { paceAtFraction, secondsFor } from '../packages/domain/src/vdot/daniels-gilbert.ts';
+import {
+  paceAtFraction,
+  secondsFor,
+  TRAINING_FRACTIONS as FRACTIONS,
+} from '../packages/domain/src/vdot/daniels-gilbert.ts';
 import { VDOT_O2_POINTS } from '../packages/domain/src/vdot/vdot-o2-data.ts';
 
 /** Thấp hơn VDOT_MIN một bậc: dải T/M/I/R của VDOT 30 cần pace ở VDOT 29. */
 const PACE_VDOT_MIN = 29;
 const PACE_VDOT_MAX = 85;
 const FORMULA_FROM_VDOT = 40;
-export const FRACTIONS = { easySlow: 0.621, easyFast: 0.7015, threshold: 0.88, interval: 0.9725 };
 
 /** Điểm neo VDOT O2 cho vùng thấp: VDOT ≤ 40, mỗi VDOT một điểm (lấy điểm đầu nếu trùng). */
 function lowAnchors() {

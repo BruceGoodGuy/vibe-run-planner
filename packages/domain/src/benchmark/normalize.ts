@@ -1,6 +1,12 @@
 import { err, ok, type Result } from '@run-planner/contracts';
 import { timeAtVdot, vdotFromPerformance, type Performance, type VdotError } from '../vdot/vdot';
-import { HEAT_GROUPS, HEAT_STEPS_C, HEAT_TABLE_SOURCE, type HeatGroup } from './heat-adjustment';
+import {
+  HEAT_GROUPS,
+  HEAT_MAX_TEMPERATURE_C,
+  HEAT_STEPS_C,
+  HEAT_TABLE_SOURCE,
+  type HeatGroup,
+} from './heat-adjustment';
 
 export interface HeatNormalization {
   /** Thời gian quy về nhiệt độ tối ưu (giây, làm tròn 0,1 s). Dùng để tra VDOT. */
@@ -20,9 +26,6 @@ export interface HeatNormalization {
 
 /** Trên `HEAT_MAX_TEMPERATURE_C`: không ngoại suy, mốc không dùng được. */
 export type HeatError = VdotError | 'HEAT_BEYOND_DATA';
-
-/** Trần ngoại suy (Penn duyệt 2026-12-07). Dữ liệu gốc cao nhất 25,2°C (Boston 2004). */
-export const HEAT_MAX_TEMPERATURE_C = 32;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 

@@ -15,7 +15,10 @@ export interface HrZone {
   /** Phần trăm cận dưới/trên (null = không giới hạn). */
   readonly pctMin: number | null;
   readonly pctMax: number | null;
-  /** bpm nguyên, đã làm tròn vào trong dải (cận dưới làm tròn lên, cận trên làm tròn xuống). */
+  /**
+   * bpm nguyên, cả hai đầu tính vào dải. Daniels: cận dưới làm tròn lên, cận trên làm tròn xuống.
+   * Friel: cận trên mở (`pctMax` là cận dưới của vùng sau), nên maxBpm = ceil(pctMax × ref) − 1.
+   */
   readonly minBpm: number | null;
   readonly maxBpm: number | null;
 }
@@ -54,7 +57,8 @@ export const HR_ZONE_TABLES = {
   ],
 } as const satisfies Record<string, readonly ZoneDef[]>;
 
-// Số nguyên: ceil/floor của (pct × bpm) / 100 tính bằng số nguyên, không lệch dấu phẩy động.
+// pct × bpm là số nguyên (chính xác); chia 100 rồi ceil/floor. Giá trị nguyên như 90 × 200 / 100
+// cho đúng 180, không lệch dấu phẩy động.
 const ceilPct = (pct: number, bpm: number) => Math.ceil((pct * bpm) / 100);
 const floorPct = (pct: number, bpm: number) => Math.floor((pct * bpm) / 100);
 

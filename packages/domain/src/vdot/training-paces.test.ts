@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paceAtFraction } from './daniels-gilbert';
+import { paceAtFraction, secondsFor, TRAINING_FRACTIONS as F } from './daniels-gilbert';
 import { PACE_VDOT_MAX, PACE_VDOT_MIN, TRAINING_PACE_TABLE } from './training-pace-table';
 import { trainingPaces, type TrainingPaces } from './training-paces';
 import { VDOT_O2_POINTS } from './vdot-o2-data';
@@ -23,10 +23,15 @@ describe('TRAINING_PACE_TABLE', () => {
     }
   });
 
-  it('VDOT ≥ 40 khớp công thức (bảng sinh đúng, chưa bị sửa tay)', () => {
-    for (const row of TRAINING_PACE_TABLE.filter((r) => r[0] >= 40)) {
-      expect(row[4]).toBeCloseTo(paceAtFraction(0.88, row[0]), 0);
-      expect(row[5]).toBeCloseTo(paceAtFraction(0.9725, row[0]), 0);
+  it('khớp công thức (bảng sinh đúng, chưa bị sửa tay): M mọi hàng, E/T/I từ VDOT 40', () => {
+    for (const row of TRAINING_PACE_TABLE) {
+      const v = row[0];
+      expect(Math.abs(row[3] - secondsFor(42195, v) / 42.195)).toBeLessThanOrEqual(0.05);
+      if (v < 40) continue;
+      expect(Math.abs(row[1] - paceAtFraction(F.easySlow, v))).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(row[2] - paceAtFraction(F.easyFast, v))).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(row[4] - paceAtFraction(F.threshold, v))).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(row[5] - paceAtFraction(F.interval, v))).toBeLessThanOrEqual(0.05);
     }
   });
 });
