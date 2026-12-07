@@ -1,0 +1,129 @@
+import type { LocalDate } from '@run-planner/contracts';
+import { addDays } from '../local-date';
+
+/** Một buổi race hoặc test được xét làm mốc thành tích (spec §1.1, §2.2). */
+export interface BenchmarkCandidate {
+  readonly date: LocalDate;
+  readonly distanceM: number;
+  readonly timeS: number;
+  /** RPE cả buổi (0–10), từ check-in. */
+  readonly rpe?: number;
+  /** Nhịp tim trung bình nửa sau bài (bpm). */
+  readonly secondHalfAvgHr?: number;
+  /** HRmax ĐO ĐƯỢC (cao nhất trong 12 tháng ở bài hết sức). Không bao giờ là 220 − tuổi. */
+  readonly measuredHrMax?: number;
+  readonly temperatureC?: number;
+  readonly elevationGainM?: number;
+  readonly gpsStable?: boolean;
+  /** Quãng đường đã được đo chuẩn (đường đua, race có chứng nhận). */
+  readonly distanceCertified?: boolean;
+  readonly sleepHoursNightBefore?: number;
+  /** Có tập chân trong 48 giờ trước buổi này không. */
+  readonly legGymWithin48h?: boolean;
+}
+
+export type FlagCode =
+  | 'IN_FUTURE'
+  | 'STALE'
+  | 'TOO_SHORT'
+  | 'NOT_MAX_EFFORT'
+  | 'HILLY'
+  | 'GPS_UNRELIABLE'
+  | 'HOT'
+  | 'TEMPERATURE_UNKNOWN'
+  | 'SHORT_SLEEP'
+  | 'LEG_GYM_48H';
+
+/**
+ * `block`: không được dùng làm mốc. `warn`: dùng được nhưng gắn cờ (spec §2.2).
+ * `actual` là `null` khi thiếu dữ liệu: app không đoán (nguyên tắc 3).
+ */
+export interface BenchmarkFlag {
+  readonly code: FlagCode;
+  readonly severity: 'block' | 'warn';
+  readonly actual: number | boolean | string | null;
+  readonly threshold: number | string | null;
+}
+
+export interface BenchmarkValidity {
+  readonly usable: boolean;
+  readonly flags: readonly BenchmarkFlag[];
+}
+
+/** Ngưỡng của spec §1.1 và §2.2. Đổi ngưỡng là đổi quy tắc: tăng ENGINE_VERSION. */
+export const BENCHMARK_RULES = {
+  minDistanceM: 3000,
+  maxAgeDays: 42, // 6 tuần
+  minRpe: 9,
+  minSecondHalfHrFraction: 0.9,
+  maxTemperatureC: 28,
+  maxGainPer5kmM: 30,
+  minSleepHours: 6,
+} as const;
+
+/**
+ * Xét một buổi có dùng làm mốc được không. Hàm thuần, `today` truyền vào.
+ *
+ * Thiếu dữ liệu (quyết định T12, Penn duyệt): điều kiện bắt buộc (hết sức, leo dốc, GPS) thiếu
+ * số liệu thì `block`; điều kiện "dùng được nhưng gắn cờ" (nhiệt, giấc ngủ, gym chân) thiếu
+ * số liệu thì `warn`.
+ */
+export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate): BenchmarkValidity {
+  if (!(c.distanceM > 0) || !(c.timeS > 0)) {
+    throw new RangeError(`checkBenchmarkValidity: quãng đường/thời gian phải > 0`);
+  }
+  const r = BENCHMARK_RULES;
+  const flags: BenchmarkFlag[] = [];
+  const block = (
+    code: FlagCode,
+    actual: BenchmarkFlag['actual'],
+    threshold: BenchmarkFlag['threshold'],
+  ) => flags.push({ code, severity: 'block', actual, threshold });
+  const warn = (
+    code: FlagCode,
+    actual: BenchmarkFlag['actual'],
+    threshold: BenchmarkFlag['threshold'],
+  ) => flags.push({ code, severity: 'warn', actual, threshold });
+
+  // Ngày: LocalDate YYYY-MM-DD so sánh được theo thứ tự chuỗi.
+  if (c.date > today) block('IN_FUTURE', c.date, today);
+  const oldest = addDays(today, -r.maxAgeDays);
+  if (c.date < oldest) block('STALE', c.date, oldest);
+
+  if (c.distanceM < r.minDistanceM) block('TOO_SHORT', c.distanceM, r.minDistanceM);
+
+  // Hết sức: RPE ≥ 9, HOẶC nhịp tim TB nửa sau ≥ 90% HRmax đo được.
+  const rpeOk = c.rpe !== undefined && c.rpe >= r.minRpe;
+  const hrFraction =
+    c.secondHalfAvgHr !== undefined && c.measuredHrMax !== undefined && c.measuredHrMax > 0
+      ? c.secondHalfAvgHr / c.measuredHrMax
+      : undefined;
+  const hrOk = hrFraction !== undefined && hrFraction >= r.minSecondHalfHrFraction;
+  if (!rpeOk && !hrOk) {
+    block('NOT_MAX_EFFORT', c.rpe ?? (hrFraction === undefined ? null : hrFraction), r.minRpe);
+  }
+
+  // Leo dốc: < 30 m cho mỗi 5 km.
+  if (c.elevationGainM === undefined) {
+    block('HILLY', null, r.maxGainPer5kmM);
+  } else {
+    const gainPer5km = (c.elevationGainM * 5000) / c.distanceM;
+    if (gainPer5km >= r.maxGainPer5kmM) block('HILLY', gainPer5km, r.maxGainPer5kmM);
+  }
+
+  // GPS ổn định, hoặc quãng đường đã đo chuẩn.
+  if (c.gpsStable !== true && c.distanceCertified !== true) {
+    block('GPS_UNRELIABLE', c.gpsStable ?? null, null);
+  }
+
+  // Nhiệt ≤ 28°C; nóng hơn vẫn dùng được nhưng phải hiệu chỉnh và gắn cờ.
+  if (c.temperatureC === undefined) warn('TEMPERATURE_UNKNOWN', null, r.maxTemperatureC);
+  else if (c.temperatureC > r.maxTemperatureC) warn('HOT', c.temperatureC, r.maxTemperatureC);
+
+  if (c.sleepHoursNightBefore === undefined || c.sleepHoursNightBefore < r.minSleepHours) {
+    warn('SHORT_SLEEP', c.sleepHoursNightBefore ?? null, r.minSleepHours);
+  }
+  if (c.legGymWithin48h !== false) warn('LEG_GYM_48H', c.legGymWithin48h ?? null, null);
+
+  return { usable: flags.every((f) => f.severity !== 'block'), flags };
+}

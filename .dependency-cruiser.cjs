@@ -77,6 +77,16 @@ module.exports = {
       to: { path: '^apps/app/src/worker/testing/' },
     },
     {
+      name: 'vdot-formula-only-for-generator',
+      comment:
+        'Code chạy thật tra bảng VDOT hằng số; công thức (Math.exp) chỉ cho script sinh bảng và test.',
+      severity: 'error',
+      from: {
+        pathNot: ['\\.(test|spec)\\.ts$', '^packages/domain/src/vdot/daniels-gilbert\\.ts$'],
+      },
+      to: { path: '^packages/domain/src/vdot/daniels-gilbert\\.ts$' },
+    },
+    {
       name: 'no-test-in-prod',
       severity: 'error',
       from: { pathNot: '\\.(test|spec)\\.tsx?$|^e2e/|^packages/test-fixtures/' },
