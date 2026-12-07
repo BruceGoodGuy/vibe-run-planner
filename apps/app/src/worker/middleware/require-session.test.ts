@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { SESSION_COOKIE, denyAllSessions, type SessionVerifier } from '../lib/session';
 import { fakeEnv, url } from '../testing/fake-env';
 import { appWith } from '../testing/test-app';
-import { PUBLIC_ROUTES, isPublicRoute, requireSession } from './require-session';
+import {
+  PUBLIC_ROUTES,
+  TEST_ONLY_PUBLIC_ROUTES,
+  isPublicRoute,
+  requireSession,
+} from './require-session';
 
 const acceptOnly = (good: string): SessionVerifier => ({
   verify: (raw) => Promise.resolve(raw === good ? ok({ id: 's1' }) : err('invalid')),
@@ -22,6 +27,16 @@ describe('isPublicRoute', () => {
   it('allowlist hiện chỉ có GET /api/health, mỗi mục có lý do', () => {
     expect(PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /api/health']);
     for (const route of PUBLIC_ROUTES) expect(route.reason.length).toBeGreaterThan(10);
+  });
+
+  it('route chỉ công khai khi ENV=test: đúng danh sách, mỗi mục có lý do', () => {
+    expect(TEST_ONLY_PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual([
+      'GET /api/__test__/ping',
+    ]);
+    for (const route of TEST_ONLY_PUBLIC_ROUTES) {
+      expect(route.path.startsWith('/api/__test__/')).toBe(true);
+      expect(route.reason.length).toBeGreaterThan(10);
+    }
   });
 
   it('khớp chính xác method và path', () => {

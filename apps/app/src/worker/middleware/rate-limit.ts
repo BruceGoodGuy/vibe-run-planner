@@ -13,7 +13,11 @@ export interface RateLimitRule {
 
 /** Đăng nhập chặt (10/phút, T06–T07), mọi API khác 100/phút. Ngưỡng khai ở wrangler.jsonc. */
 export const RATE_LIMIT_RULES: readonly RateLimitRule[] = [
-  { id: 'auth', limiter: 'auth', matches: (path) => path.startsWith('/api/auth/') },
+  {
+    id: 'auth',
+    limiter: 'auth',
+    matches: (path) => path === '/api/auth' || path.startsWith('/api/auth/'),
+  },
   { id: 'api', limiter: 'api', matches: isApiPath },
 ];
 
@@ -35,7 +39,12 @@ export function rateLimit(
     if (!success) {
       c.var.log.warn('rate_limited', { rule: rule.id, path: c.req.path });
       c.header('Retry-After', String(RETRY_AFTER_SECONDS));
-      return apiError(c, 429, 'rate_limited', 'Quá nhiều yêu cầu. Thử lại sau 1 phút.');
+      return apiError(
+        c,
+        429,
+        'rate_limited',
+        `Quá nhiều yêu cầu. Thử lại sau ${RETRY_AFTER_SECONDS / 60} phút.`,
+      );
     }
     return next();
   };

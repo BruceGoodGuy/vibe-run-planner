@@ -1,7 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-
-/** Bản build production (CSP thật, không có HMR) cho e2e/security/*. Xem docs/TESTING.md. */
-export const PREVIEW_URL = 'http://localhost:4173';
+import { PREVIEW_URL } from './e2e/helpers/urls';
 
 // Worker chạy với khối env.test của cấu hình Cloudflare (ENV=test, bật /api/__test__/*).
 // Trên máy có apps/app/.dev.vars thì cần thêm apps/app/.dev.vars.test (bootstrap.sh tạo),

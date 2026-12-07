@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeEnv, fakeRateLimit, url } from '../testing/fake-env';
 import { appWith } from '../testing/test-app';
 import { RETRY_AFTER_SECONDS, rateLimit } from './rate-limit';
@@ -46,5 +46,25 @@ describe('rateLimit', () => {
     const api = fakeRateLimit(false);
     expect((await get('/plan', fakeEnv({ RATE_LIMIT_API: api }))).status).toBe(200);
     expect(api.keys).toEqual([]);
+  });
+
+  it('/api/auth (không dấu / cuối) cũng dùng binding chặt', async () => {
+    const auth = fakeRateLimit();
+    await get('/api/auth', fakeEnv({ RATE_LIMIT_AUTH: auth }));
+    expect(auth.keys).toEqual(['auth:203.0.113.7']);
+  });
+
+  it('thiếu CF-Connecting-IP ở production thì ghi log cảnh báo', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await app.request(url('/api/plans'), {}, fakeEnv());
+      await app.request(url('/api/plans'), {}, fakeEnv({ ENV: 'development' }));
+      const events = log.mock.calls.map(
+        ([line]) => (JSON.parse(String(line)) as { event: string }).event,
+      );
+      expect(events.filter((e) => e === 'missing_client_ip')).toHaveLength(1);
+    } finally {
+      log.mockRestore();
+    }
   });
 });

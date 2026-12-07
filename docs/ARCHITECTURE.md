@@ -104,7 +104,7 @@ domain ──► contracts (CHỈ có vậy)
 - `run_worker_first: true`: mọi request (cả HTML, asset) qua Worker để middleware đặt header bảo mật; Worker chuyển phần không phải `/api` cho `ASSETS`.
 - **Secret** đặt bằng `wrangler secret put`, local nằm trong `.dev.vars` (không commit, Claude không được đọc):
   - `SETUP_TOKEN`, `TOKEN_ENC_KEY`, `GARMIN_*`, `INTERVALS_API_KEY`, `AI_GATEWAY_*`, `VAPID_*`, `TURNSTILE_SECRET`.
-- Mọi biến môi trường được parse bằng Zod lúc khởi động. Thiếu biến là báo lỗi rõ ràng.
+- Mọi biến môi trường được parse bằng Zod ở đầu mỗi request (middleware `request-context`; Workers không có bước khởi động có `env`). Thiếu hoặc sai biến thì trả 500 `misconfigured`, log chỉ ghi tên biến.
 
 ## 8. Quy ước đặt tên
 

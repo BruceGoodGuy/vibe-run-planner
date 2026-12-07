@@ -2,7 +2,7 @@ import type { MiddlewareHandler } from 'hono';
 import type { AppEnv } from '../lib/app-env';
 import { parseEnv } from '../lib/env';
 import { apiError } from '../lib/errors';
-import { isApiPath, withHeaders } from '../lib/http';
+import { isApiPath, setResponseHeaders } from '../lib/http';
 import { createLogger } from '../lib/log';
 
 /**
@@ -45,8 +45,6 @@ export function requestContext(): MiddlewareHandler<AppEnv> {
     if (isApiPath(c.req.path)) {
       log.info('request', { method: c.req.method, path: c.req.path, status: c.res.status });
     }
-    const res = withHeaders(c.res, { 'X-Request-Id': requestId });
-    c.res = undefined;
-    c.res = res;
+    setResponseHeaders(c, { 'X-Request-Id': requestId });
   };
 }

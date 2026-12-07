@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from 'hono';
 import type { AppEnv } from '../lib/app-env';
-import { isApiPath, withHeaders } from '../lib/http';
+import { isApiPath, setResponseHeaders } from '../lib/http';
 
 /**
  * CSP theo SECURITY §2, đã bỏ `'unsafe-inline'` khỏi `style-src` (T05; nới lại ở T07 nếu
@@ -57,8 +57,6 @@ export function securityHeaders({ dev = import.meta.env.DEV } = {}): MiddlewareH
     if (isApiPath(c.req.path) && !c.res.headers.has('Cache-Control')) {
       extra['Cache-Control'] = 'no-store';
     }
-    const res = withHeaders(c.res, { ...headers, ...extra });
-    c.res = undefined;
-    c.res = res;
+    setResponseHeaders(c, { ...headers, ...extra });
   };
 }

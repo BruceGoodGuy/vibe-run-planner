@@ -1,7 +1,6 @@
-import { ApiErrorSchema } from '@run-planner/contracts';
+import { ApiErrorSchema, type WorkerMode } from '@run-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import app from './index';
-import { isPublicRoute } from './middleware/require-session';
 import { ASSET_BODY, ORIGIN, fakeEnv, fakeRateLimit, url } from './testing/fake-env';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
@@ -36,7 +35,14 @@ describe('composition: mặc định chặn', () => {
     );
   });
 
-  it.each(['production', 'development', 'test'])(
+  // Viết cứng, không tính bằng isPublicRoute: thêm route công khai phải sửa test này.
+  const EXPECTED_PUBLIC: Record<WorkerMode, readonly string[]> = {
+    production: ['GET /api/health'],
+    development: ['GET /api/health'],
+    test: ['GET /api/health', 'GET /api/__test__/ping'],
+  };
+
+  it.each(['production', 'development', 'test'] as const)(
     'ENV=%s: mọi route /api/* ngoài allowlist trả 401 khi không có phiên',
     async (mode) => {
       for (const { method, path } of registeredApiRoutes()) {
@@ -45,7 +51,7 @@ describe('composition: mặc định chặn', () => {
           { method, headers: { Origin: ORIGIN } },
           fakeEnv({ ENV: mode }),
         );
-        const expected = isPublicRoute(method, path, mode as 'production') ? 200 : 401;
+        const expected = EXPECTED_PUBLIC[mode].includes(`${method} ${path}`) ? 200 : 401;
         expect(res.status, `${mode} ${method} ${path}`).toBe(expected);
       }
     },

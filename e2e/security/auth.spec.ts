@@ -1,5 +1,5 @@
 import { expect, test, type APIResponse } from '@playwright/test';
-import { PREVIEW_URL } from '../../playwright.config';
+import { PREVIEW_URL } from '../helpers/urls';
 
 /*
  * Mặc định chặn (SECURITY §1, T05): mọi /api/* ngoài allowlist cần phiên; request khác

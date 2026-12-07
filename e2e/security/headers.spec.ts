@@ -1,5 +1,5 @@
-import { expect, test, type APIResponse } from '@playwright/test';
-import { PREVIEW_URL } from '../../playwright.config';
+import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { PREVIEW_URL } from '../helpers/urls';
 import { expectNoSeriousA11yViolations } from '../helpers/a11y';
 
 /*
@@ -57,7 +57,7 @@ function expectSecurityHeaders(res: APIResponse): void {
 }
 
 /** Lấy JS và CSS mà chính trang chủ (bản build) tham chiếu. */
-async function assetsFromHome(request: import('@playwright/test').APIRequestContext) {
+async function assetsFromHome(request: APIRequestContext) {
   const html = await (await request.get('/')).text();
   const script = /<script[^>]*\ssrc="([^"]+\.js)"/.exec(html)?.[1];
   const style =
