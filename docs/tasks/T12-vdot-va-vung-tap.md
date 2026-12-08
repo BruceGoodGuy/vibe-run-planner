@@ -68,3 +68,9 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - Thêm bảng nữ và tham số bắt buộc `heatReference` (`men` | `women`), không mặc định (Penn duyệt, thiết kế cho nhiều người dùng). `normalizeForHeat(perf, { temperatureC, heatReference })`. Trường hồ sơ chuyển sang T11.
 - Còn chờ: Codex đối chiếu 5 mốc VDOT O2 (tab Training/Equivalent) và tìm câu gốc của sách Daniels cho % HRmax.
 - Đính chính: R = I − 15 s/km chỉ thấy trong dữ liệu VDOT O2, chưa thấy Daniels nêu; code và spec không gán cho Daniels.
+
+### Kết quả kiểm chứng bằng Codex (2026-12-08)
+- Daniels' Running Formula bản 4: E 65–79, **M 80–89** (trước ghi nhầm 80–90), T 88–92 (cho vận động viên tập tốt) % HRmax. Sách **không** cho % HRmax của I/R → bỏ vùng HR I; thay cờ `gradeByHr`/`unverifiedSource` bằng `condition: 'WELL_TRAINED_ONLY'` cho T.
+- Hệ số Daniels & Gilbert: khớp cả 8 số với bằng sáng chế US 9,478,149 B2 (nguồn thứ cấp).
+- VDOT O2: Codex bị Cloudflare chặn, chưa xác nhận được 31 điểm; chờ Penn tự chụp.
+- Bản PDF sách Codex dùng là bản đăng trên một site không chính thức, nên repo chỉ trích tên sách và bản in, không ghi link.

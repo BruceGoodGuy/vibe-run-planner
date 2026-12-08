@@ -55,8 +55,10 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
   - Hai loại test khác nhau về bản chất: bảng VDOT và thời gian tương đương so với VDOT O2 là kiểm độc lập; pace E/T/I là kiểm độ khớp (các % và điểm nội suy lấy từ chính số liệu VDOT O2). Vùng dưới 40 có thêm kiểm chéo bỏ-một-điểm (lệch ≤ 2 s/km).
   - Dải M/T/I/R chạy từ pace ở VDOT tới pace ở VDOT − 1. Pace làm tròn tới giây, đầu nhanh làm tròn lên.
 - Mốc từ half marathon chạy trong nóng thì quy về nhiệt độ tối ưu trước khi tra VDOT, theo bảng ở mục 3.3; mốc ngắn hơn dùng thời gian thật. Mốc có leo dốc **không** hiệu chỉnh: leo từ 30 m mỗi 5 km thì không dùng làm mốc (mục 2.2).
-- Vùng nhịp tim lấy từ HRmax hoặc LTHR đo được. **Không dùng công thức 220 − tuổi.** Có LTHR thì dùng vùng Friel theo %LTHR (Z1 < 85, Z2 85–89, Z3 90–94, Z4 95–99, Z5 ≥ 100); chỉ có HRmax thì dùng vùng Daniels theo %HRmax (E 65–79, M 80–90, T 88–92, I 98–100).
-  - Bảng Daniels %HRmax **chưa đối chiếu bản gốc**: giao diện ghi "Quy tắc app (theo Daniels, chưa đối chiếu)" (Penn duyệt 2026-12-07). Không chấm bài I/R theo nhịp tim (nhịp tim trễ, rep 3–5 phút hiếm khi lên 98% HRmax): I/R luôn chấm theo pace.
+- Vùng nhịp tim lấy từ HRmax hoặc LTHR đo được. **Không dùng công thức 220 − tuổi.** Có LTHR thì dùng vùng Friel theo %LTHR (Z1 < 85, Z2 85–89, Z3 90–94, Z4 95–99, Z5 ≥ 100); chỉ có HRmax thì dùng vùng Daniels theo %HRmax (E 65–79, M 80–89, T 88–92).
+  - Bảng Daniels đã đối chiếu nguyên văn với Daniels' Running Formula bản 4 (2026-12-08): E "about 65 to 79 percent of maximum heart rate", M "about 80 to 89 percent", T "88 to 92 percent" cho vận động viên đã tập tốt (giao diện phải nói rõ điều kiện này; người mới tập dựa vào pace T).
+  - Sách **không** cho % HRmax của I và R, nên app không có vùng nhịp tim cho I/R: I/R luôn chấm theo pace.
+  - Vùng Friel đối chiếu nguyên văn với bài "Quick Guide to Setting Zones" của Friel (TrainingPeaks, © 2009).
   - Khe 79–80% và 92–98% không thuộc vùng nào; chỉ số thời gian ở từng vùng (mục 11.2) xếp nhịp rơi vào khe là "ngoài vùng". App gộp Z5a/b/c của Friel thành Z5 ≥ 100%.
 - Thiếu dữ liệu để xét mốc (Penn xác nhận 2026-12-07): điều kiện bắt buộc (hết sức, leo dốc, GPS) thiếu số liệu thì không dùng mốc; điều kiện gắn cờ (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì vẫn dùng nhưng gắn cờ.
 
@@ -188,10 +190,10 @@ Kết quả từng mã kiểm tra được hiện trên màn "Kiểm tra plan", 
 
 - Riegel PS. Athletic records and human endurance. American Scientist, 1981.
 - Vickers AJ, Vertosick EA. An empirical study of race times in recreational endurance runners. BMC Sports Science, Medicine and Rehabilitation, 2016. https://doi.org/10.1186/s13102-016-0052-y
-- Daniels J. Daniels' Running Formula, 3rd ed. Human Kinetics (hệ VDOT; bảng %HRmax chưa đối chiếu bản gốc).
-- Daniels J, Gilbert J. Oxygen Power: Performance Tables for Distance Runners. 1979 (công thức sinh bảng VDOT).
+- Daniels J. Daniels' Running Formula, 4th ed. Human Kinetics (hệ VDOT; % HRmax của E/M/T đã đối chiếu nguyên văn 2026-12-08).
+- Daniels J, Gilbert J. Oxygen Power: Performance Tables for Distance Runners. 1979 (công thức sinh bảng VDOT). Chưa đọc được bản gốc; 8 hệ số đã đối chiếu với nguồn thứ cấp: bằng sáng chế US 9,478,149 B2, cột 54 (trích Daniels J. Conditioning for Distance Running — The Scientific Aspects, 1978), và khớp VDOT O2 trong ±0,05 ở 30 điểm.
 - VDOT O2, máy tính VDOT chính thức của Daniels. https://vdoto2.com/calculator (31 điểm, truy cập 2026-12-07).
-- Friel J. The Triathlete's Training Bible (vùng nhịp tim theo %LTHR).
+- Friel J. Quick Guide to Setting Zones. TrainingPeaks (© 2009). https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/ (vùng nhịp tim chạy theo %LTHR, cách test LTHR 30 phút).
 - Nielsen RO và cộng sự. Excessive progression in weekly running distance and risk of running-related injuries. JOSPT, 2014.
 - Stöggl TL, Sperlich B. The training intensity distribution among well-trained and elite endurance athletes. Frontiers in Physiology, 2015. https://doi.org/10.3389/fphys.2015.00295
 - Bosquet L và cộng sự. Effects of tapering on performance: a meta-analysis. Med Sci Sports Exerc, 2007. https://pubmed.ncbi.nlm.nih.gov/17762369/

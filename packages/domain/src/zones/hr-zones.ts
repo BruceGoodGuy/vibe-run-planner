@@ -5,12 +5,14 @@ import { err, ok, type Result } from '@run-planner/contracts';
  * Có LTHR thì dùng bảng Friel (%LTHR); chỉ có HRmax thì dùng bảng Daniels (%HRmax).
  * Quyết định T12, Penn duyệt 2026-12-07.
  *
- * Nguồn:
- * - Daniels J. Daniels' Running Formula, 3rd ed. Human Kinetics: %HRmax cho E/M/T/I.
- *   CHƯA ĐỐI CHIẾU BẢN GỐC: số lấy theo các bản tóm tắt thứ cấp. Gắn nhãn "Quy tắc app (theo
- *   Daniels, chưa đối chiếu)" cho tới khi Penn xác nhận nguồn (science-checker T12).
- * - Friel J. The Triathlete's Training Bible: vùng chạy theo %LTHR (Z1–Z5).
- * Phần trăm ghi trong `HR_ZONE_TABLES`; science-checker đối chiếu với sách.
+ * Nguồn (đối chiếu nguyên văn 2026-12-08):
+ * - Daniels J. Daniels' Running Formula, 4th ed. Human Kinetics. E "about 65 to 79 percent of
+ *   maximum heart rate"; M "about 80 to 89 percent"; T "88 to 92 percent" (cho vận động viên đã tập
+ *   tốt). Sách KHÔNG cho % HRmax của I và R (chỉ mô tả "ở hoặc gần mức tối đa"), nên app không có
+ *   vùng nhịp tim cho I/R: I/R luôn chấm theo pace.
+ * - Friel J. "Quick Guide to Setting Zones" (TrainingPeaks, © 2009): vùng chạy theo %LTHR
+ *   Z1 < 85, Z2 85–89, Z3 90–94, Z4 95–99, Z5a 100–102, Z5b 103–106, Z5c > 106. App gộp Z5a–c
+ *   thành Z5 ≥ 100.
  */
 export interface HrZone {
   readonly name: string;
@@ -24,10 +26,10 @@ export interface HrZone {
   readonly minBpm: number | null;
   readonly maxBpm: number | null;
   /**
-   * Được chấm bài theo nhịp tim ở vùng này không. Daniels I: KHÔNG (nhịp tim trễ, rep 3–5 phút
-   * hiếm khi lên 98% HRmax; chấm I/R theo pace). Penn duyệt 2026-12-07.
+   * Điều kiện sách gắn với dải này. `WELL_TRAINED_ONLY`: Daniels ghi T 88–92% HRmax cho vận động
+   * viên đã tập tốt; giao diện phải nói rõ, người mới tập nên dựa vào pace T.
    */
-  readonly gradeByHr: boolean;
+  readonly condition: 'WELL_TRAINED_ONLY' | null;
 }
 
 export interface HrZones {
@@ -35,10 +37,6 @@ export interface HrZones {
   readonly basis: 'lthr' | 'hrmax';
   readonly referenceBpm: number;
   readonly source: 'friel-lthr' | 'daniels-hrmax';
-  /**
-   * true: bảng chưa đối chiếu bản gốc, giao diện ghi "Quy tắc app (theo Daniels, chưa đối chiếu)".
-   */
-  readonly unverifiedSource: boolean;
   readonly zones: readonly HrZone[];
 }
 
@@ -48,23 +46,23 @@ interface ZoneDef {
   readonly name: string;
   readonly pctMin: number | null;
   readonly pctMax: number | null;
+  readonly condition: HrZone['condition'];
 }
 
 export const HR_ZONE_TABLES = {
-  /** Daniels: dải theo sách, có chồng lấn (M 80–90, T 88–92). */
+  /** Daniels: dải nguyên văn theo sách, có chồng lấn (M 80–89, T 88–92). Không có I/R. */
   'daniels-hrmax': [
-    { name: 'E', pctMin: 65, pctMax: 79 },
-    { name: 'M', pctMin: 80, pctMax: 90 },
-    { name: 'T', pctMin: 88, pctMax: 92 },
-    { name: 'I', pctMin: 98, pctMax: 100 },
+    { name: 'E', pctMin: 65, pctMax: 79, condition: null },
+    { name: 'M', pctMin: 80, pctMax: 89, condition: null },
+    { name: 'T', pctMin: 88, pctMax: 92, condition: 'WELL_TRAINED_ONLY' },
   ],
   /** Friel: dải liền nhau, cận trên của vùng = cận dưới của vùng sau − 1 bpm. */
   'friel-lthr': [
-    { name: 'Z1', pctMin: null, pctMax: 85 },
-    { name: 'Z2', pctMin: 85, pctMax: 90 },
-    { name: 'Z3', pctMin: 90, pctMax: 95 },
-    { name: 'Z4', pctMin: 95, pctMax: 100 },
-    { name: 'Z5', pctMin: 100, pctMax: null },
+    { name: 'Z1', pctMin: null, pctMax: 85, condition: null },
+    { name: 'Z2', pctMin: 85, pctMax: 90, condition: null },
+    { name: 'Z3', pctMin: 90, pctMax: 95, condition: null },
+    { name: 'Z4', pctMin: 95, pctMax: 100, condition: null },
+    { name: 'Z5', pctMin: 100, pctMax: null, condition: null },
   ],
 } as const satisfies Record<string, readonly ZoneDef[]>;
 
@@ -93,13 +91,12 @@ export function hrZones(input: {
       pctMax: z.pctMax,
       minBpm: z.pctMin === null ? null : ceilPct(z.pctMin, lthr),
       maxBpm: z.pctMax === null ? null : ceilPct(z.pctMax, lthr) - 1,
-      gradeByHr: true,
+      condition: z.condition,
     }));
     return ok({
       basis: 'lthr',
       referenceBpm: lthr,
       source: 'friel-lthr',
-      unverifiedSource: false,
       zones,
     });
   }
@@ -112,13 +109,12 @@ export function hrZones(input: {
       pctMax: z.pctMax,
       minBpm: ceilPct(z.pctMin, hrMax),
       maxBpm: floorPct(z.pctMax, hrMax),
-      gradeByHr: z.name !== 'I',
+      condition: z.condition,
     }));
     return ok({
       basis: 'hrmax',
       referenceBpm: hrMax,
       source: 'daniels-hrmax',
-      unverifiedSource: true,
       zones,
     });
   }

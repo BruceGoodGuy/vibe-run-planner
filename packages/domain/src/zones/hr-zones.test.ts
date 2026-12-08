@@ -3,20 +3,25 @@ import { hrZones } from './hr-zones';
 
 describe('hrZones', () => {
   it('chỉ có HRmax: bảng Daniels, làm tròn vào trong dải', () => {
-    // 190 × 65% = 123,5 → 124; 79% = 150,1 → 150; 80% = 152; 90% = 171; 88% = 167,2 → 168;
-    // 92% = 174,8 → 174; 98% = 186,2 → 187; 100% = 190.
+    // 190 × 65% = 123,5 → 124; 79% = 150,1 → 150; 80% = 152; 89% = 169,1 → 169;
+    // 88% = 167,2 → 168; 92% = 174,8 → 174. Không có vùng I/R (sách không cho % HRmax).
     expect(hrZones({ measuredHrMax: 190 })).toEqual({
       ok: true,
       value: {
         basis: 'hrmax',
         referenceBpm: 190,
         source: 'daniels-hrmax',
-        unverifiedSource: true,
         zones: [
-          { name: 'E', pctMin: 65, pctMax: 79, minBpm: 124, maxBpm: 150, gradeByHr: true },
-          { name: 'M', pctMin: 80, pctMax: 90, minBpm: 152, maxBpm: 171, gradeByHr: true },
-          { name: 'T', pctMin: 88, pctMax: 92, minBpm: 168, maxBpm: 174, gradeByHr: true },
-          { name: 'I', pctMin: 98, pctMax: 100, minBpm: 187, maxBpm: 190, gradeByHr: false },
+          { name: 'E', pctMin: 65, pctMax: 79, minBpm: 124, maxBpm: 150, condition: null },
+          { name: 'M', pctMin: 80, pctMax: 89, minBpm: 152, maxBpm: 169, condition: null },
+          {
+            name: 'T',
+            pctMin: 88,
+            pctMax: 92,
+            minBpm: 168,
+            maxBpm: 174,
+            condition: 'WELL_TRAINED_ONLY',
+          },
         ],
       },
     });
@@ -31,13 +36,12 @@ describe('hrZones', () => {
         basis: 'lthr',
         referenceBpm: 170,
         source: 'friel-lthr',
-        unverifiedSource: false,
         zones: [
-          { name: 'Z1', pctMin: null, pctMax: 85, minBpm: null, maxBpm: 144, gradeByHr: true },
-          { name: 'Z2', pctMin: 85, pctMax: 90, minBpm: 145, maxBpm: 152, gradeByHr: true },
-          { name: 'Z3', pctMin: 90, pctMax: 95, minBpm: 153, maxBpm: 161, gradeByHr: true },
-          { name: 'Z4', pctMin: 95, pctMax: 100, minBpm: 162, maxBpm: 169, gradeByHr: true },
-          { name: 'Z5', pctMin: 100, pctMax: null, minBpm: 170, maxBpm: null, gradeByHr: true },
+          { name: 'Z1', pctMin: null, pctMax: 85, minBpm: null, maxBpm: 144, condition: null },
+          { name: 'Z2', pctMin: 85, pctMax: 90, minBpm: 145, maxBpm: 152, condition: null },
+          { name: 'Z3', pctMin: 90, pctMax: 95, minBpm: 153, maxBpm: 161, condition: null },
+          { name: 'Z4', pctMin: 95, pctMax: 100, minBpm: 162, maxBpm: 169, condition: null },
+          { name: 'Z5', pctMin: 100, pctMax: null, minBpm: 170, maxBpm: null, condition: null },
         ],
       },
     });
