@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
   CredentialTransportsSchema,
@@ -16,7 +16,14 @@ import {
   type SessionRecord,
   type UserRecord,
 } from '@run-planner/contracts';
-import { isUniqueViolation, parseJson, type Db, type RepoDeps } from '../client';
+import {
+  chunkRows,
+  isUniqueViolation,
+  parseJson,
+  runBatch,
+  type Db,
+  type RepoDeps,
+} from '../client';
 import { credentials, loginLog, recoveryCodes, sessions, users } from '../schema';
 
 type CredentialRow = typeof credentials.$inferSelect;
@@ -56,12 +63,29 @@ export function authLookupRepo(db: Db, deps: RepoDeps) {
       return row ? toCredential(row) : ok(null);
     },
 
-    async findSession(idHash: string): Promise<SessionRecord | null> {
-      return (await db.query.sessions.findFirst({ where: eq(sessions.idHash, idHash) })) ?? null;
+    /** Phiên còn hiệu lực: chưa thu hồi và chưa hết hạn (so với `deps.now()`). Khác thì `null`. */
+    async findActiveSession(idHash: string): Promise<SessionRecord | null> {
+      const row = await db.query.sessions.findFirst({
+        where: and(
+          eq(sessions.idHash, idHash),
+          isNull(sessions.revokedAt),
+          gt(sessions.expiresAt, deps.now()),
+        ),
+      });
+      return row ?? null;
     },
 
     async logLoginAttempt(attempt: LoginAttempt): Promise<void> {
-      await db.insert(loginLog).values({ id: deps.newId(), at: deps.now(), ...attempt });
+      // Liệt kê từng trường: object thừa khoá lúc chạy không ghi đè được id hay thời điểm.
+      await db.insert(loginLog).values({
+        id: deps.newId(),
+        at: deps.now(),
+        userId: attempt.userId,
+        method: attempt.method,
+        result: attempt.result,
+        deviceLabel: attempt.deviceLabel,
+        country: attempt.country,
+      });
     },
   };
 }
@@ -77,11 +101,16 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
 
     credentials: {
       async add(c: NewCredential): Promise<Result<CredentialRecord, RepoError>> {
+        // Liệt kê từng trường: object thừa `userId`/`id` lúc chạy không gắn được passkey sang người khác.
         const row = {
           id: deps.newId(),
           userId,
-          ...c,
+          credentialId: c.credentialId,
+          publicKey: c.publicKey,
+          signCount: c.signCount,
           transports: JSON.stringify(c.transports),
+          deviceLabel: c.deviceLabel,
+          backedUp: c.backedUp,
           createdAt: deps.now(),
           lastUsedAt: null,
         };
@@ -138,11 +167,12 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
         return row;
       },
 
+      /** Cập nhật lần thấy cuối; phiên đã thu hồi thì `not_found`. */
       async touch(idHash: string): Promise<Result<void, RepoError>> {
         const res = await db
           .update(sessions)
           .set({ lastSeenAt: deps.now() })
-          .where(and(eq(sessions.idHash, idHash), mine(sessions)))
+          .where(and(eq(sessions.idHash, idHash), mine(sessions), isNull(sessions.revokedAt)))
           .returning({ id: sessions.idHash });
         return res.length === 1 ? ok(undefined) : err('not_found');
       },
@@ -178,7 +208,7 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
         return db.query.loginLog.findMany({
           where: eq(loginLog.userId, userId),
           orderBy: desc(loginLog.at),
-          limit: Math.min(Math.max(limit, 1), 100),
+          limit: Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 20,
         });
       },
     },
@@ -187,15 +217,18 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
       /** Thay toàn bộ mã (sinh lại): xoá mã cũ và thêm mã mới trong một batch. */
       async replaceAll(codes: readonly NewRecoveryCode[]): Promise<void> {
         const now = deps.now();
-        const del = db.delete(recoveryCodes).where(mine(recoveryCodes));
-        if (codes.length === 0) {
-          await del;
-          return;
-        }
-        const ins = db
-          .insert(recoveryCodes)
-          .values(codes.map((c) => ({ ...c, id: deps.newId(), userId, createdAt: now })));
-        await db.batch([del, ins]);
+        const rows = codes.map((c) => ({
+          codeHash: c.codeHash,
+          salt: c.salt,
+          iterations: c.iterations,
+          id: deps.newId(),
+          userId,
+          createdAt: now,
+        }));
+        await runBatch(db, [
+          db.delete(recoveryCodes).where(mine(recoveryCodes)),
+          ...chunkRows(recoveryCodes, rows).map((part) => db.insert(recoveryCodes).values(part)),
+        ]);
       },
 
       async listUnused(): Promise<RecoveryCodeRecord[]> {

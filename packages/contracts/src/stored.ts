@@ -7,7 +7,6 @@ import type { LocalDate } from './local-date';
  */
 
 /** Thời điểm UTC từ `Date.prototype.toISOString()`. */
-export const IsoTimestampSchema = z.iso.datetime({ offset: false, precision: 3 });
 export type IsoTimestamp = string;
 
 /** Lỗi chung của repository. `corrupt_row`: dữ liệu trong DB không qua được schema khi đọc. */
@@ -120,6 +119,13 @@ export interface ActivityRecord {
   readonly laps: readonly LapRecord[];
 }
 
+/** Buổi chạy khi liệt kê: không kèm vòng (lấy vòng qua `activities.get`). */
+export type ActivitySummary = Omit<ActivityRecord, 'laps'>;
+
+/**
+ * Dữ liệu từ nguồn đồng bộ. `shoeId`, `metrics`, `metricsVersion` do app gán: khi cập nhật, `null`
+ * nghĩa là giữ giá trị đang có (đồng bộ lại không xoá giày hay chỉ số đã tính).
+ */
 export type NewActivity = Omit<ActivityRecord, 'id' | 'createdAt'>;
 
 export interface HealthDailyRecord {

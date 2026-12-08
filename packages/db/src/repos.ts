@@ -16,7 +16,14 @@ export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
   return {
     authLookup: authLookupRepo(db, deps),
     forUser(userId: string) {
-      return { ...userAuthRepo(db, deps, userId), ...userTrainingRepo(db, deps, userId) };
+      const auth = userAuthRepo(db, deps, userId);
+      const training = userTrainingRepo(db, deps, userId);
+      // Hai repo gộp phẳng: trùng khoá sẽ ghi đè lặng lẽ, nên chặn ngay lúc biên dịch.
+      const noOverlap: Extract<keyof typeof auth, keyof typeof training> extends never
+        ? true
+        : never = true;
+      void noOverlap;
+      return { ...auth, ...training };
     },
   };
 }

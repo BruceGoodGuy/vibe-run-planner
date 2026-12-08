@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  foreignKey,
   index,
   integer,
   primaryKey,
@@ -10,6 +11,12 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { userIdColumn } from './auth';
 import { bpm, idColumn, isoTime, jsonText, localDate, meters, seconds } from './columns';
+
+/*
+ * Cô lập theo người dùng ngay trong DB: bảng con trỏ tới bảng cha bằng FK GHÉP (id, user_id), nên
+ * dòng của người này không thể tham chiếu dòng của người khác dù repo có sai. Bảng cha vì thế có
+ * UNIQUE(id, user_id). FK ghép có cột NULL thì SQLite bỏ qua (tham chiếu tuỳ chọn vẫn được).
+ */
 
 /**
  * Hồ sơ dạng khoá–giá trị (spec §1.1–1.2): race, lịch sống, gym, chấn thương, PAR-Q+, HRmax, LTHR…
@@ -38,7 +45,7 @@ export const shoes = sqliteTable(
     retiredAt: isoTime('retired_at'),
     createdAt: isoTime('created_at').notNull(),
   },
-  (t) => [index('shoes_user_idx').on(t.userId)],
+  (t) => [index('shoes_user_idx').on(t.userId), uniqueIndex('shoes_id_user_uq').on(t.id, t.userId)],
 );
 
 /** Buổi chạy đồng bộ về. Khoá (user, source, source_activity_id) để đồng bộ lại không nhân đôi. */
@@ -61,7 +68,8 @@ export const activities = sqliteTable(
     maxHr: bpm('max_hr'),
     /** Khoá R2 của file FIT gốc (T10). */
     fitObjectKey: text('fit_object_key'),
-    shoeId: text('shoe_id').references(() => shoes.id, { onDelete: 'set null' }),
+    /** Giày của chính người dùng (FK ghép). Giày đã dùng thì "nghỉ" (`retired_at`), không xoá. */
+    shoeId: text('shoe_id'),
     /** Buổi kế hoạch đã ghép (T21). Không FK để xoá plan không mất buổi chạy. */
     matchedWorkoutId: text('matched_workout_id'),
     /** JSON: chỉ số sau buổi chạy (spec §11.2), kèm phiên bản công thức. */
@@ -71,6 +79,8 @@ export const activities = sqliteTable(
   },
   (t) => [
     uniqueIndex('activities_source_uq').on(t.userId, t.source, t.sourceActivityId),
+    uniqueIndex('activities_id_user_uq').on(t.id, t.userId),
+    foreignKey({ columns: [t.shoeId, t.userId], foreignColumns: [shoes.id, shoes.userId] }),
     index('activities_user_date_idx').on(t.userId, t.localDate),
     check('activities_duration_nonneg', sql`${t.durationS} >= 0`),
     check('activities_distance_nonneg', sql`${t.distanceM} >= 0`),
@@ -81,9 +91,7 @@ export const laps = sqliteTable(
   'laps',
   {
     id: idColumn(),
-    activityId: text('activity_id')
-      .notNull()
-      .references(() => activities.id, { onDelete: 'cascade' }),
+    activityId: text('activity_id').notNull(),
     userId: userIdColumn(),
     lapIndex: integer('lap_index').notNull(),
     durationS: seconds('duration_s').notNull(),
@@ -92,7 +100,13 @@ export const laps = sqliteTable(
     maxHr: bpm('max_hr'),
     avgCadence: integer('avg_cadence'),
   },
-  (t) => [uniqueIndex('laps_activity_idx_uq').on(t.activityId, t.lapIndex)],
+  (t) => [
+    uniqueIndex('laps_activity_idx_uq').on(t.activityId, t.lapIndex),
+    foreignKey({
+      columns: [t.activityId, t.userId],
+      foreignColumns: [activities.id, activities.userId],
+    }).onDelete('cascade'),
+  ],
 );
 
 /** Một dòng mỗi người mỗi ngày: nhịp tim nghỉ, HRV ban đêm, giấc ngủ (spec §1.1–1.2). */
@@ -129,7 +143,7 @@ export const checkins = sqliteTable(
   {
     id: idColumn(),
     userId: userIdColumn(),
-    activityId: text('activity_id').references(() => activities.id, { onDelete: 'cascade' }),
+    activityId: text('activity_id'),
     workoutId: text('workout_id'),
     rpe: integer('rpe'),
     /** JSON: đau theo vị trí (0–10). */
@@ -142,6 +156,10 @@ export const checkins = sqliteTable(
   },
   (t) => [
     uniqueIndex('checkins_client_uq').on(t.userId, t.clientId),
+    foreignKey({
+      columns: [t.activityId, t.userId],
+      foreignColumns: [activities.id, activities.userId],
+    }).onDelete('cascade'),
     check('checkins_rpe_range', sql`${t.rpe} IS NULL OR (${t.rpe} BETWEEN 0 AND 10)`),
   ],
 );

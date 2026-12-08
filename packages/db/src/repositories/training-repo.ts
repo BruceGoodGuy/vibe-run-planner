@@ -6,6 +6,7 @@ import {
   ok,
   ProfileValueSchema,
   type ActivityRecord,
+  type ActivitySummary,
   type HealthDailyRecord,
   type LocalDate,
   type NewActivity,
@@ -15,16 +16,21 @@ import {
   type SyncSource,
   type SyncStateRecord,
 } from '@run-planner/contracts';
-import { parseJson, type Db, type RepoDeps } from '../client';
+import {
+  chunkRows,
+  isForeignKeyViolation,
+  isUniqueViolation,
+  parseJson,
+  runBatch,
+  type Db,
+  type RepoDeps,
+} from '../client';
 import { activities, healthDaily, laps, profileItems, syncState } from '../schema';
 
 type ActivityRow = typeof activities.$inferSelect;
 type LapRow = typeof laps.$inferSelect;
 
-function toActivity(
-  row: ActivityRow,
-  lapRows: readonly LapRow[],
-): Result<ActivityRecord, RepoError> {
+function toSummary(row: ActivityRow): Result<ActivitySummary, RepoError> {
   const date = LocalDateSchema.safeParse(row.localDate);
   if (!date.success) return err('corrupt_row');
   let metrics: ActivityRecord['metrics'] = null;
@@ -51,6 +57,17 @@ function toActivity(
     createdAt: row.createdAt,
     localDate: date.data,
     metrics,
+  });
+}
+
+function toActivity(
+  row: ActivityRow,
+  lapRows: readonly LapRow[],
+): Result<ActivityRecord, RepoError> {
+  const summary = toSummary(row);
+  if (!summary.ok) return summary;
+  return ok({
+    ...summary.value,
     laps: lapRows
       .toSorted((a, b) => a.lapIndex - b.lapIndex)
       .map(({ lapIndex, durationS, distanceM, avgHr, maxHr, avgCadence }) => ({
@@ -75,6 +92,70 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       where: and(eq(laps.activityId, id), eq(laps.userId, userId)),
     });
     return toActivity(row, lapRows);
+  }
+
+  /** Một lần thử upsert; ném lỗi UNIQUE nếu lần đồng bộ khác vừa chèn cùng buổi. */
+  async function upsertOnce(a: NewActivity): Promise<string> {
+    const existing = await db.query.activities.findFirst({
+      columns: { id: true },
+      where: and(
+        eq(activities.userId, userId),
+        eq(activities.source, a.source),
+        eq(activities.sourceActivityId, a.sourceActivityId),
+      ),
+    });
+    const id = existing?.id ?? deps.newId();
+    // Cột của nguồn đồng bộ: luôn ghi.
+    const synced = {
+      startAt: a.startAt,
+      localDate: a.localDate,
+      sport: a.sport,
+      name: a.name,
+      durationS: a.durationS,
+      distanceM: a.distanceM,
+      elevationGainM: a.elevationGainM,
+      avgHr: a.avgHr,
+      maxHr: a.maxHr,
+      fitObjectKey: a.fitObjectKey,
+    };
+    // Cột do app gán: `null` khi cập nhật là giữ nguyên.
+    const appOwned = {
+      ...(a.shoeId === null ? {} : { shoeId: a.shoeId }),
+      ...(a.metrics === null
+        ? {}
+        : { metrics: JSON.stringify(a.metrics), metricsVersion: a.metricsVersion }),
+    };
+    const write = existing
+      ? db
+          .update(activities)
+          .set({ ...synced, ...appOwned })
+          .where(and(eq(activities.id, id), eq(activities.userId, userId)))
+      : db.insert(activities).values({
+          ...synced,
+          ...appOwned,
+          id,
+          userId,
+          source: a.source,
+          sourceActivityId: a.sourceActivityId,
+          createdAt: deps.now(),
+        });
+    const lapRows = a.laps.map((l) => ({
+      lapIndex: l.lapIndex,
+      durationS: l.durationS,
+      distanceM: l.distanceM,
+      avgHr: l.avgHr,
+      maxHr: l.maxHr,
+      avgCadence: l.avgCadence,
+      id: deps.newId(),
+      activityId: id,
+      userId,
+    }));
+    await runBatch(db, [
+      write,
+      db.delete(laps).where(and(eq(laps.activityId, id), eq(laps.userId, userId))),
+      ...chunkRows(laps, lapRows).map((part) => db.insert(laps).values(part)),
+    ]);
+    return id;
   }
 
   return {
@@ -124,38 +205,22 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     activities: {
       /**
        * Thêm hoặc cập nhật theo (source, sourceActivityId): đồng bộ lại không nhân đôi (T09).
-       * Vòng chạy được thay toàn bộ trong cùng batch.
+       * Vòng chạy được thay toàn bộ trong cùng batch. Hai lần đồng bộ chạy song song: lần chèn
+       * sau gặp UNIQUE thì thử lại một lần theo nhánh cập nhật. `shoeId` không thuộc người dùng
+       * này (FK ghép theo user) thì `not_found`.
        */
       async upsert(a: NewActivity): Promise<Result<ActivityRecord, RepoError>> {
-        const existing = await db.query.activities.findFirst({
-          columns: { id: true, createdAt: true },
-          where: and(
-            eq(activities.userId, userId),
-            eq(activities.source, a.source),
-            eq(activities.sourceActivityId, a.sourceActivityId),
-          ),
-        });
-        const id = existing?.id ?? deps.newId();
-        const { laps: lapList, metrics, ...fields } = a;
-        const row = {
-          ...fields,
-          id,
-          userId,
-          metrics: metrics === null ? null : JSON.stringify(metrics),
-          createdAt: existing?.createdAt ?? deps.now(),
-        };
-        const write = existing
-          ? db
-              .update(activities)
-              .set(row)
-              .where(and(eq(activities.id, id), eq(activities.userId, userId)))
-          : db.insert(activities).values(row);
-        const lapRows = lapList.map((l) => ({ ...l, id: deps.newId(), activityId: id, userId }));
-        const clear = db.delete(laps).where(and(eq(laps.activityId, id), eq(laps.userId, userId)));
-        if (lapRows.length > 0) {
-          await db.batch([write, clear, db.insert(laps).values(lapRows)]);
-        } else {
-          await db.batch([write, clear]);
+        let id: string;
+        try {
+          try {
+            id = await upsertOnce(a);
+          } catch (e) {
+            if (!isUniqueViolation(e)) throw e;
+            id = await upsertOnce(a);
+          }
+        } catch (e) {
+          if (isForeignKeyViolation(e)) return err('not_found');
+          throw e;
         }
         return getActivity(id);
       },
@@ -166,14 +231,14 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       async listBetween(
         from: LocalDate,
         to: LocalDate,
-      ): Promise<Result<ActivityRecord[], RepoError>> {
+      ): Promise<Result<ActivitySummary[], RepoError>> {
         const rows = await db.query.activities.findMany({
           where: and(eq(activities.userId, userId), between(activities.localDate, from, to)),
           orderBy: asc(activities.startAt),
         });
-        const out: ActivityRecord[] = [];
+        const out: ActivitySummary[] = [];
         for (const row of rows) {
-          const a = toActivity(row, []);
+          const a = toSummary(row);
           if (!a.ok) return a;
           out.push(a.value);
         }

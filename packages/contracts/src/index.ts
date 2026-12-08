@@ -37,9 +37,9 @@ export { WorkerModeSchema, WorkerVarsSchema, type WorkerMode, type WorkerVars } 
 export {
   ActivityMetricsSchema,
   CredentialTransportsSchema,
-  IsoTimestampSchema,
   ProfileValueSchema,
   type ActivityRecord,
+  type ActivitySummary,
   type ActivitySource,
   type CredentialRecord,
   type HealthDailyRecord,

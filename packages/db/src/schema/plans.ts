@@ -1,5 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  foreignKey,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 import { userIdColumn } from './auth';
 import { activities } from './training';
 import { idColumn, isoTime, jsonText, localDate, meters, seconds } from './columns';
@@ -29,6 +36,7 @@ export const plans = sqliteTable(
   },
   (t) => [
     index('plans_user_idx').on(t.userId),
+    uniqueIndex('plans_id_user_uq').on(t.id, t.userId),
     uniqueIndex('plans_one_active_uq')
       .on(t.userId)
       .where(sql`${t.status} = 'active'`),
@@ -40,9 +48,7 @@ export const workouts = sqliteTable(
   'workouts',
   {
     id: idColumn(),
-    planId: text('plan_id')
-      .notNull()
-      .references(() => plans.id, { onDelete: 'cascade' }),
+    planId: text('plan_id').notNull(),
     userId: userIdColumn(),
     localDate: localDate('local_date').notNull(),
     seq: integer('seq').notNull(),
@@ -63,6 +69,10 @@ export const workouts = sqliteTable(
   (t) => [
     index('workouts_user_date_idx').on(t.userId, t.localDate),
     uniqueIndex('workouts_plan_seq_uq').on(t.planId, t.seq),
+    foreignKey({
+      columns: [t.planId, t.userId],
+      foreignColumns: [plans.id, plans.userId],
+    }).onDelete('cascade'),
   ],
 );
 
@@ -72,9 +82,7 @@ export const proposals = sqliteTable(
   {
     id: idColumn(),
     userId: userIdColumn(),
-    planId: text('plan_id')
-      .notNull()
-      .references(() => plans.id, { onDelete: 'cascade' }),
+    planId: text('plan_id').notNull(),
     source: text('source', { enum: ['ai', 'readiness', 'rule'] }).notNull(),
     diff: jsonText('diff').notNull(),
     validation: jsonText('validation').notNull(),
@@ -83,7 +91,13 @@ export const proposals = sqliteTable(
     createdAt: isoTime('created_at').notNull(),
     decidedAt: isoTime('decided_at'),
   },
-  (t) => [index('proposals_user_status_idx').on(t.userId, t.status)],
+  (t) => [
+    index('proposals_user_status_idx').on(t.userId, t.status),
+    foreignKey({
+      columns: [t.planId, t.userId],
+      foreignColumns: [plans.id, plans.userId],
+    }).onDelete('cascade'),
+  ],
 );
 
 /**
@@ -95,7 +109,7 @@ export const insights = sqliteTable(
   {
     id: idColumn(),
     userId: userIdColumn(),
-    activityId: text('activity_id').references(() => activities.id, { onDelete: 'cascade' }),
+    activityId: text('activity_id'),
     model: text('model').notNull(),
     promptVersion: text('prompt_version').notNull(),
     prompt: text('prompt').notNull(),
@@ -104,7 +118,13 @@ export const insights = sqliteTable(
     verification: jsonText('verification').notNull(),
     createdAt: isoTime('created_at').notNull(),
   },
-  (t) => [index('insights_user_idx').on(t.userId, t.createdAt)],
+  (t) => [
+    index('insights_user_idx').on(t.userId, t.createdAt),
+    foreignKey({
+      columns: [t.activityId, t.userId],
+      foreignColumns: [activities.id, activities.userId],
+    }).onDelete('cascade'),
+  ],
 );
 
 export const pushSubscriptions = sqliteTable(

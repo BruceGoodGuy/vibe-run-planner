@@ -1,0 +1,9 @@
+# Ngoại lệ có lý do và có hạn. osv-scanner tự đọc file này (cùng thư mục với pnpm-lock.yaml).
+
+[[IgnoredVulns]]
+# esbuild 0.18.20 đi kèm drizzle-kit (@esbuild-kit/core-utils), chỉ chạy lúc `db:generate` trên máy
+# dev. Lỗ hổng chỉ ảnh hưởng `esbuild serve`, drizzle-kit không gọi serve; không vào bundle Worker
+# (`pnpm audit --prod` sạch). Soát T08, 2026-12-08. Xem lại khi drizzle-kit bỏ @esbuild-kit.
+id = "GHSA-67mh-4wv8-2f99"
+ignoreUntil = 2027-06-30
+reason = "esbuild serve không được dùng; chỉ là devDependency của drizzle-kit (T08)"

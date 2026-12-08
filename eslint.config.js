@@ -112,6 +112,33 @@ export default tseslint.config(
         { object: 'sql', property: 'raw', message: 'Không ghép SQL thô; dùng query builder.' },
         { object: 'db', property: 'run', message: 'Không chạy SQL thô; dùng query builder.' },
         { object: 'db', property: 'all', message: 'Không chạy SQL thô; dùng query builder.' },
+        { object: 'db', property: 'get', message: 'Không chạy SQL thô; dùng query builder.' },
+        { object: 'db', property: 'values', message: 'Không chạy SQL thô; dùng query builder.' },
+        { property: '$client', message: 'Không vòng qua Drizzle xuống D1 thô.' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...noDangerousHtml,
+        {
+          // Bắt cả `sql` bị đổi tên khi import (`import { sql as s }`).
+          selector: "ImportSpecifier[imported.name='sql'][local.name!='sql']",
+          message: 'Không đổi tên `sql` khi import: luật cấm `sql.raw` dựa vào tên này.',
+        },
+      ],
+    },
+  },
+  {
+    // Worker chỉ chạm D1 qua `createRepos` (lọc theo userId), không gọi D1 thô (soát T08, L2).
+    files: ['apps/app/src/worker/**/*.ts'],
+    ignores: ['**/*.test.ts', 'apps/app/src/worker/testing/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...noDangerousHtml,
+        {
+          selector: 'CallExpression[callee.property.name=/^(prepare|exec|batch|dump)$/]',
+          message: 'Không gọi D1 thô trong worker; dùng repository của @run-planner/db.',
+        },
       ],
     },
   },

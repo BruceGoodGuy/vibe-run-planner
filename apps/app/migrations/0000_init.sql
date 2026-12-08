@@ -19,12 +19,13 @@ CREATE TABLE `activities` (
 	`metrics_version` integer,
 	`created_at` text NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`shoe_id`) REFERENCES `shoes`(`id`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (`shoe_id`,`user_id`) REFERENCES `shoes`(`id`,`user_id`) ON UPDATE no action ON DELETE no action,
 	CONSTRAINT "activities_duration_nonneg" CHECK("activities"."duration_s" >= 0),
 	CONSTRAINT "activities_distance_nonneg" CHECK("activities"."distance_m" >= 0)
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `activities_source_uq` ON `activities` (`user_id`,`source`,`source_activity_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `activities_id_user_uq` ON `activities` (`id`,`user_id`);--> statement-breakpoint
 CREATE INDEX `activities_user_date_idx` ON `activities` (`user_id`,`local_date`);--> statement-breakpoint
 CREATE TABLE `checkins` (
 	`id` text PRIMARY KEY NOT NULL,
@@ -38,7 +39,7 @@ CREATE TABLE `checkins` (
 	`client_id` text NOT NULL,
 	`created_at` text NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`activity_id`) REFERENCES `activities`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`activity_id`,`user_id`) REFERENCES `activities`(`id`,`user_id`) ON UPDATE no action ON DELETE cascade,
 	CONSTRAINT "checkins_rpe_range" CHECK("checkins"."rpe" IS NULL OR ("checkins"."rpe" BETWEEN 0 AND 10))
 );
 --> statement-breakpoint
@@ -83,7 +84,7 @@ CREATE TABLE `insights` (
 	`verification` text NOT NULL,
 	`created_at` text NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`activity_id`) REFERENCES `activities`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`activity_id`,`user_id`) REFERENCES `activities`(`id`,`user_id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE INDEX `insights_user_idx` ON `insights` (`user_id`,`created_at`);--> statement-breakpoint
@@ -97,8 +98,8 @@ CREATE TABLE `laps` (
 	`avg_hr` integer,
 	`max_hr` integer,
 	`avg_cadence` integer,
-	FOREIGN KEY (`activity_id`) REFERENCES `activities`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`activity_id`,`user_id`) REFERENCES `activities`(`id`,`user_id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `laps_activity_idx_uq` ON `laps` (`activity_id`,`lap_index`);--> statement-breakpoint
@@ -131,6 +132,7 @@ CREATE TABLE `plans` (
 );
 --> statement-breakpoint
 CREATE INDEX `plans_user_idx` ON `plans` (`user_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `plans_id_user_uq` ON `plans` (`id`,`user_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `plans_one_active_uq` ON `plans` (`user_id`) WHERE "plans"."status" = 'active';--> statement-breakpoint
 CREATE TABLE `profile_items` (
 	`user_id` text NOT NULL,
@@ -154,7 +156,7 @@ CREATE TABLE `proposals` (
 	`created_at` text NOT NULL,
 	`decided_at` text,
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`plan_id`) REFERENCES `plans`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`plan_id`,`user_id`) REFERENCES `plans`(`id`,`user_id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE INDEX `proposals_user_status_idx` ON `proposals` (`user_id`,`status`);--> statement-breakpoint
@@ -208,6 +210,7 @@ CREATE TABLE `shoes` (
 );
 --> statement-breakpoint
 CREATE INDEX `shoes_user_idx` ON `shoes` (`user_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `shoes_id_user_uq` ON `shoes` (`id`,`user_id`);--> statement-breakpoint
 CREATE TABLE `sync_state` (
 	`user_id` text NOT NULL,
 	`source` text NOT NULL,
@@ -238,8 +241,8 @@ CREATE TABLE `workouts` (
 	`criteria` text,
 	`external_event_id` text,
 	`status` text NOT NULL,
-	FOREIGN KEY (`plan_id`) REFERENCES `plans`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`plan_id`,`user_id`) REFERENCES `plans`(`id`,`user_id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE INDEX `workouts_user_date_idx` ON `workouts` (`user_id`,`local_date`);--> statement-breakpoint

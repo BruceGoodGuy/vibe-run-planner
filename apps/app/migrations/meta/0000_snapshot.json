@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8eb7ed67-7fdb-497b-8c90-00b9d53c5b5b",
+  "id": "08235b57-8421-400e-9da5-5c4afa2b604a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activities": {
@@ -151,6 +151,14 @@
           ],
           "isUnique": true
         },
+        "activities_id_user_uq": {
+          "name": "activities_id_user_uq",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "isUnique": true
+        },
         "activities_user_date_idx": {
           "name": "activities_user_date_idx",
           "columns": [
@@ -174,17 +182,19 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "activities_shoe_id_shoes_id_fk": {
-          "name": "activities_shoe_id_shoes_id_fk",
+        "activities_shoe_id_user_id_shoes_id_user_id_fk": {
+          "name": "activities_shoe_id_user_id_shoes_id_user_id_fk",
           "tableFrom": "activities",
           "tableTo": "shoes",
           "columnsFrom": [
-            "shoe_id"
+            "shoe_id",
+            "user_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "user_id"
           ],
-          "onDelete": "set null",
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -299,15 +309,17 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "checkins_activity_id_activities_id_fk": {
-          "name": "checkins_activity_id_activities_id_fk",
+        "checkins_activity_id_user_id_activities_id_user_id_fk": {
+          "name": "checkins_activity_id_user_id_activities_id_user_id_fk",
           "tableFrom": "checkins",
           "tableTo": "activities",
           "columnsFrom": [
-            "activity_id"
+            "activity_id",
+            "user_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "user_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -612,15 +624,17 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "insights_activity_id_activities_id_fk": {
-          "name": "insights_activity_id_activities_id_fk",
+        "insights_activity_id_user_id_activities_id_user_id_fk": {
+          "name": "insights_activity_id_user_id_activities_id_user_id_fk",
           "tableFrom": "insights",
           "tableTo": "activities",
           "columnsFrom": [
-            "activity_id"
+            "activity_id",
+            "user_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "user_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -708,19 +722,6 @@
         }
       },
       "foreignKeys": {
-        "laps_activity_id_activities_id_fk": {
-          "name": "laps_activity_id_activities_id_fk",
-          "tableFrom": "laps",
-          "tableTo": "activities",
-          "columnsFrom": [
-            "activity_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "laps_user_id_users_id_fk": {
           "name": "laps_user_id_users_id_fk",
           "tableFrom": "laps",
@@ -730,6 +731,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "laps_activity_id_user_id_activities_id_user_id_fk": {
+          "name": "laps_activity_id_user_id_activities_id_user_id_fk",
+          "tableFrom": "laps",
+          "tableTo": "activities",
+          "columnsFrom": [
+            "activity_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "id",
+            "user_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -916,6 +932,14 @@
             "user_id"
           ],
           "isUnique": false
+        },
+        "plans_id_user_uq": {
+          "name": "plans_id_user_uq",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "isUnique": true
         },
         "plans_one_active_uq": {
           "name": "plans_one_active_uq",
@@ -1110,15 +1134,17 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "proposals_plan_id_plans_id_fk": {
-          "name": "proposals_plan_id_plans_id_fk",
+        "proposals_plan_id_user_id_plans_id_user_id_fk": {
+          "name": "proposals_plan_id_user_id_plans_id_user_id_fk",
           "tableFrom": "proposals",
           "tableTo": "plans",
           "columnsFrom": [
-            "plan_id"
+            "plan_id",
+            "user_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "user_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -1445,6 +1471,14 @@
             "user_id"
           ],
           "isUnique": false
+        },
+        "shoes_id_user_uq": {
+          "name": "shoes_id_user_uq",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -1678,19 +1712,6 @@
         }
       },
       "foreignKeys": {
-        "workouts_plan_id_plans_id_fk": {
-          "name": "workouts_plan_id_plans_id_fk",
-          "tableFrom": "workouts",
-          "tableTo": "plans",
-          "columnsFrom": [
-            "plan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "workouts_user_id_users_id_fk": {
           "name": "workouts_user_id_users_id_fk",
           "tableFrom": "workouts",
@@ -1700,6 +1721,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workouts_plan_id_user_id_plans_id_user_id_fk": {
+          "name": "workouts_plan_id_user_id_plans_id_user_id_fk",
+          "tableFrom": "workouts",
+          "tableTo": "plans",
+          "columnsFrom": [
+            "plan_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "id",
+            "user_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"

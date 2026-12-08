@@ -55,6 +55,70 @@ describe('activities + laps', () => {
     expect(list.ok && list.value).toHaveLength(1);
   });
 
+  it('đồng bộ lại với shoeId/metrics null thì giữ giày và chỉ số app đã gán', async () => {
+    const { a, aId } = await twoUsers();
+    await env.DB.prepare(
+      "INSERT INTO shoes (id, user_id, name, created_at) VALUES ('shoe-a', ?, 'Pegasus', '2026-12-08T00:00:00.000Z')",
+    )
+      .bind(aId)
+      .run();
+    await a.activities.upsert(
+      run({
+        sourceActivityId: 'g-keep',
+        shoeId: 'shoe-a',
+        metrics: { ef: 1.1 },
+        metricsVersion: 2,
+      }),
+    );
+    const resync = await a.activities.upsert(run({ sourceActivityId: 'g-keep', name: 'Garmin' }));
+    if (!resync.ok) throw new Error(resync.error);
+    expect(resync.value.name).toBe('Garmin');
+    expect(resync.value.shoeId).toBe('shoe-a');
+    expect(resync.value.metrics).toEqual({ ef: 1.1 });
+    expect(resync.value.metricsVersion).toBe(2);
+  });
+
+  it('gắn giày của người khác thì not_found (FK ghép theo user)', async () => {
+    const { a, bId } = await twoUsers();
+    await env.DB.prepare(
+      "INSERT INTO shoes (id, user_id, name, created_at) VALUES ('shoe-b', ?, 'Của B', '2026-12-08T00:00:00.000Z')",
+    )
+      .bind(bId)
+      .run();
+    expect(await a.activities.upsert(run({ sourceActivityId: 'g-x', shoeId: 'shoe-b' }))).toEqual({
+      ok: false,
+      error: 'not_found',
+    });
+  });
+
+  it('marathon chia vòng 1 km (43 vòng, vượt một câu INSERT của D1) vẫn lưu đủ', async () => {
+    const { a } = await twoUsers();
+    const laps = Array.from({ length: 43 }, (_, i) => ({
+      lapIndex: i,
+      durationS: 300 + i,
+      distanceM: i === 42 ? 195 : 1000,
+      avgHr: 150,
+      maxHr: 160,
+      avgCadence: 172,
+    }));
+    const r = await a.activities.upsert(run({ sourceActivityId: 'g-marathon', laps }));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.value.laps).toHaveLength(43);
+    expect(r.value.laps.at(-1)?.distanceM).toBe(195);
+  });
+
+  it('hai lần đồng bộ cùng lúc không nhân đôi và không ném lỗi', async () => {
+    const { a } = await twoUsers();
+    const [x, y] = await Promise.all([
+      a.activities.upsert(run({ sourceActivityId: 'g-race' })),
+      a.activities.upsert(run({ sourceActivityId: 'g-race', name: 'lần 2' })),
+    ]);
+    if (!x.ok || !y.ok) throw new Error('upsert lỗi');
+    expect(x.value.id).toBe(y.value.id);
+    const list = await a.activities.listBetween(d('2026-12-08'), d('2026-12-08'));
+    expect(list.ok && list.value).toHaveLength(1);
+  });
+
   it('liệt kê theo khoảng ngày, gồm hai đầu', async () => {
     const { a } = await twoUsers();
     for (const [id, date] of [
@@ -69,6 +133,7 @@ describe('activities + laps', () => {
     }
     const list = await a.activities.listBetween(d('2026-12-01'), d('2026-12-07'));
     expect(list.ok && list.value.map((x) => x.sourceActivityId)).toEqual(['x2', 'x3']);
+    expect(list.ok && list.value.every((x) => !('laps' in x))).toBe(true);
   });
 
   it('xoá buổi chạy xoá dây chuyền vòng', async () => {
