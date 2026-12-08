@@ -72,15 +72,26 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
 ## 3. Đặt mục tiêu
 
 ### 3.1 Quy đổi
-- **Cự ly đích tới half marathon:** dùng công thức Riegel `T2 = T1 × (D2/D1)^1.06`.
-- **Marathon:** công thức Riegel cho kết quả quá nhanh với người chạy giải trí, nên phải dùng mô hình có km mỗi tuần (Vickers & Vertosick 2016), hoặc lấy Riegel cộng hiệu chỉnh sức bền.
+(Penn duyệt 2026-12-08 ở T13.)
+- Mốc và đích chỉ nhận cự ly chuẩn 3K, 5K, 10K, 15K, HM, marathon.
+- **Cự ly đích tới half marathon:** công thức Riegel `T2 = T1 × (D2/D1)^1,07`.
+  - Số mũ 1,07 theo Vickers & Vertosick 2016: "We chose a constant of 1.07 as an average"; trên 2.303 người chạy giải trí (39% nữ), Riegel "predicted race time reasonably well for distances up to a half marathon" (kiểm hiệu chuẩn HM p = 0,3; 10K p = 0,9). Bài không ghi rõ phép kiểm đó dùng đúng k = 1,07; suy từ phần Methods. Riegel 1981 nêu 1,05–1,06 cho nam chạy giải trí 40–70 tuổi (theo trích dẫn trong Vickers & Vertosick).
+  - Hệ số sinh sẵn bằng `scripts/generate-riegel-table.mjs` nên lúc chạy chỉ nhân, không dùng `Math.pow` (tất định).
+- **Marathon:** Riegel cho kết quả quá nhanh với người chạy giải trí ("dramatically underestimated marathon time", nhanh ≥ 10 phút với khoảng một nửa số người). Dùng **Model 1** của Vickers & Vertosick 2016 (Additional file 1, hệ số nguyên văn):
+  - `v_Riegel = 42195 / (t × (42195/d)^1,07)` (m/s, `d` mét, `t` giây);
+  - `v = 0,16018617 + 0,83076202 × v_Riegel + 0,06423826 × (dặm mỗi tuần / 10)`;
+  - thời gian = 42195 / `v` (giây).
+  - Sai số trên tập kiểm định: MSE 227,6 (Model 1) so với 380,7 (Riegel); trung vị sai số −1:47 so với −10:09.
+  - Giao diện phải ghi hai quy tắc app dưới đây cạnh dòng quy đổi marathon.
+  - Quy tắc app khi áp dụng: chỉ nhận mốc 5K, 10K, HM (cự ly có trong dữ liệu của bài); "typical weekly mileage" lấy km trung bình 4 tuần (V03) đổi ra dặm; mốc coi là đường đua "average" (không dùng hệ số chỉnh đường "difficult"/"fast", cổng mốc đã loại đường dốc). Thiếu km tuần thì trả lỗi, không đoán. Không dùng Model 2 (cần hai cuộc đua).
+- **Làm tròn (quy tắc app):** thời gian quy đổi làm tròn **lên** tới giây; phần tiến bộ làm tròn **xuống** tới giây (không vượt trần, và mốc chậm hơn không bao giờ ra mục tiêu nhanh hơn); Mục tiêu là tổng các dòng; pace làm tròn lên tới giây mỗi km.
 
-### 3.2 Hiệu chỉnh sức bền (áp dụng từ HM trở lên)
-Phần cộng thêm tăng khi:
-- km mỗi tuần trung bình 4 tuần thấp;
-- chạy dài nhất trong 4 tuần dưới 75% cự ly race (HM) hoặc dưới 24 km (marathon).
-
-Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc app" và phải ghi rõ nguồn suy ra.
+### 3.2 Sức bền (từ HM trở lên)
+- **Không cộng giây sức bền** (Penn duyệt 2026-12-08, sau research):
+  - HM: không có bằng chứng cần cộng thêm. Ở mức quần thể người chạy giải trí, Vickers & Vertosick không thấy Riegel lệch có ý nghĩa ở HM (p = 0,3, mục 3.1); điều này không chứng minh đúng cho từng người, nhất là người tập ít km. Vì vậy dòng "Không hiệu chỉnh sức bền" mang nhãn **quy tắc app**, không phải "nghiên cứu".
+  - Marathon: km tuần đã nằm trong Model 1; cộng thêm là tính trùng.
+  - Không tìm thấy hệ số được kiểm chứng để chỉnh **trên** dự đoán Riegel/VDOT theo km tuần hay chạy dài ở HM. Fokkema và cộng sự 2020 (HM: trên 32 km/tuần nhanh hơn 4,19 phút; chạy dài trên 21 km nhanh hơn 3,87 phút so với nhóm tham chiếu) là chênh lệch thời gian về đích giữa các nhóm, không phải hiệu chỉnh trên một mốc thành tích có sẵn. Người tập nhiều thường cũng chạy mốc nhanh hơn, nên cộng số này lên Riegel (vốn đã tính từ mốc) có nguy cơ tính trùng. Nikolaidis & Knechtle 2023 cần VO₂max đo trong phòng thí nghiệm và BMI, chỉ có nam. Hai bài chỉ dùng để tham khảo.
+- **Ghi chú, không cộng giây (quy tắc app):** chạy dài nhất trong 4 tuần dưới 75% cự ly race (HM) hoặc dưới 24 km (marathon) thì ghi chú `LONG_RUN_SHORT`; thiếu km tuần hoặc chạy dài thì ghi chú `TRAINING_HISTORY_UNKNOWN`.
 
 ### 3.3 Hiệu chỉnh nhiệt
 - **App KHÔNG hiệu chỉnh nhiệt cho mốc ở mọi cự ly** (Penn quyết định 2026-12-08, sau research). Mốc chạy nóng dùng thời gian thật; các ngưỡng 28°C (cờ) và 32°C (chặn) ở mục 2.2. Giao diện ghi "Mốc chạy lúc nóng, pace có thể chậm hơn sức thật. Nên test lại khi trời mát." Pace vì thế có thể hơi chậm hơn sức thật: đây là sai số về phía an toàn. Lý do:
@@ -122,9 +133,20 @@ Code ở `packages/domain/src/benchmark/heat-adjustment.ts` và `normalize.ts`, 
   - tối đa khoảng 0,5% mỗi tuần tập chất lượng cho plan dài, với trần chung theo cự ly.
 - Đây là quy tắc thận trọng của app, không phải kết quả nghiên cứu.
 - Lợi ích từ taper không cộng thêm nếu mốc thành tích đã được chạy khi chân còn tươi.
+- **Đang cài (T13):**
+  - Crazy mode còn tối đa 27 ngày: trần 0,5% của thời gian quy đổi.
+  - Crazy từ 28 ngày trở lên và plan dài: chưa có số cho "trần chung theo cự ly" nên **chưa cộng tiến bộ** (0 s, ghi chú `PROGRESS_RULE_PENDING`); chốt ở T14.
+  - Taper không bao giờ cộng thêm. Mốc chạy khi chân không tươi (cờ thiếu ngủ, gym chân 48 giờ) cũng không được cộng; chỉ ghi chú (Penn để Claude chọn hướng thận trọng, 2026-12-08).
 
 ### 3.5 Đầu ra
 Ba mức: An toàn, Mục tiêu, Tham vọng. Mỗi mức kèm pace và điều kiện để đạt. Không hiện "xác suất đạt" vì không có dữ liệu để tính xác suất đó một cách trung thực.
+
+Quy tắc app (T13, Penn duyệt 2026-12-08; suy ngược từ ví dụ canvas, không có nghiên cứu làm nguồn):
+- **An toàn** = Mục tiêu × 1,02, làm tròn lên 30 s. Điều kiện: tập đủ các buổi chính.
+- **Mục tiêu** = tổng các dòng tính. Điều kiện: tập đủ các buổi chính, thêm buổi chạy dài khi race từ HM.
+- **Tham vọng** = Mục tiêu × 0,985, làm tròn xuống 30 s. Điều kiện thêm: nhiệt dự báo không quá 28°C (ngưỡng mục 2.2) và taper khoẻ.
+- **Nhiệt ngày race:** không hiệu chỉnh (cùng lý do mục 3.3). Dòng "Không hiệu chỉnh nhiệt" (0 s) hiện nhiệt độ dự báo; ghi chú khi dự báo trên 28°C hoặc chưa có dự báo. Hiệu chỉnh nhiệt ngày race thuộc T33.
+- Mỗi dòng tính trả về mã, số giây, đầu vào, nguồn và mức bằng chứng (mục 7); chuỗi tiếng Việt do giao diện dựng.
 
 ## 4. Cấu trúc plan
 
@@ -195,7 +217,9 @@ Kết quả từng mã kiểm tra được hiện trên màn "Kiểm tra plan", 
 ## 9. Nguồn
 
 - Riegel PS. Athletic records and human endurance. American Scientist, 1981.
-- Vickers AJ, Vertosick EA. An empirical study of race times in recreational endurance runners. BMC Sports Science, Medicine and Rehabilitation, 2016. https://doi.org/10.1186/s13102-016-0052-y
+- Vickers AJ, Vertosick EA. An empirical study of race times in recreational endurance runners. BMC Sports Science, Medicine and Rehabilitation, 2016. https://doi.org/10.1186/s13102-016-0052-y (Model 1 lấy từ Additional file 1, "Formulae for Prediction Models"; Codex trích và Claude đối chiếu câu chính trên PMC5000509, 2026-12-08).
+- Fokkema T và cộng sự. Training for a (half-)marathon: Training volume and longest endurance run related to performance and running injuries. Scand J Med Sci Sports, 2020. https://doi.org/10.1111/sms.13725 (tham khảo, không dùng số).
+- Nikolaidis PT, Knechtle B. Predictors of half-marathon performance in male recreational athletes. EXCLI Journal, 2023. https://doi.org/10.17179/excli2023-6198 (tham khảo, không dùng số).
 - Daniels J. Daniels' Running Formula, 4th ed. Human Kinetics (hệ VDOT; % HRmax của E/M/T đã đối chiếu nguyên văn 2026-12-08).
 - Daniels J, Gilbert J. Oxygen Power: Performance Tables for Distance Runners. 1979 (công thức sinh bảng VDOT). Chưa đọc được bản gốc; 8 hệ số đã đối chiếu với nguồn thứ cấp: bằng sáng chế US 9,478,149 B2, cột 54 (trích Daniels J. Conditioning for Distance Running — The Scientific Aspects, 1978), và khớp VDOT O2 trong ±0,05 ở 30 điểm.
 - VDOT O2, máy tính VDOT chính thức của Daniels. https://vdoto2.com/calculator (31 điểm, truy cập 2026-12-07).

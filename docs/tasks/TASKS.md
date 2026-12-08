@@ -8,15 +8,15 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T02 | [Package `ui`: design system](T02-package-ui-design-system.md) | M0 · Nền tảng | T01 | ui | done |
 | T03 | [Vỏ PWA](T03-vo-pwa.md) | M0 · Nền tảng | T02 | pwa | todo |
 | T04 | [CI/CD trên GitHub Actions](T04-ci-cd-tren-github-actions.md) | M0 · Nền tảng | T01 | security | done |
-| T05 | [Nền bảo mật cho Worker](T05-nen-bao-mat-cho-worker.md) | M0 · Nền tảng | T01 | security | review |
+| T05 | [Nền bảo mật cho Worker](T05-nen-bao-mat-cho-worker.md) | M0 · Nền tảng | T01 | security | done |
 | T06 | [Đăng nhập bằng passkey](T06-dang-nhap-bang-passkey.md) | M1 · Đăng nhập | T05, T08 | security | todo |
 | T07 | [Mã khôi phục, Turnstile, nhật ký đăng nhập](T07-ma-khoi-phuc-turnstile-nhat-ky-dang-nhap.md) | M1 · Đăng nhập | T06 | security | todo |
 | T08 | [Schema D1 và repository](T08-schema-d1-va-repository.md) | M2 · Dữ liệu | T01 | — | todo |
 | T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | todo |
 | T10 | [Đọc file FIT](T10-doc-file-fit.md) | M2 · Dữ liệu | T09 | security | todo |
 | T11 | [Dữ liệu lập plan và cổng chặn](T11-du-lieu-lap-plan-va-cong-chan.md) | M2 · Dữ liệu | T08, T09 | science | todo |
-| T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | review |
-| T13 | [Đặt mục tiêu ba mức](T13-dat-muc-tieu-ba-muc.md) | M3 · Engine | T12 | science | todo |
+| T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | done |
+| T13 | [Đặt mục tiêu ba mức](T13-dat-muc-tieu-ba-muc.md) | M3 · Engine | T12 | science | review |
 | T14 | [Sinh plan thường](T14-sinh-plan-thuong.md) | M3 · Engine | T12, T13 | science | todo |
 | T15 | [Crazy mode](T15-crazy-mode.md) | M3 · Engine | T14 | science | todo |
 | T16 | [Bộ kiểm tra V01–V15 và màn Kiểm tra plan](T16-bo-kiem-tra-v01-v15-va-man-kiem-tra-plan.md) | M3 · Engine | T14 | science | todo |

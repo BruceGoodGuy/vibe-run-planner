@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LocalDateSchema, type LocalDate } from '@run-planner/contracts';
-import { addDays } from './local-date';
+import { addDays, daysBetween } from './local-date';
 
 const d = (s: string): LocalDate => LocalDateSchema.parse(s);
 
@@ -42,5 +42,26 @@ describe('addDays', () => {
 
   it('throw khi kết quả vượt năm 9999', () => {
     expect(() => addDays(d('9999-12-31'), 1)).toThrow(RangeError);
+  });
+});
+
+describe('daysBetween', () => {
+  it('đếm ngày giữa hai ngày, qua năm (ví dụ canvas Crazy: 19/12 → 10/01 là 22 ngày)', () => {
+    expect(daysBetween(d('2026-12-19'), d('2027-01-10'))).toBe(22);
+  });
+
+  it('âm khi ngày sau đứng trước, 0 khi trùng', () => {
+    expect(daysBetween(d('2027-01-10'), d('2026-12-19'))).toBe(-22);
+    expect(daysBetween(d('2026-12-19'), d('2026-12-19'))).toBe(0);
+  });
+
+  it('tính đúng năm nhuận và năm hai chữ số', () => {
+    expect(daysBetween(d('2028-02-28'), d('2028-03-01'))).toBe(2);
+    expect(daysBetween(d('0099-12-31'), d('0100-01-01'))).toBe(1);
+  });
+
+  it('ngược với addDays', () => {
+    const a = d('2026-12-08');
+    for (const n of [-400, -1, 0, 1, 59, 366]) expect(daysBetween(a, addDays(a, n))).toBe(n);
   });
 });

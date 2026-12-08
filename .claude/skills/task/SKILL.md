@@ -39,5 +39,5 @@ Làm task **$ARGUMENTS** theo `docs/WORKFLOW.md`. Không bỏ bước, không g�
 - Giao subagent `code-reviewer`, sửa các mục "Phải sửa".
 - Tick các tiêu chí nghiệm thu đã đạt trong file task; ghi quyết định vào "Ghi chú".
 - Đổi trạng thái thành `review` trong `TASKS.md`. Commit.
-- Hỏi Penn rồi `git push -u origin <nhánh>` và `gh pr create --draft` (dùng mẫu `.github/pull_request_template.md`; điền kết quả test, bảo mật, khoa học).
+- Tự `git push -u origin <nhánh>` và `gh pr create --draft` (Penn cho phép 2026-12-08, không cần hỏi) (dùng mẫu `.github/pull_request_template.md`; điền kết quả test, bảo mật, khoa học).
 - Báo Penn bằng tóm tắt 5 dòng: đã làm gì, link PR, việc còn lại hoặc task tiếp theo.
