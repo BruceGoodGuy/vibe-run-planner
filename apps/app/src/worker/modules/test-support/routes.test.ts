@@ -8,7 +8,14 @@ import { testSupportRoutes } from './routes';
 // Lớp chặn thứ hai: kể cả khi đã có phiên (T06), route test-only vẫn 404 ngoài ENV=test.
 const app = new Hono<AppEnv>();
 app.use('*', requestContext());
-app.route('/api/__test__', testSupportRoutes());
+app.route(
+  '/api/__test__',
+  testSupportRoutes({
+    serviceFor: () => {
+      throw new Error('ping không cần service');
+    },
+  }),
+);
 
 describe('testSupportRoutes', () => {
   it('ENV=test thì hoạt động', async () => {

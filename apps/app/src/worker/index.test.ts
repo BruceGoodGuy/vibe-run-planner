@@ -36,10 +36,23 @@ describe('composition: mặc định chặn', () => {
   });
 
   // Viết cứng, không tính bằng isPublicRoute: thêm route công khai phải sửa test này.
+  const PUBLIC = [
+    'GET /api/health',
+    'POST /api/auth/setup/options',
+    'POST /api/auth/setup/verify',
+    'POST /api/auth/login/options',
+    'POST /api/auth/login/verify',
+    'POST /api/auth/logout',
+  ];
   const EXPECTED_PUBLIC: Record<WorkerMode, readonly string[]> = {
-    production: ['GET /api/health'],
-    development: ['GET /api/health'],
-    test: ['GET /api/health', 'GET /api/__test__/ping'],
+    production: PUBLIC,
+    development: PUBLIC,
+    test: [
+      ...PUBLIC,
+      'GET /api/__test__/ping',
+      'POST /api/__test__/session',
+      'POST /api/__test__/reset-auth',
+    ],
   };
 
   it.each(['production', 'development', 'test'] as const)(
@@ -51,8 +64,12 @@ describe('composition: mặc định chặn', () => {
           { method, headers: { Origin: ORIGIN } },
           fakeEnv({ ENV: mode }),
         );
-        const expected = EXPECTED_PUBLIC[mode].includes(`${method} ${path}`) ? 200 : 401;
-        expect(res.status, `${mode} ${method} ${path}`).toBe(expected);
+        // Route công khai đi tiếp vào handler (body rỗng, D1 giả nên có thể 400/500), không bị 401.
+        if (EXPECTED_PUBLIC[mode].includes(`${method} ${path}`)) {
+          expect(res.status, `${mode} ${method} ${path}`).not.toBe(401);
+        } else {
+          expect(res.status, `${mode} ${method} ${path}`).toBe(401);
+        }
       }
     },
   );

@@ -1,18 +1,20 @@
 import { err, type Result } from '@run-planner/contracts';
 
-/** Phiên đăng nhập đã xác minh. T06 bổ sung trường khi có bảng `sessions` trong D1. */
+/** Phiên đăng nhập đã xác minh (T06). */
 export interface Session {
-  readonly id: string;
+  /** SHA-256 hex của ID phiên trong cookie; cũng là id công khai của phiên (thu hồi, liệt kê). */
+  readonly idHash: string;
+  readonly userId: string;
 }
 
 export type SessionError = 'invalid' | 'expired';
 
-/** Port xác minh cookie phiên. T06 cài đặt bằng repository D1 (so hash, hạn 30 ngày). */
+/** Port xác minh cookie phiên. Cài đặt bằng D1: `d1SessionVerifier` (module auth). */
 export interface SessionVerifier {
   verify(rawSessionId: string): Promise<Result<Session, SessionError>>;
 }
 
-/** Bản dùng tới khi có passkey (T06): không phiên nào hợp lệ. */
+/** Chỉ cho test middleware: không phiên nào hợp lệ. */
 export const denyAllSessions: SessionVerifier = {
   verify: () => Promise.resolve(err('invalid')),
 };

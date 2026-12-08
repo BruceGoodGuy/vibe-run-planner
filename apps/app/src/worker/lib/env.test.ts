@@ -31,4 +31,22 @@ describe('parseEnv', () => {
     const result = parseEnv(fakeEnv({ ENV: 'bi-mat-123' }));
     expect(JSON.stringify(result)).not.toContain('bi-mat-123');
   });
+
+  it('SETUP_TOKEN tuỳ chọn: trống là tắt, ngắn hơn 32 ký tự thì lỗi', () => {
+    const base = fakeEnv();
+    expect(parseEnv(base)).toMatchObject({ ok: true, value: { setupToken: undefined } });
+    expect(parseEnv({ ...base, SETUP_TOKEN: '' })).toMatchObject({
+      ok: true,
+      value: { setupToken: undefined },
+    });
+    const token = 'a'.repeat(32);
+    expect(parseEnv({ ...base, SETUP_TOKEN: token })).toMatchObject({
+      ok: true,
+      value: { setupToken: token },
+    });
+    expect(parseEnv({ ...base, SETUP_TOKEN: 'ngan' })).toEqual({
+      ok: false,
+      error: ['SETUP_TOKEN'],
+    });
+  });
 });

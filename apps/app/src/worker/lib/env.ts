@@ -9,6 +9,8 @@ export interface AppConfig {
   };
   /** D1 (T08). Chỉ dùng qua `createRepos` của `@run-planner/db`. */
   readonly db: D1Database;
+  /** Mở thiết lập passkey đầu tiên (T06); không đặt thì thiết lập bị tắt. */
+  readonly setupToken: string | undefined;
 }
 
 const isD1 = (value: unknown): value is D1Database =>
@@ -38,5 +40,6 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
     mode: vars.data.ENV,
     rateLimiters: { api: env.RATE_LIMIT_API, auth: env.RATE_LIMIT_AUTH },
     db: env.DB,
+    setupToken: vars.data.SETUP_TOKEN,
   });
 }
