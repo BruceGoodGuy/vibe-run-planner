@@ -182,10 +182,10 @@ describe('checkBenchmarkValidity', () => {
     expect(() => check({ [field]: value })).toThrow(RangeError);
   });
 
-  it('nóng quá 32°C: chặn (HEAT_BEYOND_DATA)', () => {
+  it('nóng quá 32°C: chặn (TOO_HOT)', () => {
     expect(check({ temperatureC: 35 })).toEqual({
       usable: false,
-      flags: [{ code: 'HEAT_BEYOND_DATA', severity: 'block', actual: 35, threshold: 32 }],
+      flags: [{ code: 'TOO_HOT', severity: 'block', actual: 35, threshold: 32 }],
     });
     expect(codes({ temperatureC: 32 })).toEqual(['HOT']);
   });

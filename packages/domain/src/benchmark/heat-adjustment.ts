@@ -41,7 +41,8 @@ export const HEAT_STEPS_C = [0, 5, 10, 15, 20] as const;
 export const HEAT_OBSERVED_MAX_C = 25.2;
 
 /**
- * Trần ngoại suy (Penn duyệt 2026-12-07): nóng hơn thì mốc không dùng được. Quy tắc app.
+ * Trần ngoại suy của `normalizeForHeat` (quy tắc app, chưa dùng trong engine). Ngưỡng chặn mốc
+ * của engine là `BENCHMARK_RULES.maxUsableTemperatureC` (validity.ts).
  */
 export const HEAT_MAX_TEMPERATURE_C = 32;
 

@@ -1,6 +1,5 @@
 import type { LocalDate } from '@run-planner/contracts';
 import { addDays } from '../local-date';
-import { HEAT_MAX_TEMPERATURE_C } from './heat-adjustment';
 
 /** Một buổi race hoặc test được xét làm mốc thành tích (spec §1.1, §2.2). */
 export interface BenchmarkCandidate {
@@ -31,7 +30,7 @@ export type FlagCode =
   | 'HILLY'
   | 'GPS_UNRELIABLE'
   | 'HOT'
-  | 'HEAT_BEYOND_DATA'
+  | 'TOO_HOT'
   | 'TEMPERATURE_UNKNOWN'
   | 'SHORT_SLEEP'
   | 'LEG_GYM_48H';
@@ -59,6 +58,8 @@ export const BENCHMARK_RULES = {
   minRpe: 9,
   minSecondHalfHrFraction: 0.9,
   maxTemperatureC: 28,
+  /** Quy tắc app (Penn 2026-12-07, giữ 2026-12-08): nóng hơn thì mốc kém đại diện, không dùng. */
+  maxUsableTemperatureC: 32,
   maxGainPer5kmM: 30,
   minSleepHours: 6,
 } as const;
@@ -149,9 +150,9 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
   // Nhiệt ≤ 28°C; nóng hơn vẫn dùng được (thời gian thật, không hiệu chỉnh) nhưng gắn cờ;
   // trên 32°C thì chặn.
   if (c.temperatureC === undefined) warn('TEMPERATURE_UNKNOWN', null, r.maxTemperatureC);
-  else if (c.temperatureC > HEAT_MAX_TEMPERATURE_C) {
+  else if (c.temperatureC > r.maxUsableTemperatureC) {
     // Quá nóng (quy tắc app, spec §2.2): mốc kém đại diện cho sức thật, không dùng làm mốc.
-    block('HEAT_BEYOND_DATA', c.temperatureC, HEAT_MAX_TEMPERATURE_C);
+    block('TOO_HOT', c.temperatureC, r.maxUsableTemperatureC);
   } else if (c.temperatureC > r.maxTemperatureC) warn('HOT', c.temperatureC, r.maxTemperatureC);
 
   if (c.sleepHoursNightBefore === undefined || c.sleepHoursNightBefore < r.minSleepHours) {
