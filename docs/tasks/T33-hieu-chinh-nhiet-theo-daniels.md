@@ -7,7 +7,7 @@
 | Phụ thuộc | T12 |
 | Nhãn | `science` |
 | Màn hình mẫu | — |
-| Spec | spec §2.1, §3.3, §11.2 |
+| Spec | spec §2.1, §3.3, §3.5, §11.2 |
 
 ## Mục tiêu
 Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Daniels (ô Temperature trong Advanced Features của máy tính VDOT O2), cùng hệ với bảng VDOT, thay cho việc hiện không hiệu chỉnh.
@@ -17,6 +17,7 @@ Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Da
 - Tìm hiểu mô hình: nhiệt độ hay chỉ số nào (có độ ẩm không), bắt đầu từ mức nào, có khác theo cự ly không
 - Quyết định với Penn: dùng mô hình Daniels, hay tiếp tục không hiệu chỉnh; cân nhắc người đã quen nóng
 - Nếu dùng: bảng hằng số sinh sẵn, hàm thuần, cờ trên giao diện, cập nhật spec §3.3, §11.2
+- Nhiệt **ngày race** theo dự báo (mở rộng từ T13, Penn duyệt 2026-12-08): dòng `HEAT_NOT_APPLIED` của `computeGoal` hiện là 0 s; xét thay bằng mô hình Daniels, cập nhật spec §3.5
 
 ## Ngoài phạm vi
 - Hiệu chỉnh độ cao (Altitude)

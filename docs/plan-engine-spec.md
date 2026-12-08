@@ -74,6 +74,10 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
 ### 3.1 Quy đổi
 - **Cự ly đích tới half marathon:** dùng công thức Riegel `T2 = T1 × (D2/D1)^1.06`.
 - **Marathon:** công thức Riegel cho kết quả quá nhanh với người chạy giải trí, nên phải dùng mô hình có km mỗi tuần (Vickers & Vertosick 2016), hoặc lấy Riegel cộng hiệu chỉnh sức bền.
+- **Đang cài (T13, Penn duyệt 2026-12-08):**
+  - Mốc và đích chỉ nhận cự ly chuẩn 3K, 5K, 10K, 15K, HM, marathon. Hệ số `(D2/D1)^1,06` sinh sẵn bằng `scripts/generate-riegel-table.mjs` nên lúc chạy chỉ nhân, không dùng `Math.pow` (tất định).
+  - Đích HM chờ bảng sức bền có nguồn (mục 3.2), đích marathon chờ hệ số nguyên văn của Vickers & Vertosick 2016. Cho tới khi có: trả lỗi chờ dữ liệu, không ước lượng.
+  - Làm tròn (quy tắc app): thời gian quy đổi làm tròn **lên** tới giây; mỗi dòng hiệu chỉnh tới 5 s (phần tiến bộ làm tròn **xuống** để không vượt trần); Mục tiêu là tổng các dòng; pace làm tròn lên tới giây mỗi km.
 
 ### 3.2 Hiệu chỉnh sức bền (áp dụng từ HM trở lên)
 Phần cộng thêm tăng khi:
@@ -122,9 +126,20 @@ Code ở `packages/domain/src/benchmark/heat-adjustment.ts` và `normalize.ts`, 
   - tối đa khoảng 0,5% mỗi tuần tập chất lượng cho plan dài, với trần chung theo cự ly.
 - Đây là quy tắc thận trọng của app, không phải kết quả nghiên cứu.
 - Lợi ích từ taper không cộng thêm nếu mốc thành tích đã được chạy khi chân còn tươi.
+- **Đang cài (T13):**
+  - Crazy mode còn tối đa 27 ngày: trần 0,5% của thời gian quy đổi.
+  - Crazy từ 28 ngày trở lên và plan dài: chưa có số cho "trần chung theo cự ly" nên **chưa cộng tiến bộ** (0 s, ghi chú `PROGRESS_RULE_PENDING`); chốt ở T14.
+  - Taper không bao giờ cộng thêm. Mốc chạy khi chân không tươi (cờ thiếu ngủ, gym chân 48 giờ) cũng không được cộng; chỉ ghi chú (Penn để Claude chọn hướng thận trọng, 2026-12-08).
 
 ### 3.5 Đầu ra
 Ba mức: An toàn, Mục tiêu, Tham vọng. Mỗi mức kèm pace và điều kiện để đạt. Không hiện "xác suất đạt" vì không có dữ liệu để tính xác suất đó một cách trung thực.
+
+Quy tắc app (T13, Penn duyệt 2026-12-08; suy ngược từ ví dụ canvas, không có nghiên cứu làm nguồn):
+- **An toàn** = Mục tiêu × 1,02, làm tròn lên 30 s. Điều kiện: tập đủ các buổi chính.
+- **Mục tiêu** = tổng các dòng tính. Điều kiện: tập đủ các buổi chính, thêm buổi chạy dài khi race từ HM.
+- **Tham vọng** = Mục tiêu × 0,985, làm tròn xuống 30 s. Điều kiện thêm: nhiệt dự báo không quá 28°C (ngưỡng mục 2.2) và taper khoẻ.
+- **Nhiệt ngày race:** không hiệu chỉnh (cùng lý do mục 3.3). Dòng "Không hiệu chỉnh nhiệt" (0 s) hiện nhiệt độ dự báo; ghi chú khi dự báo trên 28°C hoặc chưa có dự báo. Hiệu chỉnh nhiệt ngày race thuộc T33.
+- Mỗi dòng tính trả về mã, số giây, đầu vào, nguồn và mức bằng chứng (mục 7); chuỗi tiếng Việt do giao diện dựng.
 
 ## 4. Cấu trúc plan
 

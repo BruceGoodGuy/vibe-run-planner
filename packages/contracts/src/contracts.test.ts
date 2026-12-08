@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ApiErrorSchema,
+  GoalInputSchema,
   HealthResponseSchema,
   LocalDateSchema,
   WorkerVarsSchema,
@@ -54,5 +55,33 @@ describe('WorkerVarsSchema', () => {
     for (const ENV of ['', 'TEST', 'prod', undefined, 1]) {
       expect(WorkerVarsSchema.safeParse({ ENV }).success, String(ENV)).toBe(false);
     }
+  });
+});
+
+describe('GoalInputSchema', () => {
+  const valid = {
+    benchmark: { date: '2026-12-12', distanceM: 5000, timeS: 1265, rpe: 9 },
+    race: { distanceM: 21097.5, date: '2027-01-10', forecastTemperatureC: 26 },
+    mode: 'crazy',
+  };
+
+  it('nhận đầu vào hợp lệ', () => {
+    expect(GoalInputSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('từ chối số hỏng mà domain sẽ throw (NaN, Infinity, âm, ngoài miền)', () => {
+    const bad = [
+      { ...valid, benchmark: { ...valid.benchmark, timeS: Number.NaN } },
+      { ...valid, benchmark: { ...valid.benchmark, distanceM: Number.POSITIVE_INFINITY } },
+      { ...valid, benchmark: { ...valid.benchmark, rpe: 11 } },
+      { ...valid, race: { ...valid.race, forecastTemperatureC: 99 } },
+      { ...valid, race: { ...valid.race, distanceM: -1 } },
+      { ...valid, mode: 'turbo' },
+    ];
+    for (const b of bad) expect(GoalInputSchema.safeParse(b).success).toBe(false);
+  });
+
+  it('từ chối trường lạ (strict)', () => {
+    expect(GoalInputSchema.safeParse({ ...valid, extra: 1 }).success).toBe(false);
   });
 });

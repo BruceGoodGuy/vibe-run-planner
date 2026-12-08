@@ -9,7 +9,23 @@ export {
   type FlagCode,
 } from './benchmark/validity';
 export { ENGINE_VERSION } from './engine-version';
-export { addDays } from './local-date';
+export {
+  computeGoal,
+  GOAL_RULES,
+  type EvidenceLevel,
+  type GoalBreakdown,
+  type GoalCondition,
+  type GoalError,
+  type GoalInput,
+  type GoalLevel,
+  type GoalMode,
+  type GoalNoteCode,
+  type GoalSourceId,
+  type GoalStep,
+  type GoalStepCode,
+  type GoalTier,
+} from './goal/goal';
+export { addDays, daysBetween } from './local-date';
 export {
   timeAtVdot,
   vdotFromPerformance,
