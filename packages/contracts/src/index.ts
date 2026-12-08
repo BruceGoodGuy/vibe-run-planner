@@ -1,3 +1,5 @@
+import './zod-config';
+
 export { ApiErrorSchema, type ApiError } from './api-error';
 export {
   BenchmarkCandidateSchema,
