@@ -33,3 +33,9 @@ Mất điện thoại vẫn vào lại được, và không ai dò được mã.
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Chuyển từ T06 (2026-12-08)
+- MLogin (`apps/app/src/web/features/auth/LoginScreen.tsx`) chưa có link "Dùng mã khôi phục" của màn mẫu; T07 thêm link và luồng.
+- Đăng nhập bằng mã khôi phục nên tạo phiên bằng cùng đường với passkey (`sessions.create`, cookie `setSessionCookie` trong `modules/auth/cookie.ts`) và ghi nhật ký qua `authLookup`.
+- `RATE_LIMIT_AUTH` đang dùng khoá chung `unknown` khi không có IP; `env.test` nới lên 1000/phút cho e2e, production giữ 10/phút.
+- Turnstile cần nới CSP (`script-src`/`frame-src` đã có `challenges.cloudflare.com`); có thể phải trả `style-src 'unsafe-inline'` (SECURITY §2).

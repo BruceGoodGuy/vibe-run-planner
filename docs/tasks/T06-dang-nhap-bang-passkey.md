@@ -47,6 +47,12 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - `@simplewebauthn/server` chạy được trên workerd: test tích hợp dùng authenticator phần mềm (ES256, attestation none) đi hết đường thật của thư viện.
 - D1 trong vitest pool Workers chỉ cô lập theo file, không theo test: file test cần bảng `users` trống gọi `resetAllUsers` trước mỗi test.
 
+### Phát sinh khi làm (2026-12-08)
+- Lệch màn mẫu: chưa có tab bar trên MSecurity (khung app có tab bar sẽ làm ở task sau). Nhãn passkey ghi theo thiết bị (`device-label.ts`), không ghi "Face ID"/"Touch ID" vì server không biết loại xác thực. Màn thiết lập (`/setup`) không có màn mẫu: dựng theo MLogin (nền cobalt, Card trắng).
+- Zod v4 dò `new Function('')` gây vi phạm CSP trên trình duyệt sau khi web dùng schema của contracts: đặt `z.config({ jitless: true })` trong `packages/contracts/src/zod-config.ts`.
+- `env.test` nới `RATE_LIMIT_AUTH` lên 1000/phút (Penn đã cho phép): e2e chạy nối tiếp nhiều lượt bị 429.
+- Bundle web tăng lên khoảng 105 KB gzip vì có Zod; nếu cần gọn thì xem lại ở T03.
+
 ### Chuyển từ T08 (2026-12-08)
 - Dùng `createRepos(env.DB, deps).authLookup` (tra credential/session, ghi log) và `forUser(userId)` sau khi biết user. Session lưu hash của id, không lưu id thô.
 - Thêm bước `wrangler d1 migrations apply DB --local` trước `pnpm dev` trong `webServer` của Playwright để e2e có bảng.
