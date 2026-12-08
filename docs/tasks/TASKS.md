@@ -15,7 +15,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | todo |
 | T10 | [Đọc file FIT](T10-doc-file-fit.md) | M2 · Dữ liệu | T09 | security | todo |
 | T11 | [Dữ liệu lập plan và cổng chặn](T11-du-lieu-lap-plan-va-cong-chan.md) | M2 · Dữ liệu | T08, T09 | science | todo |
-| T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | todo |
+| T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | review |
 | T13 | [Đặt mục tiêu ba mức](T13-dat-muc-tieu-ba-muc.md) | M3 · Engine | T12 | science | todo |
 | T14 | [Sinh plan thường](T14-sinh-plan-thuong.md) | M3 · Engine | T12, T13 | science | todo |
 | T15 | [Crazy mode](T15-crazy-mode.md) | M3 · Engine | T14 | science | todo |
@@ -36,6 +36,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T30 | [Web Push](T30-web-push.md) | M7 · Hoàn thiện | T03, T25 | pwa security | todo |
 | T31 | [Hàng đợi offline](T31-hang-doi-offline.md) | M7 · Hoàn thiện | T03, T22 | pwa | todo |
 | T32 | [Rà soát và phát hành 1.0](T32-ra-soat-va-phat-hanh-1-0.md) | M7 · Hoàn thiện | T24, T25, T26, T27, T28, T29, T30, T31 | security pwa science | todo |
+| T33 | [Hiệu chỉnh nhiệt theo mô hình Daniels](T33-hieu-chinh-nhiet-theo-daniels.md) | M3 · Engine | T12 | science | todo |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
