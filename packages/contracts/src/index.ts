@@ -30,6 +30,36 @@ export {
   type GoalStepCode,
   type GoalTier,
 } from './goal';
+export {
+  AddPasskeyVerifyRequestSchema,
+  AuthenticationResponseSchema,
+  DisplayNameSchema,
+  LoginVerifyRequestSchema,
+  MeResponseSchema,
+  PasskeyDtoSchema,
+  PasskeyListResponseSchema,
+  PasskeyOptionsResponseSchema,
+  RegistrationResponseSchema,
+  SessionCookieValueSchema,
+  SessionDtoSchema,
+  SessionListResponseSchema,
+  SetupOptionsRequestSchema,
+  SetupTokenSchema,
+  SetupVerifyRequestSchema,
+  type AddPasskeyVerifyRequest,
+  type AuthenticationResponse,
+  type ChallengePurpose,
+  type LoginVerifyRequest,
+  type MeResponse,
+  type PasskeyDto,
+  type PasskeyListResponse,
+  type PasskeyOptionsResponse,
+  type RegistrationResponse,
+  type SessionDto,
+  type SessionListResponse,
+  type SetupOptionsRequest,
+  type SetupVerifyRequest,
+} from './auth';
 export { HealthResponseSchema, type HealthResponse } from './health';
 export { LocalDateSchema, type LocalDate } from './local-date';
 export { err, ok, type Result } from './result';
