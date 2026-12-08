@@ -103,7 +103,12 @@ function bracket(groups: readonly HeatGroup[], speed: number): readonly [HeatGro
 }
 
 /**
- * Quy một mốc chạy trong nóng về nhiệt độ tối ưu (spec §2.1, §3.3, §11.2), trước khi tra VDOT.
+ * CHƯA DÙNG TRONG ENGINE (Penn quyết định 2026-12-08, spec §3.3): mốc chạy nóng dùng thời gian
+ * thật, chỉ gắn cờ. Dữ liệu El Helou là người chạy ở xứ lạnh chưa quen nóng; áp cho người đã quen
+ * nóng thì hiệu chỉnh quá tay (pace quá nhanh). Hàm không được export khỏi `@run-planner/domain`;
+ * giữ để T33 so với mô hình nhiệt của Daniels (VDOT O2).
+ *
+ * Quy một mốc chạy trong nóng về nhiệt độ tối ưu, trước khi tra VDOT.
  * Chỉ áp cho mốc từ HM trở lên; mốc ngắn hơn trả nguyên thời gian (`applied: false`).
  * Nhóm El Helou chọn theo tốc độ CHƯA hiệu chỉnh (ghi rõ ở spec §3.3).
  *

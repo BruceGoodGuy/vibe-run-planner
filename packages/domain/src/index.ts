@@ -1,20 +1,5 @@
-export {
-  HEAT_MAX_TEMPERATURE_C,
-  HEAT_MIN_DISTANCE_M,
-  HEAT_OBSERVED_MAX_C,
-  HEAT_REFERENCES,
-  HEAT_TABLES,
-  type HeatGroup,
-  type HeatReference,
-  type HeatTable,
-  type HeatTableSource,
-} from './benchmark/heat-adjustment';
-export {
-  normalizeForHeat,
-  type HeatConditions,
-  type HeatError,
-  type HeatNormalization,
-} from './benchmark/normalize';
+// Hiệu chỉnh nhiệt (benchmark/normalize.ts, bảng El Helou) KHÔNG export: Penn quyết định
+// 2026-12-08 không hiệu chỉnh nhiệt cho mốc (spec §3.3); giữ code để so với mô hình Daniels (T33).
 export {
   BENCHMARK_RULES,
   checkBenchmarkValidity,

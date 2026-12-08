@@ -146,11 +146,11 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
     block('GPS_UNRELIABLE', c.gpsStable ?? null, null);
   }
 
-  // Nhiệt ≤ 28°C; nóng hơn vẫn dùng được nhưng gắn cờ (mốc từ HM thì qua hiệu chỉnh nhiệt §3.3);
+  // Nhiệt ≤ 28°C; nóng hơn vẫn dùng được (thời gian thật, không hiệu chỉnh) nhưng gắn cờ;
   // trên 32°C thì chặn.
   if (c.temperatureC === undefined) warn('TEMPERATURE_UNKNOWN', null, r.maxTemperatureC);
   else if (c.temperatureC > HEAT_MAX_TEMPERATURE_C) {
-    // Quá trần ngoại suy của bảng nhiệt (spec §3.3): không quy đổi được nên không dùng làm mốc.
+    // Quá nóng (quy tắc app, spec §2.2): mốc kém đại diện cho sức thật, không dùng làm mốc.
     block('HEAT_BEYOND_DATA', c.temperatureC, HEAT_MAX_TEMPERATURE_C);
   } else if (c.temperatureC > r.maxTemperatureC) warn('HOT', c.temperatureC, r.maxTemperatureC);
 
