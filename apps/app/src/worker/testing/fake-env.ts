@@ -24,12 +24,21 @@ export const fakeAssets = {
     Promise.resolve(new Response(ASSET_BODY, { headers: { 'Content-Type': 'text/html' } })),
 } as unknown as Fetcher;
 
+/** D1 giả: đủ hình dạng để qua `parseEnv`. Test cần truy vấn thật dùng `env.DB` (D1 local). */
+export const fakeD1 = {
+  prepare: () => {
+    throw new Error('fakeD1: dùng env.DB của cloudflare:workers cho test cần truy vấn');
+  },
+  batch: () => Promise.reject(new Error('fakeD1')),
+} as unknown as D1Database;
+
 export function fakeEnv(overrides: Record<string, unknown> = {}): Env {
   return {
     ENV: 'production',
     RATE_LIMIT_API: fakeRateLimit(),
     RATE_LIMIT_AUTH: fakeRateLimit(),
     ASSETS: fakeAssets,
+    DB: fakeD1,
     ...overrides,
   } as unknown as Env;
 }

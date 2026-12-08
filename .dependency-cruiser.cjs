@@ -17,6 +17,31 @@ module.exports = {
       to: { pathNot: ['^packages/contracts/', '(^|/)node_modules/zod/'] },
     },
     {
+      name: 'db-is-data-only',
+      comment:
+        'Tầng dữ liệu (T08) chỉ dùng contracts, drizzle, zod: không nghiệp vụ, không gọi worker.',
+      severity: 'error',
+      from: {
+        path: '^packages/db/',
+        pathNot: ['\\.(test|spec)\\.ts$', '^packages/db/drizzle\\.config\\.ts$'],
+      },
+      to: {
+        pathNot: [
+          '^packages/db/',
+          '^packages/contracts/',
+          '(^|/)node_modules/zod/',
+          '(^|/)node_modules/drizzle-orm/',
+        ],
+      },
+    },
+    {
+      name: 'only-db-uses-drizzle',
+      comment: 'Mọi truy vấn qua repository của packages/db (ARCHITECTURE §5).',
+      severity: 'error',
+      from: { pathNot: '^packages/db/' },
+      to: { path: '(^|/)node_modules/drizzle-orm/' },
+    },
+    {
       name: 'adapters-no-domain',
       comment: 'Adapter chỉ chuyển đổi dữ liệu, không chứa nghiệp vụ.',
       severity: 'error',
