@@ -36,6 +36,10 @@ Penn đăng nhập bằng Face ID; không ai khác tạo được tài khoản.
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
+### Chuyển từ T08 (2026-12-08)
+- Dùng `createRepos(env.DB, deps).authLookup` (tra credential/session, ghi log) và `forUser(userId)` sau khi biết user. Session lưu hash của id, không lưu id thô.
+- Thêm bước `wrangler d1 migrations apply DB --local` trước `pnpm dev` trong `webServer` của Playwright để e2e có bảng.
+
 ### Chuyển từ T05 (2026-12-07)
 - Cài `SessionVerifier` (`apps/app/src/worker/lib/session.ts`) bằng repository D1, thay `denyAllSessions` ở `src/worker/index.ts`.
 - security-reviewer T05 (Low): kiểm cookie `__Host-session` bằng Zod (độ dài, bảng chữ base64url của ID 256 bit) trước khi hash và truy vấn.

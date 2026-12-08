@@ -87,7 +87,11 @@ domain ──► contracts (CHỈ có vậy)
 
 ## 5. Dữ liệu và trạng thái
 
-- **D1 qua Drizzle.** Schema ở `packages/db/schema/`. Migration sinh bằng `drizzle-kit generate` và **không bao giờ sửa migration đã commit**.
+- **D1 qua Drizzle.** Schema ở `packages/db/src/schema/`. Migration sinh bằng `pnpm --filter @run-planner/db db:generate` vào `apps/app/migrations/` và **không bao giờ sửa migration đã commit**.
+- **Migration phải tương thích ngược:** CI áp migration trước khi đưa Worker mới lên, nên Worker đang chạy phải vẫn chạy được trên schema mới (thêm cột nullable/có default, không đổi tên hay xoá cột trong cùng một lần phát hành).
+- **Quy ước lưu:** id là UUID dạng text; thời điểm là UTC ISO-8601 (text); ngày địa phương là `YYYY-MM-DD`; khoảng cách lưu mét, thời lượng lưu giây, đều REAL; JSON lưu text và được validate bằng Zod khi đọc (sai thì repo trả `corrupt_row`). Đơn vị hiển thị (km/mile) là việc của UI, không đổi cách lưu.
+- **Đa người dùng:** mọi bảng dữ liệu có `user_id` (FK, xoá theo user). Repository nhận `userId` khi tạo (`repos.forUser(userId)`) và lọc mọi truy vấn theo nó; chỉ `authLookup` (tra credential, session, ghi log đăng nhập) chạy trước khi biết user.
+- **Không lưu bí mật thô:** session lưu `id_hash`, recovery code lưu hash + salt, log đăng nhập không lưu IP.
 - **Plan lưu `inputs_snapshot`, `inputs_hash`, `engine_version`** và kết quả validator (spec mục 0).
 - **Thời gian:** lưu UTC ISO-8601. Hiển thị theo `Asia/Ho_Chi_Minh`. Domain nhận `today` dạng `LocalDate` qua tham số.
 - **Client:** TanStack Query cho dữ liệu server. IndexedDB (qua `idb`) cho cache offline và hàng đợi check-in.

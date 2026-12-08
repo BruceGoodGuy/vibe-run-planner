@@ -29,3 +29,6 @@ Quản lý passkey, phiên, mã khôi phục, kết nối và trạng thái đ�
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Chuyển từ T08 (2026-12-08, Penn duyệt)
+- Thêm lựa chọn đơn vị hiển thị km/mile (lưu trong `profile_items`). DB luôn lưu mét và giây; chỉ đổi lúc hiển thị (pace `/km` hoặc `/mi`).
