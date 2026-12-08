@@ -74,3 +74,5 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - Hệ số Daniels & Gilbert: khớp cả 8 số với bằng sáng chế US 9,478,149 B2 (nguồn thứ cấp).
 - VDOT O2: Codex bị Cloudflare chặn, chưa xác nhận được 31 điểm; chờ Penn tự chụp.
 - Bản PDF sách Codex dùng là bản đăng trên một site không chính thức, nên repo chỉ trích tên sách và bản in, không ghi link.
+- VDOT O2 đã xác nhận (2026-12-08): Penn chụp tab Training cho 5K 20:00 / 27:00 / 32:00 (VDOT 49,8 / 35,0 / 28,5). Cả 15 số E/M/T/I/R khớp `vdot-o2-data.ts`.
+- **Ngoại lệ (Penn duyệt 2026-12-08):** sửa lỗi e2e `SQLITE_BUSY` có từ T05 ngay trong PR T12. Nguyên nhân: dev server và `vite preview` dùng chung `.wrangler/state`, SQLite của binding mô phỏng bị khoá khi test chạy song song. Sửa: `vite preview` dùng `.wrangler/state-preview` (`apps/app/vite.config.ts`). Kiểm: 10 lần `pnpm test:e2e` liên tiếp đều 80/80.
