@@ -1,0 +1,184 @@
+import { LocalDateSchema, type NewActivity } from '@run-planner/contracts';
+import { env } from 'cloudflare:workers';
+import { describe, expect, it } from 'vitest';
+import { twoUsers } from '../testing/repos';
+
+const d = (s: string) => LocalDateSchema.parse(s);
+
+const run = (over: Partial<NewActivity> = {}): NewActivity => ({
+  source: 'garmin',
+  sourceActivityId: 'g-1',
+  startAt: '2026-12-07T23:30:00.000Z',
+  localDate: d('2026-12-08'),
+  sport: 'running',
+  name: 'Chạy sáng',
+  durationS: 3021.6,
+  distanceM: 10000.4,
+  elevationGainM: 12.5,
+  avgHr: 152,
+  maxHr: 171,
+  fitObjectKey: null,
+  shoeId: null,
+  metrics: null,
+  metricsVersion: null,
+  laps: [
+    { lapIndex: 1, durationS: 301.2, distanceM: 1000, avgHr: 150, maxHr: 160, avgCadence: 172 },
+    { lapIndex: 0, durationS: 299.8, distanceM: 1000, avgHr: 148, maxHr: 158, avgCadence: 170 },
+  ],
+  ...over,
+});
+
+describe('activities + laps', () => {
+  it('thêm, đọc lại đúng số thực (mét, giây) và vòng theo thứ tự', async () => {
+    const { a } = await twoUsers();
+    const r = await a.activities.upsert(run());
+    if (!r.ok) throw new Error(r.error);
+    expect(r.value.distanceM).toBe(10000.4);
+    expect(r.value.durationS).toBe(3021.6);
+    expect(r.value.laps.map((l) => l.lapIndex)).toEqual([0, 1]);
+    expect(await a.activities.get(r.value.id)).toEqual(r);
+  });
+
+  it('đồng bộ lại cùng buổi: cập nhật, không nhân đôi, vòng thay toàn bộ', async () => {
+    const { a } = await twoUsers();
+    const first = await a.activities.upsert(run());
+    const again = await a.activities.upsert(
+      run({ name: 'Đã sửa', metrics: { efficiency: 1.02 }, metricsVersion: 1, laps: [] }),
+    );
+    if (!first.ok || !again.ok) throw new Error('upsert lỗi');
+    expect(again.value.id).toBe(first.value.id);
+    expect(again.value.createdAt).toBe(first.value.createdAt);
+    expect(again.value.name).toBe('Đã sửa');
+    expect(again.value.metrics).toEqual({ efficiency: 1.02 });
+    expect(again.value.laps).toEqual([]);
+    const list = await a.activities.listBetween(d('2026-12-01'), d('2026-12-31'));
+    expect(list.ok && list.value).toHaveLength(1);
+  });
+
+  it('liệt kê theo khoảng ngày, gồm hai đầu', async () => {
+    const { a } = await twoUsers();
+    for (const [id, date] of [
+      ['x1', '2026-11-30'],
+      ['x2', '2026-12-01'],
+      ['x3', '2026-12-07'],
+      ['x4', '2026-12-08'],
+    ] as const) {
+      await a.activities.upsert(
+        run({ sourceActivityId: id, localDate: d(date), startAt: `${date}T00:00:00.000Z` }),
+      );
+    }
+    const list = await a.activities.listBetween(d('2026-12-01'), d('2026-12-07'));
+    expect(list.ok && list.value.map((x) => x.sourceActivityId)).toEqual(['x2', 'x3']);
+  });
+
+  it('xoá buổi chạy xoá dây chuyền vòng', async () => {
+    const { a } = await twoUsers();
+    const r = await a.activities.upsert(run({ sourceActivityId: 'g-del' }));
+    if (!r.ok) throw new Error(r.error);
+    expect(await a.activities.remove(r.value.id)).toEqual({ ok: true, value: undefined });
+    const { results } = await env.DB.prepare('SELECT count(*) AS n FROM laps WHERE activity_id = ?')
+      .bind(r.value.id)
+      .all<{ n: number }>();
+    expect(results[0]?.n).toBe(0);
+    expect(await a.activities.get(r.value.id)).toEqual({ ok: false, error: 'not_found' });
+  });
+
+  it('cô lập: B không đọc, không liệt kê, không xoá được buổi của A; cùng mã nguồn không đè nhau', async () => {
+    const { a, b } = await twoUsers();
+    const r = await a.activities.upsert(run({ sourceActivityId: 'g-iso' }));
+    if (!r.ok) throw new Error(r.error);
+    expect(await b.activities.get(r.value.id)).toEqual({ ok: false, error: 'not_found' });
+    expect(await b.activities.remove(r.value.id)).toEqual({ ok: false, error: 'not_found' });
+    expect(await b.activities.listBetween(d('2026-01-01'), d('2026-12-31'))).toEqual({
+      ok: true,
+      value: [],
+    });
+
+    const mine = await b.activities.upsert(run({ sourceActivityId: 'g-iso', name: 'của B' }));
+    expect(mine.ok && mine.value.id).not.toBe(r.value.id);
+    const stillA = await a.activities.get(r.value.id);
+    expect(stillA.ok && stillA.value.name).toBe('Chạy sáng');
+  });
+
+  it('CHECK: quãng đường âm bị từ chối', async () => {
+    const { a } = await twoUsers();
+    await expect(
+      a.activities.upsert(run({ sourceActivityId: 'neg', distanceM: -1 })),
+    ).rejects.toThrow();
+  });
+
+  it('metrics hỏng trong DB thì báo corrupt_row', async () => {
+    const { a } = await twoUsers();
+    const r = await a.activities.upsert(run({ sourceActivityId: 'g-corrupt' }));
+    if (!r.ok) throw new Error(r.error);
+    await env.DB.prepare("UPDATE activities SET metrics = '[1,' WHERE id = ?")
+      .bind(r.value.id)
+      .run();
+    expect(await a.activities.get(r.value.id)).toEqual({ ok: false, error: 'corrupt_row' });
+  });
+});
+
+describe('profile_items', () => {
+  it('upsert theo khoá, đọc lại giá trị JSON, xoá', async () => {
+    const { a, deps } = await twoUsers();
+    await a.profile.upsert({ key: 'hr_max', value: { bpm: 190 }, source: 'garmin' });
+    deps.tick(1000);
+    const updated = await a.profile.upsert({ key: 'hr_max', value: { bpm: 192 }, source: 'user' });
+    expect(await a.profile.get('hr_max')).toEqual({ ok: true, value: updated });
+    expect(updated.recordedAt).toBe('2026-12-08T00:00:01.000Z');
+    expect(await a.profile.remove('hr_max')).toEqual({ ok: true, value: undefined });
+    expect(await a.profile.get('hr_max')).toEqual({ ok: true, value: null });
+  });
+
+  it('cô lập: cùng khoá, mỗi người một giá trị; B không xoá được của A', async () => {
+    const { a, b } = await twoUsers();
+    await a.profile.upsert({ key: 'race', value: { distanceM: 21097.5 }, source: 'user' });
+    await b.profile.upsert({ key: 'race', value: { distanceM: 5000 }, source: 'user' });
+    const av = await a.profile.get('race');
+    expect(av.ok && av.value?.value).toEqual({ distanceM: 21097.5 });
+    await b.profile.remove('race');
+    expect((await a.profile.get('race')).ok).toBe(true);
+    expect(await b.profile.remove('race')).toEqual({ ok: false, error: 'not_found' });
+  });
+});
+
+describe('health_daily', () => {
+  it('upsert theo ngày và liệt kê theo khoảng; cô lập giữa người dùng', async () => {
+    const { a, b } = await twoUsers();
+    const day = {
+      localDate: d('2026-12-08'),
+      restingHr: 48,
+      hrvMs: 62,
+      sleepDurationS: 25_200.5,
+      sleepScore: 81,
+      source: 'garmin',
+    } as const;
+    await a.healthDaily.upsert(day);
+    await a.healthDaily.upsert({ ...day, restingHr: 47 });
+    await a.healthDaily.upsert({ ...day, localDate: d('2026-12-09') });
+    const list = await a.healthDaily.listBetween(d('2026-12-08'), d('2026-12-08'));
+    expect(list.ok && list.value.map((x) => [x.localDate, x.restingHr, x.sleepDurationS])).toEqual([
+      ['2026-12-08', 47, 25_200.5],
+    ]);
+    expect(await b.healthDaily.listBetween(d('2026-01-01'), d('2026-12-31'))).toEqual({
+      ok: true,
+      value: [],
+    });
+  });
+});
+
+describe('sync_state', () => {
+  it('ghi và cập nhật mốc đồng bộ theo nguồn; cô lập giữa người dùng', async () => {
+    const { a, b, deps } = await twoUsers();
+    expect(await a.syncState.get('garmin')).toBeNull();
+    await a.syncState.set('garmin', 'page-1');
+    deps.tick(60_000);
+    await a.syncState.set('garmin', null);
+    expect(await a.syncState.get('garmin')).toEqual({
+      source: 'garmin',
+      lastSyncedAt: '2026-12-08T00:01:00.000Z',
+      cursor: null,
+    });
+    expect(await b.syncState.get('garmin')).toBeNull();
+  });
+});

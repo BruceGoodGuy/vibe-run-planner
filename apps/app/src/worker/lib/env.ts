@@ -7,7 +7,15 @@ export interface AppConfig {
     readonly api: RateLimit;
     readonly auth: RateLimit;
   };
+  /** D1 (T08). Chỉ dùng qua `createRepos` của `@run-planner/db`. */
+  readonly db: D1Database;
 }
+
+const isD1 = (value: unknown): value is D1Database =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as { prepare?: unknown }).prepare === 'function' &&
+  typeof (value as { batch?: unknown }).batch === 'function';
 
 const isRateLimit = (value: unknown): value is RateLimit =>
   typeof value === 'object' &&
@@ -24,9 +32,11 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
   if (!vars.success) issues.push(...vars.error.issues.map((issue) => issue.path.join('.')));
   if (!isRateLimit(env.RATE_LIMIT_API)) issues.push('RATE_LIMIT_API');
   if (!isRateLimit(env.RATE_LIMIT_AUTH)) issues.push('RATE_LIMIT_AUTH');
+  if (!isD1(env.DB)) issues.push('DB');
   if (!vars.success || issues.length > 0) return err(issues);
   return ok({
     mode: vars.data.ENV,
     rateLimiters: { api: env.RATE_LIMIT_API, auth: env.RATE_LIMIT_AUTH },
+    db: env.DB,
   });
 }

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@run-planner/contracts": "workspace:*",
+    "@run-planner/db": "workspace:*",
     "@run-planner/ui": "workspace:*",
     "hono": "^4.13.23",
     "react": "^19.3.1",

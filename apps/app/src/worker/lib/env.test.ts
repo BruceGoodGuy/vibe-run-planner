@@ -22,6 +22,11 @@ describe('parseEnv', () => {
     expect(result).toEqual({ ok: false, error: ['RATE_LIMIT_API', 'RATE_LIMIT_AUTH'] });
   });
 
+  it('thiếu binding D1 thì lỗi', () => {
+    expect(parseEnv(fakeEnv({ DB: undefined }))).toEqual({ ok: false, error: ['DB'] });
+    expect(parseEnv(fakeEnv({ DB: {} }))).toEqual({ ok: false, error: ['DB'] });
+  });
+
   it('báo lỗi không kèm giá trị biến', () => {
     const result = parseEnv(fakeEnv({ ENV: 'bi-mat-123' }));
     expect(JSON.stringify(result)).not.toContain('bi-mat-123');
