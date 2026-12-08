@@ -61,3 +61,10 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - Xác nhận quy tắc thiếu dữ liệu (câu 8 mở rộng).
 - Còn mở cho task sau: chọn nhóm El Helou theo tốc độ đã hiệu chỉnh (lặp) — spec ghi rõ đang dùng tốc độ chưa hiệu chỉnh; nhãn mức bằng chứng (§7) đưa vào task UI/validator; bộ điểm VDOT O2 giữ riêng để kiểm pace độc lập (tuỳ chọn).
 - science-checker lần 2: KHỚP SPEC. Câu hỏi mở cho Penn khi duyệt PR: mốc HM chạy ở 20–28°C vẫn bị hiệu chỉnh từ nhiệt độ tối ưu (~4–7°C), có thể tăng VDOT vài đơn vị (Q3 ở 26°C giảm ~19% thời gian, ước tính). Hướng: giữ, hoặc đặt trần/chỉ hiệu chỉnh trên 28°C.
+
+### Rà soát nguồn lần 2 (Penn yêu cầu 2026-12-08)
+- Đã đối chiếu nguồn gốc: Table S3 (tải lại DOCX, khớp mọi số), mô hình bậc hai và dải nhiệt 1,7–25,2°C (bài báo), vùng Friel (bài của Friel trên TrainingPeaks), VDOT O2 là máy tính chính thức của Daniels.
+- Sửa sai: bỏ câu "người chạy chậm bị nhiệt ảnh hưởng nhiều hơn" (tác giả kết luận ngược lại); cờ `extrapolated` bật từ 25,2°C (mức cao nhất thực đo), không chờ tới tối ưu + 20°C.
+- Thêm bảng nữ và tham số bắt buộc `heatReference` (`men` | `women`), không mặc định (Penn duyệt, thiết kế cho nhiều người dùng). `normalizeForHeat(perf, { temperatureC, heatReference })`. Trường hồ sơ chuyển sang T11.
+- Còn chờ: Codex đối chiếu 5 mốc VDOT O2 (tab Training/Equivalent) và tìm câu gốc của sách Daniels cho % HRmax.
+- Đính chính: R = I − 15 s/km chỉ thấy trong dữ liệu VDOT O2, chưa thấy Daniels nêu; code và spec không gán cho Daniels.

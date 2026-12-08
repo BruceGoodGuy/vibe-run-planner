@@ -1,10 +1,20 @@
 export {
-  HEAT_GROUPS,
   HEAT_MAX_TEMPERATURE_C,
-  HEAT_TABLE_SOURCE,
+  HEAT_MIN_DISTANCE_M,
+  HEAT_OBSERVED_MAX_C,
+  HEAT_REFERENCES,
+  HEAT_TABLES,
   type HeatGroup,
+  type HeatReference,
+  type HeatTable,
+  type HeatTableSource,
 } from './benchmark/heat-adjustment';
-export { normalizeForHeat, type HeatError, type HeatNormalization } from './benchmark/normalize';
+export {
+  normalizeForHeat,
+  type HeatConditions,
+  type HeatError,
+  type HeatNormalization,
+} from './benchmark/normalize';
 export {
   BENCHMARK_RULES,
   checkBenchmarkValidity,

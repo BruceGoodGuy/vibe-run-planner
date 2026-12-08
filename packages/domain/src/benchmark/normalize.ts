@@ -1,13 +1,22 @@
 import { err, ok, type Result } from '@run-planner/contracts';
 import { timeAtVdot, vdotFromPerformance, type Performance, type VdotError } from '../vdot/vdot';
 import {
-  HEAT_GROUPS,
   HEAT_MAX_TEMPERATURE_C,
   HEAT_MIN_DISTANCE_M,
+  HEAT_OBSERVED_MAX_C,
   HEAT_STEPS_C,
-  HEAT_TABLE_SOURCE,
+  HEAT_TABLES,
   type HeatGroup,
+  type HeatReference,
+  type HeatTableSource,
 } from './heat-adjustment';
+
+/** Điều kiện lúc chạy mốc. Dạng object để thêm điều kiện khác (độ ẩm…) không phải đổi chữ ký. */
+export interface HeatConditions {
+  readonly temperatureC: number;
+  /** Bộ số liệu tham chiếu người dùng chọn trong hồ sơ. Bắt buộc, không có mặc định. */
+  readonly heatReference: HeatReference;
+}
 
 export interface HeatNormalization {
   /** Thời gian quy về nhiệt độ tối ưu (giây, làm tròn 0,1 s). Dùng để tra VDOT. */
@@ -20,13 +29,17 @@ export interface HeatNormalization {
   readonly speedLossPct: number;
   /** Hệ số của spec §11.2: thời gian chuẩn = thời gian ÷ (1 + hệ số). */
   readonly coefficient: number;
-  /** true khi nóng hơn tối ưu quá 20°C: ngoại suy bậc hai, phải gắn cờ trên giao diện. */
+  /**
+   * true khi ngoài dữ liệu đo: nóng hơn 25,2°C (mức cao nhất thực đo) hoặc hơn tối ưu quá 20°C
+   * (ngoại suy bậc hai của app). Giao diện phải ghi là ngoại suy.
+   */
   readonly extrapolated: boolean;
   /** true khi mốc là HM: dữ liệu bảng là marathon, áp cho HM là ngoại suy theo cự ly. */
   readonly distanceExtrapolated: boolean;
   /** false khi mốc ngắn hơn HM: không hiệu chỉnh, `timeS` = thời gian thật. */
   readonly applied: boolean;
-  readonly source: typeof HEAT_TABLE_SOURCE;
+  readonly heatReference: HeatReference;
+  readonly source: HeatTableSource;
 }
 
 /** Trên `HEAT_MAX_TEMPERATURE_C`: không ngoại suy, mốc không dùng được. */
@@ -72,17 +85,17 @@ function lossFor(group: HeatGroup, temperatureC: number): number {
   return 0; // không tới được: above ∈ (0, last]
 }
 
-/** Hai nhóm kề nhau kẹp `speed` (HEAT_GROUPS sắp giảm dần); ngoài biên thì trả nhóm biên hai lần. */
-function bracket(speed: number): readonly [HeatGroup, HeatGroup] {
-  const first = HEAT_GROUPS[0];
-  const last = HEAT_GROUPS[HEAT_GROUPS.length - 1];
+/** Hai nhóm kề nhau kẹp `speed` (`groups` sắp giảm dần); ngoài biên thì trả nhóm biên hai lần. */
+function bracket(groups: readonly HeatGroup[], speed: number): readonly [HeatGroup, HeatGroup] {
+  const first = groups[0];
+  const last = groups[groups.length - 1];
   if (first === undefined || last === undefined)
     throw new Error('normalizeForHeat: bảng nhiệt rỗng');
   if (speed >= first.speedMps) return [first, first];
   if (speed <= last.speedMps) return [last, last];
-  for (let i = 1; i < HEAT_GROUPS.length; i += 1) {
-    const prev = HEAT_GROUPS[i - 1];
-    const cur = HEAT_GROUPS[i];
+  for (let i = 1; i < groups.length; i += 1) {
+    const prev = groups[i - 1];
+    const cur = groups[i];
     if (prev !== undefined && cur !== undefined && cur.speedMps <= speed) return [prev, cur];
   }
   return [last, last];
@@ -96,17 +109,21 @@ function bracket(speed: number): readonly [HeatGroup, HeatGroup] {
  * 1. Tốc độ marathon tương đương: VDOT của mốc → thời gian marathon cùng VDOT (bảng VDOT).
  * 2. % mất tốc độ L: nội suy tuyến tính theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai
  *    nhóm kề nhau; nhanh hơn P1 hoặc chậm hơn Q3 thì lấy nhóm biên.
- *    Nóng hơn tối ưu quá 20°C thì ngoại suy bậc hai (`extrapolated: true`), tới 32°C.
+ *    Nóng hơn tối ưu quá 20°C thì ngoại suy bậc hai, tới 32°C. Trên 25,2°C hoặc ngoại suy bậc
+ *    hai thì `extrapolated: true`.
  * 3. Thời gian chuẩn = thời gian × (1 − L) (tương đương ÷ (1 + L/(1 − L))).
  * Chỉ dùng phép + − × ÷: tất định trên mọi runtime.
  */
 export function normalizeForHeat(
   perf: Performance,
-  temperatureC: number,
+  conditions: HeatConditions,
 ): Result<HeatNormalization, HeatError> {
+  const { temperatureC, heatReference } = conditions;
   if (!Number.isFinite(temperatureC)) {
-    throw new RangeError(`normalizeForHeat: nhiệt độ không hợp lệ (${temperatureC})`);
+    throw new RangeError('normalizeForHeat: nhiệt độ không hợp lệ');
   }
+  const table = HEAT_TABLES[heatReference] as (typeof HEAT_TABLES)[HeatReference] | undefined;
+  if (table === undefined) throw new RangeError('normalizeForHeat: heatReference không hợp lệ');
   if (temperatureC > HEAT_MAX_TEMPERATURE_C) return err('HEAT_BEYOND_DATA');
   const vdot = vdotFromPerformance(perf);
   if (!vdot.ok) return vdot;
@@ -122,16 +139,19 @@ export function normalizeForHeat(
       extrapolated: false,
       distanceExtrapolated: false,
       applied: false,
-      source: HEAT_TABLE_SOURCE,
+      heatReference,
+      source: table.source,
     });
   }
 
-  const [faster, slower] = bracket(marathonSpeedMps);
+  const [faster, slower] = bracket(table.groups, marathonSpeedMps);
   const lossFast = lossFor(faster, temperatureC);
   const lossSlow = lossFor(slower, temperatureC);
   const lastStep = HEAT_STEPS_C[HEAT_STEPS_C.length - 1] ?? 0;
   const extrapolated =
-    temperatureC - faster.optimumC > lastStep || temperatureC - slower.optimumC > lastStep;
+    temperatureC > HEAT_OBSERVED_MAX_C ||
+    temperatureC - faster.optimumC > lastStep ||
+    temperatureC - slower.optimumC > lastStep;
   const t =
     faster === slower
       ? 0
@@ -149,6 +169,7 @@ export function normalizeForHeat(
     extrapolated,
     distanceExtrapolated: perf.distanceM < 42195,
     applied: true,
-    source: HEAT_TABLE_SOURCE,
+    heatReference,
+    source: table.source,
   });
 }

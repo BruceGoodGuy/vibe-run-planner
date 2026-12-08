@@ -81,10 +81,13 @@ Phần cộng thêm tăng khi:
 Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc app" và phải ghi rõ nguồn suy ra.
 
 ### 3.3 Hiệu chỉnh nhiệt
-- Dùng bảng tra theo nhiệt độ lúc xuất phát. Bảng được suy từ dữ liệu marathon của El Helou và cộng sự 2012 (Table S3): thành tích chậm dần khi trời ấm lên, và người chạy chậm bị ảnh hưởng nhiều hơn.
+- Dùng bảng tra theo nhiệt độ lúc xuất phát. Bảng lấy từ dữ liệu marathon của El Helou và cộng sự 2012 (Table S3, 60 giải marathon 2001–2010): tốc độ giảm khi nhiệt độ lệch khỏi mức tối ưu, theo mô hình bậc hai của tác giả.
+- Số trong Table S3 là đầu ra của mô hình bậc hai, không phải số đo trực tiếp. Nhiệt độ thực đo trong dữ liệu chỉ từ 1,7°C tới 25,2°C.
+- Bảng nam cho % mất tốc độ lớn hơn ở nhóm chậm; bảng nữ gần như bằng nhau giữa các nhóm. Tác giả **không** kết luận người chậm bị ảnh hưởng nhiều hơn ("at a population level, temperature causes its full effect whatever the initial capacity"). App chỉ dùng số của bảng, không diễn giải thêm.
+- **Bộ số liệu tham chiếu (`heatReference`: `men` | `women`)** do người dùng chọn trong hồ sơ. Đây là tham số bắt buộc, không có giá trị mặc định: app không tự giả định (Penn duyệt 2026-12-08, thiết kế cho nhiều người dùng). Giao diện giải thích đây là chọn bộ số liệu của nghiên cứu, vì bài báo chỉ có hai cột nam/nữ.
 - **Chỉ hiệu chỉnh mốc từ half marathon trở lên** (Penn duyệt 2026-12-07, sau science-checker T12). Mốc 3K–15K dùng thời gian thật, không hiệu chỉnh; nóng hơn 28°C thì gắn cờ `HOT` và gợi ý test lại khi trời mát. Lý do: áp dữ liệu marathon cho bài 12–30 phút làm VDOT tăng 10–20 đơn vị (ví dụ 5K 25:00 ở 30°C từ VDOT 38,3 lên 54,3), dễ ra pace quá nhanh và gây chấn thương. Không chắc thì pace nghiêng về chậm.
 - Bảng này là quy tắc app suy từ nghiên cứu, không phải số liệu gốc của nghiên cứu, nên phải ghi như vậy trên giao diện.
-- **Bảng đang dùng** (`packages/domain/src/benchmark/heat-adjustment.ts`, Penn duyệt 2026-12-07): số liệu nam của El Helou 2012, Supplementary Table S3. Bốn nhóm theo tốc độ marathon ở nhiệt độ tối ưu, % mất tốc độ khi nóng hơn tối ưu:
+- **Bảng đang dùng** (`packages/domain/src/benchmark/heat-adjustment.ts`, Penn duyệt 2026-12-07, đối chiếu lại DOCX gốc 2026-12-08): El Helou 2012, Supplementary Table S3. Bốn nhóm theo tốc độ marathon ở nhiệt độ tối ưu, % mất tốc độ khi nóng hơn tối ưu. **Nam:**
 
   | Nhóm | Tốc độ | Tối ưu | +5°C | +10°C | +15°C | +20°C |
   |---|---|---|---|---|---|---|
@@ -93,7 +96,16 @@ Bảng hệ số lưu trong `engine/tables/endurance.ts`, gắn nhãn "quy tắc
   | Trung vị | 2,96 m/s | 6,24°C | 0,95% | 3,91% | 9,26% | 17,73% |
   | Q3 | 2,62 m/s | 7,42°C | 1,12% | 4,61% | 11,01% | 21,42% |
 
-- **Cách dùng:** đổi mốc ra tốc độ marathon tương đương qua bảng VDOT; nội suy tuyến tính % mất tốc độ `L` theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai nhóm kề nhau (ngoài biên lấy nhóm biên). Thời gian chuẩn = thời gian × (1 − L), tức hệ số của mục 11.2 là `L / (1 − L)`. Nhóm chọn theo tốc độ CHƯA hiệu chỉnh của mốc (đơn giản, và chỉ áp cho HM/marathon nên sai số nhỏ). Lạnh hơn tối ưu thì không hiệu chỉnh. Nóng hơn tối ưu quá 20°C (Δ > 20) thì ngoại suy bậc hai, liên tục tại 20°C: `L(Δ) = L₂₀ + a·(Δ² − 400)`, với `a = (L₂₀ − L₁₅) / (400 − 225)` là độ dốc theo Δ² của đoạn cuối bảng. Kết quả gắn cờ `extrapolated` và giao diện phải ghi là ngoại suy. Trên 32°C thì không ngoại suy nữa: mốc không dùng được (`HEAT_BEYOND_DATA`). Penn duyệt 2026-12-07.
+  **Nữ:**
+
+  | Nhóm | Tốc độ | Tối ưu | +5°C | +10°C | +15°C | +20°C |
+  |---|---|---|---|---|---|---|
+  | P1 | 3,78 m/s | 9,91°C | 0,75% | 3,06% | 7,16% | 13,47% |
+  | Q1 | 2,93 m/s | 6,85°C | 0,63% | 2,58% | 6,00% | 11,18% |
+  | Trung vị | 2,65 m/s | 6,75°C | 0,70% | 2,84% | 6,63% | 12,43% |
+  | Q3 | 2,39 m/s | 7,35°C | 0,77% | 3,14% | 7,35% | 13,85% |
+
+- **Cách dùng:** đổi mốc ra tốc độ marathon tương đương qua bảng VDOT; nội suy tuyến tính % mất tốc độ `L` theo nhiệt độ trong từng nhóm, rồi theo tốc độ giữa hai nhóm kề nhau (ngoài biên lấy nhóm biên). Thời gian chuẩn = thời gian × (1 − L), tức hệ số của mục 11.2 là `L / (1 − L)`. Nhóm chọn theo tốc độ CHƯA hiệu chỉnh của mốc (đơn giản, và chỉ áp cho HM/marathon nên sai số nhỏ). Lạnh hơn tối ưu thì không hiệu chỉnh. Nóng hơn tối ưu quá 20°C (Δ > 20) thì ngoại suy bậc hai, liên tục tại 20°C: `L(Δ) = L₂₀ + a·(Δ² − 400)`, với `a = (L₂₀ − L₁₅) / (400 − 225)` là độ dốc theo Δ² của đoạn cuối bảng. Cờ `extrapolated` bật khi nóng hơn 25,2°C (mức cao nhất thực đo; phần Discussion của bài lại ghi Boston 2004 là 22,5°C) hoặc khi phải ngoại suy bậc hai; giao diện phải ghi là ngoại suy. Trên 32°C thì không ngoại suy nữa: mốc không dùng được (`HEAT_BEYOND_DATA`). Penn duyệt 2026-12-07.
 - Dữ liệu là marathon; áp cho HM là ngoại suy theo cự ly (cờ `distanceExtrapolated`), giao diện phải ghi rõ. Ely 2007 chưa đọc được bản đầy đủ nên chưa dùng số liệu.
 
 ### 3.4 Phần tiến bộ được tính vào mục tiêu
