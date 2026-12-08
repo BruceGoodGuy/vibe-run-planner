@@ -10,7 +10,7 @@ App lập plan chạy bộ cá nhân cho một người dùng (Penn), chạy tr�
    - cài hoặc gỡ thư viện;
    - sửa schema DB hoặc tạo migration;
    - đụng tới secret hay binding;
-   - push;
+   - push ngoài nhánh `task/*`, merge PR (push nhánh `task/*` và mở PR nháp thì tự làm, Penn cho phép 2026-12-08);
    - sửa `.claude/`, `.github/` hoặc `docs/plan-engine-spec.md`.
 4. **Plan tập luyện là tất định.** Code trong `packages/domain` là hàm thuần: không I/O, không `Math.random`, không `Date.now()` (thời gian truyền vào dưới dạng tham số). Mọi con số (pace, km, mục tiêu) do code tính theo `docs/plan-engine-spec.md`. AI không bao giờ sinh con số.
 5. **Nhận xét AI phải được kiểm chứng.** Mỗi nhận định cần có `evidence` trỏ tới chỉ số đã tính, và code so lại từng con số trước khi hiện (spec mục 11.4).
