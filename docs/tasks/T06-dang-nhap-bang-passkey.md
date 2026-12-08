@@ -36,6 +36,17 @@ Penn đăng nhập bằng Face ID; không ai khác tạo được tài khoản.
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
+### Hỏi đáp và quyết định (2026-12-08, Penn duyệt plan)
+- Thư viện: `@simplewebauthn/server` 14.1 (MIT, ~14,6 triệu lượt/tuần) trong `packages/adapters`; `@simplewebauthn/browser` 14.0 (MIT) cho web.
+- Challenge lưu ở bảng D1 `auth_challenges` (migration `0001`, chỉ thêm bảng): dùng một lần bằng `DELETE … RETURNING`, hạn 5 phút. Không dùng KV (không bảo đảm dùng một lần). `user_id` không FK vì challenge `setup` mang id của người dùng sắp tạo.
+- Thêm passkey: ceremony chạy ngay trên thiết bị đã đăng nhập (trình duyệt cho chọn khoá bảo mật hoặc QR bằng điện thoại khác). Mã liên kết dùng một lần: để task sau nếu cần.
+- `SETUP_TOKEN` "dùng một lần" = thiết lập đóng vĩnh viễn khi đã có người dùng đầu tiên (`bootstrapFirstUser` nguyên tử). Người dùng thứ hai trở đi: luồng mời, task sau.
+- `SETUP_TOKEN` tuỳ chọn (trống = tắt thiết lập, route trả 404). Penn tự đặt secret production và thêm vào `.dev.vars`/`.dev.vars.test`; `env.test` trong `wrangler.jsonc` có giá trị test.
+- Con số: ID phiên 32 byte, hạn tuyệt đối 30 ngày, cookie `HttpOnly; Secure; SameSite=Strict; Path=/` (SECURITY §1); challenge 32 byte, hạn 5 phút (WebAuthn L3); cập nhật `last_seen_at` tối đa 5 phút/lần, body 16 KB, không xoá passkey cuối (quy tắc app).
+- Kiểm rủi ro đầu task: Playwright WebKit trên `http://localhost` lưu nhưng KHÔNG gửi cookie `Secure` (Chromium thì gửi). Cách xử lý chỉ ở phía test: e2e iPhone lấy phiên qua `/api/__test__/session` rồi `context.addCookies(secure: false)`. Code chạy thật không đổi.
+- `@simplewebauthn/server` chạy được trên workerd: test tích hợp dùng authenticator phần mềm (ES256, attestation none) đi hết đường thật của thư viện.
+- D1 trong vitest pool Workers chỉ cô lập theo file, không theo test: file test cần bảng `users` trống gọi `resetAllUsers` trước mỗi test.
+
 ### Chuyển từ T08 (2026-12-08)
 - Dùng `createRepos(env.DB, deps).authLookup` (tra credential/session, ghi log) và `forUser(userId)` sau khi biết user. Session lưu hash của id, không lưu id thô.
 - Thêm bước `wrangler d1 migrations apply DB --local` trước `pnpm dev` trong `webServer` của Playwright để e2e có bảng.
