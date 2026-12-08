@@ -25,12 +25,12 @@
   ],
   // D1 (T08). database_id là định danh, không phải dữ liệu bí mật. Migration ở ./migrations
   // (drizzle-kit sinh), CI áp trước khi đưa Worker mới lên nên phải tương thích ngược (ARCHITECTURE §5).
-  // TODO(Penn): thay database_id bằng id thật sau `wrangler d1 create vibe-run-planner`.
+  // Tạo bằng `wrangler d1 create vibe-run-planner --location apac` (Penn, 2026-12-08).
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "vibe-run-planner",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "da860921-7e25-4035-98bc-92c99ed12e8a",
       "migrations_dir": "migrations",
     },
   ],
