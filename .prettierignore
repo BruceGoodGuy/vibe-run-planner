@@ -4,6 +4,9 @@ design/
 CLAUDE.md
 README.md
 .claude/
+.codex/
+.agents/
+AGENTS.md
 .github/
 pnpm-lock.yaml
 **/worker-configuration.d.ts

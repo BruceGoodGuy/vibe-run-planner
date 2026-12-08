@@ -38,6 +38,8 @@ export default tseslint.config(
     ignores: [
       'design/**', // màn mẫu để tham khảo, không phải code app
       '.claude/**',
+      '.codex/**', // harness của Codex (Penn), giống .claude/
+      '.agents/**',
       '**/dist/**',
       '**/.wrangler/**',
       '**/node_modules/**',
