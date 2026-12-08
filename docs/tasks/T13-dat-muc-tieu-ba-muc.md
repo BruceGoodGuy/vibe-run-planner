@@ -21,7 +21,7 @@ Tính mục tiêu An toàn / Mục tiêu / Tham vọng kèm từng bước tính
 - Không có xác suất đạt
 
 ## Tiêu chí nghiệm thu
-- [ ] Ví dụ Crazy mode trên canvas (5K 21:05 → HM 1:39:30) tái tạo đúng từng dòng
+- [ ] Ví dụ Crazy mode trên canvas (5K 21:05 → HM) tái tạo đúng cấu trúc từng dòng, số theo quy tắc đã chốt ở spec §3 (Penn đổi tiêu chí 2026-12-08; số trên `MCrazyGoal.html` sửa ở T15)
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer` và `science-checker`
 
@@ -31,3 +31,29 @@ Tính mục tiêu An toàn / Mục tiêu / Tham vọng kèm từng bước tính
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Đối chiếu canvas `MCrazyGoal` (planner, 2026-12-08)
+Chỉ dòng Riegel (5K 21:05 → 1:36:59,25, làm tròn lên ra 1:37:00), pace và số ngày tái tạo được.
+Sức bền +2:15, nhiệt +0:45, An toàn/Tham vọng và ngưỡng 24°C **không có nguồn**; chữ "gồm taper"
+trái spec §3.4. Ép code ra đúng các số này là bịa quy tắc.
+
+### Câu hỏi và trả lời (Penn duyệt 2026-12-08: đồng ý mọi đề xuất trừ câu 2 và 4)
+1. Nhiệt ngày race: **không cộng giây**. Dòng `HEAT_NOT_APPLIED` (0 s) ghi nhiệt dự báo; ghi chú khi
+   dự báo trên 28°C. Mở rộng T33 sang nhiệt ngày race.
+2. Sức bền HM: **chờ dữ liệu** (Codex trích Vickers & Vertosick 2016 và nguồn khác). Chưa có thì
+   đích từ HM trả lỗi chờ, không ước lượng.
+3. Cự ly mốc và đích: chỉ 3K/5K/10K/15K/HM/M; hệ số Riegel sinh trước, lúc chạy không `Math.pow`.
+4. Marathon: **chờ dữ liệu**; trả `MARATHON_MODEL_PENDING`, không ước lượng.
+5. An toàn = Mục tiêu × 1,02; Tham vọng = Mục tiêu × 0,985 (quy tắc app, suy ngược từ canvas).
+6. Bỏ ngưỡng 24°C; điều kiện Tham vọng là dự báo không quá 28°C.
+7. Taper: dòng tiến bộ chỉ là "tối đa 0,5%", không cộng taper. Penn để Claude quyết phần mốc có
+   cờ thiếu ngủ/gym chân: **chọn thận trọng, không cộng thêm**, chỉ ghi chú.
+8. Làm tròn: quy đổi làm tròn lên tới giây; dòng hiệu chỉnh tới 5 s; An toàn/Tham vọng 30 s; pace
+   làm tròn lên.
+9. Trần tiến bộ: chỉ cài Crazy dưới 28 ngày (0,5%); các trường hợp khác chưa cộng tiến bộ, chốt ở T14.
+10. Tăng `ENGINE_VERSION` 1 → 2.
+11. Cài `fast-check` (devDependency gốc, MIT).
+12. Tiêu chí nghiệm thu đổi thành tái tạo cấu trúc từng dòng, số theo quy tắc đã chốt; số trên
+    `MCrazyGoal.html` sửa ở T15.
+
+Việc kèm theo: T05 và T12 sang `done` trong TASKS (Penn kiểm deploy T05 2026-12-08: health, 401, CSP).
