@@ -116,5 +116,11 @@ export type SessionDto = z.infer<typeof SessionDtoSchema>;
 export const SessionListResponseSchema = z.object({ sessions: z.array(SessionDtoSchema) });
 export type SessionListResponse = z.infer<typeof SessionListResponseSchema>;
 
+/** CHỈ cho `POST /api/__test__/session` (ENV=test): người dùng mới, hoặc thêm phiên cho `userId`. */
+export const TestSessionRequestSchema = z.object({
+  displayName: DisplayNameSchema.optional(),
+  userId: z.uuid().optional(),
+});
+
 /** Mục đích của một challenge WebAuthn: thiết lập lần đầu, đăng nhập, thêm passkey. */
 export type ChallengePurpose = 'setup' | 'login' | 'add';
