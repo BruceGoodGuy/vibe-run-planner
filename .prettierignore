@@ -19,3 +19,6 @@ coverage/
 .mcp.json
 .semgrep/
 lefthook.yml
+
+# Sinh bởi drizzle-kit (T08), không định dạng tay
+apps/app/migrations/meta/
