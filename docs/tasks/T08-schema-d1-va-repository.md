@@ -23,8 +23,8 @@ Có schema và repository cho mọi bảng chính, migration sinh tự động.
 ## Tiêu chí nghiệm thu
 - [x] `wrangler d1 migrations apply --local` chạy sạch
 - [x] Mọi truy vấn qua Drizzle, không có SQL ghép chuỗi
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Integration test CRUD cho từng repository trên D1 local
@@ -48,6 +48,17 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
   6. Repository chỉ cho auth và dữ liệu tập; bảng plan/workout/proposal/insight/push có schema, repo làm ở task sau.
   7. `plans` có partial unique index: mỗi user chỉ một plan `active`.
   8. Thêm `drizzle-orm` 0.45 (Apache-2.0) và `drizzle-kit` 0.31 (MIT, dev). drizzle-kit kéo `esbuild` 0.18 chỉ dùng lúc sinh migration, không vào bundle Worker.
-- Binding `DB` (`vibe-run-planner`) có `database_id` giữ chỗ. **Trước khi merge, Penn chạy `wrangler d1 create vibe-run-planner` rồi gửi id để thay**, nếu không bước migrate của CI sẽ lỗi.
+- Binding `DB`: Penn tạo DB `vibe-run-planner` (APAC) ngày 2026-12-08, id đã điền vào `wrangler.jsonc`. Binding thừa `vibe_run_planner` mà wrangler tự thêm đã bỏ.
 - Test D1 chạy trong project `worker` (vitest pool Workers): `readD1Migrations` + `applyD1Migrations` áp migration trước mỗi file test.
 - e2e chưa cần bảng vì chưa route nào dùng D1. **T06** (route đầu tiên dùng D1) thêm bước `wrangler d1 migrations apply DB --local` trước `pnpm dev` trong Playwright webServer.
+
+### Soát (2026-12-08)
+- `security-reviewer`: ĐẠT (không Critical/High). `code-reviewer`: 2 mục phải sửa. Đã sửa trong T08:
+  - Insert nhiều dòng (laps, recovery codes) chia nhóm theo giới hạn 100 tham số/câu của D1; test 43 vòng.
+  - FK ghép `(id, user_id)` cho shoes, activities, plans và bảng con (laps, checkins, insights, workouts, proposals). Sửa thẳng migration `0000_init` vì chưa áp lên production. Giày không xoá được khi đã có buổi chạy dùng nó (dùng `retired_at`).
+  - `credentials.add`, `logLoginAttempt` liệt kê từng trường (object thừa `userId`/`id`/`at` không ghi đè được).
+  - `findSession` thành `findActiveSession` (lọc thu hồi, hết hạn); `touch` bỏ phiên đã thu hồi.
+  - `activities.upsert`: thử lại một lần khi hai lần đồng bộ chèn cùng lúc; `shoeId`/`metrics` null thì giữ giá trị app đã gán; giày của người khác trả `not_found`.
+  - `listBetween` trả `ActivitySummary` (không có `laps`); `recent(NaN)` dùng 20; bỏ `IsoTimestampSchema` thừa; chặn trùng khoá khi gộp repo.
+  - `packages/db` chỉ xuất `createRepos`; ESLint cấm `$client`, `db.get/values`, đổi tên `sql`, và gọi D1 thô trong worker.
+  - `osv-scanner.toml`: ngoại lệ esbuild 0.18.20 (GHSA-67mh-4wv8-2f99, chỉ ảnh hưởng `esbuild serve`, drizzle-kit không dùng), hạn 2027-06-30.
