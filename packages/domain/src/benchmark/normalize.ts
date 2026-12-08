@@ -4,6 +4,7 @@ import {
   HEAT_MAX_TEMPERATURE_C,
   HEAT_MIN_DISTANCE_M,
   HEAT_OBSERVED_MAX_C,
+  HEAT_REFERENCES,
   HEAT_STEPS_C,
   HEAT_TABLES,
   type HeatGroup,
@@ -122,8 +123,11 @@ export function normalizeForHeat(
   if (!Number.isFinite(temperatureC)) {
     throw new RangeError('normalizeForHeat: nhiệt độ không hợp lệ');
   }
-  const table = HEAT_TABLES[heatReference] as (typeof HEAT_TABLES)[HeatReference] | undefined;
-  if (table === undefined) throw new RangeError('normalizeForHeat: heatReference không hợp lệ');
+  // Kiểm bằng danh sách, không tra object: khoá như 'toString' cũng có trên mọi object.
+  if (!HEAT_REFERENCES.includes(heatReference)) {
+    throw new RangeError('normalizeForHeat: heatReference không hợp lệ');
+  }
+  const table = HEAT_TABLES[heatReference];
   if (temperatureC > HEAT_MAX_TEMPERATURE_C) return err('HEAT_BEYOND_DATA');
   const vdot = vdotFromPerformance(perf);
   if (!vdot.ok) return vdot;

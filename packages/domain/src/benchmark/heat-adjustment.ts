@@ -33,8 +33,9 @@ export type HeatTableSource = 'el-helou-2012-table-s3-men' | 'el-helou-2012-tabl
 export const HEAT_STEPS_C = [0, 5, 10, 15, 20] as const;
 
 /**
- * Nhiệt độ cao nhất thực đo trong dữ liệu El Helou (Boston 2004, theo phần Results; phần
- * Discussion của bài lại ghi 22,5°C cho Boston 2004). Nóng hơn mức này là ngoài dữ liệu đo: gắn
+ * Nhiệt độ cao nhất thực đo trong dữ liệu El Helou: 25,2°C (Boston 2004), ghi ở phần Results và
+ * Table 1 (Boston: min 8,0, max 25,2). Phần Discussion lại ghi Boston 2004 là 22,5°C; app theo
+ * Results và Table 1 vì đó là số liệu. Nóng hơn mức này là ngoài dữ liệu đo: gắn
  * cờ `extrapolated` dù còn trong 20°C trên tối ưu.
  */
 export const HEAT_OBSERVED_MAX_C = 25.2;

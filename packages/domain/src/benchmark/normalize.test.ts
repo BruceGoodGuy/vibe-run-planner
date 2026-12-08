@@ -161,6 +161,12 @@ describe('normalizeForHeat', () => {
         heatReference: 'other' as unknown as HeatReference,
       }),
     ).toThrow(RangeError);
+    expect(() =>
+      normalizeForHeat(
+        { distanceM: 5000, timeS: 1500 },
+        { temperatureC: 20, heatReference: 'toString' as unknown as HeatReference },
+      ),
+    ).toThrow(RangeError);
   });
 
   it('tất định', () => {
@@ -192,6 +198,14 @@ describe('normalizeForHeat', () => {
         expect(quadraticCoefficient(g), `${ref} ${g.level}`).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('bảng nữ: cờ 25,2°C và ngoại suy bậc hai của nhóm P1 nữ', () => {
+    expect(lossAt(FAST, HEAT_OBSERVED_MAX_C, 'women').extrapolated).toBe(false);
+    expect(lossAt(FAST, HEAT_OBSERVED_MAX_C + 0.1, 'women').extrapolated).toBe(true);
+    // P1 nữ: a = (13,47 − 7,16) / 175; ở 31,91°C (Δ = 22): 13,47 + a·(484 − 400)
+    const r = lossAt(FAST, (W_P1?.optimumC ?? 0) + 22, 'women');
+    expect(r.speedLossPct).toBe(Math.round((13.47 + (6.31 / 175) * 84) * 100) / 100);
   });
 
   it('trên 32°C: không ngoại suy nữa', () => {
