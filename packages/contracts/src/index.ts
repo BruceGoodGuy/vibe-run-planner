@@ -34,3 +34,29 @@ export { HealthResponseSchema, type HealthResponse } from './health';
 export { LocalDateSchema, type LocalDate } from './local-date';
 export { err, ok, type Result } from './result';
 export { WorkerModeSchema, WorkerVarsSchema, type WorkerMode, type WorkerVars } from './worker-env';
+export {
+  ActivityMetricsSchema,
+  CredentialTransportsSchema,
+  IsoTimestampSchema,
+  ProfileValueSchema,
+  type ActivityRecord,
+  type ActivitySource,
+  type CredentialRecord,
+  type HealthDailyRecord,
+  type IsoTimestamp,
+  type LapRecord,
+  type LoginLogRecord,
+  type LoginMethod,
+  type LoginResult,
+  type NewActivity,
+  type NewCredential,
+  type NewRecoveryCode,
+  type ProfileItemRecord,
+  type ProfileValue,
+  type RecoveryCodeRecord,
+  type RepoError,
+  type SessionRecord,
+  type SyncSource,
+  type SyncStateRecord,
+  type UserRecord,
+} from './stored';

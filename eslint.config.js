@@ -55,7 +55,11 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['eslint.config.js', '.dependency-cruiser.cjs'],
+          allowDefaultProject: [
+            'eslint.config.js',
+            '.dependency-cruiser.cjs',
+            'packages/db/drizzle.config.ts',
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -97,6 +101,18 @@ export default tseslint.config(
     ignores: ['**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': ['error', ...noDangerousHtml, ...noRawColors],
+    },
+  },
+  {
+    // Tầng dữ liệu (T08): mọi truy vấn qua query builder của Drizzle (tham số hoá), không SQL thô.
+    files: ['packages/db/**/*.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { object: 'sql', property: 'raw', message: 'Không ghép SQL thô; dùng query builder.' },
+        { object: 'db', property: 'run', message: 'Không chạy SQL thô; dùng query builder.' },
+        { object: 'db', property: 'all', message: 'Không chạy SQL thô; dùng query builder.' },
+      ],
     },
   },
   {
