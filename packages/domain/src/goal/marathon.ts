@@ -1,6 +1,6 @@
+import { MARATHON_M } from '../distances';
 import { riegelTimeS } from './riegel';
 
-const MARATHON_M = 42195;
 const METERS_PER_MILE = 1609.344;
 
 /**

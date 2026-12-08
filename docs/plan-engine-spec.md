@@ -82,12 +82,13 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
   - `v = 0,16018617 + 0,83076202 × v_Riegel + 0,06423826 × (dặm mỗi tuần / 10)`;
   - thời gian = 42195 / `v` (giây).
   - Sai số trên tập kiểm định: MSE 227,6 (Model 1) so với 380,7 (Riegel); trung vị sai số −1:47 so với −10:09.
+  - Giao diện phải ghi hai quy tắc app dưới đây cạnh dòng quy đổi marathon.
   - Quy tắc app khi áp dụng: chỉ nhận mốc 5K, 10K, HM (cự ly có trong dữ liệu của bài); "typical weekly mileage" lấy km trung bình 4 tuần (V03) đổi ra dặm; mốc coi là đường đua "average" (không dùng hệ số chỉnh đường "difficult"/"fast", cổng mốc đã loại đường dốc). Thiếu km tuần thì trả lỗi, không đoán. Không dùng Model 2 (cần hai cuộc đua).
 - **Làm tròn (quy tắc app):** thời gian quy đổi làm tròn **lên** tới giây; phần tiến bộ làm tròn **xuống** tới giây (không vượt trần, và mốc chậm hơn không bao giờ ra mục tiêu nhanh hơn); Mục tiêu là tổng các dòng; pace làm tròn lên tới giây mỗi km.
 
 ### 3.2 Sức bền (từ HM trở lên)
 - **Không cộng giây sức bền** (Penn duyệt 2026-12-08, sau research):
-  - HM: Riegel đã hiệu chuẩn tốt tới HM ở người chạy giải trí (mục 3.1), nên không có cơ sở để cộng thêm.
+  - HM: không có bằng chứng cần cộng thêm. Ở mức quần thể người chạy giải trí, Vickers & Vertosick không thấy Riegel lệch có ý nghĩa ở HM (p = 0,3, mục 3.1); điều này không chứng minh đúng cho từng người, nhất là người tập ít km. Vì vậy dòng "Không hiệu chỉnh sức bền" mang nhãn **quy tắc app**, không phải "nghiên cứu".
   - Marathon: km tuần đã nằm trong Model 1; cộng thêm là tính trùng.
   - Không tìm thấy hệ số được kiểm chứng để chỉnh **trên** dự đoán Riegel/VDOT theo km tuần hay chạy dài ở HM. Fokkema và cộng sự 2020 (HM: trên 32 km/tuần nhanh hơn 4,19 phút; chạy dài trên 21 km nhanh hơn 3,87 phút so với nhóm tham chiếu) là chênh lệch thời gian về đích giữa các nhóm, không phải hiệu chỉnh trên một mốc thành tích có sẵn. Người tập nhiều thường cũng chạy mốc nhanh hơn, nên cộng số này lên Riegel (vốn đã tính từ mốc) có nguy cơ tính trùng. Nikolaidis & Knechtle 2023 cần VO₂max đo trong phòng thí nghiệm và BMI, chỉ có nam. Hai bài chỉ dùng để tham khảo.
 - **Ghi chú, không cộng giây (quy tắc app):** chạy dài nhất trong 4 tuần dưới 75% cự ly race (HM) hoặc dưới 24 km (marathon) thì ghi chú `LONG_RUN_SHORT`; thiếu km tuần hoặc chạy dài thì ghi chú `TRAINING_HISTORY_UNKNOWN`.

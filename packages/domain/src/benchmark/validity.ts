@@ -1,4 +1,4 @@
-import type { LocalDate } from '@run-planner/contracts';
+import type { BenchmarkFlagCode, LocalDate } from '@run-planner/contracts';
 import { addDays } from '../local-date';
 
 /** Một buổi race hoặc test được xét làm mốc thành tích (spec §1.1, §2.2). */
@@ -22,18 +22,8 @@ export interface BenchmarkCandidate {
   readonly legGymWithin48h?: boolean;
 }
 
-export type FlagCode =
-  | 'IN_FUTURE'
-  | 'STALE'
-  | 'TOO_SHORT'
-  | 'NOT_MAX_EFFORT'
-  | 'HILLY'
-  | 'GPS_UNRELIABLE'
-  | 'HOT'
-  | 'TOO_HOT'
-  | 'TEMPERATURE_UNKNOWN'
-  | 'SHORT_SLEEP'
-  | 'LEG_GYM_48H';
+/** Mã cờ khai báo ở contracts (một nguồn cho domain, API và giao diện). */
+export type FlagCode = BenchmarkFlagCode;
 
 /**
  * `block`: không được dùng làm mốc. `warn`: dùng được nhưng gắn cờ (spec §2.2).

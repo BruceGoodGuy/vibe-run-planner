@@ -169,9 +169,10 @@ describe('computeGoal (spec §3)', () => {
       expect(g.benchmarkFlags.map((f) => f.code)).toEqual(['SHORT_SLEEP', 'LEG_GYM_48H']);
     });
 
-    it('trần Crazy là 0,5% (quy tắc app)', () => {
+    it('ranh trần Crazy: còn 27 ngày có trừ 0,5%, còn 28 ngày thì không', () => {
       expect(GOAL_RULES.crazyProgressCap).toBe(0.005);
-      expect(GOAL_RULES.crazyMaxDaysForCap).toBe(27);
+      expect(okValue(input({}, { date: d('2027-01-15') })).steps[2]?.deltaS).toBe(-13);
+      expect(okValue(input({}, { date: d('2027-01-16') })).steps[2]?.deltaS).toBe(0);
     });
   });
 
@@ -246,7 +247,7 @@ describe('computeGoal (spec §3)', () => {
       expect(g.steps[1]).toMatchObject({
         inputs: { avgWeeklyKm: 38, longestRunKm: 16 },
         source: 'vickers-vertosick-2016',
-        evidence: 'research',
+        evidence: 'app_rule', // "không cộng" là quyết định của app, bài chỉ cho thấy không cần
       });
       expect(g.targetTimeS).toBe(5875); // 1:37:55
       expect(g.levels.map((l) => [l.timeS, l.paceSPerKm])).toEqual([
@@ -328,16 +329,19 @@ describe('computeGoal (spec §3)', () => {
 });
 
 describe('khớp contracts (T15 gửi qua API)', () => {
-  it('output thật parse được bằng GoalBreakdownSchema; input mẫu qua GoalInputSchema', () => {
-    const i = input(
+  it('input mẫu qua GoalInputSchema; output HM và marathon parse được bằng GoalBreakdownSchema', () => {
+    const hm = input(
       {
         benchmark: { ...benchmark, temperatureC: 30 },
         training4w: { avgWeeklyKm: 38, longestRunKm: 15 },
       },
       { forecastTemperatureC: 31, distanceM: 21097.5 },
     );
-    expect(GoalInputSchema.parse(i)).toEqual(i);
-    const r = computeGoal(i, TODAY);
-    expect(r.ok && GoalBreakdownSchema.parse(r.value)).toEqual(r.ok && r.value);
+    const marathon = input({ training4w: { avgWeeklyKm: 38 } }, { distanceM: 42195 });
+    for (const i of [hm, marathon]) {
+      expect(GoalInputSchema.parse(i)).toEqual(i);
+      const g = okValue(i);
+      expect(GoalBreakdownSchema.parse(g)).toEqual(g);
+    }
   });
 });

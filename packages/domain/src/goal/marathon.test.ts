@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RIEGEL_EXPONENT } from './riegel-factors';
+import { RIEGEL_EXPONENT } from './riegel';
 import { marathonModel1TimeS, VICKERS_MODEL_1 } from './marathon';
 
 describe('Vickers & Vertosick 2016, Model 1 (Additional file 1)', () => {

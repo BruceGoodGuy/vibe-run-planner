@@ -8,10 +8,19 @@ export {
   type BenchmarkValidity,
   type FlagCode,
 } from './benchmark/validity';
+export {
+  HALF_MARATHON_M,
+  isStandardDistance,
+  MARATHON_M,
+  STANDARD_DISTANCES_M,
+  type StandardDistanceM,
+} from './distances';
 export { ENGINE_VERSION } from './engine-version';
 export {
   computeGoal,
   GOAL_RULES,
+  paceSPerKm,
+  progressCapFraction,
   type EvidenceLevel,
   type GoalBreakdown,
   type GoalCondition,

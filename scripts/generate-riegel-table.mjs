@@ -1,5 +1,5 @@
 // Sinh packages/domain/src/goal/riegel-factors.ts: hệ số Riegel (D2/D1)^1,07 cho mọi cặp cự ly chuẩn.
-// Chạy: node scripts/generate-riegel-table.mjs
+// Chạy: node scripts/generate-riegel-table.mjs   (Node ≥ 22.18 chạy thẳng file .ts)
 //
 // Nguồn: Riegel PS 1981 (dạng công thức); số mũ 1,07 theo Vickers & Vertosick 2016, đã kiểm trên
 // người chạy giải trí (spec §3.1, §9; Penn duyệt 2026-12-08 ở T13).

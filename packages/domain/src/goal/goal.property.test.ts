@@ -1,12 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { LocalDateSchema, type LocalDate } from '@run-planner/contracts';
+import { GoalBreakdownSchema, LocalDateSchema, type LocalDate } from '@run-planner/contracts';
 import { addDays } from '../local-date';
 import { computeGoal, GOAL_RULES, type GoalInput } from './goal';
 import { isMarathonModelBenchmark } from './marathon';
 
 // 1000 lần thay vì 100 mặc định: lỗi ranh làm tròn chỉ hiện ở vài điểm hiếm.
-fc.configureGlobal({ numRuns: 1000 });
+const RUNS = { numRuns: 1000 };
 
 const TODAY: LocalDate = LocalDateSchema.parse('2026-12-19');
 const TARGETS = [3000, 5000, 10000, 15000, 21097.5, 42195] as const;
@@ -69,19 +69,23 @@ describe('computeGoal: tính chất', () => {
         expect(ambitious.paceSPerKm).toBeLessThanOrEqual(target.paceSPerKm);
         expect(target.paceSPerKm).toBeLessThanOrEqual(safe.paceSPerKm);
       }),
+      RUNS,
     );
   });
 
-  it('tổng các dòng bằng Mục tiêu; mọi số là số nguyên giây', () => {
+  it('khớp GoalBreakdownSchema; tổng các dòng bằng Mục tiêu; mọi số là số nguyên giây', () => {
     fc.assert(
       fc.property(arbInput, (a) => {
         fc.pre(supported(a));
         const g = run(toInput(a));
+        // Mọi nhánh (mã dòng, ghi chú, nguồn) phải khớp schema gửi cho client.
+        expect(GoalBreakdownSchema.parse(g)).toEqual(g);
         expect(g.steps.reduce((s, x) => s + x.deltaS, 0)).toBe(g.targetTimeS);
         for (const n of [...g.steps.map((s) => s.deltaS), ...g.levels.map((l) => l.timeS)]) {
           expect(Number.isSafeInteger(n)).toBe(true);
         }
       }),
+      RUNS,
     );
   });
 
@@ -98,6 +102,7 @@ describe('computeGoal: tính chất', () => {
           expect(progress).toBe(0);
         }
       }),
+      RUNS,
     );
   });
 
@@ -109,6 +114,7 @@ describe('computeGoal: tính chất', () => {
         const slower = toInput(a, base.benchmark.timeS + slowerBy);
         expect(run(slower).targetTimeS).toBeGreaterThanOrEqual(run(base).targetTimeS);
       }),
+      RUNS,
     );
   });
 
@@ -122,6 +128,7 @@ describe('computeGoal: tính chất', () => {
         );
         expect(run(toInput({ ...a, longestKm: 42 - a.longestKm })).targetTimeS).toBe(base);
       }),
+      RUNS,
     );
   });
 
@@ -133,6 +140,7 @@ describe('computeGoal: tính chất', () => {
         const hot = run(toInput({ ...a, forecast: 40 }));
         expect(hot.targetTimeS).toBe(cool.targetTimeS);
       }),
+      RUNS,
     );
   });
 });

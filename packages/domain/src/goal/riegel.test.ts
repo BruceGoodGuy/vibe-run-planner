@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VDOT_DISTANCES_M } from '../vdot/vdot-table';
-import { isStandardDistance, riegelTimeS } from './riegel';
+import { isStandardDistance } from '../distances';
+import { riegelTimeS } from './riegel';
 import { RIEGEL_EXPONENT, RIEGEL_FACTORS } from './riegel-factors';
 
 describe('Riegel (spec §3.1)', () => {

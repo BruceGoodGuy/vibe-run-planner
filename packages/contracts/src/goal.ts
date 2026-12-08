@@ -1,29 +1,22 @@
 import { z } from 'zod';
+import { BenchmarkCandidateSchema, BenchmarkFlagSchema } from './benchmark';
 import { LocalDateSchema } from './local-date';
 
 /**
- * Buổi race/test xét làm mốc (spec §1.1, §2.2). Miền giá trị khớp `assertValidCandidate` ở domain:
- * domain throw khi nhận số hỏng, nên mọi dữ liệu từ ngoài phải qua schema này trước.
+ * Giới hạn kiểm dữ liệu cho đầu vào đặt mục tiêu: chặn số vô lý, KHÔNG phải ngưỡng khoa học.
+ * Schema và domain (`computeGoal`) cùng dùng, nên giá trị qua được Zod thì domain không throw.
  */
-export const BenchmarkCandidateSchema = z.strictObject({
-  date: LocalDateSchema,
-  distanceM: z.number().positive().max(1_000_000),
-  timeS: z
-    .number()
-    .positive()
-    .max(7 * 24 * 3600),
-  rpe: z.number().min(0).max(10).optional(),
-  secondHalfAvgHr: z.number().min(1).max(300).optional(),
-  measuredHrMax: z.number().min(1).max(300).optional(),
-  temperatureC: z.number().min(-60).max(60).optional(),
-  elevationGainM: z.number().min(0).max(100_000).optional(),
-  gpsStable: z.boolean().optional(),
-  distanceCertified: z.boolean().optional(),
-  sleepHoursNightBefore: z.number().min(0).max(24).optional(),
-  legGymWithin48h: z.boolean().optional(),
-});
+export const GOAL_INPUT_LIMITS = {
+  forecastTemperatureC: { min: -60, max: 60 },
+  avgWeeklyKm: { min: 0, max: 1000 },
+  longestRunKm: { min: 0, max: 500 },
+} as const;
 
-export type BenchmarkCandidateDto = z.infer<typeof BenchmarkCandidateSchema>;
+const bounded = (l: { readonly min: number; readonly max: number }) =>
+  z.number().min(l.min).max(l.max);
+
+export const GoalModeSchema = z.enum(['crazy', 'standard']);
+export type GoalMode = z.infer<typeof GoalModeSchema>;
 
 /** Đầu vào đặt mục tiêu ba mức (spec §3, T13). */
 export const GoalInputSchema = z.strictObject({
@@ -31,74 +24,110 @@ export const GoalInputSchema = z.strictObject({
   race: z.strictObject({
     distanceM: z.number().positive().max(1_000_000),
     date: LocalDateSchema,
-    forecastTemperatureC: z.number().min(-60).max(60).optional(),
+    forecastTemperatureC: bounded(GOAL_INPUT_LIMITS.forecastTemperatureC).optional(),
   }),
-  mode: z.enum(['crazy', 'standard']),
+  mode: GoalModeSchema,
   training4w: z
     .strictObject({
-      avgWeeklyKm: z.number().min(0).max(1000).optional(),
-      longestRunKm: z.number().min(0).max(500).optional(),
+      avgWeeklyKm: bounded(GOAL_INPUT_LIMITS.avgWeeklyKm).optional(),
+      longestRunKm: bounded(GOAL_INPUT_LIMITS.longestRunKm).optional(),
     })
     .optional(),
 });
 
 export type GoalInputDto = z.infer<typeof GoalInputSchema>;
 
-const EvidenceLevelSchema = z.enum(['research', 'debated', 'app_rule']);
+/** Mức bằng chứng (spec §7): nghiên cứu, còn tranh luận, quy tắc app. */
+export const EvidenceLevelSchema = z.enum(['research', 'debated', 'app_rule']);
+export type EvidenceLevel = z.infer<typeof EvidenceLevelSchema>;
 
-const GoalConditionSchema = z.discriminatedUnion('code', [
+export const GoalSourceIdSchema = z.enum(['riegel-1981', 'vickers-vertosick-2016', 'app-rule']);
+export type GoalSourceId = z.infer<typeof GoalSourceIdSchema>;
+
+const step = <C extends string, I extends z.ZodRawShape>(code: C, inputs: I) =>
+  z.strictObject({
+    code: z.literal(code),
+    deltaS: z.int(),
+    inputs: z.strictObject(inputs),
+    source: GoalSourceIdSchema,
+    evidence: EvidenceLevelSchema,
+  });
+
+/**
+ * Một dòng tính hiện cho người dùng. `inputs` có kiểu riêng theo `code` để nhận xét AI trỏ
+ * `evidence` vào đúng tên chỉ số và code so lại được từng số (spec §11.4).
+ */
+export const GoalStepSchema = z.discriminatedUnion('code', [
+  step('CONVERSION_RIEGEL', {
+    fromDistanceM: z.number(),
+    toDistanceM: z.number(),
+    benchmarkTimeS: z.number(),
+    exponent: z.number(),
+  }),
+  step('CONVERSION_MARATHON_MODEL', {
+    fromDistanceM: z.number(),
+    benchmarkTimeS: z.number(),
+    avgWeeklyKm: z.number(),
+    exponent: z.number(),
+  }),
+  step('ENDURANCE_NOT_APPLIED', {
+    avgWeeklyKm: z.number().nullable(),
+    longestRunKm: z.number().nullable(),
+  }),
+  step('HEAT_NOT_APPLIED', { forecastTemperatureC: z.number().nullable() }),
+  step('PROGRESS', { capFraction: z.number(), daysToRace: z.int(), mode: GoalModeSchema }),
+]);
+
+export type GoalStep = z.infer<typeof GoalStepSchema>;
+export type GoalStepCode = GoalStep['code'];
+
+export const GoalConditionSchema = z.discriminatedUnion('code', [
   z.strictObject({ code: z.literal('COMPLETE_KEY_SESSIONS') }),
   z.strictObject({ code: z.literal('COMPLETE_LONG_RUN') }),
   z.strictObject({ code: z.literal('RACE_TEMPERATURE_AT_MOST'), maxC: z.number() }),
   z.strictObject({ code: z.literal('HEALTHY_TAPER') }),
 ]);
 
-const GoalLevelSchema = z.strictObject({
-  tier: z.enum(['safe', 'target', 'ambitious']),
+export type GoalCondition = z.infer<typeof GoalConditionSchema>;
+
+export const GoalTierSchema = z.enum(['safe', 'target', 'ambitious']);
+export type GoalTier = z.infer<typeof GoalTierSchema>;
+
+export const GoalLevelSchema = z.strictObject({
+  tier: GoalTierSchema,
   timeS: z.int().positive(),
+  /** Giây mỗi km, làm tròn lên. */
   paceSPerKm: z.int().positive(),
   conditions: z.array(GoalConditionSchema),
 });
 
-/** Kết quả đặt mục tiêu gửi cho client (T15). Domain test parse output thật qua schema này. */
+export type GoalLevel = z.infer<typeof GoalLevelSchema>;
+
+export const GoalNoteCodeSchema = z.enum([
+  'RACE_FORECAST_HOT',
+  'RACE_FORECAST_UNKNOWN',
+  'PROGRESS_RULE_PENDING',
+  /** Chạy dài nhất 4 tuần dưới 75% cự ly HM hoặc dưới 24 km cho marathon (spec §3.2). */
+  'LONG_RUN_SHORT',
+  /** Thiếu km tuần hoặc chạy dài nhất: không đánh giá được sức bền. */
+  'TRAINING_HISTORY_UNKNOWN',
+]);
+
+export type GoalNoteCode = z.infer<typeof GoalNoteCodeSchema>;
+
+/** Kết quả đặt mục tiêu (domain trả, T15 gửi cho client). Nguồn kiểu duy nhất cho cả hai phía. */
 export const GoalBreakdownSchema = z.strictObject({
   engineVersion: z.int().positive(),
   raceDistanceM: z.number().positive(),
   daysToRace: z.int().positive(),
-  steps: z.array(
-    z.strictObject({
-      code: z.enum([
-        'CONVERSION_RIEGEL',
-        'CONVERSION_MARATHON_MODEL',
-        'ENDURANCE_NOT_APPLIED',
-        'HEAT_NOT_APPLIED',
-        'PROGRESS',
-      ]),
-      deltaS: z.int(),
-      inputs: z.record(z.string(), z.union([z.number(), z.string(), z.null()])),
-      source: z.enum(['riegel-1981', 'vickers-vertosick-2016', 'app-rule']),
-      evidence: EvidenceLevelSchema,
-    }),
-  ),
+  /** Tổng `deltaS` của mọi dòng bằng `targetTimeS`. */
+  steps: z.array(GoalStepSchema),
   targetTimeS: z.int().positive(),
+  /** Theo thứ tự An toàn, Mục tiêu, Tham vọng (thời gian giảm dần). */
   levels: z.tuple([GoalLevelSchema, GoalLevelSchema, GoalLevelSchema]),
-  benchmarkFlags: z.array(
-    z.strictObject({
-      code: z.string(),
-      severity: z.enum(['block', 'warn']),
-      actual: z.union([z.number(), z.boolean(), z.string(), z.null()]),
-      threshold: z.union([z.number(), z.string(), z.null()]),
-    }),
-  ),
-  notes: z.array(
-    z.enum([
-      'RACE_FORECAST_HOT',
-      'RACE_FORECAST_UNKNOWN',
-      'PROGRESS_RULE_PENDING',
-      'LONG_RUN_SHORT',
-      'TRAINING_HISTORY_UNKNOWN',
-    ]),
-  ),
+  /** Cờ `warn` của mốc (spec §2.2), để UI giải thích. */
+  benchmarkFlags: z.array(BenchmarkFlagSchema),
+  notes: z.array(GoalNoteCodeSchema),
 });
 
-export type GoalBreakdownDto = z.infer<typeof GoalBreakdownSchema>;
+export type GoalBreakdown = z.infer<typeof GoalBreakdownSchema>;

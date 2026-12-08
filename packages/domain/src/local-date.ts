@@ -6,7 +6,7 @@ import { LocalDateSchema, type LocalDate } from '@run-planner/contracts';
  */
 export function addDays(date: LocalDate, days: number): LocalDate {
   if (!Number.isSafeInteger(days)) {
-    throw new RangeError(`addDays: số ngày phải là số nguyên, nhận ${days}`);
+    throw new RangeError('addDays: số ngày phải là số nguyên');
   }
   const [year, month, day] = date.split('-').map(Number) as [number, number, number];
   // setUTCFullYear thay vì Date.UTC: Date.UTC hiểu năm 0–99 thành 1900–1999.
@@ -15,7 +15,7 @@ export function addDays(date: LocalDate, days: number): LocalDate {
 
   const result = LocalDateSchema.safeParse(utc.toISOString().slice(0, 10));
   if (!result.success) {
-    throw new RangeError(`addDays: kết quả nằm ngoài khoảng 0000–9999 (${date} + ${days})`);
+    throw new RangeError('addDays: kết quả nằm ngoài khoảng 0000–9999');
   }
   return result.data;
 }
