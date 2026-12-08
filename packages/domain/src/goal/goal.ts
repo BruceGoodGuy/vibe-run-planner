@@ -8,6 +8,7 @@ import {
 import { ENGINE_VERSION } from '../engine-version';
 import { daysBetween } from '../local-date';
 import { isStandardDistance, riegelTimeS } from './riegel';
+import { isMarathonModelBenchmark, marathonModel1TimeS, VICKERS_MODEL_1 } from './marathon';
 import { RIEGEL_EXPONENT } from './riegel-factors';
 
 /** Crazy: race gần, chỉ còn ít tuần (T15). Standard: plan dài (T14). */
@@ -22,12 +23,23 @@ export interface GoalInput {
     readonly forecastTemperatureC?: number;
   };
   readonly mode: GoalMode;
+  /** 4 tuần gần nhất (spec §1.1). Thiếu thì app không đoán (nguyên tắc 3). */
+  readonly training4w?: {
+    /** Km trung bình mỗi tuần (V03: trung bình 4 tuần, không phải tuần cao nhất). */
+    readonly avgWeeklyKm?: number;
+    readonly longestRunKm?: number;
+  };
 }
 
 /** Mức bằng chứng (spec §7): nghiên cứu, còn tranh luận, quy tắc app. */
 export type EvidenceLevel = 'research' | 'debated' | 'app_rule';
-export type GoalSourceId = 'riegel-1981' | 'app-rule';
-export type GoalStepCode = 'CONVERSION_RIEGEL' | 'HEAT_NOT_APPLIED' | 'PROGRESS';
+export type GoalSourceId = 'riegel-1981' | 'vickers-vertosick-2016' | 'app-rule';
+export type GoalStepCode =
+  | 'CONVERSION_RIEGEL'
+  | 'CONVERSION_MARATHON_MODEL'
+  | 'ENDURANCE_NOT_APPLIED'
+  | 'HEAT_NOT_APPLIED'
+  | 'PROGRESS';
 
 /**
  * Một dòng tính, hiện được cho người dùng. Dòng đầu là thời gian quy đổi; các dòng sau là ± giây.
@@ -57,7 +69,14 @@ export interface GoalLevel {
   readonly conditions: readonly GoalCondition[];
 }
 
-export type GoalNoteCode = 'RACE_FORECAST_HOT' | 'RACE_FORECAST_UNKNOWN' | 'PROGRESS_RULE_PENDING';
+export type GoalNoteCode =
+  | 'RACE_FORECAST_HOT'
+  | 'RACE_FORECAST_UNKNOWN'
+  | 'PROGRESS_RULE_PENDING'
+  /** Chạy dài nhất 4 tuần dưới 75% cự ly HM hoặc dưới 24 km cho marathon (spec §3.2). */
+  | 'LONG_RUN_SHORT'
+  /** Thiếu km tuần hoặc chạy dài nhất: không đánh giá được sức bền. */
+  | 'TRAINING_HISTORY_UNKNOWN';
 
 export interface GoalBreakdown {
   readonly engineVersion: number;
@@ -77,10 +96,10 @@ export type GoalError =
   | 'UNSUPPORTED_DISTANCE'
   | 'RACE_NOT_IN_FUTURE'
   | 'BENCHMARK_UNUSABLE'
-  /** Đích HM: chờ bảng hiệu chỉnh sức bền có nguồn (spec §3.2). */
-  | 'ENDURANCE_MODEL_PENDING'
-  /** Đích marathon: chờ hệ số nguyên văn của Vickers & Vertosick 2016 (spec §3.1). */
-  | 'MARATHON_MODEL_PENDING';
+  /** Đích marathon: mốc phải là 5K, 10K hoặc HM (cự ly có trong dữ liệu Vickers & Vertosick). */
+  | 'MARATHON_BENCHMARK_DISTANCE'
+  /** Đích marathon: mô hình cần km tuần, thiếu thì không đoán. */
+  | 'MISSING_WEEKLY_KM';
 
 /** Quy tắc app của T13 (Penn duyệt 2026-12-08). Đổi số là đổi quy tắc: tăng ENGINE_VERSION. */
 export const GOAL_RULES = {
@@ -92,9 +111,11 @@ export const GOAL_RULES = {
   /** Tham vọng = Mục tiêu × 98,5/100, làm tròn xuống 30 s. */
   ambitiousPerMille: 985,
   levelRoundingS: 30,
-  adjustmentRoundingS: 5,
   /** Điều kiện Tham vọng dùng ngưỡng nóng sẵn có của spec §2.2. */
   ambitiousMaxTemperatureC: BENCHMARK_RULES.maxTemperatureC,
+  /** Spec §3.2: chạy dài nhất dưới 75% cự ly HM, hoặc dưới 24 km cho marathon, thì ghi chú. */
+  longRunMinFractionHm: 0.75,
+  longRunMinMarathonKm: 24,
 } as const;
 
 const HALF_MARATHON_M = 21097.5;
@@ -134,14 +155,24 @@ function levels(targetS: number, raceDistanceM: number): GoalBreakdown['levels']
 /**
  * Đặt mục tiêu ba mức (spec §3). Hàm thuần, `today` truyền vào.
  *
- * Thứ tự: quy đổi Riegel (làm tròn lên tới giây) → nhiệt (không hiệu chỉnh, 0 s) → tiến bộ có
- * trần (làm tròn xuống 5 s để không vượt trần). Taper không cộng thêm (spec §3.4, Penn 2026-12-08).
+ * Thứ tự: quy đổi (Riegel k = 1,07 tới HM; Vickers & Vertosick Model 1 cho marathon; làm tròn lên
+ * tới giây) → sức bền HM (không cộng, chỉ ghi chú) → nhiệt (không hiệu chỉnh, 0 s) → tiến bộ có
+ * trần (làm tròn xuống tới giây). Taper không cộng thêm (spec §3.4, Penn 2026-12-08).
  */
 export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBreakdown, GoalError> {
   const { benchmark, race, mode } = input;
   const forecast = race.forecastTemperatureC;
-  if (forecast !== undefined && !(Number.isFinite(forecast) && forecast >= -60 && forecast <= 60)) {
-    throw new RangeError('computeGoal: forecastTemperatureC không hợp lệ');
+  const weeklyKm = input.training4w?.avgWeeklyKm;
+  const longestKm = input.training4w?.longestRunKm;
+  const fields: readonly [string, number | undefined, number, number][] = [
+    ['forecastTemperatureC', forecast, -60, 60],
+    ['avgWeeklyKm', weeklyKm, 0, 1000],
+    ['longestRunKm', longestKm, 0, 500],
+  ];
+  for (const [name, x, min, max] of fields) {
+    if (x !== undefined && !(Number.isFinite(x) && x >= min && x <= max)) {
+      throw new RangeError(`computeGoal: ${name} không hợp lệ`);
+    }
   }
 
   if (!isStandardDistance(benchmark.distanceM) || !isStandardDistance(race.distanceM)) {
@@ -153,26 +184,32 @@ export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBrea
   const validity = checkBenchmarkValidity(benchmark, today);
   if (!validity.usable) return err('BENCHMARK_UNUSABLE');
 
-  if (race.distanceM === MARATHON_M) return err('MARATHON_MODEL_PENDING');
-  if (race.distanceM >= HALF_MARATHON_M) return err('ENDURANCE_MODEL_PENDING');
-
-  const notes: GoalNoteCode[] = [];
-  const conversionS = Math.ceil(riegelTimeS(benchmark.distanceM, benchmark.timeS, race.distanceM));
-
-  if (forecast === undefined) notes.push('RACE_FORECAST_UNKNOWN');
-  else if (forecast > BENCHMARK_RULES.maxTemperatureC) notes.push('RACE_FORECAST_HOT');
-
   const r = GOAL_RULES;
-  const capFraction =
-    mode === 'crazy' && daysToRace <= r.crazyMaxDaysForCap ? r.crazyProgressCap : 0;
-  if (capFraction === 0) notes.push('PROGRESS_RULE_PENDING');
-  const progressS =
-    Math.floor((conversionS * capFraction) / r.adjustmentRoundingS) * r.adjustmentRoundingS;
+  const notes: GoalNoteCode[] = [];
+  const steps: GoalStep[] = [];
 
-  const steps: GoalStep[] = [
-    {
+  if (race.distanceM === MARATHON_M) {
+    // Spec §3.1: Riegel quá nhanh cho marathon; dùng Model 1 (đã gồm km tuần, không cộng thêm).
+    if (!isMarathonModelBenchmark(benchmark.distanceM)) return err('MARATHON_BENCHMARK_DISTANCE');
+    if (weeklyKm === undefined) return err('MISSING_WEEKLY_KM');
+    steps.push({
+      code: 'CONVERSION_MARATHON_MODEL',
+      deltaS: Math.ceil(marathonModel1TimeS(benchmark.distanceM, benchmark.timeS, weeklyKm)),
+      inputs: {
+        fromDistanceM: benchmark.distanceM,
+        benchmarkTimeS: benchmark.timeS,
+        avgWeeklyKm: weeklyKm,
+        exponent: VICKERS_MODEL_1.exponent,
+      },
+      source: 'vickers-vertosick-2016',
+      evidence: 'research',
+    });
+    if (longestKm === undefined) notes.push('TRAINING_HISTORY_UNKNOWN');
+    else if (longestKm < r.longRunMinMarathonKm) notes.push('LONG_RUN_SHORT');
+  } else {
+    steps.push({
       code: 'CONVERSION_RIEGEL',
-      deltaS: conversionS,
+      deltaS: Math.ceil(riegelTimeS(benchmark.distanceM, benchmark.timeS, race.distanceM)),
       inputs: {
         fromDistanceM: benchmark.distanceM,
         toDistanceM: race.distanceM,
@@ -181,7 +218,36 @@ export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBrea
       },
       source: 'riegel-1981',
       evidence: 'research',
-    },
+    });
+    if (race.distanceM === HALF_MARATHON_M) {
+      // Vickers & Vertosick 2016: Riegel đã hiệu chuẩn tốt tới HM ở người chạy giải trí; chưa có
+      // hệ số kiểm chứng để cộng thêm theo km tuần/chạy dài (spec §3.2, Penn 2026-12-08).
+      steps.push({
+        code: 'ENDURANCE_NOT_APPLIED',
+        deltaS: 0,
+        inputs: { avgWeeklyKm: weeklyKm ?? null, longestRunKm: longestKm ?? null },
+        source: 'vickers-vertosick-2016',
+        evidence: 'research',
+      });
+      if (weeklyKm === undefined || longestKm === undefined) notes.push('TRAINING_HISTORY_UNKNOWN');
+      if (longestKm !== undefined && longestKm * 1000 < r.longRunMinFractionHm * HALF_MARATHON_M) {
+        notes.push('LONG_RUN_SHORT');
+      }
+    }
+  }
+  const conversionS = steps[0]?.deltaS ?? 0;
+
+  if (forecast === undefined) notes.push('RACE_FORECAST_UNKNOWN');
+  else if (forecast > BENCHMARK_RULES.maxTemperatureC) notes.push('RACE_FORECAST_HOT');
+
+  const capFraction =
+    mode === 'crazy' && daysToRace <= r.crazyMaxDaysForCap ? r.crazyProgressCap : 0;
+  if (capFraction === 0) notes.push('PROGRESS_RULE_PENDING');
+  // Làm tròn xuống tới giây: không vượt trần, và mốc chậm hơn không bao giờ ra mục tiêu nhanh hơn
+  // (làm tròn 5 s làm phần tiến bộ nhảy 5 s một lần, phá tính đơn điệu).
+  const progressS = Math.floor(conversionS * capFraction);
+
+  steps.push(
     {
       code: 'HEAT_NOT_APPLIED',
       deltaS: 0,
@@ -196,7 +262,7 @@ export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBrea
       source: 'app-rule',
       evidence: 'app_rule',
     },
-  ];
+  );
   const targetTimeS = steps.reduce((sum, s) => sum + s.deltaS, 0);
 
   return ok({

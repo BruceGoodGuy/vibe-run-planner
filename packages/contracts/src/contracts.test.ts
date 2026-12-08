@@ -63,6 +63,7 @@ describe('GoalInputSchema', () => {
     benchmark: { date: '2026-12-12', distanceM: 5000, timeS: 1265, rpe: 9 },
     race: { distanceM: 21097.5, date: '2027-01-10', forecastTemperatureC: 26 },
     mode: 'crazy',
+    training4w: { avgWeeklyKm: 38, longestRunKm: 16 },
   };
 
   it('nhận đầu vào hợp lệ', () => {
@@ -77,6 +78,8 @@ describe('GoalInputSchema', () => {
       { ...valid, race: { ...valid.race, forecastTemperatureC: 99 } },
       { ...valid, race: { ...valid.race, distanceM: -1 } },
       { ...valid, mode: 'turbo' },
+      { ...valid, training4w: { avgWeeklyKm: -5 } },
+      { ...valid, training4w: { longestRunKm: Number.NaN } },
     ];
     for (const b of bad) expect(GoalInputSchema.safeParse(b).success).toBe(false);
   });

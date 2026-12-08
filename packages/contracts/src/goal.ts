@@ -34,6 +34,12 @@ export const GoalInputSchema = z.strictObject({
     forecastTemperatureC: z.number().min(-60).max(60).optional(),
   }),
   mode: z.enum(['crazy', 'standard']),
+  training4w: z
+    .strictObject({
+      avgWeeklyKm: z.number().min(0).max(1000).optional(),
+      longestRunKm: z.number().min(0).max(500).optional(),
+    })
+    .optional(),
 });
 
 export type GoalInputDto = z.infer<typeof GoalInputSchema>;
@@ -61,10 +67,16 @@ export const GoalBreakdownSchema = z.strictObject({
   daysToRace: z.int().positive(),
   steps: z.array(
     z.strictObject({
-      code: z.enum(['CONVERSION_RIEGEL', 'HEAT_NOT_APPLIED', 'PROGRESS']),
+      code: z.enum([
+        'CONVERSION_RIEGEL',
+        'CONVERSION_MARATHON_MODEL',
+        'ENDURANCE_NOT_APPLIED',
+        'HEAT_NOT_APPLIED',
+        'PROGRESS',
+      ]),
       deltaS: z.int(),
       inputs: z.record(z.string(), z.union([z.number(), z.string(), z.null()])),
-      source: z.enum(['riegel-1981', 'app-rule']),
+      source: z.enum(['riegel-1981', 'vickers-vertosick-2016', 'app-rule']),
       evidence: EvidenceLevelSchema,
     }),
   ),
@@ -78,7 +90,15 @@ export const GoalBreakdownSchema = z.strictObject({
       threshold: z.union([z.number(), z.string(), z.null()]),
     }),
   ),
-  notes: z.array(z.enum(['RACE_FORECAST_HOT', 'RACE_FORECAST_UNKNOWN', 'PROGRESS_RULE_PENDING'])),
+  notes: z.array(
+    z.enum([
+      'RACE_FORECAST_HOT',
+      'RACE_FORECAST_UNKNOWN',
+      'PROGRESS_RULE_PENDING',
+      'LONG_RUN_SHORT',
+      'TRAINING_HISTORY_UNKNOWN',
+    ]),
+  ),
 });
 
 export type GoalBreakdownDto = z.infer<typeof GoalBreakdownSchema>;

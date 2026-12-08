@@ -57,3 +57,19 @@ trái spec §3.4. Ép code ra đúng các số này là bịa quy tắc.
     `MCrazyGoal.html` sửa ở T15.
 
 Việc kèm theo: T05 và T12 sang `done` trong TASKS (Penn kiểm deploy T05 2026-12-08: health, 401, CSP).
+
+### Kết quả Codex cho câu 2 và 4 (Penn duyệt 2026-12-08)
+Nguồn: báo cáo Codex trích Vickers & Vertosick 2016 (bài + Additional file 1), Fokkema 2020, Nikolaidis
+& Knechtle 2023; Claude đối chiếu lại các câu chính trên PMC5000509.
+- Câu 2 (HM): **không cộng giây sức bền**. Riegel hiệu chuẩn tốt tới HM ở người chạy giải trí; không có
+  hệ số kiểm chứng để chỉnh trên Riegel. Chạy dài dưới 75% HM hoặc thiếu dữ liệu: chỉ ghi chú.
+- Câu phát sinh: số mũ Riegel **1,06 → 1,07** (số mũ duy nhất đã kiểm trên người chạy giải trí; Model 1
+  cũng dùng 1,07). Ví dụ canvas: quy đổi 1:38:24 thay vì 1:37:00.
+- Câu 4 (marathon): **Model 1** (một cuộc đua + km tuần), hệ số nguyên văn. Quy tắc app: mốc 5K/10K/HM;
+  km trung bình 4 tuần đổi ra dặm; đường đua "average". Chạy dài dưới 24 km chỉ ghi chú.
+
+### Phát sinh khi code
+- Làm tròn phần tiến bộ **xuống tới giây** thay vì 5 s (lệch câu 8): làm tròn 5 s khiến mốc chậm hơn
+  1 s có thể ra mục tiêu nhanh hơn 4 s (mốc 10K 1999 s → 1994, 2000 s → 1990). Có test cho ca này;
+  property test chạy 1000 lần.
+- `.codex/`, `.agents/`, `AGENTS.md` thêm vào danh sách bỏ qua của ESLint/Prettier (Penn đồng ý).
