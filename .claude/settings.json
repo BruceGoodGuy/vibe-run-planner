@@ -66,6 +66,8 @@
       "Edit(./AGENTS.md)",
       "Edit(./.agents/**)",
       "Edit(./.codex/**)",
+      "Edit(./scripts/sync-harness.mjs)",
+      "Edit(./scripts/harness/**)",
       "Edit(./design/**)"
     ],
     "deny": [

@@ -4,7 +4,15 @@ import { readInput, block } from './_lib.mjs';
 
 const input = readInput();
 const cmd = String(input?.tool_input?.command ?? '');
-const c = cmd.replace(/\s+/g, ' ');
+
+// Thân heredoc ghi ra file (`cat > f <<'EOF'` hoặc `tee`) là dữ liệu, không phải lệnh: bỏ đi trước khi
+// so khớp để không chặn nhầm nội dung có chữ như "push --force" (T35). Heredoc đưa vào shell hay
+// trình thông dịch (`bash <<EOF`, `node <<EOF`, ...) vẫn được kiểm vì dòng mở không có cat/tee.
+const HEREDOC = /^([^\n]*\b(?:cat|tee)\b[^\n]*<<-?\s*(['"]?)([A-Za-z_]\w*)\2[^\n]*)\n[\s\S]*?\n[ \t]*\3[ \t]*(?=\n|$)/gm;
+// Dòng mở có nhắc tới shell hay trình thông dịch (kể cả `cat <<EOF | bash`) thì giữ nguyên để kiểm cả thân.
+const INTERPRETER = /\b(bash|sh|zsh|dash|pwsh|powershell|cmd|node|python3?|deno|bun|eval|source)\b/;
+const stripped = cmd.replace(HEREDOC, (whole, open) => (INTERPRETER.test(open) ? whole : open));
+const c = stripped.replace(/\s+/g, ' ');
 
 const rules = [
   [/\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b/i, 'Không dùng `rm -rf`. Xoá từng file cụ thể hoặc hỏi Penn.'],

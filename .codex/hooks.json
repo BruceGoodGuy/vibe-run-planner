@@ -6,38 +6,38 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/session-context.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" session-context.mjs"
           }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "^Bash$",
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/guard-bash.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" guard-bash.mjs"
           }
         ]
       },
       {
-        "matcher": "Read|Edit|Write|MultiEdit",
+        "matcher": "^apply_patch$",
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/guard-files.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" guard-files.mjs"
           }
         ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "^apply_patch$",
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/format.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" format.mjs"
           }
         ]
       }
@@ -47,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/stop-gate.mjs",
+            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" stop-gate.mjs",
             "timeout": 300
           }
         ]
