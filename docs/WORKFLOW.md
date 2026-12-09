@@ -18,11 +18,15 @@ Dùng subagent `planner` hoặc plan mode. Trình bày cho Penn:
 
 **CỔNG:** dừng và chờ Penn trả lời "duyệt" hoặc sửa plan.
 
+- Ghi câu trả lời của Penn vào "Ghi chú" của task dưới tiêu đề `### Penn duyệt lượt N ngày YYYY-MM-DD`. Task cần quyết theo dữ liệu (ví dụ thu số liệu trước, áp dụng sau) thì duyệt nhiều lượt; mỗi lượt ghi rõ phạm vi được làm.
+- Đổi Mục tiêu hay Phạm vi so với file task: **không viết đè**. Thêm dòng `Đổi phạm vi (Penn duyệt ngày …): …` ngay dưới mục đó. Việc bị bỏ mà vẫn cần làm thì tạo task mới bằng `/new-task`.
+
 ## Bước 3 · Code
 - Tạo nhánh `task/<ID>-<slug>` từ `main`.
 - Đánh dấu task `doing` trong `TASKS.md`.
 - Code `domain` thì viết test trước rồi mới cài đặt.
-- Commit nhỏ theo Conventional Commits.
+- Commit nhỏ theo Conventional Commits, mô tả bằng tiếng Việt.
+- Cần Penn làm tay (chụp ảnh, mở quyền, cấp dữ liệu) thì dừng, và mở đầu tin nhắn bằng `CHỜ PENN:` kèm việc cụ thể và ước lượng khối lượng.
 
 ## Bước 4 · Test
 - `pnpm check`: typecheck, lint, unit, dependency rules.
@@ -44,6 +48,7 @@ Dùng subagent `planner` hoặc plan mode. Trình bày cho Penn:
 
 ## Bước 7 · Hoàn tất
 - Cập nhật `TASKS.md` thành `review`. Ghi các quyết định vào mục "Ghi chú" của file task.
+- Dọn hệ quả của quyết định: tìm các ghi chú dạng "chỉ cần nếu…", "chờ T…" ở task khác hoặc spec mà quyết định vừa chốt làm thừa ra; chốt chúng (sửa spec thì hỏi Penn).
 - `git push -u origin task/<ID>-<slug>` (tự làm, không hỏi), rồi `gh pr create --draft` theo mẫu PR.
 - Báo lại cho Penn: đã làm gì, link PR, việc còn lại.
 

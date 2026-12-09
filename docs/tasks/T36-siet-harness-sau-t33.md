@@ -42,4 +42,5 @@ Chặn bằng công cụ, hoặc ghi rõ thành luật, những chỗ Codex làm
 _Agent điền khi làm._
 
 - Tạo 2026-12-09 từ review PR #18 (code-reviewer, mục "Quan sát về harness"). Penn duyệt tạo task: "duyệt theo đề xuất cả 2, tạo T36".
+- Penn duyệt plan 2026-12-09 ("duyệt theo đề xuất, làm T36"): ngưỡng nhị phân 500 KB mỗi file, 3 MB mỗi nhánh (so với `origin/main`; không có `origin/main` thì cảnh báo và cho qua); cho phép sửa `AGENTS.md`, `docs/WORKFLOW.md`, template task, `package.json` trong phạm vi task.
 - Quyết định cho T33 cùng lúc (Penn 2026-12-09): trên 35°C giữ mức cộng của 35°C kèm `RACE_HEAT_OUTSIDE_MODEL`; nén 120 PNG và merge PR #18 bằng squash. Codex ghi vào Ghi chú T33.
