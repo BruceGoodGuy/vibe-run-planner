@@ -9,7 +9,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T03 | [Vỏ PWA](T03-vo-pwa.md) | M0 · Nền tảng | T02 | pwa | todo |
 | T04 | [CI/CD trên GitHub Actions](T04-ci-cd-tren-github-actions.md) | M0 · Nền tảng | T01 | security | done |
 | T05 | [Nền bảo mật cho Worker](T05-nen-bao-mat-cho-worker.md) | M0 · Nền tảng | T01 | security | done |
-| T06 | [Đăng nhập bằng passkey](T06-dang-nhap-bang-passkey.md) | M1 · Đăng nhập | T05, T08 | security | review |
+| T06 | [Đăng nhập bằng passkey](T06-dang-nhap-bang-passkey.md) | M1 · Đăng nhập | T05, T08 | security | done |
 | T07 | [Mã khôi phục, Turnstile, nhật ký đăng nhập](T07-ma-khoi-phuc-turnstile-nhat-ky-dang-nhap.md) | M1 · Đăng nhập | T06 | security | todo |
 | T08 | [Schema D1 và repository](T08-schema-d1-va-repository.md) | M2 · Dữ liệu | T01 | — | done |
 | T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | todo |
@@ -37,8 +37,8 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T31 | [Hàng đợi offline](T31-hang-doi-offline.md) | M7 · Hoàn thiện | T03, T22 | pwa | todo |
 | T32 | [Rà soát và phát hành 1.0](T32-ra-soat-va-phat-hanh-1-0.md) | M7 · Hoàn thiện | T24, T25, T26, T27, T28, T29, T30, T31 | security pwa science | todo |
 | T33 | [Hiệu chỉnh nhiệt theo mô hình Daniels](T33-hieu-chinh-nhiet-theo-daniels.md) | M3 · Engine | T12 | science | todo |
-| T34 | [Harness dùng chung: luật, đồng bộ, ghi chú bàn giao](T34-harness-dung-chung.md) | M0 · Nền tảng | T01 | — | review |
-| T35 | [Guard và quyền cho Codex](T35-guard-va-quyen-cho-codex.md) | M0 · Nền tảng | T34 | security | todo |
+| T34 | [Harness dùng chung: luật, đồng bộ, ghi chú bàn giao](T34-harness-dung-chung.md) | M0 · Nền tảng | T01 | — | done |
+| T35 | [Guard và quyền cho Codex](T35-guard-va-quyen-cho-codex.md) | M0 · Nền tảng | T34 | security | doing |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

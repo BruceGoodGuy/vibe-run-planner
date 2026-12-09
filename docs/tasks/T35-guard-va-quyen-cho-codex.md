@@ -35,6 +35,13 @@ Khi Codex chạy, các luật "không bao giờ" và "phải hỏi riêng" bị 
 ## Ghi chú
 _Claude điền khi làm._
 
+### Hỏi đáp và quyết định (2026-12-09, Penn duyệt plan, theo đề xuất cả 3)
+- Tài liệu Codex (https://learn.chatgpt.com/docs/hooks): tool shell tên `Bash` (`tool_input.command`); sửa file là `apply_patch` (patch ở `tool_input.command`); matcher là regex; chặn bằng exit 2 + stderr; **không hỗ trợ `ask`**; hook chạy với cwd của phiên, không có biến gốc project; hook và `.codex/config.toml` của repo chỉ chạy khi project được trust và hook được review trong `/hooks`.
+- 1. Codex sửa file harness hoặc file "phải hỏi" thì chặn cứng; Penn mở khoá bằng cách mở Codex với `RUN_PLANNER_ALLOW_PROTECTED=1`.
+- 2. Thêm `Edit(./scripts/sync-harness.mjs)`, `Edit(./scripts/harness/**)` vào `ask` của `.claude/settings.json`.
+- 3. `.codex/config.toml`: `sandbox_mode = "workspace-write"`, `approval_policy = "on-request"`.
+- Lệnh hook trong `.codex/hooks.json` đi qua loader tự tìm gốc repo; không tìm thấy hook thì exit 2 (fail-closed).
+
 ### Cần kiểm khi làm
 - Tài liệu Codex (https://developers.openai.com/codex/hooks): sửa file đi qua `apply_patch`, matcher `Edit|Write` không bắt được; chưa rõ đủ các trường `tool_input` của `Bash`.
 - Chuyển từ T34 (security-reviewer, Medium): `.codex/hooks.json` dùng đường dẫn tương đối `node .claude/hooks/...`; mở Codex ở thư mục con thì node không tìm thấy file, thoát mã 1 (không phải 2) nên không chặn gì. Dùng đường dẫn tính từ gốc repo (biến gốc dự án nếu Codex có, hoặc `git rev-parse --show-toplevel`) và thêm test chạy hook từ thư mục con.

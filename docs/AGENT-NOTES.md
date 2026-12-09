@@ -8,10 +8,14 @@ Những điều rút ra khi làm việc với Penn, dùng chung cho Claude Code 
 ## Môi trường
 - Làm trực tiếp trên Windows (Git Bash hoặc PowerShell), **không dùng WSL**. Penn đã tắt Smart App Control (2026-12-06) nên workerd, lefthook, semgrep, osv-scanner chạy được. Gặp lỗi "blocked by Device Guard" hoặc `spawn UNKNOWN` thì kiểm lại trạng thái Smart App Control trước.
 - Dùng `pnpm exec` thay `npx`.
-- **Codex phải mở ở gốc repo.** `.codex/hooks.json` gọi hook bằng đường dẫn tương đối (`node .claude/hooks/...`); mở ở thư mục con thì hook không tìm thấy file và không chặn gì. Hook của Codex cần bật trong config người dùng (cờ `codex_hooks`, xem tài liệu Codex). Cho tới khi xong T35, guard sửa file (`guard-files`) chưa bắt được `apply_patch` của Codex: tự giữ luật 3 và 7 của `AGENTS.md`.
+## Codex (T35)
+- Hook và `.codex/config.toml` của repo chỉ chạy khi project đã được trust và hook đã được duyệt trong `/hooks`. Penn làm việc này một lần trên mỗi máy; sau khi file hook đổi thì duyệt lại.
+- `.codex/hooks.json` gọi hook qua một loader `node -e` tự tìm gốc repo bằng `git rev-parse`, nên mở Codex ở thư mục con vẫn được. Không tìm thấy repo hoặc file hook thì hook chặn (exit 2), không âm thầm bỏ qua.
+- Codex không có `ask`, nên `apply_patch` vào file "phải hỏi" của luật 3 (harness, `.github/`, `docs/plan-engine-spec.md`, schema/migration, `wrangler.jsonc`, `design/`) bị chặn cứng. Khi Penn đồng ý, Penn mở lại Codex với biến môi trường `RUN_PLANNER_ALLOW_PROTECTED=1`. Biến này không mở khoá file secret.
+- Guard chỉ bắt `apply_patch` và lệnh shell khớp mẫu của `guard-bash`. Ghi file bằng lệnh shell (`echo >`, `sed -i`) không qua `guard-files`: vẫn phải tự giữ luật 3 và 7.
 
 ## Hook guard-bash chặn theo chữ
-`.claude/hooks/guard-bash.mjs` khớp chữ trên **toàn bộ** lệnh shell, kể cả heredoc, commit message và tên file:
+`.claude/hooks/guard-bash.mjs` khớp chữ trên lệnh shell, kể cả commit message và tên file. Thân heredoc ghi ra file (`cat > f <<'EOF'`, `tee`) được bỏ qua; heredoc đưa vào trình thông dịch (`bash`, `node`, `python`, ...) vẫn bị so khớp:
 - có cả "wrangler" và "deploy", hoặc "wrangler" và "secret" → bị chặn;
 - có "push" và "main" trong cùng lệnh → bị chặn (`gh pr create` không cần `--base main`);
 - có cụm push kèm cờ force → bị chặn;
