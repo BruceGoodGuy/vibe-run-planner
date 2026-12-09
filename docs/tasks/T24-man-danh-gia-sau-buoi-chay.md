@@ -28,4 +28,4 @@ Màn đánh giá đầy đủ như canvas, trên iPhone và desktop.
 - E2E trên cả 2 profile với dữ liệu mẫu Test 5K
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

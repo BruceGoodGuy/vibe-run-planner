@@ -38,7 +38,9 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T32 | [Rà soát và phát hành 1.0](T32-ra-soat-va-phat-hanh-1-0.md) | M7 · Hoàn thiện | T24, T25, T26, T27, T28, T29, T30, T31 | security pwa science | todo |
 | T33 | [Hiệu chỉnh nhiệt theo mô hình Daniels](T33-hieu-chinh-nhiet-theo-daniels.md) | M3 · Engine | T12 | science | todo |
 | T34 | [Harness dùng chung: luật, đồng bộ, ghi chú bàn giao](T34-harness-dung-chung.md) | M0 · Nền tảng | T01 | — | done |
-| T35 | [Guard và quyền cho Codex](T35-guard-va-quyen-cho-codex.md) | M0 · Nền tảng | T34 | security | review |
+| T35 | [Guard và quyền cho Codex](T35-guard-va-quyen-cho-codex.md) | M0 · Nền tảng | T34 | security | done |
+| T36 | [Siết harness sau review T33](T36-siet-harness-sau-t33.md) | M0 · Nền tảng | T35 | — | review |
+| T37 | [CI kiểm dung lượng file nhị phân](T37-ci-kiem-dung-luong-nhi-phan.md) | M0 · Nền tảng | T36 | security | todo |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

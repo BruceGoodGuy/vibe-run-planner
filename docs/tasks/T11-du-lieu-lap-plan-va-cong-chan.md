@@ -33,7 +33,7 @@ App biết đủ hay thiếu dữ liệu cá nhân để lập plan, và chặn 
 - E2E màn Dữ liệu lập plan trên iPhone
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Việc chuyển từ T12 (2026-12-08)
 - (Chỉ khi T33 bật hiệu chỉnh nhiệt và mô hình phân biệt nam/nữ) Hồ sơ cần trường **`heatReference`** (`men` | `women`): chọn bộ số liệu El Helou cho hiệu chỉnh nhiệt. Bắt buộc, không có mặc định, không tự suy từ thông tin khác. Giao diện giải thích đây là chọn bộ số liệu của nghiên cứu (bài báo chỉ có hai cột nam/nữ), không phải hỏi giới tính. Validate bằng Zod enum trong `contracts`.

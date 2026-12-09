@@ -30,7 +30,7 @@ Tính mục tiêu An toàn / Mục tiêu / Tham vọng kèm từng bước tính
 - Property test: mục tiêu Tham vọng ≤ Mục tiêu ≤ An toàn
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Đối chiếu canvas `MCrazyGoal` (planner, 2026-12-08)
 Chỉ dòng Riegel (5K 21:05 → 1:36:59,25, làm tròn lên ra 1:37:00), pace và số ngày tái tạo được.

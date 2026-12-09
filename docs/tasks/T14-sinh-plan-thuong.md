@@ -32,4 +32,4 @@ Từ hồ sơ + race ra plan theo tuần, đúng mọi quy tắc cấu trúc.
 - Golden fixtures (T17)
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

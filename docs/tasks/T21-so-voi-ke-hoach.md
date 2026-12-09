@@ -29,4 +29,4 @@ Mỗi buổi chạy được chấm theo tiêu chí đo được của bài kế
 - Unit test mỗi loại bài
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

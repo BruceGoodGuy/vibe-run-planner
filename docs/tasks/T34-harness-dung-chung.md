@@ -35,7 +35,7 @@ Claude Code và Codex làm việc theo cùng một bộ luật và quy trình, v
 - Unit test cho hook SessionStart: có `HANDOFF.md` thì in ra, không có thì không lỗi.
 
 ## Ghi chú
-_Claude điền khi làm._
+_Agent điền khi làm._
 
 ### Hỏi đáp và quyết định (2026-12-09, Penn duyệt plan)
 - Codex chỉ là dự phòng khi Claude hết token, không chạy song song.

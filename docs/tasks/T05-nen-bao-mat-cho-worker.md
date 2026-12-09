@@ -35,7 +35,7 @@ Mọi request đi qua các lớp bảo vệ mặc định trước khi có tính
 - Unit test từng middleware
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Câu hỏi và trả lời (2026-12-07, Penn chấp nhận mọi đề xuất)
 1. E2E bảo mật chạy trên bản build: thêm `webServer` thứ hai (`vite build && vite preview`, cổng riêng) chỉ cho `e2e/security/*`; e2e khác vẫn chạy `pnpm dev`.

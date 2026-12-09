@@ -4,7 +4,7 @@
 
 | Tầng | Công cụ | Chạy ở đâu | Bắt buộc cho |
 |---|---|---|---|
-| Unit (domain) | Vitest | Node, không mạng | Mọi hàm trong `packages/domain`, mục tiêu ≥ 90% nhánh |
+| Unit (domain) | Vitest | Node, không mạng | Mọi hàm trong `packages/domain`, mục tiêu ≥ 90% nhánh. Test cũng không import module Node: dữ liệu đối chiếu (ví dụ số liệu VDOT O2) sinh thành file `.ts` có kiểu trong package, không đọc `docs/` (lint chặn) |
 | Golden fixtures | Vitest | Node | Engine: 12 hồ sơ mẫu ra đúng plan kỳ vọng, so khớp từng byte |
 | Property-based | Vitest + fast-check | Node | Engine: mọi plan sinh ra đều qua V01–V15. Ngẫu nhiên **chỉ** có trong test |
 | Integration (worker) | Vitest + `@cloudflare/vitest-plugin` | Runtime Workers, D1 local | Route, middleware, repository |

@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { builtinModules } from 'node:module';
 
 /** Cấm dangerouslySetInnerHTML (XSS). Mọi khối no-restricted-syntax phải gộp mảng này, vì khối sau ghi đè khối trước. */
 const noDangerousHtml = [
@@ -139,6 +140,29 @@ export default tseslint.config(
           selector: 'CallExpression[callee.property.name=/^(prepare|exec|batch|dump)$/]',
           message: 'Không gọi D1 thô trong worker; dùng repository của @run-planner/db.',
         },
+      ],
+    },
+  },
+  {
+    // Domain không có I/O, kể cả file test (AGENTS.md luật 4; T36). Fixture là file `.ts` có kiểu
+    // trong package, không đọc `docs/` (docs/TESTING.md).
+    files: ['packages/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: `^(node:|(${builtinModules.filter((m) => !m.startsWith('_')).join('|')})(/|$))`,
+              message:
+                'Domain (cả test) không dùng module Node. Sinh dữ liệu thành file .ts trong package.',
+            },
+          ],
+        },
+      ],
+      '@typescript-eslint/triple-slash-reference': [
+        'error',
+        { types: 'never', path: 'never', lib: 'never' },
       ],
     },
   },

@@ -30,4 +30,4 @@ Nhắc bài buổi sáng và nhắc check-in khi buổi chạy vừa sync.
 - Unit test payload; e2e mock Push API
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

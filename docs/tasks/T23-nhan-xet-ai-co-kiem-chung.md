@@ -31,4 +31,4 @@ AI viết nhận xét, nhưng chỉ câu có dẫn chứng khớp số liệu m�
 - Fake AI adapter trong e2e
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
