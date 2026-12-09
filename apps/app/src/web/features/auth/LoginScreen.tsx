@@ -23,6 +23,8 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
       <Button
         variant="inverse"
         fullWidth
+        // Màn mẫu MLogin: nút chính cao 56 px, chữ 17 px.
+        className="min-h-14! text-[17px]!"
         icon={<PasskeyIcon />}
         onClick={() => void signIn()}
         disabled={busy}

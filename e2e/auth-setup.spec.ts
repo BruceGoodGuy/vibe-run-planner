@@ -25,7 +25,15 @@ test('thiết lập lần đầu bằng SETUP_TOKEN, đăng xuất rồi đăng 
   await expectNoSeriousA11yViolations(page);
 
   await page.getByLabel('Tên hiển thị').fill('Penn');
-  await page.getByLabel('Mã thiết lập').fill(E2E_SETUP_TOKEN);
+  // Mã sai: lỗi gắn vào ô "Mã thiết lập" và focus quay về ô đó.
+  const tokenField = page.getByLabel('Mã thiết lập');
+  await tokenField.fill('x'.repeat(40));
+  await page.getByRole('button', { name: 'Tạo passkey' }).click();
+  await expect(tokenField).toHaveAttribute('aria-invalid', 'true');
+  await expect(tokenField).toHaveAccessibleDescription(/Mã thiết lập không đúng\./);
+  await expect(tokenField).toBeFocused();
+
+  await tokenField.fill(E2E_SETUP_TOKEN);
   await page.getByRole('button', { name: 'Tạo passkey' }).click();
   await expect(page.getByText('Xin chào, Penn.')).toBeVisible();
 

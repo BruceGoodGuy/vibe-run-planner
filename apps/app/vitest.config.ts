@@ -15,7 +15,8 @@ export default defineConfig({
   ],
   test: {
     name: 'worker',
-    include: ['src/worker/**/*.test.ts'],
+    // Hàm thuần của web (định dạng, ...) cũng chạy ở đây: workerd có đủ Intl.
+    include: ['src/worker/**/*.test.ts', 'src/web/**/*.test.ts'],
     setupFiles: ['./src/worker/testing/apply-migrations.ts'],
   },
 });

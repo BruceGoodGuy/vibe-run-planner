@@ -1,15 +1,19 @@
 import type { PasskeyDto, SessionDto } from '@run-planner/contracts';
-import { Button, Card } from '@run-planner/ui';
+import { Card } from '@run-planner/ui';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { authApi } from './api';
 import { formatDate, formatDayMonth } from './format';
 
+/** Hàng kẻ của màn mẫu: cao tối thiểu 56 px, kẻ `#D9E0EC`; hàng đầu không kẻ. */
+const ROW =
+  'flex min-h-14 items-center justify-between gap-3 border-t border-track py-2 first:border-t-0';
+
 /** Một hàng kẻ lưới trong card: nội dung bên trái, hành động bên phải. */
 function Row({ title, sub, aside }: { title: ReactNode; sub?: ReactNode; aside?: ReactNode }) {
   return (
-    <li className="flex min-h-12 items-center justify-between gap-3 border-t border-hairline py-2 first:border-t-0">
+    <li className={ROW}>
       <div className="min-w-0">
-        <div className="text-[15px] font-semibold">{title}</div>
+        <div className="text-[15px]">{title}</div>
         {sub && <div className="text-[13px] text-ink-2">{sub}</div>}
       </div>
       {aside}
@@ -20,6 +24,26 @@ function Row({ title, sub, aside }: { title: ReactNode; sub?: ReactNode; aside?:
 /** Nút dạng chữ đậm trong card (như màn mẫu), vùng bấm cao 48 px. */
 const linkButton = (color: string) =>
   `min-h-12 cursor-pointer border-0 bg-transparent p-0 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60 ${color}`;
+
+/** Nút viền của màn mẫu (`.btn`): cao 44 px, bo 10 px, viền `#D9E0EC`, chữ 14 px. */
+const ROW_BUTTON =
+  'min-h-11 shrink-0 cursor-pointer rounded-[10px] border border-track bg-white px-3.5 text-sm text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60';
+
+/** Khối của màn mẫu: tiêu đề in hoa nằm ngoài, phía trên card. */
+function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="m-0 px-1 text-[13px] font-bold uppercase tracking-[0.06em] text-ink-2">
+        {title}
+      </h2>
+      <Card as="div" className="gap-0! px-4! py-1!">
+        {children}
+      </Card>
+    </section>
+  );
+}
+
+const NOTICE = 'm-0 mt-3 rounded-xl px-3.5 py-3 text-sm font-semibold';
 
 const loadLists = () => Promise.all([authApi.listPasskeys(), authApi.listSessions()]);
 
@@ -83,26 +107,25 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
 
   return (
     <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-5 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
-      <h1 className="m-0 text-[28px] font-bold">Cài đặt</h1>
-
-      <div aria-live="polite">
-        {notice && (
-          <p
-            role={notice.kind === 'error' ? 'alert' : 'status'}
-            className={
-              notice.kind === 'error'
-                ? 'm-0 rounded-xl bg-err-bg px-3.5 py-3 text-sm font-semibold text-err'
-                : 'm-0 rounded-xl bg-good-bg px-3.5 py-3 text-sm font-semibold text-good'
-            }
-          >
-            {notice.text}
-          </p>
-        )}
+      {/* Hai vùng thông báo luôn có sẵn (để trình đọc màn hình bắt được thay đổi) và không chiếm
+          chỗ khi rỗng, vì nằm trong khối không có gap. */}
+      <div>
+        <h1 className="m-0 text-[28px] font-bold">Cài đặt</h1>
+        <div role="status">
+          {notice?.kind === 'ok' && (
+            <p className={`${NOTICE} bg-good-bg text-good`}>{notice.text}</p>
+          )}
+        </div>
+        <div role="alert">
+          {notice?.kind === 'error' && (
+            <p className={`${NOTICE} bg-err-bg text-err`}>{notice.text}</p>
+          )}
+        </div>
       </div>
 
-      <Card title="Passkey">
+      <Block id="security-passkeys" title="Passkey">
         {passkeys === null ? (
-          <p className="m-0 text-sm text-ink-2">Đang tải…</p>
+          <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>
         ) : (
           <ul className="m-0 list-none p-0">
             {passkeys.map((p) => (
@@ -118,19 +141,20 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
                   .join(' · ')}
                 aside={
                   passkeys.length > 1 && (
-                    <Button
-                      variant="ghost"
+                    <button
+                      type="button"
+                      className={ROW_BUTTON}
                       disabled={busy}
                       aria-label={`Xoá passkey ${p.deviceLabel ?? ''} thêm ${formatDate(p.createdAt)}`}
                       onClick={() => void run(() => authApi.removePasskey(p.id), 'Đã xoá passkey.')}
                     >
                       Xoá
-                    </Button>
+                    </button>
                   )
                 }
               />
             ))}
-            <li className="border-t border-hairline pt-2">
+            <li className={ROW}>
               <button
                 type="button"
                 className={linkButton('text-cobalt')}
@@ -142,11 +166,11 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
             </li>
           </ul>
         )}
-      </Card>
+      </Block>
 
-      <Card title="Phiên đăng nhập">
+      <Block id="security-sessions" title="Phiên đăng nhập">
         {sessions === null ? (
-          <p className="m-0 text-sm text-ink-2">Đang tải…</p>
+          <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>
         ) : (
           <ul className="m-0 list-none p-0">
             {sessions.map((s) => (
@@ -162,8 +186,9 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
                   s.current ? (
                     <span className="text-[13px] font-semibold text-good">Đang dùng</span>
                   ) : (
-                    <Button
-                      variant="ghost"
+                    <button
+                      type="button"
+                      className={ROW_BUTTON}
                       disabled={busy}
                       aria-label={`Đăng xuất phiên ${s.deviceLabel ?? ''} hoạt động ${formatDayMonth(s.lastSeenAt)}`}
                       onClick={() =>
@@ -171,13 +196,13 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
                       }
                     >
                       Đăng xuất
-                    </Button>
+                    </button>
                   )
                 }
               />
             ))}
             {sessions.length > 1 && (
-              <li className="border-t border-hairline pt-2">
+              <li className={ROW}>
                 <button
                   type="button"
                   className={linkButton('text-err')}
@@ -192,7 +217,7 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
             )}
           </ul>
         )}
-      </Card>
+      </Block>
 
       <button
         type="button"

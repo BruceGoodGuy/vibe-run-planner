@@ -12,15 +12,23 @@ export function SetupScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Lỗi thuộc về mã thiết lập thì gắn vào ô đó (aria-invalid, viền đỏ); lỗi khác hiện chung.
+  const [tokenError, setTokenError] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const tokenInput = e.currentTarget.querySelector<HTMLInputElement>('input[name="setupToken"]');
     setBusy(true);
     setError(null);
+    setTokenError(null);
     const res = await authApi.setup(token.trim(), displayName.trim());
     setBusy(false);
     if (res.ok) onSignedIn();
-    else
+    else if (res.error.code === 'setup_token_invalid') {
+      setTokenError(res.error.message);
+      // Đưa focus về ô lỗi để trình đọc màn hình đọc nhãn, aria-invalid và lời báo lỗi.
+      tokenInput?.focus();
+    } else
       setError(
         res.error.code === 'invalid_body' ? 'Kiểm tra lại tên và mã thiết lập.' : res.error.message,
       );
@@ -31,7 +39,8 @@ export function SetupScreen({ onSignedIn }: { onSignedIn: () => void }) {
       title="Thiết lập"
       lead="Tạo passkey đầu tiên bằng mã thiết lập. Chỉ làm được một lần, khi app chưa có tài khoản."
     >
-      <Card as="div" className="text-ink">
+      {/* Card trắng trong `.on-cobalt`: viền focus trả về cobalt, không thì trắng trên nền trắng. */}
+      <Card as="div" className="text-ink [&_:focus-visible]:outline-cobalt">
         <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
           <Field
             label="Tên hiển thị"
@@ -50,6 +59,7 @@ export function SetupScreen({ onSignedIn }: { onSignedIn: () => void }) {
             required
             minLength={32}
             hint="Giá trị SETUP_TOKEN đã đặt cho app."
+            error={tokenError}
             value={token}
             onChange={(e) => setToken(e.target.value)}
           />

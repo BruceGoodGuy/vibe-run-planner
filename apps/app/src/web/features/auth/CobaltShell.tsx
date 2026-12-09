@@ -11,35 +11,38 @@ export function CobaltShell({
   children: ReactNode;
 }) {
   return (
-    <main className="on-cobalt mx-auto box-border flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-cobalt px-6 pt-[max(72px,calc(env(safe-area-inset-top)+32px))] pb-[max(40px,env(safe-area-inset-bottom))] text-white">
-      <div className="flex flex-col gap-3.5">
-        <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-          <rect
-            x="4"
-            y="14"
-            width="48"
-            height="28"
-            rx="14"
-            fill="none"
-            className="stroke-lime"
-            strokeWidth="3"
-          />
-          <rect
-            x="12"
-            y="22"
-            width="32"
-            height="12"
-            rx="6"
-            fill="none"
-            className="stroke-subtle"
-            strokeWidth="2"
-          />
-        </svg>
-        <h1 className="m-0 text-[32px] font-bold leading-[1.15]">{title}</h1>
-        <p className="m-0 text-base leading-normal text-on-cobalt">{lead}</p>
-      </div>
-      <div className="mt-auto flex flex-col gap-3.5 pt-8">{children}</div>
-    </main>
+    // Nền cobalt tràn hết bề ngang (desktop), nội dung giữ tối đa 430 px như màn mẫu.
+    <div className="on-cobalt min-h-[100dvh] bg-cobalt text-white">
+      <main className="mx-auto box-border flex min-h-[100dvh] w-full max-w-[430px] flex-col px-6 pt-[max(72px,calc(env(safe-area-inset-top)+32px))] pb-[max(40px,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col gap-3.5">
+          <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+            <rect
+              x="4"
+              y="14"
+              width="48"
+              height="28"
+              rx="14"
+              fill="none"
+              className="stroke-lime"
+              strokeWidth="3"
+            />
+            <rect
+              x="12"
+              y="22"
+              width="32"
+              height="12"
+              rx="6"
+              fill="none"
+              className="stroke-subtle"
+              strokeWidth="2"
+            />
+          </svg>
+          <h1 className="m-0 text-[32px] font-bold leading-[1.15]">{title}</h1>
+          <p className="m-0 text-base leading-normal text-on-cobalt">{lead}</p>
+        </div>
+        <div className="mt-auto flex flex-col gap-3.5 pt-8">{children}</div>
+      </main>
+    </div>
   );
 }
 
