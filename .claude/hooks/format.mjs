@@ -4,14 +4,16 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { projectDir, readInput } from './_lib.mjs';
-import { targetFiles } from './payload.mjs';
+import { isOutside, repoRelative, targetFiles } from './payload.mjs';
 
 const input = readInput();
 const bin = (n) => join(projectDir, 'node_modules', '.bin', process.platform === 'win32' ? `${n}.cmd` : n);
 const notes = [];
 
-for (const { path, action } of targetFiles(input)) {
+for (const { path, action } of targetFiles(input) ?? []) {
   if (action === 'read' || action === 'delete') continue;
+  // Chỉ format file trong repo (không chạy prettier/eslint với config nằm ngoài repo).
+  if (isOutside(repoRelative(projectDir, input, path))) continue;
   const abs = resolve(input?.cwd ?? projectDir, path);
   if (!existsSync(abs)) continue;
   if (/\.(ts|tsx|js|mjs|cjs|json|css|md|yml|yaml|html)$/.test(abs) && existsSync(bin('prettier'))) {

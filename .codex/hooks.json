@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" session-context.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url'),p=process,f=function(m){p.stderr.write('[harness] '+m+'\\n');p.exit(2)};let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){f('Khong tim thay goc repo git, chan de an toan.')}p.env.RUN_PLANNER_AGENT='codex';if(p.env.RUN_PLANNER_ALLOW_PROTECTED!=='1'){let d=1;try{c.execFileSync('git',['diff','--quiet','origin/main','--','.claude/hooks','.codex/hooks.json'],{cwd:r,stdio:'ignore'});d=0}catch(e){}if(d)f('Hook trong .claude/hooks hoac .codex/hooks.json khac origin/main (hoac chua co origin/main). Chay git fetch; neu Penn dang cho sua harness thi Penn mo Codex voi RUN_PLANNER_ALLOW_PROTECTED=1.')}import(u.pathToFileURL(r+'/.claude/hooks/'+p.argv[1]).href).catch(function(e){f('Loi hook '+p.argv[1]+': '+e.message)})\" session-context.mjs"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" guard-bash.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url'),p=process,f=function(m){p.stderr.write('[harness] '+m+'\\n');p.exit(2)};let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){f('Khong tim thay goc repo git, chan de an toan.')}p.env.RUN_PLANNER_AGENT='codex';if(p.env.RUN_PLANNER_ALLOW_PROTECTED!=='1'){let d=1;try{c.execFileSync('git',['diff','--quiet','origin/main','--','.claude/hooks','.codex/hooks.json'],{cwd:r,stdio:'ignore'});d=0}catch(e){}if(d)f('Hook trong .claude/hooks hoac .codex/hooks.json khac origin/main (hoac chua co origin/main). Chay git fetch; neu Penn dang cho sua harness thi Penn mo Codex voi RUN_PLANNER_ALLOW_PROTECTED=1.')}import(u.pathToFileURL(r+'/.claude/hooks/'+p.argv[1]).href).catch(function(e){f('Loi hook '+p.argv[1]+': '+e.message)})\" guard-bash.mjs"
           }
         ]
       },
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" guard-files.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url'),p=process,f=function(m){p.stderr.write('[harness] '+m+'\\n');p.exit(2)};let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){f('Khong tim thay goc repo git, chan de an toan.')}p.env.RUN_PLANNER_AGENT='codex';if(p.env.RUN_PLANNER_ALLOW_PROTECTED!=='1'){let d=1;try{c.execFileSync('git',['diff','--quiet','origin/main','--','.claude/hooks','.codex/hooks.json'],{cwd:r,stdio:'ignore'});d=0}catch(e){}if(d)f('Hook trong .claude/hooks hoac .codex/hooks.json khac origin/main (hoac chua co origin/main). Chay git fetch; neu Penn dang cho sua harness thi Penn mo Codex voi RUN_PLANNER_ALLOW_PROTECTED=1.')}import(u.pathToFileURL(r+'/.claude/hooks/'+p.argv[1]).href).catch(function(e){f('Loi hook '+p.argv[1]+': '+e.message)})\" guard-files.mjs"
           }
         ]
       }
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" format.mjs"
+            "command": "node -e \"const c=require('child_process'),u=require('url'),p=process,f=function(m){p.stderr.write('[harness] '+m+'\\n');p.exit(2)};let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){f('Khong tim thay goc repo git, chan de an toan.')}p.env.RUN_PLANNER_AGENT='codex';if(p.env.RUN_PLANNER_ALLOW_PROTECTED!=='1'){let d=1;try{c.execFileSync('git',['diff','--quiet','origin/main','--','.claude/hooks','.codex/hooks.json'],{cwd:r,stdio:'ignore'});d=0}catch(e){}if(d)f('Hook trong .claude/hooks hoac .codex/hooks.json khac origin/main (hoac chua co origin/main). Chay git fetch; neu Penn dang cho sua harness thi Penn mo Codex voi RUN_PLANNER_ALLOW_PROTECTED=1.')}import(u.pathToFileURL(r+'/.claude/hooks/'+p.argv[1]).href).catch(function(e){f('Loi hook '+p.argv[1]+': '+e.message)})\" format.mjs"
           }
         ]
       }
@@ -47,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const c=require('child_process'),u=require('url');let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){process.stderr.write('[harness] Khong tim thay goc repo git, chan de an toan.\\n');process.exit(2)}import(u.pathToFileURL(r+'/.claude/hooks/'+process.argv[1]).href).catch(function(e){process.stderr.write('[harness] Loi hook '+process.argv[1]+': '+e.message+'\\n');process.exit(2)})\" stop-gate.mjs",
+            "command": "node -e \"const c=require('child_process'),u=require('url'),p=process,f=function(m){p.stderr.write('[harness] '+m+'\\n');p.exit(2)};let r;try{r=c.execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch(e){f('Khong tim thay goc repo git, chan de an toan.')}p.env.RUN_PLANNER_AGENT='codex';if(p.env.RUN_PLANNER_ALLOW_PROTECTED!=='1'){let d=1;try{c.execFileSync('git',['diff','--quiet','origin/main','--','.claude/hooks','.codex/hooks.json'],{cwd:r,stdio:'ignore'});d=0}catch(e){}if(d)f('Hook trong .claude/hooks hoac .codex/hooks.json khac origin/main (hoac chua co origin/main). Chay git fetch; neu Penn dang cho sua harness thi Penn mo Codex voi RUN_PLANNER_ALLOW_PROTECTED=1.')}import(u.pathToFileURL(r+'/.claude/hooks/'+p.argv[1]).href).catch(function(e){f('Loi hook '+p.argv[1]+': '+e.message)})\" stop-gate.mjs",
             "timeout": 300
           }
         ]

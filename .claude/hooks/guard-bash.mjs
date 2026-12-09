@@ -1,18 +1,31 @@
 // PreToolUse (Bash): chặn lệnh nguy hiểm, kể cả khi lọt qua permission rules
 // (ví dụ lệnh lồng trong `bash -c` hoặc gọi bằng đường dẫn tuyệt đối).
-import { readInput, block } from './_lib.mjs';
+// Đây là lớp chặn theo chữ, best-effort: không thay được việc agent tự giữ luật 3 và 7.
+import { readInput, block, projectDir } from './_lib.mjs';
+import { commandText, fileViolation, isCodex, patchFiles, unlocked } from './payload.mjs';
 
 const input = readInput();
-const cmd = String(input?.tool_input?.command ?? '');
+const cmd = commandText(input?.tool_input?.command);
+const deny = (why) => block(`${why}\nLệnh bị chặn: ${cmd.slice(0, 200)}`);
 
-// Thân heredoc ghi ra file (`cat > f <<'EOF'` hoặc `tee`) là dữ liệu, không phải lệnh: bỏ đi trước khi
-// so khớp để không chặn nhầm nội dung có chữ như "push --force" (T35). Heredoc đưa vào shell hay
-// trình thông dịch (`bash <<EOF`, `node <<EOF`, ...) vẫn được kiểm vì dòng mở không có cat/tee.
-const HEREDOC = /^([^\n]*\b(?:cat|tee)\b[^\n]*<<-?\s*(['"]?)([A-Za-z_]\w*)\2[^\n]*)\n[\s\S]*?\n[ \t]*\3[ \t]*(?=\n|$)/gm;
-// Dòng mở có nhắc tới shell hay trình thông dịch (kể cả `cat <<EOF | bash`) thì giữ nguyên để kiểm cả thân.
-const INTERPRETER = /\b(bash|sh|zsh|dash|pwsh|powershell|cmd|node|python3?|deno|bun|eval|source)\b/;
-const stripped = cmd.replace(HEREDOC, (whole, open) => (INTERPRETER.test(open) ? whole : open));
-const c = stripped.replace(/\s+/g, ' ');
+// Thân heredoc chỉ ghi ra file là dữ liệu, không phải lệnh: bỏ đi trước khi so khớp để không chặn nhầm
+// nội dung có chữ như "push --force" (T35). Chỉ bỏ khi cả dòng mở khớp đúng dạng
+// `cat > file <<'EOF'` hoặc `tee [-a] file <<'EOF'` (delimiter nháy đơn, không pipe, không ký tự lạ).
+const OPEN_WRITE_ONLY = /^\s*(?:cat\s*>>?\s*[\w./-]+|tee\s+(?:-a\s+)?[\w./-]+)\s*<<-?\s*'(\w+)'\s*$/;
+function stripHeredocs(text) {
+  const lines = text.split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    out.push(lines[i]);
+    const tag = OPEN_WRITE_ONLY.exec(lines[i])?.[1];
+    if (!tag) continue;
+    const end = lines.findIndex((l, j) => j > i && l.trim() === tag);
+    if (end !== -1) i = end;
+  }
+  return out.join('\n');
+}
+// Bỏ nháy để `--for''ce` hay `.dev''.vars` không lọt.
+const c = stripHeredocs(cmd).replace(/['"]/g, '').replace(/\s+/g, ' ');
 
 const rules = [
   [/\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b/i, 'Không dùng `rm -rf`. Xoá từng file cụ thể hoặc hỏi Penn.'],
@@ -22,12 +35,36 @@ const rules = [
   [/\bgit\s+push\b.*(--force|\s-f\b|--force-with-lease)/, 'Không force push.'],
   [/\bgit\s+push\b.*\b(main|master)\b/, 'Không push thẳng lên `main`. Làm trên nhánh `task/*` và mở PR.'],
   [/\bgit\s+(commit|push)\b.*--no-verify\b/, 'Không bỏ qua git hook (`--no-verify`).'],
-  [/(^|[\s'"/=<>])\.(dev\.vars|env)(\.(?!example\b)[\w-]+)?(?=$|[\s'";|&>])/, 'Không đọc hoặc ghi file secret (`.dev.vars`, `.env*`). File `*.example` thì được.'],
   [/\b(curl|wget)\b[^|]*\|\s*(ba|z)?sh\b/, 'Không chạy script tải từ mạng qua pipe vào shell.'],
   [/\bsudo\b/, 'Không dùng sudo.'],
   [/\b(playwright|vitest)\b.*--(update-snapshots|-u\b)/, 'Cập nhật snapshot/fixture cần Penn đồng ý. Hỏi trước.'],
   [/\bchmod\s+-R\s+777\b/, 'Không mở quyền 777.'],
 ];
+for (const [re, why] of rules) if (re.test(c)) deny(why);
 
-for (const [re, why] of rules) if (re.test(c)) block(`${why}\nLệnh bị chặn: ${cmd.slice(0, 200)}`);
+// File secret: token bắt đầu bằng `.dev.v` hoặc `.env` (kể cả glob, chữ hoa), trừ `*.example`;
+// và mọi glob trên dotfile (`.d?v.vars`, `./.*vars`).
+const SECRET_HINT = 'Không đọc hoặc ghi file secret (`.dev.vars`, `.env*`). File `*.example` thì được.';
+const SECRET_TOKEN = /(?:^|[\s/\\=<>,])(\.(?:dev\.v|env)[^\s;|&>),]*)/gi;
+for (const [, token] of c.matchAll(SECRET_TOKEN)) if (!/\.example$/i.test(token)) deny(SECRET_HINT);
+if (/(?:^|[\s/\\=<>,])\.[^\s;|&>),/\\]*[*?[]/.test(c)) deny(`Không dùng glob trên file ẩn (dễ khớp file secret). ${SECRET_HINT}`);
+
+// `apply_patch` gọi qua shell: áp đúng kiểm của guard-files.
+if (/\bapply_patch\b/.test(cmd)) {
+  for (const file of patchFiles(cmd)) {
+    const why = fileViolation(projectDir, { ...input, tool_name: 'apply_patch' }, file);
+    if (why) deny(why);
+  }
+}
+
+// Codex không có `ask`: lệnh shell vừa nhắc tới file "phải hỏi" vừa có thao tác ghi thì chặn (best-effort).
+if (isCodex(input) && !unlocked()) {
+  const PROTECTED_MENTION =
+    /(?:^|[\s=/\\,(<>:])(?:\.github|\.claude|\.agents|\.codex|agents\.md|claude\.md|docs[\\/]plan-engine-spec|scripts[\\/]sync-harness|scripts[\\/]harness|packages[\\/]db[\\/](?:src[\\/])?schema|migrations[\\/]|wrangler\.jsonc|design[\\/]|[\w.-]*~\d)/i;
+  const WRITES =
+    /(>|\b(?:sed\s+-i|perl\s+-[a-z]*i|tee|cp|mv|rm|del|erase|move|copy|ren|rename|mkdir|touch|ln|install|truncate|dd|chmod|set-content|add-content|out-file|new-item|remove-item|copy-item|move-item|rename-item|writefile\w*|appendfile\w*|rmsync|unlink\w*|createwritestream|open|git\s+(?:checkout|restore|reset|stash|apply|am|mv|rm|clean|switch)|patch|apply_patch)\b)/i;
+  if (PROTECTED_MENTION.test(c) && WRITES.test(c)) {
+    deny('Lệnh shell có vẻ ghi vào file cần Penn cho phép (luật 3 AGENTS.md: harness, `.github/`, spec, schema/migration, `wrangler.jsonc`, `design/`). Hỏi Penn; khi Penn đồng ý, Penn mở lại Codex với RUN_PLANNER_ALLOW_PROTECTED=1.');
+  }
+}
 process.exit(0);

@@ -12,7 +12,10 @@ Những điều rút ra khi làm việc với Penn, dùng chung cho Claude Code 
 - Hook và `.codex/config.toml` của repo chỉ chạy khi project đã được trust và hook đã được duyệt trong `/hooks`. Penn làm việc này một lần trên mỗi máy; sau khi file hook đổi thì duyệt lại.
 - `.codex/hooks.json` gọi hook qua một loader `node -e` tự tìm gốc repo bằng `git rev-parse`, nên mở Codex ở thư mục con vẫn được. Không tìm thấy repo hoặc file hook thì hook chặn (exit 2), không âm thầm bỏ qua.
 - Codex không có `ask`, nên `apply_patch` vào file "phải hỏi" của luật 3 (harness, `.github/`, `docs/plan-engine-spec.md`, schema/migration, `wrangler.jsonc`, `design/`) bị chặn cứng. Khi Penn đồng ý, Penn mở lại Codex với biến môi trường `RUN_PLANNER_ALLOW_PROTECTED=1`. Biến này không mở khoá file secret.
-- Guard chỉ bắt `apply_patch` và lệnh shell khớp mẫu của `guard-bash`. Ghi file bằng lệnh shell (`echo >`, `sed -i`) không qua `guard-files`: vẫn phải tự giữ luật 3 và 7.
+- Guard chỉ bắt `apply_patch` và lệnh shell khớp mẫu của `guard-bash`. Những việc sau không bị hook chặn, Codex phải tự giữ luật 3 và 7:
+  - ghi file bằng lệnh shell (`echo >`, `sed -i`, `Set-Content`), kể cả vào `.claude/hooks/*.mjs`: Codex chỉ đòi duyệt lại khi `.codex/hooks.json` đổi, không khi file hook mà loader import đổi;
+  - lệnh chạy local thuộc luật 3 như `drizzle-kit generate` (tạo migration), `git reset`, `git rebase`. Lệnh cần mạng (`pnpm add`, `gh pr merge`, push) thì sandbox `workspace-write` buộc xin quyền.
+- `[features] hooks = true` trong `.codex/config.toml` theo tài liệu Codex (`codex_hooks` là tên cũ). Nếu Codex không nhận cờ ở config của project thì đặt trong config người dùng.
 
 ## Hook guard-bash chặn theo chữ
 `.claude/hooks/guard-bash.mjs` khớp chữ trên lệnh shell, kể cả commit message và tên file. Thân heredoc ghi ra file (`cat > f <<'EOF'`, `tee`) được bỏ qua; heredoc đưa vào trình thông dịch (`bash`, `node`, `python`, ...) vẫn bị so khớp:

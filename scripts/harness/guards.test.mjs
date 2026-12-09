@@ -1,5 +1,13 @@
 // Guard dùng chung cho Claude Code và Codex (T35): payload thật của hai công cụ, chạy như tiến trình riêng.
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -24,7 +32,7 @@ const SECRET = '.dev' + '.vars';
 const FORCE = 'push --' + 'force';
 
 function run(hook, input, { root = repo(), env = {} } = {}) {
-  const e = { ...process.env, CLAUDE_PROJECT_DIR: root, ...env };
+  const e = { ...process.env, CLAUDE_PROJECT_DIR: root };
   delete e.RUN_PLANNER_ALLOW_PROTECTED;
   Object.assign(e, env);
   return spawnSync(process.execPath, [join(hooksDir, hook)], {
@@ -87,6 +95,21 @@ describe('guard-files với apply_patch của Codex', () => {
     expect(run('guard-files.mjs', add('.env.local')).status).toBe(2);
     expect(run('guard-files.mjs', add(`apps/app/${SECRET}.example`)).status).toBe(0);
   });
+
+  it.each([
+    '.GITHUB/workflows/x.yml',
+    'Docs/Plan-Engine-Spec.md',
+    'agents.md',
+    `apps/app/${SECRET.toUpperCase()}`,
+  ])('viết hoa khác đi vẫn chặn (NTFS không phân biệt hoa thường): %s', (path) =>
+    expect(run('guard-files.mjs', add(path)).status).toBe(2),
+  );
+
+  it('đường dẫn tuyệt đối trong patch vẫn chặn', () => {
+    const root = repo();
+    const r = run('guard-files.mjs', add(join(root, '.github/x.yml')), { root });
+    expect(r.status).toBe(2);
+  });
 });
 
 describe('guard-files với Claude Code (hồi quy)', () => {
@@ -118,10 +141,28 @@ describe('guard-files với Claude Code (hồi quy)', () => {
 describe('guard-bash', () => {
   const bash = (command) => run('guard-bash.mjs', { tool_name: 'Bash', tool_input: { command } });
 
-  it.each([`cat apps/app/${SECRET}`, `git ${FORCE} origin task/x`, 'pnpm exec wrangler deploy'])(
-    'chặn: %s',
-    (cmd) => expect(bash(cmd).status).toBe(2),
-  );
+  it.each([
+    `cat apps/app/${SECRET}`,
+    `cat ${SECRET}*`,
+    'cat apps/app/.dev.v*',
+    'Get-Content .env?local',
+    `type apps\\app\\${SECRET}`,
+    `cat apps/app/${SECRET.toUpperCase()}`,
+    `git ${FORCE} origin task/x`,
+    'pnpm exec wrangler deploy',
+  ])('chặn: %s', (cmd) => expect(bash(cmd).status).toBe(2));
+
+  it('file secret dạng .example thì cho qua', () => {
+    expect(bash(`cat apps/app/${SECRET}.example`).status).toBe(0);
+  });
+
+  it.each([
+    ['pipe vào xargs', `cat <<EOF | xargs -I{} sh -c {}\ngit ${FORCE} origin x\nEOF`],
+    ['pipe vào bash', `cat <<'EOF' | bash\ngit ${FORCE}\nEOF`],
+    ['không ghi ra file', `cat <<'EOF'\ngit ${FORCE}\nEOF`],
+    ['heredoc không nháy có $()', `cat > a.md <<EOF\n$(git ${FORCE})\nEOF`],
+    ['dòng mở có &&', `cat > a.md <<'EOF' && sh a.md\ngit ${FORCE}\nEOF`],
+  ])('heredoc %s thì vẫn kiểm thân', (_, cmd) => expect(bash(cmd).status).toBe(2));
 
   it('nội dung heredoc ghi ra file không bị so khớp', () => {
     const cmd = `cat > notes.md <<'EOF'\nĐừng bao giờ git ${FORCE}\nEOF\necho xong`;
@@ -151,39 +192,156 @@ describe('.codex/hooks.json', () => {
     expect(config.PostToolUse.map((h) => h.matcher)).toEqual(['^apply_patch$']);
   });
 
-  function shell(command, cwd, input) {
+  it('mọi lệnh hook dùng chung một loader, chỉ khác tên file hook', () => {
+    const commands = Object.values(config).flatMap((groups) =>
+      groups.flatMap((g) => g.hooks.map((h) => h.command)),
+    );
+    expect(commands).toHaveLength(5);
+    const loaders = new Set(commands.map((c) => c.replace(/ [\w-]+\.mjs$/, '')));
+    expect(loaders.size).toBe(1);
+    for (const c of commands) expect(c).toMatch(/^node -e "[^"$`]+" [\w-]+\.mjs$/);
+  });
+
+  function shell(command, cwd, input, env = {}) {
     const e = { ...process.env };
-    delete e.CLAUDE_PROJECT_DIR;
+    for (const k of ['CLAUDE_PROJECT_DIR', 'RUN_PLANNER_ALLOW_PROTECTED', 'RUN_PLANNER_AGENT'])
+      delete e[k];
     return spawnSync(command, {
       cwd,
-      env: e,
+      env: { ...e, ...env },
       shell: true,
       input: JSON.stringify(input),
       encoding: 'utf8',
     });
   }
 
-  it('chạy được từ thư mục con, tự tìm gốc repo', () => {
+  // Repo tạm có hook đã commit và `origin/main` trỏ vào commit đó, như một bản clone sạch.
+  function codexRepo() {
     const root = repo();
     cpSync(hooksDir, join(root, '.claude/hooks'), { recursive: true });
+    mkdirSync(join(root, '.codex'));
+    cpSync(join(repoRoot, '.codex/hooks.json'), join(root, '.codex/hooks.json'));
+    const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-gpg-sign', '-m', 'init');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    return root;
+  }
+
+  it('chạy được từ thư mục con, tự tìm gốc repo', () => {
+    const root = codexRepo();
     const sub = join(root, 'apps/app/src');
     mkdirSync(sub, { recursive: true });
     const guard = commandFor('PreToolUse', '^apply_patch$');
     expect(shell(guard, sub, add('.github/x.yml')).status).toBe(2);
     expect(shell(guard, sub, add('apps/app/src/x.ts')).status).toBe(0);
     const bashGuard = commandFor('PreToolUse', '^Bash$');
+    const bashIn = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+    expect(shell(bashGuard, sub, bashIn(`cat ${SECRET}`)).status).toBe(2);
+    // Loader báo cho hook biết đang chạy trong Codex: ghi vào harness qua shell bị chặn.
     expect(
-      shell(bashGuard, sub, { tool_name: 'Bash', tool_input: { command: `cat ${SECRET}` } }).status,
+      shell(bashGuard, sub, bashIn('echo x > ../../../.claude/hooks/guard-bash.mjs')).status,
     ).toBe(2);
+    expect(shell(bashGuard, sub, bashIn('cat ../../../AGENTS.md')).status).toBe(0);
   });
 
-  it('ngoài repo git hoặc thiếu file hook thì chặn (fail-closed)', () => {
+  it('hook bị sửa so với origin/main thì chặn, trừ khi Penn mở khoá', () => {
+    const root = codexRepo();
+    writeFileSync(join(root, '.claude/hooks/guard-files.mjs'), 'process.exit(0);\n');
+    const guard = commandFor('PreToolUse', '^apply_patch$');
+    const r = shell(guard, root, add('src/x.ts'));
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('origin/main');
+    expect(shell(guard, root, add('src/x.ts'), { RUN_PLANNER_ALLOW_PROTECTED: '1' }).status).toBe(
+      0,
+    );
+  });
+
+  it('ngoài repo git, thiếu origin/main hoặc thiếu file hook thì chặn (fail-closed)', () => {
     const guard = commandFor('PreToolUse', '^apply_patch$');
     const outside = realpathSync.native(mkdtempSync(join(tmpdir(), 'nogit-')));
     dirs.push(outside);
     const r = shell(guard, outside, add('src/x.ts'));
     expect(r.status).toBe(2);
     expect(r.stderr).toContain('[harness]');
-    expect(shell(guard, repo(), add('src/x.ts')).status).toBe(2); // repo không có .claude/hooks
+    expect(shell(guard, repo(), add('src/x.ts')).status).toBe(2); // không có origin/main
+    const unlockedEnv = { RUN_PLANNER_ALLOW_PROTECTED: '1' };
+    expect(shell(guard, repo(), add('src/x.ts'), unlockedEnv).status).toBe(2); // không có .claude/hooks
+  });
+});
+
+describe('các cách lách do security-reviewer tìm ra (T35)', () => {
+  const bash = (command, env) =>
+    run('guard-bash.mjs', { tool_name: 'Bash', tool_input: { command } }, { env });
+  const codex = { RUN_PLANNER_AGENT: 'codex' };
+
+  it.each([
+    'CLAUDE~1/hooks/guard-files.mjs',
+    'AGENTS.md::$DATA',
+    'src/a.ts:x',
+    ['', '', '?', 'C:', 'repo', '.github', 'x.yml'].join('\\'),
+    '.github./x.yml',
+    'AGENTS.md.',
+  ])('đường dẫn dạng lạ thì chặn: %s', (path) => {
+    const r = run('guard-files.mjs', add(path));
+    expect(r.status).toBe(2);
+  });
+
+  it('header patch có khoảng trắng đầu dòng vẫn được nhận', () => {
+    expect(run('guard-files.mjs', patch('  *** Update File: AGENTS.md')).status).toBe(2);
+    expect(run('guard-files.mjs', patch('\t*** Add File: .github/x.yml', '+x')).status).toBe(2);
+  });
+
+  it('apply_patch không đọc được file nào thì chặn', () => {
+    expect(run('guard-files.mjs', { tool_name: 'apply_patch', tool_input: {} }).status).toBe(2);
+    const garbled = {
+      tool_name: 'apply_patch',
+      tool_input: { command: '*** Begin Patch\n*** Oops' },
+    };
+    expect(run('guard-files.mjs', garbled).status).toBe(2);
+  });
+
+  it('patch dạng mảng vẫn được đọc', () => {
+    const input = {
+      tool_name: 'apply_patch',
+      tool_input: { command: ['apply_patch', '*** Add File: .claude/x\n+x'] },
+    };
+    expect(run('guard-files.mjs', input).status).toBe(2);
+  });
+
+  it.each([
+    ['lệnh dạng mảng', ['git', 'push', '--force']],
+    ['secret dạng mảng', ['cat', SECRET]],
+  ])('guard-bash: %s', (_, command) => {
+    const r = run('guard-bash.mjs', { tool_name: 'Bash', tool_input: { command } });
+    expect(r.status).toBe(2);
+  });
+
+  it.each([
+    'cat .d?v.vars',
+    'cat .[d]ev.vars',
+    'cat ./.*vars',
+    `cat .dev''.vars`,
+    `git push --for''ce`,
+    `cat > a "<<EOF"\ngit ${FORCE}`,
+    `cat > a 'x <<EOF'\ngit ${FORCE}`,
+    `apply_patch <<'EOF'\n*** Update File: AGENTS.md\nEOF`,
+  ])('guard-bash chặn: %s', (cmd) => expect(bash(cmd).status).toBe(2));
+
+  it.each([
+    `node -e "require('fs').writeFileSync('.claude/hooks/guard-bash.mjs','')"`,
+    'sed -i s/a/b/ AGENTS.md',
+    'echo x >> .github/workflows/ci.yml',
+    'Set-Content -Path .codex\\hooks.json -Value x',
+    'cp /tmp/x CLAUDE~1/hooks/guard-files.mjs',
+  ])('Codex ghi file harness qua shell thì chặn: %s', (cmd) => {
+    expect(bash(cmd, codex).status).toBe(2);
+    expect(bash(cmd, { ...codex, RUN_PLANNER_ALLOW_PROTECTED: '1' }).status).toBe(0);
+  });
+
+  it('Codex đọc file harness qua shell thì cho qua; Claude ghi thì để luật ask xử lý', () => {
+    expect(bash('cat AGENTS.md', codex).status).toBe(0);
+    expect(bash('git diff .claude/hooks', codex).status).toBe(0);
+    expect(bash('sed -i s/a/b/ AGENTS.md').status).toBe(0);
   });
 });
