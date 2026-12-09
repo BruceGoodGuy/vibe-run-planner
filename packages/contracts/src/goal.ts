@@ -12,6 +12,9 @@ export const GOAL_INPUT_LIMITS = {
   longestRunKm: { min: 0, max: 500 },
 } as const;
 
+/** Miền nhiệt độ dự báo đã đối chiếu với VDOT O2, spec §3.5. */
+export const RACE_HEAT_FORECAST_RANGE_C = { min: 15, max: 35 } as const;
+
 const bounded = (l: { readonly min: number; readonly max: number }) =>
   z.number().min(l.min).max(l.max);
 
@@ -80,7 +83,16 @@ export const GoalStepSchema = z.discriminatedUnion('code', [
     longestRunKm: z.number().nullable(),
   }),
   step('HEAT_NOT_APPLIED', { forecastTemperatureC: z.number().nullable() }),
-  step('HEAT_FORECAST', { forecastTemperatureC: z.number(), baseTimeS: z.int().positive() }),
+  z.strictObject({
+    code: z.literal('HEAT_FORECAST'),
+    deltaS: z.int().nonnegative(),
+    inputs: z.strictObject({
+      forecastTemperatureC: bounded(RACE_HEAT_FORECAST_RANGE_C),
+      baseTimeS: z.int().positive(),
+    }),
+    source: z.literal('vdot-o2'),
+    evidence: z.literal('app_rule'),
+  }),
   step('PROGRESS', { capFraction: z.number(), daysToRace: z.int(), mode: GoalModeSchema }),
 ]);
 

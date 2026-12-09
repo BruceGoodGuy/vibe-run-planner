@@ -2,6 +2,7 @@ import {
   err,
   GOAL_INPUT_LIMITS,
   ok,
+  RACE_HEAT_FORECAST_RANGE_C,
   type GoalBreakdown,
   type GoalCondition,
   type GoalLevel,
@@ -82,8 +83,6 @@ export const GOAL_RULES = {
 
 // T33, spec §3.5. Cự ly và nhiệt độ nằm trong miền đã đối chiếu với VDOT O2.
 const HEAT_FORECAST_DISTANCES_M: readonly number[] = [5000, 10000, HALF_MARATHON_M];
-const HEAT_FORECAST_BASE_C = 15;
-const HEAT_FORECAST_MAX_C = 35;
 const HEAT_FORECAST_DIVISOR = 360;
 
 function forecastHeatStep(
@@ -91,24 +90,23 @@ function forecastHeatStep(
   baseTimeS: number,
   notes: GoalNoteCode[],
 ): GoalStep {
+  const { min, max } = RACE_HEAT_FORECAST_RANGE_C;
   if (
     forecastTemperatureC !== undefined &&
-    forecastTemperatureC >= HEAT_FORECAST_BASE_C &&
-    forecastTemperatureC <= HEAT_FORECAST_MAX_C &&
+    forecastTemperatureC >= min &&
+    forecastTemperatureC <= max &&
     HEAT_FORECAST_DISTANCES_M.includes(distanceM)
   ) {
     return {
       code: 'HEAT_FORECAST',
-      deltaS: Math.round(
-        (baseTimeS * (forecastTemperatureC - HEAT_FORECAST_BASE_C)) / HEAT_FORECAST_DIVISOR,
-      ),
+      deltaS: Math.round((baseTimeS * (forecastTemperatureC - min)) / HEAT_FORECAST_DIVISOR),
       inputs: { forecastTemperatureC, baseTimeS },
       source: 'vdot-o2',
       evidence: 'app_rule',
     };
   }
 
-  if (forecastTemperatureC !== undefined && forecastTemperatureC > HEAT_FORECAST_BASE_C) {
+  if (forecastTemperatureC !== undefined && forecastTemperatureC > min) {
     notes.push('RACE_HEAT_OUTSIDE_MODEL');
   }
   return {

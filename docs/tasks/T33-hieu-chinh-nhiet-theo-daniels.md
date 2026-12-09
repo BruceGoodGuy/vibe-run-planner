@@ -10,22 +10,22 @@
 | Spec | spec §2.1, §3.3, §3.5, §11.2 |
 
 ## Mục tiêu
-Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Daniels (ô Temperature trong Advanced Features của máy tính VDOT O2), cùng hệ với bảng VDOT, thay cho việc hiện không hiệu chỉnh.
+Hiệu chỉnh thời gian mục tiêu ngày đua của T13 theo dự báo nhiệt độ, dùng công thức đối chiếu với máy tính VDOT O2 cho 5K, 10K và HM từ 15°C đến 35°C.
 
 ## Phạm vi
 - Thu số liệu từ VDOT O2 (bật Temperature): nhiều mốc × nhiều nhiệt độ (gồm 20–35°C), mỗi điểm có ảnh chụp và ngày truy cập
 - Tìm hiểu mô hình: nhiệt độ hay chỉ số nào (có độ ẩm không), bắt đầu từ mức nào, có khác theo cự ly không
-- Quyết định với Penn: dùng mô hình Daniels, hay tiếp tục không hiệu chỉnh; cân nhắc người đã quen nóng
-- Nếu dùng: bảng hằng số sinh sẵn, hàm thuần, cờ trên giao diện, cập nhật spec §3.3, §11.2
-- Nhiệt **ngày race** theo dự báo (mở rộng từ T13, Penn duyệt 2026-12-08): dòng `HEAT_NOT_APPLIED` của `computeGoal` (mục tiêu T13) hiện là 0 s; xét thay bằng mô hình Daniels, cập nhật spec §3.5
+- Đối chiếu hai chiều của máy tính và đưa kết quả cho Penn quyết định phạm vi áp dụng, có cân nhắc người đã quen nóng
+- Áp dụng chiều dự báo trong `computeGoal` (T13). Trả dòng hiệu chỉnh có số giây, đầu vào và nguồn để giao diện dùng. Cập nhật spec §3.3, §3.5 và §11.2
 
 ## Ngoài phạm vi
 - Hiệu chỉnh độ cao (Altitude)
+- Hiệu chỉnh mốc thành tích hoặc VDOT
 
 ## Tiêu chí nghiệm thu
-- [ ] Mọi con số có nguồn (ảnh VDOT O2 hoặc tài liệu Daniels), test đối chiếu từng điểm
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] Mọi con số có nguồn (ảnh VDOT O2 hoặc tài liệu Daniels), test đối chiếu từng điểm
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Unit test đối chiếu với số liệu VDOT O2 có nhiệt độ
@@ -50,3 +50,10 @@ Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Da
 
 - Chỉ áp dụng chiều dự báo của VDOT O2 cho mục tiêu ngày đua T13 ở 5K, 10K và HM trong dải 15–35°C. Mốc thành tích dùng thời gian đo được để tra VDOT.
 - Penn duyệt riêng việc cập nhật `docs/plan-engine-spec.md` theo phạm vi trên và việc tăng `ENGINE_VERSION` từ 2 lên 3. Mọi thay đổi golden fixture vẫn cần duyệt riêng nếu phát sinh.
+
+### Kết quả review ngày 2026-12-09
+
+- `pnpm check` đạt 645 test. `pnpm test:e2e` đạt 125 test trên iPhone 14 Pro Max và desktop. Ca passkey dành cho Chromium được cấu hình chỉ chạy trên Chromium.
+- `science-checker` KHỚP SPEC. Đối chiếu độc lập 120 giá trị nguồn, sai số tối đa 0 giây. Unit test của engine đối chiếu riêng 60 lượt dự báo, gồm 6 lượt kiểm ngoài lưới. Lệnh `test:golden` chạy thành công, project golden chưa có fixture ở giai đoạn này.
+- `security-reviewer` ĐẠT. Gitleaks, OSV Scanner và Semgrep qua; Playwright bảo mật đạt 50 test. Rà lại thay đổi cuối của schema và không phát hiện vấn đề mới.
+- `code-reviewer` xác nhận hai góp ý đã xử lý. Mục tiêu task phản ánh đúng phạm vi dự báo ngày đua. `HEAT_FORECAST` dùng chung miền nhiệt với domain và kiểm tra số giây không âm, nguồn cùng mức bằng chứng.

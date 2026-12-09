@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GoalBreakdownSchema,
   GoalInputSchema,
+  GoalStepSchema,
   LocalDateSchema,
   type LocalDate,
 } from '@run-planner/contracts';
@@ -402,6 +403,25 @@ describe('computeGoal (spec §3)', () => {
 });
 
 describe('khớp contracts (T15 gửi qua API)', () => {
+  it('dòng nhiệt chỉ nhận dữ liệu trong miền đã đối chiếu và đúng nguồn', () => {
+    const step = {
+      code: 'HEAT_FORECAST',
+      deltaS: 47,
+      inputs: { forecastTemperatureC: 28, baseTimeS: 1309 },
+      source: 'vdot-o2',
+      evidence: 'app_rule',
+    };
+    expect(GoalStepSchema.safeParse(step).success).toBe(true);
+    for (const invalid of [
+      { ...step, deltaS: -1 },
+      { ...step, inputs: { ...step.inputs, forecastTemperatureC: 35.1 } },
+      { ...step, source: 'app-rule' },
+      { ...step, evidence: 'research' },
+    ]) {
+      expect(GoalStepSchema.safeParse(invalid).success).toBe(false);
+    }
+  });
+
   it('input mẫu qua GoalInputSchema; output HM và marathon parse được bằng GoalBreakdownSchema', () => {
     const hm = input(
       {
