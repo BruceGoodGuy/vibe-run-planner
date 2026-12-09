@@ -13,11 +13,12 @@ if (input?.stop_hook_active) process.exit(0); // tránh vòng lặp vô hạn
 
 let porcelain;
 try {
-  porcelain = execFileSync('git', ['status', '--porcelain', '-z'], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  porcelain = execFileSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 } catch {
   process.exit(0); // không phải repo git
 }
 
+// `--untracked-files=all`: liệt kê từng file trong thư mục chưa track (mtime thư mục không đổi khi sửa file bên trong).
 // `-z`: mỗi mục là "XY path", ngăn bằng NUL; đổi tên/sao chép có thêm một mục là đường dẫn cũ.
 const changed = [];
 const entries = porcelain.split('\0');

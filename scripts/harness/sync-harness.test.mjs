@@ -2,7 +2,16 @@ import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { agentToToml, diffPlan, parseFrontmatter, planSync, skillToCodex } from './lib.mjs';
+import {
+  agentToToml,
+  diffPlan as diffIssues,
+  isDeletable,
+  parseFrontmatter,
+  planSync,
+  skillToCodex,
+} from './lib.mjs';
+
+const diffPlan = (root, plan) => diffIssues(root, plan).map((i) => i.message);
 
 const dirs = [];
 function tree(files) {
@@ -145,5 +154,26 @@ describe('planSync + diffPlan (--check)', () => {
     expect(issues).toContain('AGENTS.md: luật push cũ ("push;" không kèm ngoại lệ nhánh task/*)');
     expect(issues).toContain('AGENTS.md: đường dẫn tuyệt đối Windows');
     expect(issues).toContain('AGENTS.md: đường dẫn tuyệt đối Unix');
+  });
+});
+
+describe('isDeletable (sync chỉ xoá file trong thư mục sinh ra)', () => {
+  it('trong .agents/skills hoặc .codex/agents thì được; ra ngoài hoặc dùng `..` thì không', () => {
+    const root = tree({});
+    expect(isDeletable(root, '.agents/skills/x/SKILL.md')).toBe(true);
+    expect(isDeletable(root, '.codex/agents/a.toml')).toBe(true);
+    expect(isDeletable(root, 'package.json')).toBe(false);
+    expect(isDeletable(root, '.agents/skills/../../package.json')).toBe(false);
+    expect(isDeletable(root, '.agents/skills')).toBe(false);
+    expect(isDeletable(root, '.codex/hooks.json')).toBe(false);
+  });
+});
+
+describe('agentToToml: ký tự điều khiển', () => {
+  it('escape ký tự điều khiển trong chuỗi nhiều dòng (TOML chỉ cho tab và LF)', () => {
+    const out = agentToToml('---\nname: a\ndescription: d\n---\na\u0007b\tc\n', 'a');
+    // BEL thành chuỗi escape `\u0007` (gạch chéo thật trong file TOML); tab giữ nguyên.
+    expect(out).toContain(`a${'\\'}u0007b\tc`);
+    expect(out).not.toContain('\u0007');
   });
 });

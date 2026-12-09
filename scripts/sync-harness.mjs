@@ -5,7 +5,7 @@
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { diffPlan, planSync } from './harness/lib.mjs';
+import { diffPlan, isDeletable, planSync } from './harness/lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const plan = planSync(root);
@@ -16,7 +16,7 @@ if (process.argv.includes('--check')) {
     console.error(
       `Harness lệch với nguồn (${issues.length}). Sửa nguồn trong .claude/ hoặc AGENTS.md rồi chạy \`pnpm harness:sync\`:`,
     );
-    for (const i of issues) console.error(`  - ${i}`);
+    for (const i of issues) console.error(`  - ${i.message}`);
     process.exit(1);
   }
   console.log(`OK: harness khớp nguồn (${plan.size} file sinh ra).`);
@@ -24,11 +24,12 @@ if (process.argv.includes('--check')) {
 }
 
 for (const issue of diffPlan(root, plan)) {
-  if (issue.startsWith('thừa')) {
-    const rel = issue.slice(issue.lastIndexOf(': ') + 2);
-    unlinkSync(join(root, rel));
-    console.log(`xoá ${rel}`);
-  }
+  if (issue.kind !== 'extra') continue;
+  // Chỉ xoá file nằm hẳn trong .agents/skills hoặc .codex/agents.
+  if (!isDeletable(root, issue.path))
+    throw new Error(`Không xoá file ngoài thư mục sinh ra: ${issue.path}`);
+  unlinkSync(join(root, issue.path));
+  console.log(`xoá ${issue.path}`);
 }
 for (const [path, content] of plan) {
   mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -37,7 +38,7 @@ for (const [path, content] of plan) {
 const left = diffPlan(root, plan);
 if (left.length) {
   console.error('Đã sinh lại nhưng nội dung vẫn vi phạm (sửa ở nguồn):');
-  for (const i of left) console.error(`  - ${i}`);
+  for (const i of left) console.error(`  - ${i.message}`);
   process.exit(1);
 }
 console.log(`Đã sinh ${plan.size} file cho Codex.`);

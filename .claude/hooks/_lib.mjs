@@ -46,7 +46,10 @@ export function readHandoff(dir = projectDir) {
     truncated = true;
   }
   if (Buffer.byteLength(text) > HANDOFF_MAX_BYTES) {
-    text = Buffer.from(text).subarray(0, HANDOFF_MAX_BYTES).toString('utf8');
+    // Cắt theo ký tự (không cắt đôi một ký tự UTF-8 nhiều byte).
+    const chars = [...text];
+    while (Buffer.byteLength(chars.join('')) > HANDOFF_MAX_BYTES) chars.length -= Math.max(1, Math.ceil(chars.length / 50));
+    text = chars.join('');
     truncated = true;
   }
   return { text: text.trimEnd(), truncated, mtimeMs: statSync(path).mtimeMs };

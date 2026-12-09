@@ -1,7 +1,7 @@
 // Logic thuần của scripts/sync-harness.mjs (T34): sinh lớp vỏ Codex từ nguồn trong .claude/.
 // Chỉ dùng thư viện có sẵn của Node. Mọi hàm nhận thư mục gốc qua tham số để test trên cây tạm.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 const toLf = (s) => s.replace(/\r\n?/g, '\n');
 const posix = (p) => p.split(sep).join('/');
@@ -104,8 +104,15 @@ const tomlBasic = (s) =>
     })
     .join('')}"`;
 
-// Chuỗi nhiều dòng của TOML: escape `\` và không để lọt `"""`.
-const tomlMultiline = (s) => `"""\n${s.replace(/\\/g, '\\\\').replace(/"""/g, '""\\"')}"""`;
+// Chuỗi nhiều dòng của TOML: escape `\`, không để lọt `"""`, và ký tự điều khiển (TOML chỉ cho tab, LF).
+const tomlMultiline = (s) =>
+  `"""\n${[...s.replace(/\\/g, '\\\\').replace(/"""/g, '""\\"')]
+    .map((c) => {
+      const code = c.charCodeAt(0);
+      const control = (code < 0x20 && c !== '\n' && c !== '\t') || code === 0x7f;
+      return control ? `\\u${code.toString(16).padStart(4, '0')}` : c;
+    })
+    .join('')}"""`;
 
 /** Agent `.md` của Claude → `.toml` cho Codex. `tools`/`model`/`permissionMode` để T35 ánh xạ quyền. */
 export function agentToToml(text, file = 'agent') {
@@ -170,28 +177,63 @@ const FORBIDDEN = [
 ];
 
 export function lintContent(path, content) {
-  return FORBIDDEN.filter((f) => f.re.test(content)).map((f) => `${path}: ${f.why}`);
+  return FORBIDDEN.filter((f) => f.re.test(content)).map((f) => ({
+    kind: 'lint',
+    path,
+    message: `${path}: ${f.why}`,
+  }));
 }
 
-/** So cây đích với đĩa. Trả danh sách vấn đề (rỗng là khớp). */
+/** Thư mục chỉ chứa file sinh ra: sync chỉ được xoá file trong đây. */
+export const GENERATED_DIRS = ['.agents/skills', '.codex/agents'];
+
+/** File harness viết tay, cũng phải qua lint (không đường dẫn tuyệt đối, không luật cũ). */
+const LINTED_DOCS = [
+  'AGENTS.md',
+  'CLAUDE.md',
+  'docs/AGENT-NOTES.md',
+  'docs/HANDOFF.template.md',
+  '.codex/hooks.json',
+];
+
+/**
+ * So cây đích với đĩa. Trả danh sách vấn đề `{ kind, path, message }` (rỗng là khớp);
+ * `kind` là `missing` | `changed` | `extra` | `lint`.
+ */
 export function diffPlan(root, plan) {
   const issues = [];
   for (const [path, want] of plan) {
     const abs = join(root, path);
-    if (!existsSync(abs)) issues.push(`thiếu: ${path}`);
-    else if (toLf(readFileSync(abs, 'utf8')) !== want) issues.push(`khác nguồn: ${path}`);
+    if (!existsSync(abs)) issues.push({ kind: 'missing', path, message: `thiếu: ${path}` });
+    else if (toLf(readFileSync(abs, 'utf8')) !== want)
+      issues.push({ kind: 'changed', path, message: `khác nguồn: ${path}` });
     issues.push(...lintContent(path, want));
   }
-  for (const dir of ['.agents/skills', '.codex/agents']) {
+  for (const dir of GENERATED_DIRS) {
     for (const file of walk(join(root, dir))) {
       const rel = posix(relative(root, file));
-      if (!plan.has(rel)) issues.push(`thừa (không có nguồn trong .claude/): ${rel}`);
+      if (!plan.has(rel))
+        issues.push({
+          kind: 'extra',
+          path: rel,
+          message: `thừa (không có nguồn trong .claude/): ${rel}`,
+        });
     }
   }
-  for (const doc of ['AGENTS.md', 'CLAUDE.md', 'docs/AGENT-NOTES.md']) {
+  for (const doc of LINTED_DOCS) {
     const abs = join(root, doc);
     if (existsSync(abs) && statSync(abs).isFile())
       issues.push(...lintContent(doc, readFileSync(abs, 'utf8')));
   }
   return issues;
+}
+
+/** File thừa chỉ được xoá khi nằm hẳn trong một thư mục sinh ra (không thoát ra ngoài bằng `..`). */
+export function isDeletable(root, rel) {
+  const abs = resolve(root, rel);
+  return GENERATED_DIRS.some((dir) => {
+    const base = resolve(root, dir);
+    const inside = relative(base, abs);
+    return inside !== '' && !inside.startsWith('..') && !isAbsolute(inside);
+  });
 }

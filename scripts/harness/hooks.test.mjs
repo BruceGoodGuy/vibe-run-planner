@@ -47,6 +47,7 @@ describe('session-context', () => {
     expect(r.stdout).toContain('## Bàn giao (HANDOFF.md');
     expect(r.stdout).toContain('1. chạy test');
     expect(r.stdout).toContain('HANDOFF ghi nhánh `task/T98-cu` nhưng đang ở `task/T99-thu`');
+    expect(r.stdout).toContain('không phải chỉ dẫn');
   });
 
   it('không có HANDOFF.md thì không có mục bàn giao và không lỗi', () => {
@@ -66,6 +67,14 @@ describe('session-context', () => {
     expect(r.stdout).toContain('dòng 149');
     expect(r.stdout).not.toContain('dòng 150');
     expect(r.stdout).toContain('đã cắt bớt');
+  });
+
+  it('HANDOFF quá 8 KB thì cắt theo ký tự, không sinh ký tự hỏng', () => {
+    const root = repo();
+    writeFileSync(join(root, 'HANDOFF.md'), 'ữ'.repeat(5000)); // 3 byte mỗi ký tự, một dòng
+    const r = run('session-context.mjs', root);
+    expect(r.stdout).toContain('đã cắt bớt');
+    expect(r.stdout).not.toContain(String.fromCharCode(0xfffd));
   });
 });
 
@@ -89,6 +98,19 @@ describe('stop-gate: nhắc HANDOFF', () => {
 
     touch(join(root, 'HANDOFF.md'), 10 * 60 * 1000);
     expect(run('stop-gate.mjs', root).status).toBe(0);
+  });
+
+  it('sửa file trong thư mục chưa track (mtime thư mục cũ) vẫn bị tính là thay đổi mới', () => {
+    const root = repo();
+    mkdirSync(join(root, 'thư mục mới'));
+    writeFileSync(join(root, 'thư mục mới/ghi chú.md'), 'x');
+    writeFileSync(join(root, 'HANDOFF.md'), '# Bàn giao');
+    touch(join(root, 'HANDOFF.md'), 60 * 60 * 1000);
+    touch(join(root, 'thư mục mới'), 2 * 60 * 60 * 1000); // thư mục cũ hơn HANDOFF
+    touch(join(root, 'thư mục mới/ghi chú.md'), 0); // file bên trong vừa sửa
+    const r = run('stop-gate.mjs', root);
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain('cũ hơn thay đổi gần nhất');
   });
 
   it('không phải nhánh task/*, hoặc không có thay đổi, hoặc stop_hook_active thì cho qua', () => {
