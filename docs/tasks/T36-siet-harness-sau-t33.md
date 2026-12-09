@@ -29,11 +29,11 @@ Chặn bằng công cụ, hoặc ghi rõ thành luật, những chỗ Codex làm
 - Bắt agent dán nguyên văn đầu ra của reviewer vào Ghi chú.
 
 ## Tiêu chí nghiệm thu
-- [ ] File trong `packages/domain` (kể cả test) import `node:fs` thì `pnpm lint` đỏ.
-- [ ] Thêm một file nhị phân quá ngưỡng thì `pnpm check` đỏ, kèm thông báo cách xử lý.
-- [ ] `AGENTS.md`, `_TEMPLATE.md`, `WORKFLOW.md`, `AGENT-NOTES.md`, `TESTING.md` có các luật trong Phạm vi; `pnpm harness:check` xanh.
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] File trong `packages/domain` (kể cả test) import `node:fs` thì `pnpm lint` đỏ.
+- [x] Thêm một file nhị phân quá ngưỡng thì `pnpm check` đỏ, kèm thông báo cách xử lý.
+- [x] `AGENTS.md`, `_TEMPLATE.md`, `WORKFLOW.md`, `AGENT-NOTES.md`, `TESTING.md` có các luật trong Phạm vi; `pnpm harness:check` xanh.
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit test cho script kiểm dung lượng file nhị phân.
@@ -42,5 +42,11 @@ Chặn bằng công cụ, hoặc ghi rõ thành luật, những chỗ Codex làm
 _Agent điền khi làm._
 
 - Tạo 2026-12-09 từ review PR #18 (code-reviewer, mục "Quan sát về harness"). Penn duyệt tạo task: "duyệt theo đề xuất cả 2, tạo T36".
-- Penn duyệt plan 2026-12-09 ("duyệt theo đề xuất, làm T36"): ngưỡng nhị phân 500 KB mỗi file, 3 MB mỗi nhánh (so với `origin/main`; không có `origin/main` thì cảnh báo và cho qua); cho phép sửa `AGENTS.md`, `docs/WORKFLOW.md`, template task, `package.json` trong phạm vi task.
+
+### Penn duyệt lượt 1 ngày 2026-12-09
+- "duyệt theo đề xuất, làm T36": ngưỡng nhị phân 500 KB mỗi file, 3 MB mỗi nhánh (so với `origin/main`; không có `origin/main` thì cảnh báo và cho qua); cho phép sửa `AGENTS.md`, `docs/WORKFLOW.md`, template task, `package.json` trong phạm vi task.
 - Quyết định cho T33 cùng lúc (Penn 2026-12-09): trên 35°C giữ mức cộng của 35°C kèm `RACE_HEAT_OUTSIDE_MODEL`; nén 120 PNG và merge PR #18 bằng squash. Codex ghi vào Ghi chú T33.
+
+### Kết quả review ngày 2026-12-09
+- security-reviewer ĐẠT, code-reviewer không có mục phải sửa. Đã sửa: danh sách module Node lấy từ `builtinModules` (chặn cả `module`/`createRequire`, `zlib`...); kiểm dung lượng xét thêm đuôi file nhị phân, bỏ qua thư mục và symlink, gợi ý `git fetch`; test CLI; test lint không ghi file tạm; `CHỜ PENN:` chỉ để ở `AGENT-NOTES.md`; đổi "_Claude điền khi làm" ở các task cũ (trừ T33 đang mở PR #18).
+- Giới hạn còn lại: CI (`ci.yml`) clone nông nên kiểm dung lượng chỉ cảnh báo trên CI; muốn chặn cả CI thì thêm `fetch-depth: 0` (sửa `.github/`, cần Penn duyệt). `import('node:fs')` động chưa bị lint bắt (typecheck vẫn chặn vì `types: []`).

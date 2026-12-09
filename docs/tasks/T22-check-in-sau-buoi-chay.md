@@ -29,4 +29,4 @@ Ghi RPE, đau, giày, ghi chú trong 10 giây.
 - E2E trên iPhone
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

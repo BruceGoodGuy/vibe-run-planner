@@ -77,5 +77,5 @@ pnpm harness:sync        # sinh lại .agents/ và .codex/agents/ sau khi sửa 
 - Lỗi nghiệp vụ trả về kiểu `Result<T, E>`; chỉ throw cho lỗi lập trình.
 - Chuỗi hiển thị bằng tiếng Việt. Số theo kiểu Việt Nam (`11,4 km`), pace dạng `4:43/km`.
 - Commit theo Conventional Commits, mô tả viết tiếng Việt, ví dụ `feat(engine): cộng hiệu chỉnh nhiệt ngày đua`. Mỗi commit thuộc về một task.
-- File nhị phân (ảnh bằng chứng, ảnh chụp): cắt còn vùng cần thiết và nén trước khi commit. `pnpm check` chặn file nhị phân mới quá 500 KB, hoặc tổng quá 3 MB mỗi nhánh. Lịch sử git giữ file mãi mãi.
+- File nhị phân (ảnh bằng chứng, ảnh chụp): cắt còn vùng cần thiết và nén trước khi commit. `pnpm check` chặn file nhị phân mới (theo nội dung hoặc đuôi ảnh, PDF, FIT, ZIP...) quá 500 KB, hoặc tổng quá 3 MB mỗi nhánh. Chặn ở máy; CI clone nông nên hiện chỉ cảnh báo. Lịch sử git giữ file mãi mãi.
 - Code `packages/domain`, kể cả file test, không import module Node (`node:fs`, ...). Dữ liệu test là file `.ts` có kiểu trong package, không đọc `docs/`.

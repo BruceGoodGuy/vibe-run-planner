@@ -40,7 +40,7 @@ Có khung repo chạy được local và deploy được, đúng cấu trúc pac
 - 1 e2e mở trang chủ trên cả 2 profile
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Câu hỏi và trả lời (2026-12-06)
 1. `main` chưa có commit, chưa có remote → Penn: chấp nhận T01 dừng ở commit local, chưa push/PR. Claude tạo commit `chore: initial harness` (`ea3da9b`) trên `main` sau khi gitleaks quét sạch, set bit thực thi cho `scripts/*.sh`.

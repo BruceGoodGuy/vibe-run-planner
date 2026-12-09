@@ -28,4 +28,4 @@ Check-in khi mất mạng vẫn lưu và tự gửi khi có mạng.
 - E2E offline
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

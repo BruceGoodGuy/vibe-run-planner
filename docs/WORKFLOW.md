@@ -26,7 +26,6 @@ Dùng subagent `planner` hoặc plan mode. Trình bày cho Penn:
 - Đánh dấu task `doing` trong `TASKS.md`.
 - Code `domain` thì viết test trước rồi mới cài đặt.
 - Commit nhỏ theo Conventional Commits, mô tả bằng tiếng Việt.
-- Cần Penn làm tay (chụp ảnh, mở quyền, cấp dữ liệu) thì dừng, và mở đầu tin nhắn bằng `CHỜ PENN:` kèm việc cụ thể và ước lượng khối lượng.
 
 ## Bước 4 · Test
 - `pnpm check`: typecheck, lint, unit, dependency rules.
@@ -55,7 +54,7 @@ Dùng subagent `planner` hoặc plan mode. Trình bày cho Penn:
 Penn review và merge PR. CI deploy khi merge vào `main`. Sau khi merge, Penn chạy `/status` hoặc bảo agent đổi task thành `done`.
 
 ## Bàn giao giữa Claude Code và Codex
-Áp dụng ở mọi bước. Codex là dự phòng khi Claude Code hết token, hai bên không chạy song song.
+Áp dụng ở mọi bước. Bị chặn vì cần Penn làm tay thì báo theo mẫu `CHỜ PENN:` trong `docs/AGENT-NOTES.md`. Codex là dự phòng khi Claude Code hết token, hai bên không chạy song song.
 - Qua mỗi cổng, và trước khi dừng giữa chừng, cập nhật `HANDOFF.md` ở gốc repo theo mẫu `docs/HANDOFF.template.md` (file đã gitignore). Hook Stop nhắc khi đang ở nhánh `task/*` mà HANDOFF cũ hơn thay đổi gần nhất quá 30 phút.
 - Bên nhận: đọc `HANDOFF.md` (hook SessionStart in sẵn), rồi mục "Ghi chú" của task. Plan đã duyệt thì làm tiếp, không lập plan lại; cổng chưa qua thì vẫn phải qua.
 - Quyết định và câu trả lời của Penn luôn ghi vào "Ghi chú" của task, vì HANDOFF không được commit.

@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { builtinModules } from 'node:module';
 
 /** Cấm dangerouslySetInnerHTML (XSS). Mọi khối no-restricted-syntax phải gộp mảng này, vì khối sau ghi đè khối trước. */
 const noDangerousHtml = [
@@ -152,8 +153,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex:
-                '^(node:|(fs|path|os|child_process|url|crypto|http|https|net|worker_threads)(/|$))',
+              regex: `^(node:|(${builtinModules.filter((m) => !m.startsWith('_')).join('|')})(/|$))`,
               message:
                 'Domain (cả test) không dùng module Node. Sinh dữ liệu thành file .ts trong package.',
             },

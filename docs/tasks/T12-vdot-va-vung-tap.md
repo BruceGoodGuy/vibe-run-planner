@@ -30,7 +30,7 @@ Từ một mốc thành tích ra VDOT và các vùng pace E/M/T/I/R; từ HRmax/
 - Unit test hiệu chỉnh và cờ hợp lệ
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Câu hỏi và trả lời (2026-12-07, Penn chấp nhận đề xuất)
 1. Bảng VDOT: **app tự tính từ công thức Daniels & Gilbert (1979)** bằng `scripts/generate-vdot-table.mjs`, lưu hằng số; không chép bảng của sách (repo public). Dải VDOT 30–85. Penn cung cấp ~20 điểm từ sách để test so độc lập.

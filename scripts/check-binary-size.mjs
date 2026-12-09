@@ -3,11 +3,13 @@
 // Xét file nhị phân mới hoặc đã đổi so với merge-base với origin/main, gồm cả file chưa commit.
 // Không có origin/main (CI clone nông) thì cảnh báo và cho qua.
 import { execFileSync } from 'node:child_process';
-import { existsSync, openSync, readSync, closeSync, statSync } from 'node:fs';
+import { existsSync, openSync, readSync, closeSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BINARY_LIMITS = { perFileBytes: 500 * 1024, totalBytes: 3 * 1024 * 1024 };
+const BINARY_EXT =
+  /\.(png|jpe?g|gif|webp|avif|bmp|ico|tiff?|heic|pdf|fit|zip|gz|tgz|7z|rar|mp4|mov|webm|mp3|wav|woff2?|ttf|otf|wasm|sqlite|db)$/i;
 
 const git = (root, args) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -37,18 +39,20 @@ export function checkBinarySize(root, limits = BINARY_LIMITS) {
     };
   }
   const paths = new Set();
-  // numstat ghi "-\t-" cho file nhị phân; -z để tên file có ký tự lạ không bị bọc nháy.
+  // numstat ghi "-\t-" cho file git coi là nhị phân; thêm file có đuôi nhị phân (phòng `.gitattributes`
+  // đổi kiểu, hoặc 8 KB đầu không có byte 0). -z để tên file có ký tự lạ không bị bọc nháy.
   const numstat = git(root, ['diff', '--numstat', '-z', '--no-renames', base]).split('\0');
   for (const entry of numstat) {
-    const m = /^-\t-\t(.+)$/.exec(entry);
-    if (m) paths.add(m[1]);
+    const m = /^(\S+)\t(\S+)\t(.+)$/.exec(entry);
+    if (m && ((m[1] === '-' && m[2] === '-') || BINARY_EXT.test(m[3]))) paths.add(m[3]);
   }
+  const isFile = (p) => existsSync(join(root, p)) && lstatSync(join(root, p)).isFile();
   for (const p of git(root, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0')) {
-    if (p && looksBinary(join(root, p))) paths.add(p);
+    if (p && isFile(p) && (BINARY_EXT.test(p) || looksBinary(join(root, p)))) paths.add(p);
   }
   const files = [...paths]
-    .filter((p) => existsSync(join(root, p)))
-    .map((p) => ({ path: p, bytes: statSync(join(root, p)).size }))
+    .filter(isFile)
+    .map((p) => ({ path: p, bytes: lstatSync(join(root, p)).size }))
     .sort((a, b) => b.bytes - a.bytes);
   const kb = (n) => `${Math.round(n / 1024)} KB`;
   const errors = files
@@ -73,6 +77,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         'File nhị phân quá lớn (AGENTS.md, Quy ước):',
         ...r.errors.map((e) => `  - ${e}`),
         'Cách xử lý: cắt ảnh chỉ còn vùng cần thiết, nén (`oxipng -o 4`, `pngquant`), bớt số ảnh, hoặc hỏi Penn.',
+        'Nếu file liệt kê đã có trên main: `git fetch origin main` rồi chạy lại (origin/main ở máy đã cũ).',
       ].join('\n'),
     );
     process.exit(1);

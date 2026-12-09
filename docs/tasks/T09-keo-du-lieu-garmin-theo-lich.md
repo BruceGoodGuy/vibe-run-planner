@@ -32,4 +32,4 @@ Hoạt động, file FIT và chỉ số sức khoẻ hằng ngày tự về app 
 - Integration test scheduled handler với fake adapter
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

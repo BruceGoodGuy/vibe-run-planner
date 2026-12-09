@@ -29,4 +29,4 @@ Từ file FIT có được lap, pace, nhịp tim, cadence từng km và từng r
 - Unit test với 3 file mẫu: chạy đều, interval, file hỏng
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

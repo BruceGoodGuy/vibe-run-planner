@@ -29,4 +29,4 @@ Màn mở app: sẵn sàng, bài hôm nay, tuần này, việc cần làm.
 - E2E 2 profile; unit test điểm sẵn sàng
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

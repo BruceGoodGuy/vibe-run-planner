@@ -1,11 +1,13 @@
 // T36: kiểm dung lượng file nhị phân mới so với origin/main, chạy trên repo git tạm.
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkBinarySize } from './check-binary-size.mjs';
 
+const script = join(dirname(fileURLToPath(import.meta.url)), 'check-binary-size.mjs');
 const dirs = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -56,6 +58,24 @@ describe('checkBinarySize', () => {
     const r = checkBinarySize(root);
     expect(r.files.map((f) => f.path)).toEqual(['small.png']);
     expect(r.errors).toEqual([]);
+  });
+
+  it('file có đuôi ảnh nhưng không có byte 0 vẫn được tính; thư mục chưa track thì bỏ qua', () => {
+    const { root } = repo();
+    writeFileSync(join(root, 'fake.png'), 'a'.repeat(600 * 1024));
+    mkdirSync(join(root, 'sub.png'));
+    const r = checkBinarySize(root);
+    expect(r.files.map((f) => f.path)).toEqual(['fake.png']);
+    expect(r.errors).toHaveLength(1);
+  });
+
+  it('CLI thoát mã 1 kèm cách xử lý khi vượt ngưỡng', () => {
+    const { root } = repo();
+    writeFileSync(join(root, 'big.png'), bin(600 * 1024));
+    const r = spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('Cách xử lý');
+    expect(r.stderr).toContain('big.png');
   });
 
   it('không có origin/main thì cảnh báo và cho qua', () => {

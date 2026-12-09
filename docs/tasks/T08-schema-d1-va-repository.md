@@ -30,7 +30,7 @@ Có schema và repository cho mọi bảng chính, migration sinh tự động.
 - Integration test CRUD cho từng repository trên D1 local
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Chuyển từ T04 (2026-12-06, Penn duyệt)
 - Bước "D1 migrations" trong `.github/workflows/deploy.yml` chỉ chạy khi có file `apps/app/migrations/**/*.sql`. Đặt migration đúng thư mục này (hoặc sửa điều kiện `hashFiles`, hỏi Penn vì là `.github/`).
