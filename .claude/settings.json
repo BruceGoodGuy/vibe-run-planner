@@ -63,6 +63,9 @@
       "Edit(./.github/**)",
       "Edit(./docs/plan-engine-spec.md)",
       "Edit(./CLAUDE.md)",
+      "Edit(./AGENTS.md)",
+      "Edit(./.agents/**)",
+      "Edit(./.codex/**)",
       "Edit(./design/**)"
     ],
     "deny": [

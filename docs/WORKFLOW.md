@@ -47,7 +47,13 @@ Dùng subagent `planner` hoặc plan mode. Trình bày cho Penn:
 - `git push -u origin task/<ID>-<slug>` (tự làm, không hỏi), rồi `gh pr create --draft` theo mẫu PR.
 - Báo lại cho Penn: đã làm gì, link PR, việc còn lại.
 
-Penn review và merge PR. CI deploy khi merge vào `main`. Sau khi merge, Penn chạy `/status` hoặc bảo Claude đổi task thành `done`.
+Penn review và merge PR. CI deploy khi merge vào `main`. Sau khi merge, Penn chạy `/status` hoặc bảo agent đổi task thành `done`.
+
+## Bàn giao giữa Claude Code và Codex
+Áp dụng ở mọi bước. Codex là dự phòng khi Claude Code hết token, hai bên không chạy song song.
+- Qua mỗi cổng, và trước khi dừng giữa chừng, cập nhật `HANDOFF.md` ở gốc repo theo mẫu `docs/HANDOFF.template.md` (file đã gitignore). Hook Stop nhắc khi đang ở nhánh `task/*` mà HANDOFF cũ hơn thay đổi gần nhất quá 30 phút.
+- Bên nhận: đọc `HANDOFF.md` (hook SessionStart in sẵn), rồi mục "Ghi chú" của task. Plan đã duyệt thì làm tiếp, không lập plan lại; cổng chưa qua thì vẫn phải qua.
+- Quyết định và câu trả lời của Penn luôn ghi vào "Ghi chú" của task, vì HANDOFF không được commit.
 
 ## Khi phát sinh việc mới
 Dùng `/new-task <mô tả>` để tạo file task theo mẫu. Không nhét thêm việc vào task đang làm.
