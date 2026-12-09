@@ -102,6 +102,21 @@ module.exports = {
       to: { path: '^apps/app/src/worker/testing/' },
     },
     {
+      name: 'db-testing-only-in-tests',
+      comment:
+        '`@run-planner/db/testing` xoá dữ liệu (resetAllUsers): chỉ test và module test-support (chặn thêm lúc chạy bằng ENV=test) được import.',
+      severity: 'error',
+      from: {
+        pathNot: [
+          '\\.(test|spec)\\.tsx?$',
+          '^apps/app/src/worker/modules/test-support/',
+          '^apps/app/src/worker/testing/',
+          '^packages/db/',
+        ],
+      },
+      to: { path: '^packages/db/(src|dist)/testing\\.' },
+    },
+    {
       name: 'vdot-formula-only-for-generator',
       comment:
         'Code chạy thật tra bảng hằng số; công thức (Math.exp/sqrt) và số liệu VDOT O2 chỉ cho script sinh bảng và test.',

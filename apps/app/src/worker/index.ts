@@ -35,7 +35,7 @@ export const realDeps = (): AppDeps => ({
   clock: { nowMs: () => Date.now() },
   random: { bytes: (n) => crypto.getRandomValues(new Uint8Array(n)) },
   newId: () => crypto.randomUUID(),
-  ceremony: simpleWebAuthn(),
+  ceremony: simpleWebAuthn() satisfies PasskeyCeremony,
 });
 
 export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {

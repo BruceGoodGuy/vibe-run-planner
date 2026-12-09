@@ -43,7 +43,7 @@ export interface StoredPasskey {
 export type CeremonyError = 'invalid';
 
 /** WebAuthn L3 khuyến nghị 300 000 ms khi buộc xác minh người dùng; khớp hạn challenge 5 phút. */
-export const CEREMONY_TIMEOUT_MS = 300_000;
+const CEREMONY_TIMEOUT_MS = 300_000;
 
 // Thư viện kiểm cấu trúc lại lần nữa; body đã qua Zod ở route nên ép kiểu ở đây là an toàn.
 const asRegistrationJson = (r: RegistrationResponse) => r as unknown as RegistrationResponseJSON;
@@ -126,7 +126,12 @@ export function simpleWebAuthn() {
       response: AuthenticationResponse;
       checkChallenge: ChallengeCheck;
       passkey: StoredPasskey;
+      userHandle: string;
     }): Promise<Result<{ signCount: number }, CeremonyError>> {
+      // userHandle (nếu authenticator gửi) phải là chủ của passkey (WebAuthn L3 §7.2 bước 6).
+      const handle = input.response.response.userHandle;
+      if (handle !== undefined && handle !== isoBase64URL.fromUTF8String(input.userHandle))
+        return err('invalid');
       try {
         const result = await verifyAuthenticationResponse({
           response: asAuthenticationJson(input.response),
@@ -149,5 +154,3 @@ export function simpleWebAuthn() {
     },
   };
 }
-
-export type PasskeyCeremonyAdapter = ReturnType<typeof simpleWebAuthn>;

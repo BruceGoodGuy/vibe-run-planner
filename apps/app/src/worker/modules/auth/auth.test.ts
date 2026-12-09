@@ -1,7 +1,7 @@
 import { resetAllUsers } from '@run-planner/db/testing';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp, realDeps } from '../../index';
+import { createApp, realDeps, type AppDeps } from '../../index';
 import { ORIGIN, fakeAssets, fakeRateLimit, url } from '../../testing/fake-env';
 import { softAuthenticator } from '../../testing/soft-authenticator';
 
@@ -17,9 +17,9 @@ const TOKEN = 'thiet-lap-test-0123456789abcdef0123456789'; // gitleaks:allow (gi
 const START = Date.parse('2026-12-08T00:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 
-function harness(overrides: Record<string, unknown> = {}) {
+function harness(overrides: Record<string, unknown> = {}, deps: Partial<AppDeps> = {}) {
   let now = START;
-  const app = createApp({ ...realDeps(), clock: { nowMs: () => now } });
+  const app = createApp({ ...realDeps(), clock: { nowMs: () => now }, ...deps });
   const testEnv = {
     ...env,
     ENV: 'production',
@@ -248,6 +248,47 @@ describe('đăng nhập bằng passkey', () => {
     expect((await h.login(device)).status).toBe(200);
     device.setSignCount(0);
     expect((await h.login(device)).status).toBe(400);
+  });
+
+  it('userHandle trong response không phải chủ passkey thì từ chối (WebAuthn L3 §7.2)', async () => {
+    const h = harness();
+    const { device } = await h.setup();
+    const opts = await h.options(await h.call('POST', '/api/auth/login/options'));
+    const response = await device.get(opts);
+    // userHandle không nằm trong dữ liệu được ký: đổi nó vẫn giữ chữ ký hợp lệ.
+    const forged = {
+      ...response,
+      response: { ...response.response, userHandle: 'a2hhYy1uZ3VvaQ' },
+    };
+    const res = await h.call('POST', '/api/auth/login/verify', { body: { response: forged } });
+    expect(res.status).toBe(400);
+  });
+
+  it('passkey bị xoá giữa lúc xác minh và lúc ghi thì không cấp phiên', async () => {
+    const real = realDeps().ceremony;
+    const h = harness(
+      {},
+      {
+        ceremony: {
+          ...real,
+          // Máy khác xoá passkey ngay sau khi chữ ký được xác minh.
+          async verifyAuthentication(input) {
+            const verified = await real.verifyAuthentication(input);
+            await env.DB.prepare('DELETE FROM credentials').run();
+            return verified;
+          },
+        },
+      },
+    );
+    const { device } = await h.setup();
+    const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM sessions').first<{
+      n: number;
+    }>();
+    const res = await h.login(device);
+    expect(res.status).toBe(400);
+    expect(res.headers.get('Set-Cookie')).toBeNull();
+    const after = await env.DB.prepare('SELECT COUNT(*) AS n FROM sessions').first<{ n: number }>();
+    expect(after?.n).toBe(before?.n);
   });
 
   it('body sai thì 400, quá 16 KB thì 413', async () => {

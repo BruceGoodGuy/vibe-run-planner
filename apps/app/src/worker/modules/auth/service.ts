@@ -203,11 +203,14 @@ export function createAuthService(deps: AuthServiceDeps) {
         response: input.response,
         checkChallenge: consume('login').check,
         passkey,
+        userHandle: passkey.userId,
       });
       if (!verified.ok) return fail(passkey.userId);
 
       const mine = store.forUser(passkey.userId);
-      await mine.credentials.recordUse(passkey.id, verified.value.signCount);
+      // Passkey bị xoá ở máy khác giữa lúc tra và lúc ghi: không cấp phiên cho passkey đã xoá.
+      if (!(await mine.credentials.recordUse(passkey.id, verified.value.signCount)).ok)
+        return fail(passkey.userId);
       const session = await newSessionId();
       await mine.sessions.create({
         idHash: session.idHash,

@@ -61,5 +61,7 @@ export interface PasskeyCeremony {
     response: AuthenticationResponse;
     checkChallenge: ChallengeCheck;
     passkey: StoredPasskey;
+    /** Id người dùng chủ passkey; `userHandle` trong response (nếu có) phải khớp (WebAuthn L3 §7.2). */
+    userHandle: string;
   }): Promise<Result<{ signCount: number }, 'invalid'>>;
 }

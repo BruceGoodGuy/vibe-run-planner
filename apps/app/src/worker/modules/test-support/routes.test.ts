@@ -12,7 +12,7 @@ app.route(
   '/api/__test__',
   testSupportRoutes({
     serviceFor: () => {
-      throw new Error('ping không cần service');
+      throw new Error('ngoài ENV=test không được chạm tới service');
     },
   }),
 );
@@ -23,8 +23,27 @@ describe('testSupportRoutes', () => {
     expect(res.status).toBe(200);
   });
 
-  it.each(['production', 'development'])('ENV=%s thì 404 như route không tồn tại', async (mode) => {
-    const res = await app.request(url('/api/__test__/ping'), {}, fakeEnv({ ENV: mode }));
+  // Hai endpoint POST nguy hiểm hơn /ping: tạo phiên không qua passkey và xoá mọi người dùng.
+  const cases = ['production', 'development'].flatMap((mode) =>
+    (
+      [
+        ['GET', '/api/__test__/ping'],
+        ['POST', '/api/__test__/session'],
+        ['POST', '/api/__test__/reset-auth'],
+      ] as const
+    ).map(([method, path]) => ({ mode, method, path })),
+  );
+
+  it.each(cases)('ENV=$mode: $method $path trả 404 như route không tồn tại', async (c) => {
+    const res = await app.request(
+      url(c.path),
+      {
+        method: c.method,
+        headers: { Origin: new URL(url('/')).origin, 'Content-Type': 'application/json' },
+        body: c.method === 'POST' ? JSON.stringify({ displayName: 'Kẻ lạ' }) : undefined,
+      },
+      fakeEnv({ ENV: c.mode }),
+    );
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: { code: 'not_found', message: 'Không tìm thấy' } });
   });
