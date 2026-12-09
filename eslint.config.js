@@ -143,6 +143,30 @@ export default tseslint.config(
     },
   },
   {
+    // Domain không có I/O, kể cả file test (AGENTS.md luật 4; T36). Fixture là file `.ts` có kiểu
+    // trong package, không đọc `docs/` (docs/TESTING.md).
+    files: ['packages/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex:
+                '^(node:|(fs|path|os|child_process|url|crypto|http|https|net|worker_threads)(/|$))',
+              message:
+                'Domain (cả test) không dùng module Node. Sinh dữ liệu thành file .ts trong package.',
+            },
+          ],
+        },
+      ],
+      '@typescript-eslint/triple-slash-reference': [
+        'error',
+        { types: 'never', path: 'never', lib: 'never' },
+      ],
+    },
+  },
+  {
     // Domain phải tất định (CLAUDE.md luật 4, .semgrep/run-planner.yml).
     files: ['packages/domain/**/*.ts'],
     ignores: ['**/*.test.ts'],

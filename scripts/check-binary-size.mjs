@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+// Chặn file nhị phân lớn mới vào repo (T36). Lịch sử git giữ file mãi mãi, gỡ ra phải force push (bị cấm).
+// Xét file nhị phân mới hoặc đã đổi so với merge-base với origin/main, gồm cả file chưa commit.
+// Không có origin/main (CI clone nông) thì cảnh báo và cho qua.
+import { execFileSync } from 'node:child_process';
+import { existsSync, openSync, readSync, closeSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const BINARY_LIMITS = { perFileBytes: 500 * 1024, totalBytes: 3 * 1024 * 1024 };
+
+const git = (root, args) =>
+  execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+
+function looksBinary(path) {
+  const fd = openSync(path, 'r');
+  try {
+    const buf = Buffer.alloc(8000);
+    const n = readSync(fd, buf, 0, buf.length, 0);
+    return buf.subarray(0, n).includes(0);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** `{ base, files: [{ path, bytes }], errors: string[], warning?: string }` */
+export function checkBinarySize(root, limits = BINARY_LIMITS) {
+  let base;
+  try {
+    base = git(root, ['merge-base', 'HEAD', 'origin/main']).trim();
+  } catch {
+    return {
+      base: null,
+      files: [],
+      errors: [],
+      warning: 'Không có origin/main: bỏ qua kiểm dung lượng file nhị phân.',
+    };
+  }
+  const paths = new Set();
+  // numstat ghi "-\t-" cho file nhị phân; -z để tên file có ký tự lạ không bị bọc nháy.
+  const numstat = git(root, ['diff', '--numstat', '-z', '--no-renames', base]).split('\0');
+  for (const entry of numstat) {
+    const m = /^-\t-\t(.+)$/.exec(entry);
+    if (m) paths.add(m[1]);
+  }
+  for (const p of git(root, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0')) {
+    if (p && looksBinary(join(root, p))) paths.add(p);
+  }
+  const files = [...paths]
+    .filter((p) => existsSync(join(root, p)))
+    .map((p) => ({ path: p, bytes: statSync(join(root, p)).size }))
+    .sort((a, b) => b.bytes - a.bytes);
+  const kb = (n) => `${Math.round(n / 1024)} KB`;
+  const errors = files
+    .filter((f) => f.bytes > limits.perFileBytes)
+    .map((f) => `${f.path}: ${kb(f.bytes)} > ${kb(limits.perFileBytes)} mỗi file`);
+  const total = files.reduce((s, f) => s + f.bytes, 0);
+  if (total > limits.totalBytes) {
+    errors.push(
+      `Tổng ${files.length} file nhị phân mới: ${kb(total)} > ${kb(limits.totalBytes)} mỗi nhánh`,
+    );
+  }
+  return { base, files, errors };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const root = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim();
+  const r = checkBinarySize(root);
+  if (r.warning) console.warn(`Cảnh báo: ${r.warning}`);
+  if (r.errors.length) {
+    console.error(
+      [
+        'File nhị phân quá lớn (AGENTS.md, Quy ước):',
+        ...r.errors.map((e) => `  - ${e}`),
+        'Cách xử lý: cắt ảnh chỉ còn vùng cần thiết, nén (`oxipng -o 4`, `pngquant`), bớt số ảnh, hoặc hỏi Penn.',
+      ].join('\n'),
+    );
+    process.exit(1);
+  }
+  console.log(`OK: ${r.files.length} file nhị phân mới, trong ngưỡng.`);
+}

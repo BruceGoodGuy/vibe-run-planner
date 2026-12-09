@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 pnpm -s harness:check
+pnpm -s check:binary
 pnpm -s typecheck
 pnpm -s lint
 pnpm -s deps:check
