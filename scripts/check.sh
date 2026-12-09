@@ -2,6 +2,7 @@
 # Chạy đủ các kiểm tra như CI, theo thứ tự nhanh trước.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+pnpm -s harness:check
 pnpm -s typecheck
 pnpm -s lint
 pnpm -s deps:check

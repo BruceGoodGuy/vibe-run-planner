@@ -27,6 +27,14 @@ export default defineConfig({
           include: ['packages/*/src/**/*.golden.test.ts'],
         },
       },
+      {
+        test: {
+          // Script công cụ và hook của harness (T34).
+          name: 'scripts',
+          environment: 'node',
+          include: ['scripts/**/*.test.mjs'],
+        },
+      },
       './apps/app/vitest.config.ts',
     ],
   },
