@@ -96,6 +96,7 @@ const isSecretName = (name) =>
 export function fileViolation(projectDir, input, { path, action }) {
   const rel = repoRelative(projectDir, input, path);
   if (rel === null) return `Đường dẫn dạng lạ (tên 8.3, luồng NTFS, \`\\\\?\\\`, dấu chấm cuối), chặn để an toàn: ${path}`;
+  if (isCodex(input) && isOutside(rel)) return `Codex chỉ được sửa file trong repo: ${path}`;
   const key = rel.toLowerCase();
   const reading = action === 'read';
 

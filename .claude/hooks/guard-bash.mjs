@@ -13,7 +13,7 @@ const deny = (why) => block(`${why}\nLệnh bị chặn: ${cmd.slice(0, 200)}`);
 // `cat > file <<'EOF'` hoặc `tee [-a] file <<'EOF'` (delimiter nháy đơn, không pipe, không ký tự lạ).
 const OPEN_WRITE_ONLY = /^\s*(?:cat\s*>>?\s*[\w./-]+|tee\s+(?:-a\s+)?[\w./-]+)\s*<<-?\s*'(\w+)'\s*$/;
 // Không bỏ gì khi `cat`/`tee` có thể đã bị định nghĩa lại (hàm, alias, PATH) hoặc có dòng nối bằng `\`.
-const REDEFINES = /\\\r?\n|\b(?:cat|tee)\s*\(\s*\)|\bfunction\s+(?:cat|tee)\b|\balias\b|\bPATH=/;
+const REDEFINES = /\\\r?\n|\b(?:cat|tee)\s*\(\s*\)|\bfunction\s+(?:cat|tee)\b|\b(?:alias|hash|enable|source|BASH_ENV)\b|\bPATH\+?=|(?:^|[;&|\s])\.\s/;
 function stripHeredocs(text) {
   if (REDEFINES.test(text)) return text;
   const lines = text.split('\n');

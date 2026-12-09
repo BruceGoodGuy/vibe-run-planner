@@ -21,6 +21,8 @@ export function block(reason) {
 // Claude Code đặt CLAUDE_PROJECT_DIR; Codex thì không, nên lấy gốc repo git từ cwd (T34).
 function resolveProjectDir() {
   if (process.env.CLAUDE_PROJECT_DIR) return process.env.CLAUDE_PROJECT_DIR;
+  // Loader của Codex tự tìm gốc repo (không qua git, xem codex-hooks.mjs).
+  if (process.env.RUN_PLANNER_ROOT) return process.env.RUN_PLANNER_ROOT;
   try {
     return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {

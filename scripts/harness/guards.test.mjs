@@ -271,6 +271,20 @@ describe('.codex/hooks.json', () => {
     expect(shell(commandFor('PreToolUse', '^apply_patch$'), root, add('src/x.ts')).status).toBe(2);
   });
 
+  it('đặt core.worktree trỏ sang bản checkout khác không làm guard đổi gốc repo', () => {
+    const root = codexRepo();
+    const other = codexRepo();
+    execFileSync('git', ['config', 'core.worktree', other], { cwd: root, stdio: 'ignore' });
+    const guard = commandFor('PreToolUse', '^apply_patch$');
+    expect(shell(guard, root, patch('*** Update File: AGENTS.md')).status).toBe(2);
+  });
+
+  it('Codex patch ra ngoài gốc repo thì chặn', () => {
+    const root = codexRepo();
+    const guard = commandFor('PreToolUse', '^apply_patch$');
+    expect(shell(guard, root, add('../ngoai.txt')).status).toBe(2);
+  });
+
   it('ngoài repo git hoặc thiếu file hook thì chặn (fail-closed)', () => {
     const guard = commandFor('PreToolUse', '^apply_patch$');
     const outside = realpathSync.native(mkdtempSync(join(tmpdir(), 'nogit-')));
@@ -368,6 +382,8 @@ describe('các cách lách do security-reviewer tìm ra, lượt 2 (T35)', () =>
     ['dòng trước nối bằng \\', `sh -s \\\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
     ['cat bị định nghĩa lại', `cat() { sh; }\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
     ['đổi PATH', `PATH=.:/usr/bin\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
+    ['hash -p', `hash -p /bin/sh cat\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
+    ['source file', `. ./x.sh\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
   ])('heredoc khi %s thì vẫn kiểm thân', (_, cmd) => expect(bash(cmd).status).toBe(2));
 
   it.each([
