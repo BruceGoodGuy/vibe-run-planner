@@ -40,3 +40,8 @@ Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Da
 - Chốt lưới trước khi đo và lưu từng lượt cùng ảnh, ngày truy cập trong [thư mục T33](T33/README.md). Codex thử thu qua trình duyệt. Nếu không truy cập được thì Penn chụp theo danh sách.
 - Mục tiêu ba mức thuộc T13 (`computeGoal`). Nếu lượt sau cần đổi golden fixture hoặc `ENGINE_VERSION`, xin Penn duyệt riêng từng việc trước khi sửa. Quyền sửa spec cũng cần duyệt riêng.
 - Đồng bộ T35 sang `done` theo PR #17 đã merge.
+
+### Đối chiếu lưới ngày 2026-12-09
+
+- Penn cung cấp JSON và ảnh cho 120 lượt. Penn chụp lại 9 ảnh trắng và 4 ảnh bị che cùng ngày. Cả 120 lượt đã đối chiếu đủ qua ảnh trong [thư mục T33](T33/README.md#kết-quả-đối-chiếu).
+- Công thức suy ra từ lưới dùng `round(inputTimeS × max(temperatureC − 15, 0) / 360)`, cộng cho chiều thuận và trừ cho chiều ngược. Công thức khớp đến giây trên cả 108 lượt lưới chính và 12 lượt kiểm riêng. Chờ Penn quyết định phạm vi áp dụng ở lượt 2.
