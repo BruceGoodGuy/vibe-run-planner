@@ -1,14 +1,11 @@
-// SessionStart: nạp nhanh trạng thái task và nhánh hiện tại vào ngữ cảnh.
+// SessionStart: nạp nhanh trạng thái task, nhánh hiện tại và bản bàn giao (HANDOFF.md) vào ngữ cảnh.
 import { existsSync, readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { projectDir } from './_lib.mjs';
+import { currentBranch, projectDir, readHandoff } from './_lib.mjs';
 
 const lines = ['## Trạng thái dự án (tự động)'];
-try {
-  const branch = execFileSync('git', ['branch', '--show-current'], { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  lines.push(`- Nhánh: \`${branch || '(detached)'}\``);
-} catch { /* không phải repo git */ }
+const branch = currentBranch();
+if (branch !== null) lines.push(`- Nhánh: \`${branch || '(detached)'}\``);
 
 const idx = join(projectDir, 'docs/tasks/TASKS.md');
 if (existsSync(idx)) {
@@ -21,4 +18,16 @@ if (existsSync(idx)) {
 }
 if (!existsSync(join(projectDir, 'package.json'))) lines.push('- Repo chưa được dựng. Task đầu tiên là T01.');
 lines.push('- Luật: làm theo `docs/WORKFLOW.md`; luôn dừng chờ Penn duyệt plan trước khi code.');
+
+const handoff = readHandoff();
+if (handoff) {
+  const when = new Date(handoff.mtimeMs).toISOString().slice(0, 16).replace('T', ' ');
+  lines.push('', `## Bàn giao (HANDOFF.md, sửa lúc ${when} UTC)`);
+  const noted = /nhánh `([^`]+)`/.exec(handoff.text)?.[1];
+  if (branch && noted && !noted.includes('...') && noted !== branch) {
+    lines.push(`> Cảnh báo: HANDOFF ghi nhánh \`${noted}\` nhưng đang ở \`${branch}\`. Kiểm lại trước khi làm tiếp.`);
+  }
+  lines.push(handoff.text);
+  if (handoff.truncated) lines.push('', '_(đã cắt bớt; đọc đủ trong HANDOFF.md)_');
+}
 console.log(lines.join('\n'));
