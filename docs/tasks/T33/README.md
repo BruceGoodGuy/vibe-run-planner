@@ -1,10 +1,10 @@
-# T33 · Danh sách thu mẫu VDOT O2
+# T33 · Số liệu đối chiếu VDOT O2
 
 Penn thu 120 lượt ngày 2026-12-09. [File gốc](ket-qua-chup.json) khớp toàn bộ lưới và tên ảnh. Cả 120 lượt trong [dữ liệu đã đối chiếu](mau-do.jsonl) đã được xác minh qua ảnh, gồm 13 ảnh Penn chụp lại cùng ngày.
 
 ## Lưới chính
 
-Với mỗi ô thời gian, chạy tại **15, 20, 25, 28, 32 và 35°C** theo cả hai chiều. Có 54 tổ hợp và 108 lượt tính. Thời gian đầu vào tra từ [bảng VDOT của Run Planner](../../../packages/domain/src/vdot/vdot-table.ts) để lấy các mức gần VDOT 35, 45 và 55.
+Mỗi ô thời gian được đo tại **15, 20, 25, 28, 32 và 35°C** theo cả hai chiều. Có 54 tổ hợp và 108 lượt tính. Thời gian đầu vào tra từ [bảng VDOT của Run Planner](../../../packages/domain/src/vdot/vdot-table.ts) để lấy các mức gần VDOT 35, 45 và 55.
 
 | Cự ly | VDOT ≈ 35 | VDOT ≈ 45 | VDOT ≈ 55 |
 |---|---:|---:|---:|
@@ -16,7 +16,7 @@ Hai mốc 28°C và 32°C được lấy để so với ngưỡng nghiệp vụ 
 
 ## Điểm kiểm riêng
 
-Đo cả hai chiều, tổng cộng 12 lượt. Dùng các điểm này để kiểm mô hình sau khi chọn cách nội suy từ lưới chính.
+Bộ kiểm riêng gồm 6 tổ hợp và 12 lượt đo theo hai chiều. Các điểm này dùng để kiểm công thức suy ra từ lưới chính.
 
 | Cự ly | VDOT xấp xỉ | Thời gian nhập | Nhiệt độ |
 |---|---:|---:|---:|
@@ -27,14 +27,11 @@ Hai mốc 28°C và 32°C được lấy để so với ngưỡng nghiệp vụ 
 | 10K | 40 | 50:01 | 33°C |
 | HM | 50 | 1:31:31 | 34°C |
 
-## Cách chụp và lưu
+## Nguồn và cách đo
 
-1. Mở [VDOT O2 Calculator](https://vdoto2.com/calculator?advanced=1), chọn cự ly, nhập thời gian trong bảng và chọn `Temperature` ở `Advanced Features`. Dùng °C nếu giao diện cho chọn đơn vị.
-2. `forecast` nhận thời gian mục tiêu ở điều kiện chuẩn và trả thời gian dự kiến khi có nhiệt độ đã nhập. `reverse` nhận thời gian thực tế đã chạy ở nhiệt độ đã nhập và trả thời gian quy về điều kiện chuẩn. Dùng chế độ thuận cho `forecast` và chế độ `Reverse` hoặc `Race Result` cho `reverse`, tùy nhãn bản web. [Hướng dẫn hai chiều của V.O2](https://news.vdoto2.com/2015/07/adjust-your-training-paces-for-high-temperatures/)
-3. Chụp vùng hiện cự ly, thời gian đầu vào, chế độ, nhiệt độ kèm đơn vị và kết quả cùng cự ly. Lưu ảnh trực tiếp vào thư mục này theo `imageFile` trong danh sách. Ví dụ `grid-5k-v35-15c-forecast.png` và `grid-5k-v35-15c-reverse.png`.
-4. Ghi ngày truy cập thực tế theo `YYYY-MM-DD`. Nếu cả đợt chụp cùng ngày, báo một ngày chung cùng ảnh. Codex sẽ đọc ảnh và điền kết quả, đơn vị và ngày vào các dòng tương ứng. Nếu máy tính từ chối một đầu vào, chụp thông báo và ghi nhận lượt đó.
+Penn dùng chế độ `Temperature` trong `Advanced Features`, chọn °C và chụp cự ly, thời gian nhập, nhiệt độ, chế độ cùng thời gian trả về. `Temperature Effect` (`forecast`) dự báo thời gian ở nhiệt độ nhập. `Temperature Conversion` (`reverse`) quy thành tích đã chạy ở nhiệt độ nhập về điều kiện chuẩn. [Máy tính VDOT O2](https://vdoto2.com/calculator?advanced=1) · [Hướng dẫn VDOT O2](https://news.vdoto2.com/2015/07/adjust-your-training-paces-for-high-temperatures/)
 
-Ví dụ ngoài lưới của V.O2 là 5K 18:00 ở 80°F, quy về 17:25. File gốc ghi cùng giá trị ở chiều `reverse` và 18:35 ở chiều `forecast`. Hai lượt hiệu chuẩn này có trong JSON gốc, còn bộ 120 ảnh dành cho lưới chính và các điểm kiểm riêng. [Ví dụ V.O2](https://news.vdoto2.com/2015/07/adjust-your-training-paces-for-high-temperatures/)
+File gốc còn ghi ví dụ ngoài lưới 5K 18:00 ở 80°F, cho 17:25 theo chiều quy đổi và 18:35 theo chiều dự báo. Hai lượt này nằm ngoài bộ 120 ảnh. [Ví dụ VDOT O2](https://news.vdoto2.com/2015/07/adjust-your-training-paces-for-high-temperatures/)
 
 ## Đọc file dữ liệu
 
@@ -48,3 +45,7 @@ Ví dụ ngoài lưới của V.O2 là 5K 18:00 ở 80°F, quy về 17:25. File 
 - Từ lưới chính, công thức phù hợp là `deltaS = round(inputTimeS × max(temperatureC − 15, 0) / 360)`. Chiều `forecast` cộng `deltaS` vào thời gian nhập. Chiều `reverse` trừ `deltaS` khỏi thời gian nhập. Công thức khớp đến giây trên cả 108 lượt lưới chính và 12 lượt kiểm riêng.
 - Tại 15°C, các mẫu đã xác minh cho chênh lệch 0 giây. Điểm 17°C đã có chênh lệch. Trong các cự ly 5K, 10K và HM, một hệ số theo nhiệt độ khớp cả ba cự ly và các mức thành tích đã lấy mẫu. Ví dụ HM 1:40:14 ở 32°C cho 1:44:58 ở chiều thuận và 1:35:30 ở chiều ngược. [Ảnh chiều thuận](grid-hm-v45-32c-forecast.png) · [Ảnh chiều ngược](grid-hm-v45-32c-reverse.png)
 - Đây là công thức suy ra từ đầu ra làm tròn của VDOT O2. Hai chiều cùng tính tỷ lệ trên đầu vào của lượt đó, nên chạy nối tiếp hai chiều có thể cho thời gian khác điểm xuất phát. Miền đã đối chiếu là 15–35°C, cự ly 5K, 10K và HM, mức thành tích xấp xỉ VDOT 35–55. Dữ liệu này kiểm được cách máy tính hoạt động. Việc áp dụng cho người đã quen nóng cần bằng chứng riêng.
+
+## Cách Run Planner sử dụng
+
+Run Planner dùng chiều dự báo cho 5K, 10K và HM. Trên 35°C, app dùng mức cộng của 35°C và báo ngoài miền đã đối chiếu. Công thức dùng nhiệt độ dự báo thô trước khi chặn và chỉ làm tròn số giây cộng. [Spec §3.5](../../plan-engine-spec.md#35-đầu-ra)

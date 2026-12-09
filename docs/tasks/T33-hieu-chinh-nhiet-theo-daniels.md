@@ -10,7 +10,7 @@
 | Spec | spec §2.1, §3.3, §3.5, §11.2 |
 
 ## Mục tiêu
-Hiệu chỉnh thời gian mục tiêu ngày đua của T13 theo dự báo nhiệt độ, dùng công thức đối chiếu với máy tính VDOT O2 cho 5K, 10K và HM từ 15°C đến 35°C.
+Hiệu chỉnh thời gian mục tiêu ngày đua của T13 theo dự báo nhiệt độ, dùng công thức đối chiếu với máy tính VDOT O2 cho 5K, 10K và HM. Mức cộng trên 35°C được chặn ở mức của 35°C.
 
 ## Phạm vi
 - Thu số liệu từ VDOT O2 (bật Temperature): nhiều mốc × nhiều nhiệt độ (gồm 20–35°C), mỗi điểm có ảnh chụp và ngày truy cập
@@ -31,8 +31,7 @@ Hiệu chỉnh thời gian mục tiêu ngày đua của T13 theo dự báo nhi�
 - Unit test đối chiếu với số liệu VDOT O2 có nhiệt độ
 
 ## Ghi chú
-- Tạo từ T12 (2026-12-08). Code El Helou ở `packages/domain/src/benchmark/normalize.ts` và `heat-adjustment.ts` (không export) có thể dùng để so sánh. Nếu bỏ hẳn El Helou thì xoá hai file này.
-- Trường hồ sơ `heatReference` (đã ghi ở T11) chỉ cần nếu mô hình được chọn phân biệt nam/nữ.
+- Giữ mô hình El Helou làm tham khảo tại `packages/domain/src/benchmark/normalize.ts` và `heat-adjustment.ts`. Bỏ yêu cầu trường hồ sơ `heatReference` khỏi T11.
 
 ### Penn duyệt lượt 1 ngày 2026-12-09
 
@@ -57,3 +56,6 @@ Hiệu chỉnh thời gian mục tiêu ngày đua của T13 theo dự báo nhi�
 - `science-checker` KHỚP SPEC. Đối chiếu độc lập 120 giá trị nguồn, sai số tối đa 0 giây. Unit test của engine đối chiếu riêng 60 lượt dự báo, gồm 6 lượt kiểm ngoài lưới. Lệnh `test:golden` chạy thành công, project golden chưa có fixture ở giai đoạn này.
 - `security-reviewer` ĐẠT. Gitleaks, OSV Scanner và Semgrep qua; Playwright bảo mật đạt 50 test. Rà lại thay đổi cuối của schema và không phát hiện vấn đề mới.
 - `code-reviewer` xác nhận hai góp ý đã xử lý. Mục tiêu task phản ánh đúng phạm vi dự báo ngày đua. `HEAT_FORECAST` dùng chung miền nhiệt với domain và kiểm tra số giây không âm, nguồn cùng mức bằng chứng.
+- Sau review PR #18, Penn duyệt chặn mức cộng ở 35°C kèm `RACE_HEAT_OUTSIDE_MODEL`, dùng nhiệt độ thô và chỉ làm tròn số giây. Đưa cự ly và hệ số vào `GOAL_RULES`, sinh 60 lượt dự báo thành dữ liệu TypeScript và thêm kiểm thử 25,5°C, phép chặn, cùng tính đơn điệu trên toàn miền đầu vào.
+- Nén 120 ảnh PNG bằng Oxipng và pngquant, từ 12.823.827 xuống 2.844.058 byte. Xác minh thời gian kết quả sau nén cho cả 120 ảnh bằng OCR hoặc kiểm tra trực quan.
+- Rà lại sau khi sửa PR #18: code-reviewer không phát hiện lỗi, security-reviewer đạt và science-checker xác nhận khớp §3.5. Cả 60 điểm TypeScript trùng dữ liệu gốc và 103 test goal đạt.

@@ -132,13 +132,30 @@ describe('computeGoal: tính chất', () => {
     );
   });
 
-  it('nhiệt dự báo ngoài miền đối chiếu không đổi thời gian', () => {
+  it('ở 10°C không cộng nhiệt, ở 40°C dùng mức cộng của 35°C', () => {
     fc.assert(
       fc.property(arbInput, (a) => {
         fc.pre(supported(a));
         const cool = run(toInput({ ...a, forecast: 10 }));
         const hot = run(toInput({ ...a, forecast: 40 }));
-        expect(hot.targetTimeS).toBe(cool.targetTimeS);
+        const unavailable = run(toInput({ ...a, forecast: undefined }));
+        const ceiling = run(toInput({ ...a, forecast: 35 }));
+        expect(cool.targetTimeS).toBe(unavailable.targetTimeS);
+        expect(hot.targetTimeS).toBe(ceiling.targetTimeS);
+        expect(hot.targetTimeS).toBeGreaterThanOrEqual(cool.targetTimeS);
+      }),
+      RUNS,
+    );
+  });
+
+  it('nóng hơn không làm mục tiêu nhanh hơn trên toàn miền đầu vào', () => {
+    const temperature = fc.double({ min: -60, max: 60, noNaN: true });
+    fc.assert(
+      fc.property(arbInput, temperature, temperature, (a, first, second) => {
+        fc.pre(supported(a));
+        const cool = run(toInput({ ...a, forecast: Math.min(first, second) }));
+        const hot = run(toInput({ ...a, forecast: Math.max(first, second) }));
+        expect(hot.targetTimeS).toBeGreaterThanOrEqual(cool.targetTimeS);
       }),
       RUNS,
     );

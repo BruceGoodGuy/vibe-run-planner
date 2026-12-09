@@ -79,11 +79,10 @@ export const GOAL_RULES = {
   /** Spec §3.2: chạy dài nhất dưới 75% cự ly HM, hoặc dưới 24 km cho marathon, thì ghi chú. */
   longRunMinFractionHm: 0.75,
   longRunMinMarathonKm: 24,
+  /** T33, spec §3.5. Cự ly đã đối chiếu và hệ số suy ra từ VDOT O2. */
+  heatForecastDistancesM: [5000, 10000, HALF_MARATHON_M] as readonly number[],
+  heatForecastDivisor: 360,
 } as const;
-
-// T33, spec §3.5. Cự ly và nhiệt độ nằm trong miền đã đối chiếu với VDOT O2.
-const HEAT_FORECAST_DISTANCES_M: readonly number[] = [5000, 10000, HALF_MARATHON_M];
-const HEAT_FORECAST_DIVISOR = 360;
 
 function forecastHeatStep(
   { distanceM, forecastTemperatureC }: GoalInput['race'],
@@ -94,12 +93,15 @@ function forecastHeatStep(
   if (
     forecastTemperatureC !== undefined &&
     forecastTemperatureC >= min &&
-    forecastTemperatureC <= max &&
-    HEAT_FORECAST_DISTANCES_M.includes(distanceM)
+    GOAL_RULES.heatForecastDistancesM.includes(distanceM)
   ) {
+    if (forecastTemperatureC > max) notes.push('RACE_HEAT_OUTSIDE_MODEL');
+    const appliedTemperatureC = Math.min(forecastTemperatureC, max);
     return {
       code: 'HEAT_FORECAST',
-      deltaS: Math.round((baseTimeS * (forecastTemperatureC - min)) / HEAT_FORECAST_DIVISOR),
+      deltaS: Math.round(
+        (baseTimeS * (appliedTemperatureC - min)) / GOAL_RULES.heatForecastDivisor,
+      ),
       inputs: { forecastTemperatureC, baseTimeS },
       source: 'vdot-o2',
       evidence: 'app_rule',

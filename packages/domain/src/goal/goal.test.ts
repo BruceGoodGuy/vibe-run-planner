@@ -1,6 +1,3 @@
-/// <reference types="node" />
-
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   GoalBreakdownSchema,
@@ -12,6 +9,7 @@ import {
 import type { BenchmarkCandidate } from '../benchmark/validity';
 import { ENGINE_VERSION } from '../engine-version';
 import { computeGoal, GOAL_RULES, type GoalInput } from './goal';
+import { VDOT_O2_HEAT_FORECAST_DATA } from './vdot-o2-heat-data';
 
 const d = (s: string): LocalDate => LocalDateSchema.parse(s);
 const TODAY = d('2026-12-19');
@@ -44,25 +42,6 @@ function okValue(i: GoalInput) {
   if (!r.ok) throw new Error(`mong đợi ok, nhận ${r.error}`);
   return r.value;
 }
-
-interface HeatObservation {
-  readonly id: string;
-  readonly direction: 'forecast' | 'reverse';
-  readonly status: string;
-  readonly distanceM: number;
-  readonly inputTimeS: number;
-  readonly temperatureC: number;
-  readonly resultTimeS: number;
-}
-
-const heatObservations = readFileSync(
-  new URL('../../../../docs/tasks/T33/mau-do.jsonl', import.meta.url),
-  'utf8',
-)
-  .trim()
-  .split('\n')
-  .map((line) => JSON.parse(line) as HeatObservation)
-  .filter((sample) => sample.direction === 'forecast');
 
 describe('computeGoal (spec §3)', () => {
   it('5K 21:05 → 10K Crazy 22 ngày: từng dòng theo quy tắc đã chốt', () => {
@@ -154,13 +133,12 @@ describe('computeGoal (spec §3)', () => {
 
   describe('nhiệt ngày race (T33)', () => {
     it('đủ 60 điểm dự báo đã xác minh bằng ảnh', () => {
-      expect(heatObservations).toHaveLength(60);
-      expect(heatObservations.every((sample) => sample.status === 'observed')).toBe(true);
+      expect(VDOT_O2_HEAT_FORECAST_DATA).toHaveLength(60);
     });
 
-    it.each(heatObservations)(
-      'khớp VDOT O2 tại $id',
-      ({ distanceM, inputTimeS, temperatureC, resultTimeS }) => {
+    it.each(VDOT_O2_HEAT_FORECAST_DATA)(
+      'khớp VDOT O2 tại %s',
+      (_id, distanceM, inputTimeS, temperatureC, resultTimeS) => {
         const g = okValue(
           input(
             { mode: 'standard', benchmark: { ...benchmark, distanceM, timeS: inputTimeS } },
@@ -185,14 +163,33 @@ describe('computeGoal (spec §3)', () => {
       expect(g.targetTimeS).toBe(2761);
     });
 
-    it.each([14.9, 35.1])('ngoài miền máy tính ở %s°C', (forecastTemperatureC) => {
-      const g = okValue(input({}, { forecastTemperatureC }));
+    it('dưới 15°C thì không cộng giây', () => {
+      const g = okValue(input({}, { forecastTemperatureC: 14.9 }));
       expect(g.steps[1]).toMatchObject({ code: 'HEAT_NOT_APPLIED', deltaS: 0 });
       expect(g.targetTimeS).toBe(2643);
-      expect(g.notes).toEqual(
-        forecastTemperatureC > 35 ? ['RACE_FORECAST_HOT', 'RACE_HEAT_OUTSIDE_MODEL'] : [],
-      );
+      expect(g.notes).toEqual([]);
     });
+
+    it('25,5°C: dùng giá trị thô trước khi làm tròn số giây', () => {
+      const g = okValue(input({}, { forecastTemperatureC: 25.5 }));
+      expect(g.steps[1]).toMatchObject({ code: 'HEAT_FORECAST', deltaS: 77 });
+    });
+
+    it.each([35.1, 40, 60])(
+      'ở %s°C dùng mức cộng của 35°C và ghi chú ngoài miền',
+      (forecastTemperatureC) => {
+        const baseline = okValue(input({}, { forecastTemperatureC: 35 }));
+        const g = okValue(input({}, { forecastTemperatureC }));
+        expect(g.targetTimeS).toBe(baseline.targetTimeS);
+        expect(g.steps[1]).toMatchObject({
+          code: 'HEAT_FORECAST',
+          deltaS: 148,
+          inputs: { forecastTemperatureC },
+        });
+        expect(g.notes).toEqual(['RACE_FORECAST_HOT', 'RACE_HEAT_OUTSIDE_MODEL']);
+        expect(GoalBreakdownSchema.parse(g)).toEqual(g);
+      },
+    );
 
     it.each([3000, 15000, 42195])('đích %s m nằm ngoài phạm vi hiệu chỉnh', (distanceM) => {
       const g = okValue(
@@ -414,7 +411,7 @@ describe('khớp contracts (T15 gửi qua API)', () => {
     expect(GoalStepSchema.safeParse(step).success).toBe(true);
     for (const invalid of [
       { ...step, deltaS: -1 },
-      { ...step, inputs: { ...step.inputs, forecastTemperatureC: 35.1 } },
+      { ...step, inputs: { ...step.inputs, forecastTemperatureC: 60.1 } },
       { ...step, source: 'app-rule' },
       { ...step, evidence: 'research' },
     ]) {

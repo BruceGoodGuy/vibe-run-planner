@@ -145,9 +145,9 @@ Quy tắc app (T13, Penn duyệt 2026-12-08; suy ngược từ ví dụ canvas, 
 - **An toàn** = Mục tiêu × 1,02, làm tròn lên 30 s. Điều kiện: tập đủ các buổi chính.
 - **Mục tiêu** = tổng các dòng tính. Điều kiện: tập đủ các buổi chính, thêm buổi chạy dài khi race từ HM.
 - **Tham vọng** = Mục tiêu × 0,985, làm tròn xuống 30 s. Điều kiện thêm: nhiệt dự báo không quá 28°C (ngưỡng mục 2.2) và taper khoẻ.
-- **Nhiệt ngày race (T33):** với đích 5K, 10K hoặc HM và dự báo nhiệt lúc xuất phát từ 15°C đến 35°C, cộng `round(t_cơ_sở × (nhiệt_độ_C − 15) / 360)` giây. `t_cơ_sở` là kết quả quy đổi cự ly đã làm tròn lên theo mục 3.1. Phần tiến bộ tính riêng theo thời gian cơ sở. Sau đó cộng các dòng để tính Mục tiêu và suy ra An toàn, Tham vọng.
+- **Nhiệt ngày race (T33):** với đích 5K, 10K hoặc HM và dự báo nhiệt lúc xuất phát từ 15°C trở lên, cộng `round(t_cơ_sở × (min(nhiệt_độ_C, 35) − 15) / 360)` giây. Dùng nhiệt độ dự báo thô, kể cả phần thập phân. Chỉ làm tròn số giây cộng, không làm tròn nhiệt độ đến 1°C. `t_cơ_sở` là kết quả quy đổi cự ly đã làm tròn lên theo mục 3.1. Phần tiến bộ tính riêng theo thời gian cơ sở. Sau đó cộng các dòng để tính Mục tiêu và suy ra An toàn, Tham vọng.
   - Hệ số và phép làm tròn tới giây được suy ra từ đầu ra VDOT O2 và khớp 60 điểm chiều dự báo, gồm 6 điểm kiểm riêng. [Số liệu và ảnh T33](tasks/T33/README.md#kết-quả-đối-chiếu). Miền áp dụng do app chọn theo dữ liệu đã đo. Dòng `HEAT_FORECAST` ghi nhiệt độ, thời gian cơ sở, giây cộng và nguồn `vdot-o2`, với mức bằng chứng `app_rule`.
-  - Thiếu dự báo, dự báo ngoài dải hoặc đích ngoài 5K/10K/HM thì ghi dòng `HEAT_NOT_APPLIED` (0 s). Khi dự báo trên 15°C và nằm ngoài phạm vi áp dụng do nhiệt độ hoặc cự ly, ghi chú `RACE_HEAT_OUTSIDE_MODEL`. Ghi chú khi dự báo trên 28°C hoặc chưa có dự báo vẫn theo T13.
+  - Trên 35°C ở cự ly được hỗ trợ, giữ mức cộng của 35°C, ghi nhiệt độ dự báo thô trong `HEAT_FORECAST` và thêm `RACE_HEAT_OUTSIDE_MODEL`. Phép chặn là quy tắc app. Thiếu dự báo, dự báo dưới 15°C hoặc đích ngoài 5K/10K/HM thì ghi `HEAT_NOT_APPLIED` (0 s). Đích ngoài phạm vi với dự báo trên 15°C cũng có ghi chú `RACE_HEAT_OUTSIDE_MODEL`. Ghi chú khi dự báo trên 28°C hoặc chưa có dự báo vẫn theo T13.
 - Mỗi dòng tính trả về mã, số giây, đầu vào, nguồn và mức bằng chứng (mục 7); chuỗi tiếng Việt do giao diện dựng.
 
 ## 4. Cấu trúc plan

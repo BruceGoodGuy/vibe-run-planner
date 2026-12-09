@@ -87,7 +87,10 @@ export const GoalStepSchema = z.discriminatedUnion('code', [
     code: z.literal('HEAT_FORECAST'),
     deltaS: z.int().nonnegative(),
     inputs: z.strictObject({
-      forecastTemperatureC: bounded(RACE_HEAT_FORECAST_RANGE_C),
+      forecastTemperatureC: bounded({
+        min: RACE_HEAT_FORECAST_RANGE_C.min,
+        max: GOAL_INPUT_LIMITS.forecastTemperatureC.max,
+      }),
       baseTimeS: z.int().positive(),
     }),
     source: z.literal('vdot-o2'),
