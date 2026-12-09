@@ -23,12 +23,13 @@ export function hooksDigest(dir) {
   return createHash('sha256').update(JSON.stringify(files)).digest('hex');
 }
 
-// Gốc repo: thư mục tổ tiên gần nhất của cwd có cả `.codex/hooks.json` và `.claude/hooks/`. Không hỏi git,
+// Gốc repo: thư mục tổ tiên xa nhất của cwd (để bản giả dựng ở thư mục con không thắng) có cả `.codex/hooks.json` và `.claude/hooks/`. Không hỏi git,
 // vì `core.worktree` trong `.git/config` (agent ghi được) đổi được kết quả của `git rev-parse`.
 export function loader(digest) {
   const js =
     "const u=require('url'),fs=require('fs'),P=require('path'),p=process,f=function(m){p.stderr.write('[harness] '+m+'\\n');p.exit(2)};" +
-    "let r=p.cwd();for(;;){if(fs.existsSync(P.join(r,'.codex','hooks.json'))&&fs.existsSync(P.join(r,'.claude','hooks')))break;const q=P.dirname(r);if(q===r)f('Khong tim thay goc repo (thu muc co .codex/hooks.json), chan de an toan.');r=q}" +
+    "let r='',k=p.cwd();for(;;){if(fs.existsSync(P.join(k,'.codex','hooks.json'))&&fs.existsSync(P.join(k,'.claude','hooks')))r=k;const q=P.dirname(k);if(q===k)break;k=q}" +
+    "if(!r)f('Khong tim thay goc repo (thu muc co .codex/hooks.json), chan de an toan.');" +
     "p.env.RUN_PLANNER_AGENT='codex';p.env.RUN_PLANNER_ROOT=r;const d=P.join(r,'.claude','hooks')+P.sep;" +
     "if(p.env.RUN_PLANNER_ALLOW_PROTECTED!=='1'){let x='';try{" +
     "const a=fs.readdirSync(d).filter(function(n){return n.endsWith('.mjs')}).sort().map(function(n){return [n,fs.readFileSync(d+n,'utf8').split('\\r\\n').join('\\n')]});" +

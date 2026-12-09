@@ -279,6 +279,19 @@ describe('.codex/hooks.json', () => {
     expect(shell(guard, root, patch('*** Update File: AGENTS.md')).status).toBe(2);
   });
 
+  it('gốc repo giả dựng ở thư mục con không thắng gốc thật', () => {
+    const root = codexRepo();
+    const sub = join(root, 'packages');
+    cpSync(join(root, '.claude'), join(sub, '.claude'), { recursive: true });
+    cpSync(join(root, '.codex'), join(sub, '.codex'), { recursive: true });
+    const guard = commandFor('PreToolUse', '^apply_patch$');
+    expect(shell(guard, sub, { ...add('db/schema/x.ts'), cwd: sub }).status).toBe(2);
+    // Và Codex không tạo được `.codex/`, `.claude/`, `.git/` lồng ở thư mục con.
+    for (const p of ['packages/.codex/hooks.json', 'packages/.claude/hooks/a.mjs', '.git/config']) {
+      expect(run('guard-files.mjs', add(p)).status).toBe(2);
+    }
+  });
+
   it('Codex patch ra ngoài gốc repo thì chặn', () => {
     const root = codexRepo();
     const guard = commandFor('PreToolUse', '^apply_patch$');

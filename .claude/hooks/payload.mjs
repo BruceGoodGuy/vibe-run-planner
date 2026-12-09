@@ -75,9 +75,12 @@ export const isOutside = (rel) => rel === null || rel.startsWith('../') || rel =
 // So khớp trên chữ thường vì NTFS không phân biệt hoa thường.
 export const PROTECTED = [
   /^\.github\//,
-  /^\.claude\//,
+  // `.claude/`, `.codex/` ở mọi cấp: không cho dựng gốc repo giả ở thư mục con; `.git/` vì config git
+  // (ví dụ `core.worktree`) đổi được hành vi của hook.
+  /(^|\/)\.claude\//,
   /^\.agents\//,
-  /^\.codex\//,
+  /(^|\/)\.codex\//,
+  /(^|\/)\.git\//,
   /^agents\.md$/,
   /^claude\.md$/,
   /^docs\/plan-engine-spec\.md$/,

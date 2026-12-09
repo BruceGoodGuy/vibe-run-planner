@@ -27,7 +27,7 @@ Khi Codex chạy, các luật "không bao giờ" và "phải hỏi riêng" bị 
 - [ ] Chạy thật trong Codex: cả 4 thao tác trên đều bị chặn, có ghi lại bằng chứng. (chờ Penn)
 - [x] Hook của Claude vẫn chặn như cũ (test hồi quy).
 - [x] `pnpm check` và `pnpm test:e2e` xanh.
-- [ ] Qua `security-reviewer`.
+- [x] Qua `security-reviewer`.
 
 ## Test bắt buộc
 - Unit test cho từng guard, dùng payload mẫu của cả hai công cụ (gồm patch có Add, Update, Delete và Move to).
@@ -47,6 +47,7 @@ _Claude điền khi làm._
 - `.codex/hooks.json` sinh bởi `node .claude/hooks/codex-hooks.mjs --write`. Loader đặt `RUN_PLANNER_AGENT=codex` và so SHA-256 của `.claude/hooks/*.mjs` với hash ghi cứng (Codex không đòi duyệt lại khi file hook đổi, chỉ khi `hooks.json` đổi); lệch thì chặn, trừ khi có `RUN_PLANNER_ALLOW_PROTECTED=1`.
 - Review lượt 2 (security): KHÔNG ĐẠT vì bản đầu so với `origin/main` (ref cục bộ, agent tự dời được) → đổi sang hash ghi cứng. Vá thêm: heredoc khi có dòng nối `\`, `cat` bị định nghĩa lại, `PATH=`; escape `` ` `` và `^`; `rm -r -f`; `HEAD:.env`; input rỗng trong Codex.
 - Review lượt 3 (security): KHÔNG ĐẠT vì `git rev-parse` đi theo `core.worktree` (agent ghi được) → loader tự đi ngược lên từ cwd tìm `.codex/hooks.json`, truyền `RUN_PLANNER_ROOT`; Codex patch ra ngoài repo thì chặn; hash theo từng file (JSON); `REDEFINES` thêm `hash`, `source`, `.`, `PATH+=`. Giới hạn chấp nhận: TOCTOU giữa lúc tính hash và lúc import (cần ghi được vào `.claude/hooks` trước).
+- Review lượt 4 (security): ĐẠT. Vá thêm Medium: loader chọn thư mục tổ tiên xa nhất; Codex không tạo được `.codex/`, `.claude/`, `.git/` ở mọi cấp. Low còn lại: `stop-gate` dùng `git status` (theo `core.worktree`), nay `.git/` đã bị chặn ghi qua `apply_patch`.
 - Review lượt 1: code-reviewer chỉ ra chữ hoa (NTFS), glob secret, heredoc qua pipe. security-reviewer KHÔNG ĐẠT với 3 High: tên 8.3, `::$DATA`, `\\?\`; header patch có khoảng trắng đầu dòng, payload lạ thì fail-open; Codex ghi file harness qua shell để tắt guard. Đã vá cả ba (commit 4e20b3b), thêm test cho từng cách lách.
 - Giới hạn còn lại (ghi ở `docs/AGENT-NOTES.md`): guard theo chữ trong shell là best-effort; lệnh local thuộc luật 3 (`drizzle-kit generate`, `git reset`) không bị chặn; `node`/`git` phải có trong PATH.
 - Chưa chạy thật trong Codex. Lệnh loader mới thử qua bash, chưa thử dưới PowerShell/cmd. Penn kiểm theo các bước trong PR.
