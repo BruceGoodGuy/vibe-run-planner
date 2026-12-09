@@ -19,6 +19,14 @@ App chỉ có một người dùng, nhưng chứa dữ liệu sức khoẻ và t
 | Lộ secret vào git | `gitleaks` ở pre-commit và CI; `.dev.vars` trong `.gitignore`; hook chặn Claude đọc file secret | CI `security.yml` |
 | Ai cũng tạo được passkey đầu tiên | Không có trang đăng ký. Passkey đầu tiên chỉ tạo được bằng `SETUP_TOKEN` dùng một lần; thêm thiết bị phải từ thiết bị đã đăng nhập | E2E đăng ký |
 
+**Đã cài ở T06** (`apps/app/src/worker/modules/auth`):
+- Passkey bằng `@simplewebauthn/server` (adapter `packages/adapters/src/webauthn`): `userVerification: 'required'`, `residentKey: 'required'`, `attestation: 'none'`; RP ID là host của request. Challenge 32 byte lưu ở bảng D1 `auth_challenges`, hạn 5 phút, tiêu thụ bằng `DELETE … RETURNING` nên chỉ dùng được một lần, gắn theo mục đích (`setup`, `login`, `add`) và theo người dùng. Khi đăng nhập, `userHandle` trong response (nếu có) phải là chủ passkey; passkey bị xoá giữa lúc xác minh và lúc ghi thì không cấp phiên.
+- Thiết lập lần đầu: `SETUP_TOKEN` so trong thời gian hằng (`crypto.subtle.timingSafeEqual` trên SHA-256). Thiết lập đóng vĩnh viễn khi đã có người dùng: `bootstrapFirstUser` tạo người dùng, passkey và phiên trong một batch, với `INSERT … SELECT … WHERE NOT EXISTS`. Thiếu `SETUP_TOKEN` thì route thiết lập trả 404. Sau khi thiết lập xong nên xoá secret.
+- Phiên: ID 32 byte base64url, D1 chỉ lưu SHA-256; cookie được kiểm bằng Zod (`SessionCookieValueSchema`) trước khi hash. Hết hạn tuyệt đối 30 ngày; đăng xuất, thu hồi từng phiên và "đăng xuất mọi thiết bị khác" có hiệu lực ngay (request sau trả 401).
+- Thêm passkey chỉ từ phiên đã đăng nhập (`/api/account/*`). Không xoá được passkey cuối cùng.
+- Body của `/api/auth/*` và `/api/account/*` giới hạn 16 KB; body sai trả 400 `invalid_body`. Nhật ký đăng nhập ghi `ok`/`fail`, không ghi credential hay cookie.
+- Endpoint e2e: `/api/__test__/session` (tạo phiên không qua passkey) và `/api/__test__/reset-auth`, chịu ba lớp chặn test-only ở mục 2.
+
 ## 2. Header bảo mật (middleware `security-headers`)
 
 ```
@@ -37,6 +45,7 @@ Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` 
 
 **Đã cài ở T05** (`apps/app/src/worker/middleware/security-headers.ts`):
 - `style-src 'self'`: đã bỏ `'unsafe-inline'`. Nếu Turnstile (T07) cần thì nới lại và ghi lý do.
+- Zod v4 mặc định dò `new Function('')` để bật JIT, gây vi phạm `script-src` trên trình duyệt. `packages/contracts/src/zod-config.ts` đặt `z.config({ jitless: true })` (T06).
 - Header đặt cho mọi response, kể cả HTML và asset (`run_worker_first: true`); `/api/*` thêm `Cache-Control: no-store`.
 - Chỉ khi chạy `vite dev` **và** `ENV` khác `production`, `script-src` và `style-src` có thêm `'unsafe-inline'` (react-refresh và `<style>` của Vite). Cờ dev là `import.meta.env.DEV`, Vite thay bằng hằng `false` lúc build. `e2e/security/headers.spec.ts` kiểm CSP thật trên bản build.
 - Endpoint test-only có ba lớp chặn: chỉ công khai khi `ENV=test` (`require-session`), route trả 404 ngoài `ENV=test` (`test-support`), và khi `ENV=test` Worker từ chối mọi host không phải `localhost`/`*.test` (`request-context`). Thêm vào đó `env.test` tắt `workers_dev`/`preview_urls`, và `scripts/assert-build-security.cjs` (trong `check:build`, chạy ngay trước bước đưa lên) chặn bản build có `ENV` khác `production`.

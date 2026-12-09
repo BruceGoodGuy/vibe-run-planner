@@ -11,7 +11,8 @@ import {
 } from './require-session';
 
 const acceptOnly = (good: string): SessionVerifier => ({
-  verify: (raw) => Promise.resolve(raw === good ? ok({ id: 's1' }) : err('invalid')),
+  verify: (raw) =>
+    Promise.resolve(raw === good ? ok({ idHash: 'h1', userId: 'u1' }) : err('invalid')),
 });
 
 const call = (
@@ -19,19 +20,33 @@ const call = (
   init: RequestInit = {},
   mode = 'production',
   verifier = denyAllSessions,
-) => appWith(requireSession({ verifier })).request(url(path), init, fakeEnv({ ENV: mode }));
+) =>
+  appWith(requireSession({ verifierFor: () => verifier })).request(
+    url(path),
+    init,
+    fakeEnv({ ENV: mode }),
+  );
 
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Cần đăng nhập' } };
 
 describe('isPublicRoute', () => {
-  it('allowlist hiện chỉ có GET /api/health, mỗi mục có lý do', () => {
-    expect(PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /api/health']);
+  it('allowlist: health và luồng đăng nhập (T06), mỗi mục có lý do', () => {
+    expect(PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual([
+      'GET /api/health',
+      'POST /api/auth/setup/options',
+      'POST /api/auth/setup/verify',
+      'POST /api/auth/login/options',
+      'POST /api/auth/login/verify',
+      'POST /api/auth/logout',
+    ]);
     for (const route of PUBLIC_ROUTES) expect(route.reason.length).toBeGreaterThan(10);
   });
 
   it('route chỉ công khai khi ENV=test: đúng danh sách, mỗi mục có lý do', () => {
     expect(TEST_ONLY_PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual([
       'GET /api/__test__/ping',
+      'POST /api/__test__/session',
+      'POST /api/__test__/reset-auth',
     ]);
     for (const route of TEST_ONLY_PUBLIC_ROUTES) {
       expect(route.path.startsWith('/api/__test__/')).toBe(true);
@@ -94,7 +109,7 @@ describe('requireSession', () => {
       acceptOnly('good'),
     );
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ reached: true, session: { id: 's1' } });
+    expect(await res.json()).toEqual({ reached: true, session: { idHash: 'h1', userId: 'u1' } });
   });
 
   it('denyAllSessions (T05) từ chối mọi cookie', async () => {

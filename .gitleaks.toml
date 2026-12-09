@@ -1,0 +1,9 @@
+# Giữ toàn bộ luật mặc định của gitleaks; chỉ bỏ qua đúng giá trị SETUP_TOKEN dùng cho e2e (T06).
+# Giá trị này công khai có chủ ý (env.test, .dev.vars.test.example, e2e/helpers/auth.ts), không
+# phải secret: production đặt bằng secret của Cloudflare với giá trị khác.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Giá trị test công khai"
+regexes = ['''e2e-thiet-lap-khong-phai-secret-0123456789''']

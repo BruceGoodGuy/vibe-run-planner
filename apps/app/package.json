@@ -9,9 +9,11 @@
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
+    "@run-planner/adapters": "workspace:*",
     "@run-planner/contracts": "workspace:*",
     "@run-planner/db": "workspace:*",
     "@run-planner/ui": "workspace:*",
+    "@simplewebauthn/browser": "^14.0.0",
     "hono": "^4.13.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

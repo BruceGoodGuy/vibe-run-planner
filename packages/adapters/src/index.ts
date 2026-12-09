@@ -1,2 +1,3 @@
-// Khung package. Nội dung thêm ở các task sau (xem docs/ARCHITECTURE.md §2).
-export {};
+// Cài đặt port bằng dịch vụ hoặc thư viện bên ngoài (ARCHITECTURE §2–3). Không chứa nghiệp vụ.
+// Chỉ export hàm tạo adapter; composition root kiểm nó khớp port bằng `satisfies`.
+export { simpleWebAuthn } from './webauthn';

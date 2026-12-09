@@ -33,3 +33,11 @@ Mất điện thoại vẫn vào lại được, và không ai dò được mã.
 
 ## Ghi chú
 _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Chuyển từ T06 (2026-12-08)
+- MLogin (`apps/app/src/web/features/auth/LoginScreen.tsx`) chưa có link "Dùng mã khôi phục" của màn mẫu; T07 thêm link và luồng.
+- Đăng nhập bằng mã khôi phục nên tạo phiên bằng cùng đường với passkey (`sessions.create`, cookie `setSessionCookie` trong `modules/auth/cookie.ts`) và ghi nhật ký qua `authLookup`.
+- `RATE_LIMIT_AUTH` đang dùng khoá chung `unknown` khi không có IP; `env.test` nới lên 1000/phút cho e2e, production giữ 10/phút.
+- **security-reviewer T06 (Medium):** thêm passkey, xoá passkey, thu hồi phiên chỉ cần một phiên còn hạn (tới 30 ngày). Kẻ cướp phiên có thể cài passkey của mình. Nên đòi xác minh lại gần đây (ceremony `get` với purpose `reauth`, hoặc `authenticated_at` trên phiên, hạn khoảng 5 phút) trước khi thêm hay xoá passkey và tạo mã khôi phục; ghi `login_log` khi có passkey mới.
+- security-reviewer T06 (Low): RP ID và origin đang lấy từ Host của request. Cân nhắc cố định bằng biến môi trường (Zod) và tắt `workers_dev` khi có tên miền riêng.
+- Turnstile cần nới CSP (`script-src`/`frame-src` đã có `challenges.cloudflare.com`); có thể phải trả `style-src 'unsafe-inline'` (SECURITY §2).

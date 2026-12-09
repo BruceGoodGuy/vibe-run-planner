@@ -84,3 +84,25 @@ export const recoveryCodes = sqliteTable(
     check('recovery_codes_iterations_positive', sql`${t.iterations} > 0`),
   ],
 );
+
+/**
+ * Challenge WebAuthn đang chờ (T06): dùng đúng một lần, hạn 5 phút. Xoá khi dùng (`DELETE …
+ * RETURNING` nên hai request cùng challenge chỉ một cái qua) và dọn bản hết hạn khi tạo mới.
+ *
+ * `user_id` KHÔNG có FK: với `setup` đó là id của người dùng sắp được tạo (cũng là WebAuthn
+ * user handle), chưa có trong `users`. Với `add` là người đang đăng nhập; `login` thì rỗng.
+ */
+export const authChallenges = sqliteTable(
+  'auth_challenges',
+  {
+    challenge: text('challenge').primaryKey(),
+    purpose: text('purpose', { enum: ['setup', 'login', 'add'] }).notNull(),
+    userId: text('user_id'),
+    createdAt: isoTime('created_at').notNull(),
+    expiresAt: isoTime('expires_at').notNull(),
+  },
+  (t) => [
+    index('auth_challenges_expires_idx').on(t.expiresAt),
+    check('auth_challenges_purpose', sql`${t.purpose} IN ('setup', 'login', 'add')`),
+  ],
+);

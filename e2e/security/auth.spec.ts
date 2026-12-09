@@ -9,7 +9,14 @@ test.use({ baseURL: PREVIEW_URL });
 
 const APP_ORIGIN = new URL(PREVIEW_URL).origin;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
-const PROTECTED_PATHS = ['/api/plans', '/api/khong-co', '/api/health/x'] as const;
+const PROTECTED_PATHS = [
+  '/api/plans',
+  '/api/khong-co',
+  '/api/health/x',
+  '/api/account/me',
+  '/api/account/sessions',
+  '/api/account/passkeys',
+] as const;
 
 async function expectError(res: APIResponse, status: number, code: string): Promise<void> {
   expect(res.status(), `${res.url()}`).toBe(status);

@@ -1,8 +1,9 @@
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
   CredentialTransportsSchema,
   err,
+  type ChallengePurpose,
   ok,
   type CredentialRecord,
   type LoginLogRecord,
@@ -18,13 +19,14 @@ import {
 } from '@run-planner/contracts';
 import {
   chunkRows,
+  isForeignKeyViolation,
   isUniqueViolation,
   parseJson,
   runBatch,
   type Db,
   type RepoDeps,
 } from '../client';
-import { credentials, loginLog, recoveryCodes, sessions, users } from '../schema';
+import { authChallenges, credentials, loginLog, recoveryCodes, sessions, users } from '../schema';
 
 type CredentialRow = typeof credentials.$inferSelect;
 
@@ -32,6 +34,28 @@ function toCredential(row: CredentialRow): Result<CredentialRecord, RepoError> {
   const transports = parseJson(CredentialTransportsSchema, row.transports);
   if (!transports.ok) return transports;
   return ok({ ...row, transports: transports.value });
+}
+
+// Liệt kê từng trường: object thừa `userId`/`id` lúc chạy không gắn được passkey sang người khác.
+function credentialRow(userId: string, c: NewCredential, id: string, now: string) {
+  return {
+    id,
+    userId,
+    credentialId: c.credentialId,
+    publicKey: c.publicKey,
+    signCount: c.signCount,
+    transports: JSON.stringify(c.transports),
+    deviceLabel: c.deviceLabel,
+    backedUp: c.backedUp,
+    createdAt: now,
+    lastUsedAt: null,
+  };
+}
+
+export interface NewSession {
+  readonly idHash: string;
+  readonly expiresAt: string;
+  readonly deviceLabel: string | null;
 }
 
 export interface LoginAttempt {
@@ -61,6 +85,94 @@ export function authLookupRepo(db: Db, deps: RepoDeps) {
         where: eq(credentials.credentialId, credentialId),
       });
       return row ? toCredential(row) : ok(null);
+    },
+
+    /** Đã có người dùng nào chưa (màn thiết lập đóng khi đã có). */
+    async hasUsers(): Promise<boolean> {
+      const rows = await db.select({ id: users.id }).from(users).limit(1);
+      return rows.length > 0;
+    },
+
+    /**
+     * Tạo người dùng ĐẦU TIÊN cùng passkey và phiên, nguyên tử (một batch = một transaction).
+     * Chỉ chèn user khi bảng `users` còn trống; nếu đã có, credential vướng FK và cả batch
+     * rollback → `conflict`. Hai request thiết lập song song vì thế chỉ một cái thành công.
+     */
+    async bootstrapFirstUser(input: {
+      userId: string;
+      displayName: string;
+      credential: NewCredential;
+      session: NewSession;
+    }): Promise<Result<UserRecord, RepoError>> {
+      const now = deps.now();
+      const user = { id: input.userId, displayName: input.displayName, createdAt: now };
+      try {
+        await db.batch([
+          db
+            .insert(users)
+            .select(
+              sql`SELECT ${user.id}, ${user.displayName}, ${user.createdAt} WHERE NOT EXISTS (SELECT 1 FROM ${users})`,
+            ),
+          db
+            .insert(credentials)
+            .values(credentialRow(user.id, input.credential, deps.newId(), now)),
+          db.insert(sessions).values({
+            idHash: input.session.idHash,
+            userId: user.id,
+            expiresAt: input.session.expiresAt,
+            deviceLabel: input.session.deviceLabel,
+            createdAt: now,
+            lastSeenAt: now,
+            revokedAt: null,
+          }),
+        ]);
+      } catch (e) {
+        if (isForeignKeyViolation(e) || isUniqueViolation(e)) return err('conflict');
+        throw e;
+      }
+      return ok(user);
+    },
+
+    /** Lưu challenge WebAuthn mới; dọn luôn challenge đã hết hạn. */
+    async createChallenge(c: {
+      challenge: string;
+      purpose: ChallengePurpose;
+      userId: string | null;
+      expiresAt: string;
+    }): Promise<void> {
+      const now = deps.now();
+      await db.batch([
+        db.delete(authChallenges).where(lte(authChallenges.expiresAt, now)),
+        db.insert(authChallenges).values({
+          challenge: c.challenge,
+          purpose: c.purpose,
+          userId: c.userId,
+          createdAt: now,
+          expiresAt: c.expiresAt,
+        }),
+      ]);
+    },
+
+    /**
+     * Dùng challenge đúng một lần: xoá và trả về trong cùng một câu lệnh. Sai mục đích, sai người
+     * (khi truyền `userId`), hết hạn hay đã dùng thì `not_found`.
+     */
+    async consumeChallenge(c: {
+      challenge: string;
+      purpose: ChallengePurpose;
+      userId?: string;
+    }): Promise<Result<{ userId: string | null }, RepoError>> {
+      const conditions = [
+        eq(authChallenges.challenge, c.challenge),
+        eq(authChallenges.purpose, c.purpose),
+        gt(authChallenges.expiresAt, deps.now()),
+      ];
+      if (c.userId !== undefined) conditions.push(eq(authChallenges.userId, c.userId));
+      const [row] = await db
+        .delete(authChallenges)
+        .where(and(...conditions))
+        .returning({ userId: authChallenges.userId });
+      return row ? ok({ userId: row.userId }) : err('not_found');
     },
 
     /** Phiên còn hiệu lực: chưa thu hồi và chưa hết hạn (so với `deps.now()`). Khác thì `null`. */
@@ -101,19 +213,7 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
 
     credentials: {
       async add(c: NewCredential): Promise<Result<CredentialRecord, RepoError>> {
-        // Liệt kê từng trường: object thừa `userId`/`id` lúc chạy không gắn được passkey sang người khác.
-        const row = {
-          id: deps.newId(),
-          userId,
-          credentialId: c.credentialId,
-          publicKey: c.publicKey,
-          signCount: c.signCount,
-          transports: JSON.stringify(c.transports),
-          deviceLabel: c.deviceLabel,
-          backedUp: c.backedUp,
-          createdAt: deps.now(),
-          lastUsedAt: null,
-        };
+        const row = credentialRow(userId, c, deps.newId(), deps.now());
         try {
           await db.insert(credentials).values(row);
         } catch (e) {
@@ -153,16 +253,43 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
           .returning({ id: credentials.id });
         return res.length === 1 ? ok(undefined) : err('not_found');
       },
+
+      /**
+       * Xoá passkey, trừ khi là passkey cuối cùng (`conflict`): điều kiện đếm nằm trong cùng câu
+       * DELETE nên hai lệnh xoá song song không làm người dùng mất hết passkey.
+       */
+      async removeUnlessLast(id: string): Promise<Result<void, RepoError>> {
+        const res = await db
+          .delete(credentials)
+          .where(
+            and(
+              eq(credentials.id, id),
+              mine(credentials),
+              sql`(SELECT count(*) FROM ${credentials} WHERE ${credentials.userId} = ${userId}) > 1`,
+            ),
+          )
+          .returning({ id: credentials.id });
+        if (res.length === 1) return ok(undefined);
+        const exists = await db.query.credentials.findFirst({
+          columns: { id: true },
+          where: and(eq(credentials.id, id), mine(credentials)),
+        });
+        return err(exists ? 'conflict' : 'not_found');
+      },
     },
 
     sessions: {
-      async create(s: {
-        idHash: string;
-        expiresAt: string;
-        deviceLabel: string | null;
-      }): Promise<SessionRecord> {
+      async create(s: NewSession): Promise<SessionRecord> {
         const now = deps.now();
-        const row = { ...s, userId, createdAt: now, lastSeenAt: now, revokedAt: null };
+        const row = {
+          idHash: s.idHash,
+          expiresAt: s.expiresAt,
+          deviceLabel: s.deviceLabel,
+          userId,
+          createdAt: now,
+          lastSeenAt: now,
+          revokedAt: null,
+        };
         await db.insert(sessions).values(row);
         return row;
       },
@@ -184,6 +311,36 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
           .where(and(eq(sessions.idHash, idHash), mine(sessions), isNull(sessions.revokedAt)))
           .returning({ id: sessions.idHash });
         return res.length === 1 ? ok(undefined) : err('not_found');
+      },
+
+      /** Thu hồi mọi phiên còn hiệu lực, trừ phiên hiện tại. Trả số phiên đã thu hồi. */
+      async revokeOthers(currentIdHash: string): Promise<number> {
+        const now = deps.now();
+        const res = await db
+          .update(sessions)
+          .set({ revokedAt: now })
+          .where(
+            and(
+              mine(sessions),
+              isNull(sessions.revokedAt),
+              gt(sessions.expiresAt, now),
+              ne(sessions.idHash, currentIdHash),
+            ),
+          )
+          .returning({ id: sessions.idHash });
+        return res.length;
+      },
+
+      /** Phiên chưa thu hồi và chưa hết hạn, mới hoạt động nhất trước. */
+      async listActive(): Promise<SessionRecord[]> {
+        return db.query.sessions.findMany({
+          where: and(
+            mine(sessions),
+            isNull(sessions.revokedAt),
+            gt(sessions.expiresAt, deps.now()),
+          ),
+          orderBy: desc(sessions.lastSeenAt),
+        });
       },
 
       async revokeAll(): Promise<number> {

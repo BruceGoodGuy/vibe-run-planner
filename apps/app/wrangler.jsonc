@@ -42,7 +42,12 @@
     "test": {
       "workers_dev": false,
       "preview_urls": false,
-      "vars": { "ENV": "test" },
+      // SETUP_TOKEN ở đây chỉ là giá trị cho e2e (T06), không phải secret: production đặt bằng
+      // `wrangler secret put` và xoá sau khi thiết lập. Phải trùng e2e/helpers/auth.ts.
+      "vars": {
+        "ENV": "test",
+        "SETUP_TOKEN": "e2e-thiet-lap-khong-phai-secret-0123456789", // gitleaks:allow
+      },
       "ratelimits": [
         {
           "name": "RATE_LIMIT_API",
@@ -50,9 +55,11 @@
           "simple": { "limit": 1000, "period": 60 },
         },
         {
+          // e2e gọi /api/auth nhiều lần trong một phút, mọi request chung khoá `unknown` (T06).
+          // Production giữ 10/phút; ngưỡng 429 đã có unit test trong rate-limit.test.ts.
           "name": "RATE_LIMIT_AUTH",
           "namespace_id": "9002",
-          "simple": { "limit": 10, "period": 60 },
+          "simple": { "limit": 1000, "period": 60 },
         },
       ],
       // Chỉ chạy local (e2e, test). d1_databases không kế thừa nên khai lại.

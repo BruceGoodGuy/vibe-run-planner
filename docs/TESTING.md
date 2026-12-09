@@ -19,6 +19,7 @@
 |---|---|---|---|
 | `iphone-14-pro-max` | WebKit | 430 × 932, DPR 3, touch | Thiết bị chính |
 | `desktop` | Chromium | 1280 × 900 | |
+| `auth-setup` | Chromium | Desktop Chrome | Chỉ `e2e/auth-setup.spec.ts`; chạy trước hai profile trên (`dependencies`). Xoá hết người dùng rồi thiết lập bằng `SETUP_TOKEN` + passkey ảo (T06) |
 
 ## Quy ước
 
@@ -30,6 +31,9 @@
 - **Test không ổn định (flaky):** không được thêm `retry` để che. Phải tìm nguyên nhân.
 - **Hai server e2e** (`playwright.config.ts`): `pnpm dev` ở cổng 5173 cho màn hình và luồng; bản build production (`vite preview`, `PREVIEW_URL` cổng 4173 trong `e2e/helpers/urls.ts`) cho `e2e/security/*`, vì ở dev CSP phải nới cho Vite. Cả hai chạy với `CLOUDFLARE_ENV=test` (khối `env.test`: `ENV=test`, rate limit nới).
 - **`ENV=test` trên máy local:** khi có `apps/app/.dev.vars`, Wrangler dùng file đó thay cho `vars` của `env.test`. Cần thêm `apps/app/.dev.vars.test` (sao từ `.dev.vars.test.example`; `scripts/bootstrap.sh` tự làm). CI không có `.dev.vars` nên không cần.
+- **Đăng nhập trong E2E (T06):** `signInForTest` trong `e2e/helpers/auth.ts` gọi `/api/__test__/session`. Playwright WebKit không gửi cookie `Secure` tới `http://localhost`, và nạp lại cookie `secure: false` chỉ chạy trên Windows, không chạy trên Linux (CI). Vì vậy với WebKit, helper chặn request `/api/*` của trang và gửi lại bằng `route.fetch` kèm cookie phiên; Chromium dùng nguyên cookie thật. Thuộc tính cookie thật được kiểm ở `e2e/security/session-cookie.spec.ts` (bản preview).
+- **D1 trong E2E:** `webServer` chạy `wrangler d1 migrations apply DB --local --env test` trước khi khởi động server (bản preview dùng `--persist-to .wrangler/state-preview`). `.dev.vars.test` trên máy phải có `SETUP_TOKEN` trùng `E2E_SETUP_TOKEN`.
+- **D1 trong integration:** vitest pool Workers chỉ cô lập D1 theo file, không theo test. Test cần bảng `users` trống gọi `resetAllUsers` (`@run-planner/db/testing`) trong `beforeEach`.
 - **Integration Worker:** gọi app bằng `app.request(path, init, fakeEnv(...))` (`src/worker/testing/fake-env.ts`) để không phụ thuộc `.dev.vars` trên máy.
 
 ## Lệnh

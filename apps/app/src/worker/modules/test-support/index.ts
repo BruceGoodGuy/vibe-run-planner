@@ -1,1 +1,1 @@
-export { testSupportRoutes } from './routes';
+export { testSupportRoutes, type TestSupportDeps } from './routes';

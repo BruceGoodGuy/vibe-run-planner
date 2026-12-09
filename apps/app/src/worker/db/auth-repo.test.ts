@@ -13,12 +13,13 @@ const passkey = (credentialId: string) => ({
 });
 
 describe('D1 · migration', () => {
-  it('có đủ 17 bảng của T08', async () => {
+  it('có đủ bảng của T08 và auth_challenges (T06)', async () => {
     const { results } = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'd1_%' AND name <> '_cf_KV' ORDER BY name",
     ).all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual([
       'activities',
+      'auth_challenges',
       'checkins',
       'credentials',
       'health_daily',

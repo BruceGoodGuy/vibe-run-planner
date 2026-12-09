@@ -1,17 +1,52 @@
-import { Hono } from 'hono';
+import { TestSessionRequestSchema } from '@run-planner/contracts';
+import { resetAllUsers } from '@run-planner/db/testing';
+import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../lib/app-env';
 import { apiError } from '../../lib/errors';
+import { deviceLabel, setSessionCookie, type AuthService } from '../auth';
+
+export interface TestSupportDeps {
+  readonly serviceFor: (c: Context<AppEnv>) => AuthService;
+}
 
 /**
  * `/api/__test__/*`: chỉ hoạt động khi `ENV=test` (e2e, TESTING.md). Ở mọi chế độ khác trả
- * 404 như route không tồn tại. T06/T08 thêm endpoint tạo phiên và dữ liệu.
+ * 404 như route không tồn tại. Ba lớp chặn: kiểm ở đây, allowlist chỉ khi `ENV=test`
+ * (require-session), và request-context từ chối host không phải localhost/*.test.
  */
-export function testSupportRoutes(): Hono<AppEnv> {
+export function testSupportRoutes({ serviceFor }: TestSupportDeps): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
   routes.use('*', async (c, next) => {
     if (c.var.config.mode !== 'test') return apiError(c, 404, 'not_found', 'Không tìm thấy');
     return next();
   });
   routes.get('/ping', (c) => c.json({ ok: true }));
+
+  /**
+   * Tạo người dùng mới (hoặc dùng `userId` có sẵn) và cấp một phiên. Trả `sessionId` trong body vì
+   * Playwright WebKit trên http://localhost không gửi lại cookie `Secure`; e2e tự nạp cookie
+   * (xem e2e/helpers/auth.ts).
+   */
+  routes.post('/session', async (c) => {
+    const body = TestSessionRequestSchema.safeParse(await c.req.json<unknown>().catch(() => ({})));
+    if (!body.success) return apiError(c, 400, 'invalid_body', 'Dữ liệu không hợp lệ');
+    const service = serviceFor(c);
+    const userId =
+      body.data.userId ??
+      (await service.createUserForTest(body.data.displayName ?? 'Người dùng e2e')).id;
+    const session = await service.issueSessionForTest(userId, {
+      deviceLabel: deviceLabel(c.req.header('User-Agent')),
+      country: null,
+    });
+    setSessionCookie(c, session.sessionId);
+    return c.json({ userId, sessionId: session.sessionId });
+  });
+
+  /** Xoá mọi người dùng của DB test, để chạy lại luồng thiết lập lần đầu. */
+  routes.post('/reset-auth', async (c) => {
+    await resetAllUsers(c.var.config.db);
+    return c.body(null, 204);
+  });
+
   return routes;
 }
