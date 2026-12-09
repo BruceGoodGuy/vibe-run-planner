@@ -23,10 +23,10 @@ Penn đăng nhập bằng Face ID; không ai khác tạo được tài khoản.
 - Mã khôi phục (T07)
 
 ## Tiêu chí nghiệm thu
-- [ ] Không có cách nào tạo passkey khi đã có passkey mà không đăng nhập
-- [ ] Phiên hết hạn hoặc bị thu hồi thì API trả 401 ngay
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Không có cách nào tạo passkey khi đã có passkey mà không đăng nhập
+- [x] Phiên hết hạn hoặc bị thu hồi thì API trả 401 ngay
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - E2E đăng ký + đăng nhập bằng virtual authenticator (Chromium)
@@ -52,6 +52,11 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - Zod v4 dò `new Function('')` gây vi phạm CSP trên trình duyệt sau khi web dùng schema của contracts: đặt `z.config({ jitless: true })` trong `packages/contracts/src/zod-config.ts`.
 - `env.test` nới `RATE_LIMIT_AUTH` lên 1000/phút (Penn đã cho phép): e2e chạy nối tiếp nhiều lượt bị 429.
 - Bundle web tăng lên khoảng 105 KB gzip vì có Zod; nếu cần gọn thì xem lại ở T03.
+
+### Kết quả review (2026-12-09)
+- security-reviewer: ĐẠT, không có Critical/High. Đã sửa: so `userHandle` khi đăng nhập, sửa tên purpose `add` trong SECURITY. Chuyển sang T07: xác minh lại trước khi thêm/xoá passkey (Medium), cố định RP ID (Low). Để lại: code test-only vẫn nằm trong bundle production, đã có ba lớp chặn lúc chạy.
+- code-reviewer: không có "Phải sửa". Đã sửa: kiểm kết quả `recordUse`, luật dependency-cruiser `db-testing-only-in-tests`, test 404 cho `POST /api/__test__/*` ngoài ENV=test, adapters chỉ export `simpleWebAuthn` (`satisfies PasskeyCeremony`). Để lại: port `AuthStore` còn dùng kiểu của `@run-planner/db`; muốn tách thì phải chuyển kiểu record sang contracts, nên làm riêng.
+- ui-reviewer: đã sửa ngày `07/01` (trước là `07-01`, có unit test), viền focus trong card trắng của /setup, lỗi mã thiết lập gắn vào ô (aria-invalid, focus về ô), bố cục MSecurity theo mẫu (tiêu đề khối ngoài card, hàng 56 px, nút viền), vùng thông báo không chiếm chỗ, nút MLogin 56 px, nền cobalt tràn ngang trên desktop.
 
 ### Chuyển từ T08 (2026-12-08)
 - Dùng `createRepos(env.DB, deps).authLookup` (tra credential/session, ghi log) và `forUser(userId)` sau khi biết user. Session lưu hash của id, không lưu id thô.
