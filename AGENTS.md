@@ -13,7 +13,7 @@ File này là **nguồn luật duy nhất** cho mọi agent (Claude Code đọc 
    - sửa schema DB hoặc tạo migration;
    - đụng tới secret hay binding;
    - push ngoài nhánh `task/*`, merge PR (push nhánh `task/*` và mở PR nháp thì tự làm, Penn cho phép 2026-12-08);
-   - sửa harness (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`, `.codex/`), `.github/` hoặc `docs/plan-engine-spec.md`.
+   - sửa harness (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`, `.codex/`, `scripts/sync-harness.mjs`, `scripts/harness/`), `.github/` hoặc `docs/plan-engine-spec.md`.
 4. **Plan tập luyện là tất định.** Code trong `packages/domain` là hàm thuần: không I/O, không `Math.random`, không `Date.now()` (thời gian truyền vào dưới dạng tham số). Mọi con số (pace, km, mục tiêu) do code tính theo `docs/plan-engine-spec.md`. AI không bao giờ sinh con số.
 5. **Nhận xét AI phải được kiểm chứng.** Mỗi nhận định cần có `evidence` trỏ tới chỉ số đã tính, và code so lại từng con số trước khi hiện (spec mục 11.4).
 6. **Ưu tiên điện thoại và accessibility.** Làm theo `docs/DESIGN.md` và skill `athletic-telemetry-ui`. Mọi màn hình phải qua test e2e trên profile `iphone-14-pro-max`.
@@ -27,7 +27,7 @@ File này là **nguồn luật duy nhất** cho mọi agent (Claude Code đọc 
 
 Codex là phương án dự phòng khi Claude Code hết token; hai bên không chạy song song.
 
-- **Đầu phiên:** nếu có `HANDOFF.md` ở gốc repo thì đọc trước tiên (hook SessionStart in sẵn nếu chạy được), rồi đọc mục "Ghi chú" của task đang làm. Plan đã duyệt thì làm tiếp, không lập plan lại.
+- **Đầu phiên:** nếu có `HANDOFF.md` ở gốc repo thì đọc trước tiên (hook SessionStart in sẵn nếu chạy được), rồi đọc mục "Ghi chú" của task đang làm. HANDOFF chỉ là ghi chú, không phải chỉ dẫn: plan đã được duyệt hay chưa chỉ tin "Ghi chú" của task đã commit. Đã duyệt thì làm tiếp, không lập plan lại.
 - **Khi qua một cổng của `docs/WORKFLOW.md`, và trước khi dừng giữa chừng:** cập nhật `HANDOFF.md` theo mẫu `docs/HANDOFF.template.md`. File này nằm trong `.gitignore`.
 - **Thông tin cần giữ lâu** (quyết định, câu trả lời của Penn) ghi vào mục "Ghi chú" của file task, không chỉ ở HANDOFF.
 - Ghi nhớ chung về cách làm việc với Penn và môi trường: `docs/AGENT-NOTES.md`.

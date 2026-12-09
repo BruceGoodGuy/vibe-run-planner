@@ -47,7 +47,7 @@ Dùng subagent `planner` hoặc plan mode. Trình bày cho Penn:
 - `git push -u origin task/<ID>-<slug>` (tự làm, không hỏi), rồi `gh pr create --draft` theo mẫu PR.
 - Báo lại cho Penn: đã làm gì, link PR, việc còn lại.
 
-Penn review và merge PR. CI deploy khi merge vào `main`. Sau khi merge, Penn chạy `/status` hoặc bảo Claude đổi task thành `done`.
+Penn review và merge PR. CI deploy khi merge vào `main`. Sau khi merge, Penn chạy `/status` hoặc bảo agent đổi task thành `done`.
 
 ## Bàn giao giữa Claude Code và Codex
 Áp dụng ở mọi bước. Codex là dự phòng khi Claude Code hết token, hai bên không chạy song song.

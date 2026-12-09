@@ -8,6 +8,7 @@ Những điều rút ra khi làm việc với Penn, dùng chung cho Claude Code 
 ## Môi trường
 - Làm trực tiếp trên Windows (Git Bash hoặc PowerShell), **không dùng WSL**. Penn đã tắt Smart App Control (2026-12-06) nên workerd, lefthook, semgrep, osv-scanner chạy được. Gặp lỗi "blocked by Device Guard" hoặc `spawn UNKNOWN` thì kiểm lại trạng thái Smart App Control trước.
 - Dùng `pnpm exec` thay `npx`.
+- **Codex phải mở ở gốc repo.** `.codex/hooks.json` gọi hook bằng đường dẫn tương đối (`node .claude/hooks/...`); mở ở thư mục con thì hook không tìm thấy file và không chặn gì. Hook của Codex cần bật trong config người dùng (cờ `codex_hooks`, xem tài liệu Codex). Cho tới khi xong T35, guard sửa file (`guard-files`) chưa bắt được `apply_patch` của Codex: tự giữ luật 3 và 7 của `AGENTS.md`.
 
 ## Hook guard-bash chặn theo chữ
 `.claude/hooks/guard-bash.mjs` khớp chữ trên **toàn bộ** lệnh shell, kể cả heredoc, commit message và tên file:

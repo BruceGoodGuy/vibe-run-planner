@@ -24,11 +24,11 @@ Claude Code và Codex làm việc theo cùng một bộ luật và quy trình, v
 - Guard của Codex và ánh xạ quyền (T35).
 
 ## Tiêu chí nghiệm thu
-- [ ] Sửa một skill trong `.claude/` mà chưa chạy sync thì `pnpm check` đỏ; chạy sync xong thì xanh.
-- [ ] Trong `AGENTS.md` và `.agents/` không còn chữ `.Codex/` hay luật push cũ.
+- [x] Sửa một skill trong `.claude/` mà chưa chạy sync thì `pnpm check` đỏ; chạy sync xong thì xanh.
+- [x] Trong `AGENTS.md` và `.agents/` không còn chữ `.Codex/` hay luật push cũ.
 - [ ] `git check-ignore HANDOFF.md` khớp. Mở phiên mới (cả Claude lẫn Codex) thì thấy nội dung `HANDOFF.md` trong context.
-- [ ] `pnpm check` và `pnpm test:e2e` xanh.
-- [ ] Qua `security-reviewer`: không lộ đường dẫn tuyệt đối hay dữ liệu cá nhân trong các file được commit.
+- [x] `pnpm check` và `pnpm test:e2e` xanh.
+- [x] Qua `security-reviewer`: không lộ đường dẫn tuyệt đối hay dữ liệu cá nhân trong các file được commit.
 
 ## Test bắt buộc
 - Unit test cho `sync-harness`: chuyển frontmatter `.md` sang `.toml` đúng; phát hiện được lệch.
@@ -47,4 +47,8 @@ _Claude điền khi làm._
   2. Hook Stop chỉ chặn trên nhánh `task/*` khi chưa có `HANDOFF.md` hoặc HANDOFF cũ hơn thay đổi gần nhất quá 30 phút.
   3. Xoá `.codex/hooks/*.mjs` (bản sao); thêm `Edit(./AGENTS.md)`, `Edit(./.agents/**)`, `Edit(./.codex/**)` vào `ask` của `.claude/settings.json`.
 - Agent `.md` → `.toml`: giữ `name`, `description`, thân thành `developer_instructions`; bỏ `tools`/`model`/`permissionMode` (T35 ánh xạ quyền), agent chỉ đọc có câu dặn; khoá lạ thì script báo lỗi. Skill: frontmatter chỉ giữ `name`, `description`; khoá riêng của Claude đổi thành "Ghi chú cho Codex".
+- Kết quả review (2026-12-09):
+  - security-reviewer: ĐẠT, không có Critical/High. Đã sửa: session-context ghi rõ HANDOFF chỉ là ghi chú, plan đã duyệt chỉ tin "Ghi chú" của task (L1); sync chỉ xoá file nằm hẳn trong `.agents/skills`, `.codex/agents` và `diffPlan` trả object có cấu trúc (L2); luật 3 của `AGENTS.md` gồm cả `scripts/sync-harness.mjs`, `scripts/harness/` (L3, việc thêm vào `ask` để T35 xin duyệt). Chuyển T35: đường dẫn tương đối của `.codex/hooks.json` (Medium); `docs/AGENT-NOTES.md` dặn mở Codex ở gốc repo.
+  - code-reviewer: không có "Phải sửa". Đã sửa: stop-gate dùng `--untracked-files=all` (thư mục chưa track bỏ sót file vừa sửa), có test chặn lỗi quay lại; lint thêm `docs/HANDOFF.template.md` và `.codex/hooks.json`; TOML nhiều dòng escape ký tự điều khiển; cắt HANDOFF theo ký tự; `.gitignore` dùng `/HANDOFF.md`; WORKFLOW ghi "agent".
+- Kiểm tiêu chí 3: hook session-context chạy trực tiếp in đúng HANDOFF (test tự động + chạy tay). Phần Codex cần Penn mở một phiên Codex ở gốc repo để xác nhận.
 - Hiện trạng: `.agents/`, `.codex/`, `AGENTS.md` là bản sao chưa commit, đã lệch (luật push cũ, chữ `.Codex/`), `hooks.json` dùng đường dẫn tuyệt đối.
