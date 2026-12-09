@@ -32,7 +32,7 @@ Mỗi PR tự chạy đủ kiểm tra; merge vào `main` thì tự deploy sau kh
 - Chạy thử workflow trên PR của task này
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Chuyển từ T01 (2026-12-06, Penn duyệt)
 semgrep (`p/...` + `.semgrep/`) có 17 phát hiện trong `.github/`; CI chạy `--error` nên job Security sẽ đỏ cho tới khi sửa:

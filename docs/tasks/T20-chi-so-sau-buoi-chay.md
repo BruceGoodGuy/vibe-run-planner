@@ -28,4 +28,4 @@ Tính đủ bộ chỉ số có công thức cho mỗi buổi chạy.
 - Unit test từng công thức
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

@@ -33,7 +33,7 @@ Khi Codex chạy, các luật "không bao giờ" và "phải hỏi riêng" bị 
 - Unit test cho từng guard, dùng payload mẫu của cả hai công cụ (gồm patch có Add, Update, Delete và Move to).
 
 ## Ghi chú
-_Claude điền khi làm._
+_Agent điền khi làm._
 
 ### Hỏi đáp và quyết định (2026-12-09, Penn duyệt plan, theo đề xuất cả 3)
 - Tài liệu Codex (https://learn.chatgpt.com/docs/hooks): tool shell tên `Bash` (`tool_input.command`); sửa file là `apply_patch` (patch ở `tool_input.command`); matcher là regex; chặn bằng exit 2 + stderr; **không hỗ trợ `ask`**; hook chạy với cwd của phiên, không có biến gốc project; hook và `.codex/config.toml` của repo chỉ chạy khi project được trust và hook được review trong `/hooks`.

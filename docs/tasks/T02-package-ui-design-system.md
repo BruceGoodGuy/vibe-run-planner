@@ -34,7 +34,7 @@ Có bộ component dùng chung đúng Swiss Athletic Telemetry để mọi màn 
 - Test `CapsuleBarChart` và `ArcRing` có `role="img"` và `aria-label` mô tả số liệu
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Câu hỏi và trả lời (2026-12-06)
 Penn duyệt plan của planner và các thư viện: `tailwindcss` + `@tailwindcss/vite` 4.3.5, `@testing-library/react`/`dom`/`user-event`/`jest-dom`, `jsdom` 31. Font Be Vietnam Pro + JetBrains Mono (OFL 1.1) tự host.

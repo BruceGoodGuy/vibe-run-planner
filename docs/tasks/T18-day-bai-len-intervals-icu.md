@@ -31,4 +31,4 @@ Bài đã duyệt tự lên đồng hồ qua intervals.icu.
 - Integration test với fake HTTP
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

@@ -30,4 +30,4 @@ Sẵn sàng dùng hằng ngày.
 - Toàn bộ
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

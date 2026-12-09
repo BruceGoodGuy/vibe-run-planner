@@ -10,6 +10,7 @@
 | Spec | <mục spec liên quan> |
 
 ## Mục tiêu
+<!-- Đổi sau khi duyệt: không viết đè, thêm dòng "Đổi phạm vi (Penn duyệt ngày …): …". -->
 
 ## Phạm vi
 - 
@@ -26,4 +27,6 @@
 - 
 
 ## Ghi chú
-_Claude điền khi làm._
+_Agent điền khi làm._
+
+<!-- Mỗi lần Penn duyệt: "### Penn duyệt lượt N ngày YYYY-MM-DD", ghi phạm vi được làm. -->

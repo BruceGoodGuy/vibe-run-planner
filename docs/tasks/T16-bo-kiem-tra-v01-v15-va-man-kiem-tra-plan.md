@@ -29,4 +29,4 @@ Mọi plan và mọi đề xuất đều qua 15 quy tắc; kết quả hiện mi
 - Unit test 15 quy tắc, mỗi quy tắc có ca đạt và ca vi phạm
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._

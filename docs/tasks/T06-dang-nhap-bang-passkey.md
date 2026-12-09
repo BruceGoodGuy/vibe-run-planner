@@ -34,7 +34,7 @@ Penn đăng nhập bằng Face ID; không ai khác tạo được tài khoản.
 - Test `SETUP_TOKEN` chỉ dùng được 1 lần
 
 ## Ghi chú
-_Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
 ### Hỏi đáp và quyết định (2026-12-08, Penn duyệt plan)
 - Thư viện: `@simplewebauthn/server` 14.1 (MIT, ~14,6 triệu lượt/tuần) trong `packages/adapters`; `@simplewebauthn/browser` 14.0 (MIT) cho web.

@@ -4,6 +4,7 @@ Những điều rút ra khi làm việc với Penn, dùng chung cho Claude Code 
 
 ## Giao tiếp
 - **Luôn trả lời Penn bằng tiếng Việt**: báo cáo, câu hỏi, tóm tắt. Thuật ngữ kỹ thuật và tên file giữ nguyên. (Penn dặn 2026-12-08.)
+- **Bị chặn vì cần Penn làm tay** (chụp ảnh, trình duyệt không chạy, cấp quyền): mở đầu tin nhắn bằng `CHỜ PENN:`, nêu việc cụ thể và khối lượng (ví dụ "120 ảnh, khoảng 40 phút"), kèm cách làm nhẹ hơn nếu có (bớt lưới). Đừng để câu chờ lẫn giữa đoạn báo cáo: lần T33 Penn tưởng agent chưa làm gì. (T36)
 
 ## Môi trường
 - Làm trực tiếp trên Windows (Git Bash hoặc PowerShell), **không dùng WSL**. Penn đã tắt Smart App Control (2026-12-06) nên workerd, lefthook, semgrep, osv-scanner chạy được. Gặp lỗi "blocked by Device Guard" hoặc `spawn UNKNOWN` thì kiểm lại trạng thái Smart App Control trước.
