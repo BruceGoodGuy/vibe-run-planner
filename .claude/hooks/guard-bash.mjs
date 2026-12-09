@@ -12,7 +12,10 @@ const deny = (why) => block(`${why}\nLệnh bị chặn: ${cmd.slice(0, 200)}`);
 // nội dung có chữ như "push --force" (T35). Chỉ bỏ khi cả dòng mở khớp đúng dạng
 // `cat > file <<'EOF'` hoặc `tee [-a] file <<'EOF'` (delimiter nháy đơn, không pipe, không ký tự lạ).
 const OPEN_WRITE_ONLY = /^\s*(?:cat\s*>>?\s*[\w./-]+|tee\s+(?:-a\s+)?[\w./-]+)\s*<<-?\s*'(\w+)'\s*$/;
+// Không bỏ gì khi `cat`/`tee` có thể đã bị định nghĩa lại (hàm, alias, PATH) hoặc có dòng nối bằng `\`.
+const REDEFINES = /\\\r?\n|\b(?:cat|tee)\s*\(\s*\)|\bfunction\s+(?:cat|tee)\b|\balias\b|\bPATH=/;
 function stripHeredocs(text) {
+  if (REDEFINES.test(text)) return text;
   const lines = text.split('\n');
   const out = [];
   for (let i = 0; i < lines.length; i++) {
@@ -24,11 +27,11 @@ function stripHeredocs(text) {
   }
   return out.join('\n');
 }
-// Bỏ nháy để `--for''ce` hay `.dev''.vars` không lọt.
-const c = stripHeredocs(cmd).replace(/['"]/g, '').replace(/\s+/g, ' ');
+// Bỏ nháy và ký tự escape của PowerShell/cmd để `--for''ce`, ``ma`in`` hay `.dev''.vars` không lọt.
+const c = stripHeredocs(cmd).replace(/['"`^]/g, '').replace(/\s+/g, ' ');
 
 const rules = [
-  [/\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b/i, 'Không dùng `rm -rf`. Xoá từng file cụ thể hoặc hỏi Penn.'],
+  [/\brm\b(?=.*\s(?:-[a-z]*r|--recursive\b))(?=.*\s(?:-[a-z]*f|--force\b))/i, 'Không dùng `rm -rf`. Xoá từng file cụ thể hoặc hỏi Penn.'],
   [/\bwrangler\b.*\bdeploy\b/, 'Không deploy từ máy. CI tự deploy khi merge vào `main`.'],
   [/\bwrangler\b.*\bsecret\b/, 'Secret do Penn tự đặt bằng `wrangler secret put`. Hãy hướng dẫn Penn thay vì chạy.'],
   [/\bwrangler\b.*\bd1\b.*\b(execute|migrations apply)\b.*--remote\b/, 'Không đụng D1 production. Chỉ dùng `--local`.'],
@@ -45,7 +48,7 @@ for (const [re, why] of rules) if (re.test(c)) deny(why);
 // File secret: token bắt đầu bằng `.dev.v` hoặc `.env` (kể cả glob, chữ hoa), trừ `*.example`;
 // và mọi glob trên dotfile (`.d?v.vars`, `./.*vars`).
 const SECRET_HINT = 'Không đọc hoặc ghi file secret (`.dev.vars`, `.env*`). File `*.example` thì được.';
-const SECRET_TOKEN = /(?:^|[\s/\\=<>,])(\.(?:dev\.v|env)[^\s;|&>),]*)/gi;
+const SECRET_TOKEN = /(?:^|[\s/\\=<>,:])(\.(?:dev\.v|env)[^\s;|&>),]*)/gi;
 for (const [, token] of c.matchAll(SECRET_TOKEN)) if (!/\.example$/i.test(token)) deny(SECRET_HINT);
 if (/(?:^|[\s/\\=<>,])\.[^\s;|&>),/\\]*[*?[]/.test(c)) deny(`Không dùng glob trên file ẩn (dễ khớp file secret). ${SECRET_HINT}`);
 

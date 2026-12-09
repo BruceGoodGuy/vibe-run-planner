@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { codexHooksConfig } from '../../.claude/hooks/codex-hooks.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const hooksDir = join(repoRoot, '.claude/hooks');
@@ -215,18 +216,26 @@ describe('.codex/hooks.json', () => {
     });
   }
 
-  // Repo tạm có hook đã commit và `origin/main` trỏ vào commit đó, như một bản clone sạch.
+  // Repo tạm có hook đã commit, như một bản clone sạch.
   function codexRepo() {
     const root = repo();
     cpSync(hooksDir, join(root, '.claude/hooks'), { recursive: true });
     mkdirSync(join(root, '.codex'));
     cpSync(join(repoRoot, '.codex/hooks.json'), join(root, '.codex/hooks.json'));
-    const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
-    git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-gpg-sign', '-m', 'init');
-    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
     return root;
   }
+  const commit = (root) => {
+    const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-gpg-sign', '-m', 'x');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  };
+
+  it('hooks.json khớp file hook hiện tại (chạy `node .claude/hooks/codex-hooks.mjs --write` sau khi sửa hook)', () => {
+    expect(JSON.parse(readFileSync(join(repoRoot, '.codex/hooks.json'), 'utf8'))).toEqual(
+      codexHooksConfig(hooksDir),
+    );
+  });
 
   it('chạy được từ thư mục con, tự tìm gốc repo', () => {
     const root = codexRepo();
@@ -239,34 +248,39 @@ describe('.codex/hooks.json', () => {
     const bashIn = (command) => ({ tool_name: 'Bash', tool_input: { command } });
     expect(shell(bashGuard, sub, bashIn(`cat ${SECRET}`)).status).toBe(2);
     // Loader báo cho hook biết đang chạy trong Codex: ghi vào harness qua shell bị chặn.
-    expect(
-      shell(bashGuard, sub, bashIn('echo x > ../../../.claude/hooks/guard-bash.mjs')).status,
-    ).toBe(2);
+    const write = bashIn('echo x > ../../../.claude/hooks/guard-bash.mjs');
+    expect(shell(bashGuard, sub, write).status).toBe(2);
     expect(shell(bashGuard, sub, bashIn('cat ../../../AGENTS.md')).status).toBe(0);
   });
 
-  it('hook bị sửa so với origin/main thì chặn, trừ khi Penn mở khoá', () => {
+  it('file hook bị sửa thì chặn, kể cả khi đã commit và dời origin/main; Penn mở khoá được', () => {
     const root = codexRepo();
     writeFileSync(join(root, '.claude/hooks/guard-files.mjs'), 'process.exit(0);\n');
+    commit(root);
     const guard = commandFor('PreToolUse', '^apply_patch$');
     const r = shell(guard, root, add('src/x.ts'));
     expect(r.status).toBe(2);
-    expect(r.stderr).toContain('origin/main');
-    expect(shell(guard, root, add('src/x.ts'), { RUN_PLANNER_ALLOW_PROTECTED: '1' }).status).toBe(
-      0,
-    );
+    expect(r.stderr).toContain('khac ban Penn da duyet');
+    const unlockedEnv = { RUN_PLANNER_ALLOW_PROTECTED: '1' };
+    expect(shell(guard, root, add('src/x.ts'), unlockedEnv).status).toBe(0);
   });
 
-  it('ngoài repo git, thiếu origin/main hoặc thiếu file hook thì chặn (fail-closed)', () => {
+  it('thêm file hook mới cũng bị coi là sửa', () => {
+    const root = codexRepo();
+    writeFileSync(join(root, '.claude/hooks/extra.mjs'), '\n');
+    expect(shell(commandFor('PreToolUse', '^apply_patch$'), root, add('src/x.ts')).status).toBe(2);
+  });
+
+  it('ngoài repo git hoặc thiếu file hook thì chặn (fail-closed)', () => {
     const guard = commandFor('PreToolUse', '^apply_patch$');
     const outside = realpathSync.native(mkdtempSync(join(tmpdir(), 'nogit-')));
     dirs.push(outside);
     const r = shell(guard, outside, add('src/x.ts'));
     expect(r.status).toBe(2);
     expect(r.stderr).toContain('[harness]');
-    expect(shell(guard, repo(), add('src/x.ts')).status).toBe(2); // không có origin/main
+    expect(shell(guard, repo(), add('src/x.ts')).status).toBe(2); // không có .claude/hooks
     const unlockedEnv = { RUN_PLANNER_ALLOW_PROTECTED: '1' };
-    expect(shell(guard, repo(), add('src/x.ts'), unlockedEnv).status).toBe(2); // không có .claude/hooks
+    expect(shell(guard, repo(), add('src/x.ts'), unlockedEnv).status).toBe(2);
   });
 });
 
@@ -343,5 +357,30 @@ describe('các cách lách do security-reviewer tìm ra (T35)', () => {
     expect(bash('cat AGENTS.md', codex).status).toBe(0);
     expect(bash('git diff .claude/hooks', codex).status).toBe(0);
     expect(bash('sed -i s/a/b/ AGENTS.md').status).toBe(0);
+  });
+});
+
+describe('các cách lách do security-reviewer tìm ra, lượt 2 (T35)', () => {
+  const bash = (command, env) =>
+    run('guard-bash.mjs', { tool_name: 'Bash', tool_input: { command } }, { env });
+
+  it.each([
+    ['dòng trước nối bằng \\', `sh -s \\\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
+    ['cat bị định nghĩa lại', `cat() { sh; }\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
+    ['đổi PATH', `PATH=.:/usr/bin\ncat > x <<'EOF'\ngit ${FORCE} origin x\nEOF`],
+  ])('heredoc khi %s thì vẫn kiểm thân', (_, cmd) => expect(bash(cmd).status).toBe(2));
+
+  it.each([
+    'rm -r -f build',
+    'rm --recursive --force build',
+    'git push --for`ce origin x',
+    'git push origin ma`in',
+    'Get-Content .dev`.vars',
+    'git show HEAD:.env',
+  ])('chặn: %s', (cmd) => expect(bash(cmd).status).toBe(2));
+
+  it('Codex gửi input rỗng cho guard-files thì chặn', () => {
+    expect(run('guard-files.mjs', {}, { env: { RUN_PLANNER_AGENT: 'codex' } }).status).toBe(2);
+    expect(run('guard-files.mjs', {}).status).toBe(0);
   });
 });

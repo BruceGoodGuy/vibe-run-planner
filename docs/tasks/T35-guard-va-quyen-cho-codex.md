@@ -23,10 +23,10 @@ Khi Codex chạy, các luật "không bao giờ" và "phải hỏi riêng" bị 
 - Dùng Codex chạy song song với Claude.
 
 ## Tiêu chí nghiệm thu
-- [ ] Với payload mẫu của Codex, đều bị chặn: patch sửa `.github/`, `.claude/` hoặc `docs/plan-engine-spec.md`; đọc `.dev.vars`; push có cờ force; lệnh deploy.
-- [ ] Chạy thật trong Codex: cả 4 thao tác trên đều bị chặn, có ghi lại bằng chứng.
-- [ ] Hook của Claude vẫn chặn như cũ (test hồi quy).
-- [ ] `pnpm check` và `pnpm test:e2e` xanh.
+- [x] Với payload mẫu của Codex, đều bị chặn: patch sửa `.github/`, `.claude/` hoặc `docs/plan-engine-spec.md`; đọc `.dev.vars`; push có cờ force; lệnh deploy.
+- [ ] Chạy thật trong Codex: cả 4 thao tác trên đều bị chặn, có ghi lại bằng chứng. (chờ Penn)
+- [x] Hook của Claude vẫn chặn như cũ (test hồi quy).
+- [x] `pnpm check` và `pnpm test:e2e` xanh.
 - [ ] Qua `security-reviewer`.
 
 ## Test bắt buộc
@@ -41,6 +41,14 @@ _Claude điền khi làm._
 - 2. Thêm `Edit(./scripts/sync-harness.mjs)`, `Edit(./scripts/harness/**)` vào `ask` của `.claude/settings.json`.
 - 3. `.codex/config.toml`: `sandbox_mode = "workspace-write"`, `approval_policy = "on-request"`.
 - Lệnh hook trong `.codex/hooks.json` đi qua loader tự tìm gốc repo; không tìm thấy hook thì exit 2 (fail-closed).
+
+### Kết quả làm (2026-12-09)
+- Chính sách file dùng chung ở `.claude/hooks/payload.mjs` (`targetFiles`, `repoRelative`, `fileViolation`); `guard-files`, `guard-bash`, `format` cùng dùng.
+- `.codex/hooks.json` sinh bởi `node .claude/hooks/codex-hooks.mjs --write`. Loader đặt `RUN_PLANNER_AGENT=codex` và so SHA-256 của `.claude/hooks/*.mjs` với hash ghi cứng (Codex không đòi duyệt lại khi file hook đổi, chỉ khi `hooks.json` đổi); lệch thì chặn, trừ khi có `RUN_PLANNER_ALLOW_PROTECTED=1`.
+- Review lượt 2 (security): KHÔNG ĐẠT vì bản đầu so với `origin/main` (ref cục bộ, agent tự dời được) → đổi sang hash ghi cứng. Vá thêm: heredoc khi có dòng nối `\`, `cat` bị định nghĩa lại, `PATH=`; escape `` ` `` và `^`; `rm -r -f`; `HEAD:.env`; input rỗng trong Codex.
+- Review lượt 1: code-reviewer chỉ ra chữ hoa (NTFS), glob secret, heredoc qua pipe. security-reviewer KHÔNG ĐẠT với 3 High: tên 8.3, `::$DATA`, `\\?\`; header patch có khoảng trắng đầu dòng, payload lạ thì fail-open; Codex ghi file harness qua shell để tắt guard. Đã vá cả ba (commit 4e20b3b), thêm test cho từng cách lách.
+- Giới hạn còn lại (ghi ở `docs/AGENT-NOTES.md`): guard theo chữ trong shell là best-effort; lệnh local thuộc luật 3 (`drizzle-kit generate`, `git reset`) không bị chặn; `node`/`git` phải có trong PATH.
+- Chưa chạy thật trong Codex. Lệnh loader mới thử qua bash, chưa thử dưới PowerShell/cmd. Penn kiểm theo các bước trong PR.
 
 ### Cần kiểm khi làm
 - Tài liệu Codex (https://developers.openai.com/codex/hooks): sửa file đi qua `apply_patch`, matcher `Edit|Write` không bắt được; chưa rõ đủ các trường `tool_input` của `Bash`.
