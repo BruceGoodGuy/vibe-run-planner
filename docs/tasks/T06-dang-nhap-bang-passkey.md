@@ -43,7 +43,7 @@ _Claude điền khi làm: quyết định, câu hỏi đã hỏi và câu trả 
 - `SETUP_TOKEN` "dùng một lần" = thiết lập đóng vĩnh viễn khi đã có người dùng đầu tiên (`bootstrapFirstUser` nguyên tử). Người dùng thứ hai trở đi: luồng mời, task sau.
 - `SETUP_TOKEN` tuỳ chọn (trống = tắt thiết lập, route trả 404). Penn tự đặt secret production và thêm vào `.dev.vars`/`.dev.vars.test`; `env.test` trong `wrangler.jsonc` có giá trị test.
 - Con số: ID phiên 32 byte, hạn tuyệt đối 30 ngày, cookie `HttpOnly; Secure; SameSite=Strict; Path=/` (SECURITY §1); challenge 32 byte, hạn 5 phút (WebAuthn L3); cập nhật `last_seen_at` tối đa 5 phút/lần, body 16 KB, không xoá passkey cuối (quy tắc app).
-- Kiểm rủi ro đầu task: Playwright WebKit trên `http://localhost` lưu nhưng KHÔNG gửi cookie `Secure` (Chromium thì gửi). Cách xử lý chỉ ở phía test: e2e iPhone lấy phiên qua `/api/__test__/session` rồi `context.addCookies(secure: false)`. Code chạy thật không đổi.
+- Kiểm rủi ro đầu task: Playwright WebKit trên `http://localhost` lưu nhưng KHÔNG gửi cookie `Secure` (Chromium thì gửi). Cách xử lý chỉ ở phía test: e2e iPhone lấy phiên qua `/api/__test__/session` rồi `context.addCookies(secure: false)`. Code chạy thật không đổi. **Sửa 2026-12-09:** cách này hỏng trên WebKit Linux của CI (PR #15 đỏ ở 2 test MSecurity); đổi sang chặn `/api/*` bằng `context.route` và gửi lại qua `route.fetch` kèm cookie phiên.
 - `@simplewebauthn/server` chạy được trên workerd: test tích hợp dùng authenticator phần mềm (ES256, attestation none) đi hết đường thật của thư viện.
 - D1 trong vitest pool Workers chỉ cô lập theo file, không theo test: file test cần bảng `users` trống gọi `resetAllUsers` trước mỗi test.
 

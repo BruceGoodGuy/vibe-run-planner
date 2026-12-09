@@ -25,9 +25,13 @@ export async function addVirtualAuthenticator(page: Page): Promise<void> {
 /**
  * Đăng nhập không qua passkey: endpoint test-only tạo người dùng (hoặc thêm phiên cho `userId`) rồi
  * dùng cookie phiên. `context.request` chung kho cookie với context nên `Set-Cookie` thật đã được lưu;
- * Chromium gửi được cookie `Secure` tới localhost. WebKit của Playwright trên http://localhost lưu
- * nhưng không gửi cookie `Secure`, nên với WebKit nạp lại bản `secure: false` (T06). Code chạy thật
- * luôn đặt `Secure` (kiểm ở e2e/security/session-cookie).
+ * Chromium gửi được cookie `Secure` tới localhost.
+ *
+ * WebKit của Playwright không gửi cookie `Secure` tới http://localhost, và cách xử lý cookie khác nhau
+ * giữa các hệ điều hành: nạp lại `secure: false` chạy được trên Windows nhưng không chạy trên Linux
+ * (CI). Vì vậy với WebKit, chặn các request `/api/*` của trang rồi tự gửi lại bằng `route.fetch` kèm
+ * cookie phiên (header `Cookie` không ghi đè được qua `route.continue`). Code chạy thật luôn đặt
+ * `Secure` (kiểm ở e2e/security/session-cookie).
  */
 export async function signInForTest(
   context: BrowserContext,
@@ -41,16 +45,16 @@ export async function signInForTest(
   expect(res.status()).toBe(200);
   const body = (await res.json()) as { userId: string; sessionId: string };
   if (context.browser()?.browserType().name() !== 'webkit') return body;
-  await context.addCookies([
-    {
-      name: '__Host-session',
-      value: body.sessionId,
-      url: baseURL,
-      httpOnly: true,
-      secure: false,
-      sameSite: 'Strict',
+  const origin = new URL(baseURL).origin;
+  await context.route(
+    (url) => url.origin === origin && url.pathname.startsWith('/api/'),
+    async (route) => {
+      const response = await route.fetch({
+        headers: { ...route.request().headers(), cookie: `__Host-session=${body.sessionId}` },
+      });
+      await route.fulfill({ response });
     },
-  ]);
+  );
   return body;
 }
 
