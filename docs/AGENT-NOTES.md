@@ -8,10 +8,17 @@ Những điều rút ra khi làm việc với Penn, dùng chung cho Claude Code 
 ## Môi trường
 - Làm trực tiếp trên Windows (Git Bash hoặc PowerShell), **không dùng WSL**. Penn đã tắt Smart App Control (2026-12-06) nên workerd, lefthook, semgrep, osv-scanner chạy được. Gặp lỗi "blocked by Device Guard" hoặc `spawn UNKNOWN` thì kiểm lại trạng thái Smart App Control trước.
 - Dùng `pnpm exec` thay `npx`.
-- **Codex phải mở ở gốc repo.** `.codex/hooks.json` gọi hook bằng đường dẫn tương đối (`node .claude/hooks/...`); mở ở thư mục con thì hook không tìm thấy file và không chặn gì. Hook của Codex cần bật trong config người dùng (cờ `codex_hooks`, xem tài liệu Codex). Cho tới khi xong T35, guard sửa file (`guard-files`) chưa bắt được `apply_patch` của Codex: tự giữ luật 3 và 7 của `AGENTS.md`.
+## Codex (T35)
+- Hook và `.codex/config.toml` của repo chỉ chạy khi project đã được trust và hook đã được duyệt trong `/hooks`. Penn làm việc này một lần trên mỗi máy; sau khi file hook đổi thì duyệt lại.
+- `.codex/hooks.json` gọi hook qua một loader `node -e` tự tìm gốc repo bằng cách đi ngược lên từ cwd tới thư mục có `.codex/hooks.json` (không hỏi git, vì `core.worktree` đổi được kết quả), nên mở Codex ở thư mục con vẫn được. Trong Codex, patch ra ngoài gốc repo bị chặn. Cần `node` và `git` trong PATH. Không tìm thấy repo hoặc file hook thì hook chặn (exit 2), không âm thầm bỏ qua.
+- Loader so SHA-256 của `.claude/hooks/*.mjs` với hash ghi cứng trong `.codex/hooks.json`; lệch thì chặn mọi thao tác. Codex chỉ đòi Penn duyệt lại khi `hooks.json` đổi, nên agent không sửa được file hook mà Penn không biết. **Sửa bất kỳ file nào trong `.claude/hooks/` thì chạy `node .claude/hooks/codex-hooks.mjs --write`** (test trong `pnpm check` đỏ nếu quên), rồi Penn duyệt lại hook trong `/hooks` của Codex.
+- Hook nằm trong repo nên agent có quyền ghi vẫn có thể xoá `.codex/hooks.json` hay sửa `.codex/config.toml` cho phiên sau (qua lệnh viết lách chữ). Muốn chắc hơn, Penn bật hook trong config người dùng `~/.codex/config.toml` (nằm ngoài sandbox).
+- Codex không có `ask`, nên sửa file "phải hỏi" của luật 3 (harness, `.github/`, `docs/plan-engine-spec.md`, schema/migration, `wrangler.jsonc`, `design/`) bị chặn cứng: qua `apply_patch`, và qua lệnh shell có thao tác ghi (best-effort theo chữ). Khi Penn đồng ý, Penn mở lại Codex với biến môi trường `RUN_PLANNER_ALLOW_PROTECTED=1`. Biến này không mở khoá file secret.
+- Đường dẫn dạng lạ (tên 8.3 như `CLAUDE~1`, `::$DATA`, `\\?\`, dấu chấm cuối) bị chặn. Guard theo chữ không phải ranh giới bảo mật tuyệt đối; Codex vẫn phải tự giữ luật 3 và 7, nhất là với lệnh chạy local thuộc luật 3 như `drizzle-kit generate`, `git reset`, `git rebase`. Lệnh cần mạng (`pnpm add`, `gh pr merge`, push) thì sandbox `workspace-write` buộc xin quyền.
+- `[features] hooks = true` trong `.codex/config.toml` theo tài liệu Codex (`codex_hooks` là tên cũ). Nếu Codex không nhận cờ ở config của project thì đặt trong config người dùng.
 
 ## Hook guard-bash chặn theo chữ
-`.claude/hooks/guard-bash.mjs` khớp chữ trên **toàn bộ** lệnh shell, kể cả heredoc, commit message và tên file:
+`.claude/hooks/guard-bash.mjs` khớp chữ trên lệnh shell, kể cả commit message và tên file. Nháy bị bỏ trước khi so khớp. Thân heredoc chỉ được bỏ qua khi cả dòng mở đúng dạng `cat > file <<'EOF'` hoặc `tee [-a] file <<'EOF'` (delimiter nháy đơn, không pipe, không `&&`); mọi heredoc khác vẫn bị so khớp. Glob trên file ẩn (`.*`, `.d?v`) cũng bị chặn:
 - có cả "wrangler" và "deploy", hoặc "wrangler" và "secret" → bị chặn;
 - có "push" và "main" trong cùng lệnh → bị chặn (`gh pr create` không cần `--base main`);
 - có cụm push kèm cờ force → bị chặn;

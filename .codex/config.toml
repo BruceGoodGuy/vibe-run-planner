@@ -1,0 +1,7 @@
+# Cấu hình Codex cho repo (T35). Codex chỉ đọc file này khi project đã được trust.
+# Tương đương .claude/settings.json: ghi được trong repo, cần quyền ngoài sandbox thì hỏi Penn.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[features]
+hooks = true
