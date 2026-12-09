@@ -17,7 +17,7 @@ Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Da
 - Tìm hiểu mô hình: nhiệt độ hay chỉ số nào (có độ ẩm không), bắt đầu từ mức nào, có khác theo cự ly không
 - Quyết định với Penn: dùng mô hình Daniels, hay tiếp tục không hiệu chỉnh; cân nhắc người đã quen nóng
 - Nếu dùng: bảng hằng số sinh sẵn, hàm thuần, cờ trên giao diện, cập nhật spec §3.3, §11.2
-- Nhiệt **ngày race** theo dự báo (mở rộng từ T13, Penn duyệt 2026-12-08): dòng `HEAT_NOT_APPLIED` của `computeGoal` hiện là 0 s; xét thay bằng mô hình Daniels, cập nhật spec §3.5
+- Nhiệt **ngày race** theo dự báo (mở rộng từ T13, Penn duyệt 2026-12-08): dòng `HEAT_NOT_APPLIED` của `computeGoal` (mục tiêu T13) hiện là 0 s; xét thay bằng mô hình Daniels, cập nhật spec §3.5
 
 ## Ngoài phạm vi
 - Hiệu chỉnh độ cao (Altitude)
@@ -31,7 +31,12 @@ Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Da
 - Unit test đối chiếu với số liệu VDOT O2 có nhiệt độ
 
 ## Ghi chú
-_Claude điền khi làm._
-
 - Tạo từ T12 (2026-12-08). Code El Helou ở `packages/domain/src/benchmark/normalize.ts` và `heat-adjustment.ts` (không export) có thể dùng để so sánh. Nếu bỏ hẳn El Helou thì xoá hai file này.
 - Trường hồ sơ `heatReference` (đã ghi ở T11) chỉ cần nếu mô hình được chọn phân biệt nam/nữ.
+
+### Penn duyệt lượt 1 ngày 2026-12-09
+
+- Codex hỏi duyệt thu mẫu và đối chiếu hai chiều trước khi quyết định áp dụng. Penn duyệt lượt 1 cho tài liệu và số liệu. `packages/domain`, `packages/contracts` và `docs/plan-engine-spec.md` nằm ngoài lượt này.
+- Chốt lưới trước khi đo và lưu từng lượt cùng ảnh, ngày truy cập trong [thư mục T33](T33/README.md). Codex thử thu qua trình duyệt. Nếu không truy cập được thì Penn chụp theo danh sách.
+- Mục tiêu ba mức thuộc T13 (`computeGoal`). Nếu lượt sau cần đổi golden fixture hoặc `ENGINE_VERSION`, xin Penn duyệt riêng từng việc trước khi sửa. Quyền sửa spec cũng cần duyệt riêng.
+- Đồng bộ T35 sang `done` theo PR #17 đã merge.
