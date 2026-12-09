@@ -132,7 +132,7 @@ describe('computeGoal: tính chất', () => {
     );
   });
 
-  it('nhiệt dự báo không đổi thời gian (không hiệu chỉnh nhiệt)', () => {
+  it('nhiệt dự báo ngoài miền đối chiếu không đổi thời gian', () => {
     fc.assert(
       fc.property(arbInput, (a) => {
         fc.pre(supported(a));

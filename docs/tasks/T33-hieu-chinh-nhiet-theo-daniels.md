@@ -45,3 +45,8 @@ Hiệu chỉnh mốc chạy trong nóng bằng mô hình nhiệt của chính Da
 
 - Penn cung cấp JSON và ảnh cho 120 lượt. Penn chụp lại 9 ảnh trắng và 4 ảnh bị che cùng ngày. Cả 120 lượt đã đối chiếu đủ qua ảnh trong [thư mục T33](T33/README.md#kết-quả-đối-chiếu).
 - Công thức suy ra từ lưới dùng `round(inputTimeS × max(temperatureC − 15, 0) / 360)`, cộng cho chiều thuận và trừ cho chiều ngược. Công thức khớp đến giây trên cả 108 lượt lưới chính và 12 lượt kiểm riêng. Chờ Penn quyết định phạm vi áp dụng ở lượt 2.
+
+### Penn duyệt lượt 2 ngày 2026-12-09
+
+- Chỉ áp dụng chiều dự báo của VDOT O2 cho mục tiêu ngày đua T13 ở 5K, 10K và HM trong dải 15–35°C. Mốc thành tích dùng thời gian đo được để tra VDOT.
+- Penn duyệt riêng việc cập nhật `docs/plan-engine-spec.md` theo phạm vi trên và việc tăng `ENGINE_VERSION` từ 2 lên 3. Mọi thay đổi golden fixture vẫn cần duyệt riêng nếu phát sinh.

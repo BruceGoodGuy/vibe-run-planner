@@ -41,7 +41,12 @@ export type GoalInputDto = z.infer<typeof GoalInputSchema>;
 export const EvidenceLevelSchema = z.enum(['research', 'debated', 'app_rule']);
 export type EvidenceLevel = z.infer<typeof EvidenceLevelSchema>;
 
-export const GoalSourceIdSchema = z.enum(['riegel-1981', 'vickers-vertosick-2016', 'app-rule']);
+export const GoalSourceIdSchema = z.enum([
+  'riegel-1981',
+  'vickers-vertosick-2016',
+  'vdot-o2',
+  'app-rule',
+]);
 export type GoalSourceId = z.infer<typeof GoalSourceIdSchema>;
 
 const step = <C extends string, I extends z.ZodRawShape>(code: C, inputs: I) =>
@@ -75,6 +80,7 @@ export const GoalStepSchema = z.discriminatedUnion('code', [
     longestRunKm: z.number().nullable(),
   }),
   step('HEAT_NOT_APPLIED', { forecastTemperatureC: z.number().nullable() }),
+  step('HEAT_FORECAST', { forecastTemperatureC: z.number(), baseTimeS: z.int().positive() }),
   step('PROGRESS', { capFraction: z.number(), daysToRace: z.int(), mode: GoalModeSchema }),
 ]);
 
@@ -106,6 +112,7 @@ export type GoalLevel = z.infer<typeof GoalLevelSchema>;
 export const GoalNoteCodeSchema = z.enum([
   'RACE_FORECAST_HOT',
   'RACE_FORECAST_UNKNOWN',
+  'RACE_HEAT_OUTSIDE_MODEL',
   'PROGRESS_RULE_PENDING',
   /** Chạy dài nhất 4 tuần dưới 75% cự ly HM hoặc dưới 24 km cho marathon (spec §3.2). */
   'LONG_RUN_SHORT',

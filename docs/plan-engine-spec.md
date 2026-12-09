@@ -98,10 +98,10 @@ PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao.
   - Nhiệt làm chậm liên tục từ mức tối ưu, không có ngưỡng (El Helou 2012: "no threshold but a continuous process"; Ely 2007: chậm dần khi WBGT tăng từ 5 lên 25°C). Vì vậy "chỉ hiệu chỉnh trên 28°C" trái dữ liệu.
   - Nhưng độ lớn không áp được cho người đã quen nóng: dữ liệu El Helou là 6 giải ở xứ lạnh, người chạy chưa quen nóng gặp ngày nóng bất thường. Quen nóng giảm mạnh tác động (Racinais và cộng sự, MSSE 2015, đạp xe: công suất giảm 16% → 3% sau 2 tuần tập trong nóng). Áp nguyên bảng cho người tập ở xứ nóng sẽ hiệu chỉnh quá tay, pace quá nhanh, dễ chấn thương. Chưa có nghiên cứu lượng hoá mức giảm cho người chạy sống ở xứ nóng.
   - Ví dụ quá tay khi áp bảng El Helou cho mốc ngắn: 5K 25:00 ở 30°C từ VDOT 38,3 lên 54,3.
-- **Bước sau (T33):** dùng mô hình nhiệt của chính Daniels (ô Temperature trong Advanced Features của VDOT O2), cùng hệ với bảng VDOT, sau khi đối chiếu số liệu và Penn quyết định.
+- **T33 (Penn duyệt 2026-12-09):** hiệu chỉnh dự báo ngày đua theo mục 3.5. Mốc thành tích dùng thời gian đo được để tra VDOT và tính mục tiêu cơ sở.
 
-#### Tham khảo, chưa dùng (chờ T33): El Helou 2012
-Code ở `packages/domain/src/benchmark/heat-adjustment.ts` và `normalize.ts`, không export khỏi `@run-planner/domain`. Ghi lại để T33 so sánh.
+#### Tham khảo: El Helou 2012
+Code đối chiếu ở `packages/domain/src/benchmark/heat-adjustment.ts` và `normalize.ts`, không export khỏi `@run-planner/domain`.
 - Nguồn: El Helou và cộng sự 2012, Supplementary Table S3 (60 giải marathon 2001–2010), đối chiếu DOCX gốc 2026-12-08. Tốc độ giảm khi nhiệt độ lệch khỏi mức tối ưu, theo mô hình bậc hai của tác giả. Số trong bảng là đầu ra của mô hình, không phải số đo trực tiếp. Nhiệt độ thực đo chỉ từ 1,7°C tới 25,2°C (Results và Table 1; phần Discussion lại ghi Boston 2004 là 22,5°C).
 - Bảng nam cho % mất tốc độ lớn hơn ở nhóm chậm; bảng nữ gần như bằng nhau giữa các nhóm. Tác giả **không** kết luận người chậm bị ảnh hưởng nhiều hơn ("at a population level, temperature causes its full effect whatever the initial capacity").
 - Bốn nhóm theo tốc độ marathon ở nhiệt độ tối ưu, % mất tốc độ khi nóng hơn tối ưu.
@@ -145,7 +145,9 @@ Quy tắc app (T13, Penn duyệt 2026-12-08; suy ngược từ ví dụ canvas, 
 - **An toàn** = Mục tiêu × 1,02, làm tròn lên 30 s. Điều kiện: tập đủ các buổi chính.
 - **Mục tiêu** = tổng các dòng tính. Điều kiện: tập đủ các buổi chính, thêm buổi chạy dài khi race từ HM.
 - **Tham vọng** = Mục tiêu × 0,985, làm tròn xuống 30 s. Điều kiện thêm: nhiệt dự báo không quá 28°C (ngưỡng mục 2.2) và taper khoẻ.
-- **Nhiệt ngày race:** không hiệu chỉnh (cùng lý do mục 3.3). Dòng "Không hiệu chỉnh nhiệt" (0 s) hiện nhiệt độ dự báo; ghi chú khi dự báo trên 28°C hoặc chưa có dự báo. Hiệu chỉnh nhiệt ngày race thuộc T33.
+- **Nhiệt ngày race (T33):** với đích 5K, 10K hoặc HM và dự báo nhiệt lúc xuất phát từ 15°C đến 35°C, cộng `round(t_cơ_sở × (nhiệt_độ_C − 15) / 360)` giây. `t_cơ_sở` là kết quả quy đổi cự ly đã làm tròn lên theo mục 3.1. Phần tiến bộ tính riêng theo thời gian cơ sở. Sau đó cộng các dòng để tính Mục tiêu và suy ra An toàn, Tham vọng.
+  - Hệ số và phép làm tròn tới giây được suy ra từ đầu ra VDOT O2 và khớp 60 điểm chiều dự báo, gồm 6 điểm kiểm riêng. [Số liệu và ảnh T33](tasks/T33/README.md#kết-quả-đối-chiếu). Miền áp dụng do app chọn theo dữ liệu đã đo. Dòng `HEAT_FORECAST` ghi nhiệt độ, thời gian cơ sở, giây cộng và nguồn `vdot-o2`, với mức bằng chứng `app_rule`.
+  - Thiếu dự báo, dự báo ngoài dải hoặc đích ngoài 5K/10K/HM thì ghi dòng `HEAT_NOT_APPLIED` (0 s). Khi dự báo trên 15°C và nằm ngoài phạm vi áp dụng do nhiệt độ hoặc cự ly, ghi chú `RACE_HEAT_OUTSIDE_MODEL`. Ghi chú khi dự báo trên 28°C hoặc chưa có dự báo vẫn theo T13.
 - Mỗi dòng tính trả về mã, số giây, đầu vào, nguồn và mức bằng chứng (mục 7); chuỗi tiếng Việt do giao diện dựng.
 
 ## 4. Cấu trúc plan
@@ -267,7 +269,7 @@ Toàn bộ `trace` do code sinh. Giao diện hiện đúng các giá trị này,
 | Tải buổi tập (session-RPE) | RPE cả buổi (0–10) × số phút. RPE hỏi sau buổi chạy khoảng 30 phút | Nghiên cứu (Foster 2001; Haddad 2017) |
 | Thời gian ở từng vùng nhịp tim | Theo HRmax hoặc LTHR đo được | Dữ liệu đo |
 | Trôi nhịp tim (HR drift) | Với chạy đều trên 40 phút: so tỉ lệ pace/nhịp tim nửa đầu và nửa sau, tính bằng % | Có cơ sở sinh lý (Coyle & González-Alonso 2001); ngưỡng diễn giải là quy tắc app |
-| Quy đổi nhiệt | **Chưa áp dụng** (mục 3.3): mốc dùng thời gian thật. Khi bật (T33): thời gian ÷ (1 + hệ số theo nhiệt độ) | Quy tắc app; nguồn dự kiến: mô hình nhiệt Daniels (VDOT O2) |
+| Nhiệt | Mốc dùng thời gian đo được (mục 3.3). Thời gian đích dự kiến theo nhiệt ngày đua tính theo mục 3.5 | Quy tắc app, đối chiếu VDOT O2 |
 | So với chính mình | Nhịp tim ở cùng dải pace (±5 s/km), so với trung bình 8 tuần, cần ít nhất 4 buổi để so | Quy tắc app |
 | Chênh lệch dưới mức dao động thường ngày | Nếu chênh lệch nhỏ hơn độ lệch chuẩn của chính người đó trong 8 tuần thì ghi "chưa kết luận" | Quy tắc app |
 
