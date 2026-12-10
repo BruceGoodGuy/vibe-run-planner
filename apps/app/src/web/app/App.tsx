@@ -19,6 +19,7 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
+import { PLAN_CHECK_PATH, PlanCheckScreen } from '../features/plans';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 
 const SECURITY_PATH = '/settings/security';
@@ -117,9 +118,9 @@ export function App() {
   }, [offlineView, refresh]);
 
   const signedIn = useCallback(() => {
-    navigate('/');
+    if (path !== PLAN_CHECK_PATH) navigate('/');
     void refresh();
-  }, [navigate, refresh]);
+  }, [navigate, path, refresh]);
 
   const signedOut = useCallback(() => {
     navigate('/');
@@ -141,7 +142,6 @@ export function App() {
     const to = event.currentTarget.pathname;
     if (to !== path) navigate(to);
   }
-
   if (view.kind === 'loading') return <main aria-busy="true" />;
   const notices = <PwaNotices online={online} {...install} {...serviceWorker} />;
   if (view.kind === 'signed-out') {
@@ -153,6 +153,19 @@ export function App() {
       <LoginScreen onSignedIn={signedIn} onUseRecoveryCode={onNavigationClick}>
         {notices}
       </LoginScreen>
+    );
+  }
+  if (view.kind === 'signed-in' && path === PLAN_CHECK_PATH) {
+    return (
+      <PlanCheckScreen>
+        <PwaNotices
+          online={online}
+          {...install}
+          {...serviceWorker}
+          showIosGuide={false}
+          canInstall={false}
+        />
+      </PlanCheckScreen>
     );
   }
   // Khung offline không có phiên: luôn hiện Hôm nay, không dựng màn Cài đặt.
