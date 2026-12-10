@@ -357,10 +357,9 @@ export function createAuthService(deps: AuthServiceDeps) {
         return err('recovery_locked');
       }
 
-      let ownerId: string | null = null;
-      try {
+      /** Kiểm mã khi đã giữ chỗ: phiên khôi phục nếu đúng, chủ bộ mã (nếu tra được) nếu sai. */
+      const check = async (): Promise<Result<IssuedGrant, { ownerId: string | null }>> => {
         const stored = parsed ? await r.findCode(parsed.setId, parsed.slot) : null;
-        ownerId = stored?.userId ?? null;
         // Luôn chạy PBKDF2 đúng một lần (mã giả khi không tra được) để thời gian phản hồi
         // không cho biết bộ mã hay vị trí có tồn tại.
         const match = await matchesRecoveryCode(
@@ -386,15 +385,22 @@ export function createAuthService(deps: AuthServiceDeps) {
             return ok({ grantId, expiresAt });
           }
         }
+        return err({ ownerId: stored?.userId ?? null });
+      };
+
+      let outcome: Result<IssuedGrant, { ownerId: string | null }>;
+      try {
+        outcome = await check();
       } catch (e) {
         await r.releaseAttempt(ipKey, attemptId);
         throw e;
       }
+      if (outcome.ok) return outcome;
 
       const failed = await r.failAttempt(ipKey, attemptId, RECOVERY_LIMITS);
       // Lượt đã mất chỗ (quá hạn giữ): không ghi thay lượt khác.
       if (!failed.ok) return err('recovery_invalid');
-      await log(ownerId, 'fail');
+      await log(outcome.error.ownerId, 'fail');
       return err(failed.value.lockedUntil === null ? 'recovery_invalid' : 'recovery_locked');
     },
 

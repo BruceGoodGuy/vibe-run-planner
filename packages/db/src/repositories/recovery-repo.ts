@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import {
   err,
   ok,
@@ -10,15 +10,7 @@ import {
   type SecurityEventKind,
   type SecurityEventRecord,
 } from '@run-planner/contracts';
-import {
-  chunkRows,
-  isUniqueViolation,
-  rawBatch,
-  runBatch,
-  type Db,
-  type RawResult,
-  type RepoDeps,
-} from '../client';
+import { chunkRows, isUniqueViolation, runBatch, type Db, type RepoDeps } from '../client';
 import {
   authAccountChallenges,
   authRecoveryGrants,
@@ -111,25 +103,45 @@ export function recoveryLookupRepo(db: Db, deps: RepoDeps) {
       const t = authRecoveryLimits;
       const lockOver = sql`(${t.lockedUntil} IS NOT NULL AND ${t.lockedUntil} <= ${now})`;
       const windowOver = sql`(${t.windowStartedAt} IS NOT NULL AND ${t.windowStartedAt} <= ${windowCutoff})`;
-      const [, reserved] = await rawBatch(db, [
-        sql`DELETE FROM ${t} WHERE ${t.ipKey} IN (
-          SELECT ${t.ipKey} FROM ${t} WHERE ${t.expiresAt} <= ${now} LIMIT 50)`,
-        sql`
-          INSERT INTO ${t} (ip_key, fail_count, window_started_at, locked_until, attempt_id,
-            attempt_expires_at, expires_at)
-          VALUES (${ipKey}, 0, NULL, NULL, ${attemptId}, ${attemptExpiresAt}, ${rowExpiresAt})
-          ON CONFLICT (ip_key) DO UPDATE SET
-            fail_count = CASE WHEN ${lockOver} OR ${windowOver} THEN 0 ELSE fail_count END,
-            window_started_at = CASE WHEN ${lockOver} OR ${windowOver} THEN NULL ELSE window_started_at END,
-            locked_until = CASE WHEN ${lockOver} THEN NULL ELSE locked_until END,
-            attempt_id = excluded.attempt_id,
-            attempt_expires_at = excluded.attempt_expires_at,
-            expires_at = excluded.expires_at
-          WHERE (locked_until IS NULL OR locked_until <= ${now})
-            AND (attempt_id IS NULL OR attempt_expires_at <= ${now})
-          RETURNING ip_key`,
+      const reset = sql`(${lockOver} OR ${windowOver})`;
+      const [, reserved] = await db.batch([
+        db
+          .delete(t)
+          .where(
+            inArray(
+              t.ipKey,
+              db.select({ ipKey: t.ipKey }).from(t).where(lte(t.expiresAt, now)).limit(50),
+            ),
+          ),
+        db
+          .insert(t)
+          .values({
+            ipKey,
+            failCount: 0,
+            windowStartedAt: null,
+            lockedUntil: null,
+            attemptId,
+            attemptExpiresAt,
+            expiresAt: rowExpiresAt,
+          })
+          .onConflictDoUpdate({
+            target: t.ipKey,
+            set: {
+              failCount: sql`CASE WHEN ${reset} THEN 0 ELSE ${t.failCount} END`,
+              windowStartedAt: sql`CASE WHEN ${reset} THEN NULL ELSE ${t.windowStartedAt} END`,
+              lockedUntil: sql`CASE WHEN ${lockOver} THEN NULL ELSE ${t.lockedUntil} END`,
+              attemptId,
+              attemptExpiresAt,
+              expiresAt: rowExpiresAt,
+            },
+            setWhere: and(
+              or(isNull(t.lockedUntil), lte(t.lockedUntil, now)),
+              or(isNull(t.attemptId), lte(t.attemptExpiresAt, now)),
+            ),
+          })
+          .returning({ ipKey: t.ipKey }),
       ]);
-      if (reserved?.rows.length === 1) return ok(undefined);
+      if (reserved.length === 1) return ok(undefined);
       const row = await db.query.authRecoveryLimits.findFirst({
         columns: { lockedUntil: true },
         where: eq(t.ipKey, ipKey),
@@ -157,18 +169,20 @@ export function recoveryLookupRepo(db: Db, deps: RepoDeps) {
       const t = authRecoveryLimits;
       const fresh = sql`(${t.windowStartedAt} IS NULL OR ${t.windowStartedAt} <= ${windowCutoff})`;
       const count = sql`(CASE WHEN ${fresh} THEN 1 ELSE ${t.failCount} + 1 END)`;
-      const rows = await db.all<{ locked_until: string | null }>(sql`
-        UPDATE ${t} SET
-          fail_count = ${count},
-          window_started_at = CASE WHEN ${fresh} THEN ${now} ELSE window_started_at END,
-          locked_until = CASE WHEN ${count} >= ${policy.maxFails} THEN ${lockUntil} ELSE NULL END,
-          attempt_id = NULL,
-          attempt_expires_at = NULL,
-          expires_at = ${rowExpiresAt}
-        WHERE ip_key = ${ipKey} AND attempt_id = ${attemptId} AND attempt_expires_at > ${now}
-        RETURNING locked_until`);
+      const rows = await db
+        .update(t)
+        .set({
+          failCount: count,
+          windowStartedAt: sql`CASE WHEN ${fresh} THEN ${now} ELSE ${t.windowStartedAt} END`,
+          lockedUntil: sql`CASE WHEN ${count} >= ${policy.maxFails} THEN ${lockUntil} ELSE NULL END`,
+          attemptId: null,
+          attemptExpiresAt: null,
+          expiresAt: rowExpiresAt,
+        })
+        .where(and(eq(t.ipKey, ipKey), eq(t.attemptId, attemptId), gt(t.attemptExpiresAt, now)))
+        .returning({ lockedUntil: t.lockedUntil });
       const [row] = rows;
-      return row ? ok({ lockedUntil: row.locked_until }) : err('not_found');
+      return row ? ok({ lockedUntil: row.lockedUntil }) : err('not_found');
     },
 
     /** Trả chỗ khi lỗi hạ tầng; giữ nguyên bộ đếm và cửa sổ. Chỉ chủ chỗ trả được. */
@@ -214,16 +228,21 @@ export function recoveryLookupRepo(db: Db, deps: RepoDeps) {
       const now = deps.now();
       const { ipKey, attemptId, codeId, userId, grantIdHash } = input;
       const granted = grantExists(grantIdHash, userId);
-      const [inserted] = await rawBatch(db, [
-        sql`
-          INSERT INTO ${authRecoveryGrants} (id_hash, user_id, created_at, expires_at)
-          SELECT ${grantIdHash}, ${userId}, ${now}, ${input.grantExpiresAt}
-          WHERE EXISTS (
-              SELECT 1 FROM ${recoveryCodes} c
-              JOIN ${recoveryCodeSets} s ON s.id = c.set_id AND s.user_id = c.user_id
-              WHERE c.id = ${codeId} AND c.user_id = ${userId} AND c.used_at IS NULL)
-            AND ${ownsAttempt(ipKey, attemptId, now)}
-          RETURNING id_hash`,
+      // INSERT … SELECT liệt kê đủ cột theo thứ tự của bảng (Drizzle chèn vào mọi cột).
+      const [inserted] = await db.batch([
+        db
+          .insert(authRecoveryGrants)
+          .select(
+            sql`SELECT ${grantIdHash}, ${userId}, ${now}, ${input.grantExpiresAt}
+              WHERE EXISTS (
+                SELECT 1 FROM ${recoveryCodes}
+                JOIN ${recoveryCodeSets} ON ${recoveryCodeSets.id} = ${recoveryCodes.setId}
+                  AND ${recoveryCodeSets.userId} = ${recoveryCodes.userId}
+                WHERE ${recoveryCodes.id} = ${codeId} AND ${recoveryCodes.userId} = ${userId}
+                  AND ${recoveryCodes.usedAt} IS NULL)
+              AND ${ownsAttempt(ipKey, attemptId, now)}`,
+          )
+          .returning({ idHash: authRecoveryGrants.idHash }),
         db
           .update(recoveryCodes)
           .set({ usedAt: now })
@@ -245,13 +264,12 @@ export function recoveryLookupRepo(db: Db, deps: RepoDeps) {
               granted,
             ),
           ),
-        sql`
-          INSERT INTO ${loginLog} (id, user_id, at, method, result, device_label, country)
-          SELECT ${deps.newId()}, ${userId}, ${now}, 'recovery', 'ok', ${input.client.deviceLabel},
-            ${input.client.country}
-          WHERE ${granted}`,
+        db.insert(loginLog).select(
+          sql`SELECT ${deps.newId()}, ${userId}, ${now}, 'recovery', 'ok',
+              ${input.client.deviceLabel}, ${input.client.country} WHERE ${granted}`,
+        ),
       ]);
-      return inserted?.rows.length === 1 ? ok(undefined) : err('conflict');
+      return inserted.length === 1 ? ok(undefined) : err('conflict');
     },
 
     /** Phiên khôi phục còn hạn. */
@@ -284,24 +302,25 @@ export function recoveryLookupRepo(db: Db, deps: RepoDeps) {
         WHERE ${authRecoveryGrants.idHash} = ${grantIdHash}
           AND ${authRecoveryGrants.userId} = ${userId}
           AND ${authRecoveryGrants.expiresAt} > ${now})`;
-      let inserted: RawResult | undefined;
+      // INSERT … SELECT liệt kê đủ cột theo thứ tự của bảng (Drizzle chèn vào mọi cột).
+      let inserted: { id: string }[];
       try {
-        [inserted] = await rawBatch(db, [
-          sql`
-            INSERT INTO ${credentials} (id, user_id, credential_id, public_key, sign_count, transports,
-              device_label, backed_up, created_at, last_used_at)
-            SELECT ${deps.newId()}, ${userId}, ${c.credentialId}, ${c.publicKey}, ${c.signCount},
-              ${JSON.stringify(c.transports)}, ${c.deviceLabel}, ${c.backedUp ? 1 : 0}, ${now}, NULL
-            WHERE ${live}
-            RETURNING id`,
-          sql`
-            INSERT INTO ${authSecurityEvents} (id, user_id, at, event)
-            SELECT ${deps.newId()}, ${userId}, ${now}, 'passkey_added' WHERE ${live}`,
-          sql`
-            INSERT INTO ${sessions} (id_hash, user_id, created_at, expires_at, last_seen_at,
-              revoked_at, device_label)
-            SELECT ${s.idHash}, ${userId}, ${now}, ${s.expiresAt}, ${now}, NULL, ${s.deviceLabel}
-            WHERE ${live}`,
+        [inserted] = await db.batch([
+          db
+            .insert(credentials)
+            .select(
+              sql`SELECT ${deps.newId()}, ${userId}, ${c.credentialId}, ${c.publicKey},
+                ${c.signCount}, ${JSON.stringify(c.transports)}, ${c.deviceLabel},
+                ${c.backedUp ? 1 : 0}, ${now}, NULL WHERE ${live}`,
+            )
+            .returning({ id: credentials.id }),
+          db
+            .insert(authSecurityEvents)
+            .select(sql`SELECT ${deps.newId()}, ${userId}, ${now}, 'passkey_added' WHERE ${live}`),
+          db.insert(sessions).select(
+            sql`SELECT ${s.idHash}, ${userId}, ${now}, ${s.expiresAt}, ${now}, NULL,
+                ${s.deviceLabel} WHERE ${live}`,
+          ),
           db
             .delete(authRecoveryGrants)
             .where(
@@ -315,7 +334,7 @@ export function recoveryLookupRepo(db: Db, deps: RepoDeps) {
         if (isUniqueViolation(e)) return err('conflict');
         throw e;
       }
-      return inserted?.rows.length === 1 ? ok(undefined) : err('not_found');
+      return inserted.length === 1 ? ok(undefined) : err('not_found');
     },
 
     /** Challenge gắn đúng một phiên (thường hoặc khôi phục). Dọn challenge hết hạn cùng lúc. */

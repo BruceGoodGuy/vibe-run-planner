@@ -25,7 +25,7 @@ function ipv6Groups(ip: string): string[] | null {
 export function normalizeIp(ip: string): string | null {
   if (IPV4.safeParse(ip).success) return ip;
   if (!IPV6.safeParse(ip).success) return null;
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
   if (mapped?.[1] && IPV4.safeParse(mapped[1]).success) return mapped[1];
   const groups = ipv6Groups(ip);
   return groups ? `${groups.slice(0, 4).join(':')}::/64` : null;

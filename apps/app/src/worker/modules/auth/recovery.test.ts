@@ -34,19 +34,23 @@ function harness(overrides: Record<string, unknown> = {}) {
     siteverify: { success: true, hostname: 'run-planner.test', action: 'recovery' } as Siteverify,
     mailOk: true,
   };
-  const fetcher: typeof fetch = async (input, init) => {
+  const reply = (res: Response) => Promise.resolve(res);
+  const fetcher: typeof fetch = (input, init) => {
     const target = input instanceof Request ? input.url : String(input);
-    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    const raw = typeof init?.body === 'string' ? init.body : '{}';
+    const body = JSON.parse(raw) as Record<string, unknown>;
     if (target.startsWith('https://challenges.cloudflare.com/turnstile/v0/siteverify')) {
       siteverifyBodies.push(body);
-      if (state.siteverify === 'error') return new Response('lỗi', { status: 500 });
-      return Response.json(state.siteverify);
+      if (state.siteverify === 'error') return reply(new Response('lỗi', { status: 500 }));
+      return reply(Response.json(state.siteverify));
     }
     if (target === 'https://api.resend.com/emails') {
       sent.push(body as (typeof sent)[number]);
-      return state.mailOk ? Response.json({ id: 'mail-1' }) : new Response('lỗi', { status: 500 });
+      return reply(
+        state.mailOk ? Response.json({ id: 'mail-1' }) : new Response('lỗi', { status: 500 }),
+      );
     }
-    throw new Error(`fetch ngoài dự kiến: ${target}`);
+    return Promise.reject(new Error(`fetch ngoài dự kiến: ${target}`));
   };
   const app = createApp({ ...realDeps(), clock: { nowMs: () => now }, fetcher });
   const testEnv = {

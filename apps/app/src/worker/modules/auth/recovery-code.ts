@@ -66,7 +66,7 @@ export interface ParsedCode {
 /** Bỏ mọi ký tự không phải chữ hay số, đổi chữ hoa, rồi kiểm định dạng. Sai thì `null`. */
 export function parseRecoveryCode(input: string): ParsedCode | null {
   const normalized = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const m = CODE_PATTERN.exec(normalized);
+  const m = normalized.match(CODE_PATTERN);
   if (!m?.[1] || !m[2] || !m[3]) return null;
   return { setId: m[1], slot: Number(m[2]), secret: m[3] };
 }
