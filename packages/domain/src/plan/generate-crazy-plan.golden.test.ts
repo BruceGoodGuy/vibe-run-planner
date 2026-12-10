@@ -62,10 +62,9 @@ describe('golden Crazy mode', () => {
     });
     const interval = workouts.find(({ date }) => date === '2026-12-29');
     expect(interval?.segments.filter(({ zone }) => zone === 'I')).toHaveLength(3);
-    expect(workouts.find(({ date }) => date === '2027-01-05')).toMatchObject({
-      purpose: 'race_specific',
-      segments: expect.arrayContaining([expect.objectContaining({ zone: 'HM' })]),
-    });
+    const racePace = workouts.find(({ date }) => date === '2027-01-05');
+    expect(racePace?.purpose).toBe('race_specific');
+    expect(racePace?.segments.map(({ zone }) => zone)).toContain('HM');
     expect(
       workouts.some(
         ({ phase, segments }) => phase === 'taper' && segments.some(({ zone }) => zone === 'HM'),
