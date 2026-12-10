@@ -33,6 +33,8 @@ export default defineConfig({
           name: 'scripts',
           environment: 'node',
           include: ['scripts/**/*.test.mjs'],
+          // Bỏ GIT_* mà hook git đặt cho vitest, để test không ghi vào repo thật (T48).
+          setupFiles: ['scripts/harness/test-setup.mjs'],
         },
       },
       './apps/app/vitest.config.ts',
