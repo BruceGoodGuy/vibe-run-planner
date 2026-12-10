@@ -98,4 +98,4 @@ Việc phát sinh (ngoài T15, có từ T14): `allocate` áp trần chạy dài 
   - T17: gộp refactor `scheduleWeeks` nhận object và validator dùng discriminated union (Penn duyệt 2026-12-10).
   - Test PWA `pwa.spec.ts:327` chập chờn, cần task nhỏ làm ổn định.
   - Chạy dài tuần taper bị trần 30% (có từ T14), chặt hơn §4.
-  - CHỜ PENN: ghi rõ vào §4.2 "Mốc và test" rằng xếp test làm taper không đạt 41–60% thì coi như không đủ chỗ cho test (code đã làm vậy).
+  - Penn đồng ý 2026-12-10: đã ghi vào §4.2 "Mốc và test" rằng xếp test làm taper không đạt mức giảm 41–60% thì coi như không đủ chỗ cho test (code đã làm vậy).
