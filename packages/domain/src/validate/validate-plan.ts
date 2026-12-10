@@ -74,7 +74,7 @@ function violation(
   reason: RuleViolation['reason'],
   at: { weekIndex?: number; date?: LocalDate } = {},
   values: {
-    actual?: number;
+    actual?: number | null;
     threshold?: RuleViolation['threshold'];
     item?: RuleViolation['item'];
   } = {},
@@ -127,8 +127,7 @@ function context(
   const weekDistanceM = plan.weeks.map((week) =>
     week.workouts.reduce((sum, workout) => sum + workout.distanceM, 0),
   );
-  // Km quy đổi đủ tuần (spec §4.1). Tuần không có slot rảnh chưa có quy tắc quy đổi trong spec:
-  // tạm dùng số bộ sinh ghi (km mục tiêu), CHỜ PENN chốt (Ghi chú T16).
+  // Km quy đổi đủ tuần (spec §4.1). Tuần không có ngày rảnh dùng km mục tiêu do bộ sinh ghi.
   const fullWeekM = plan.weeks.map((week, index) => {
     const slots = availableSlots(snapshot, week.startDate, week.endDate);
     return slots === 0
@@ -211,7 +210,7 @@ function v04({ snapshot, fullWeekM, plan }: Context): Outcome {
   // Cửa sổ đầu lấy mốc V03 (spec §4.1); so bằng nhân 100 và 130 để tránh lỗi làm tròn của 1,3.
   const baselineM = Math.floor(averageWeeklyKm(snapshot.weeklyKm) * 1000);
   const history = [baselineM, baselineM, baselineM, ...fullWeekM];
-  const ratioLimit = rules.twoWeekGrowthPercent / 100;
+  const threshold = max(rules.twoWeekGrowthPercent / 100);
   let worst: number | null = null;
   const violations: RuleViolation[] = [];
   for (let index = 0; index < fullWeekM.length; index += 1) {
@@ -224,19 +223,21 @@ function v04({ snapshot, fullWeekM, plan }: Context): Outcome {
     const before = older + previous;
     const after = last + current;
     if (before === 0 && after === 0) continue;
-    const ratio = before === 0 ? Infinity : after / before;
-    worst = worst === null ? ratio : Math.max(worst, ratio);
+    const ratio = before === 0 ? null : after / before;
+    if (ratio !== null) worst = worst === null ? ratio : Math.max(worst, ratio);
     if (after * 100 >= before * rules.twoWeekGrowthPercent) {
       violations.push(
         violation(
           'TWO_WEEK_GROWTH',
           { weekIndex: index, date: plan.weeks[index]!.startDate },
-          { actual: ratio, threshold: { min: null, max: ratioLimit } },
+          { actual: ratio, threshold },
         ),
       );
     }
   }
-  return { actual: worst, threshold: { min: null, max: ratioLimit }, violations };
+  // Tăng từ 0 là cửa sổ xấu nhất nhưng không tính được tỉ lệ.
+  const actual = violations.some((entry) => entry.actual === null) ? null : worst;
+  return { actual, threshold, violations };
 }
 
 function v05({ plan }: Context): Outcome {
@@ -416,9 +417,9 @@ function v09(ctx: Context): Outcome {
   const threshold = { min: rules.taperMinVolumePercent, max: rules.taperMaxVolumePercent };
   const at = { weekIndex: weekOf(plan, plan.taper.startDate), date: plan.taper.startDate };
   if (taperM === 0 || taperM < (baselineM * rules.taperMinVolumePercent) / 100) {
-    violations.push(violation('TAPER_VOLUME_LOW', at, { actual: keptPercent ?? 0, threshold }));
+    violations.push(violation('TAPER_VOLUME_LOW', at, { actual: keptPercent, threshold }));
   } else if (taperM > (baselineM * rules.taperMaxVolumePercent) / 100) {
-    violations.push(violation('TAPER_VOLUME_HIGH', at, { actual: keptPercent ?? 0, threshold }));
+    violations.push(violation('TAPER_VOLUME_HIGH', at, { actual: keptPercent, threshold }));
   }
   return { actual: keptPercent, threshold, violations };
 }
@@ -595,7 +596,10 @@ function v14({ workouts, weekDistanceM }: Context): Outcome {
           violation(
             reason,
             { weekIndex, date: workout.date },
-            { actual: weekM === 0 ? 100 : (meters * 100) / weekM, threshold: max(percent) },
+            {
+              actual: unmeasured || weekM === 0 ? null : (meters * 100) / weekM,
+              threshold: max(percent),
+            },
           ),
         );
       }

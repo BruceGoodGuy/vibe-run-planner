@@ -186,6 +186,34 @@ describe('validatePlan', () => {
     expect(r.violations[0]?.actual).toBeCloseTo(1.3, 9);
   });
 
+  it('V04: tuần cụt không có ngày rảnh dùng km mục tiêu đủ tuần', () => {
+    const sunday = snapshotOf({
+      today: addDays(today, 6),
+      availability: [2, 4, 6].map((weekday) => ({ weekday, maxMinutes: 120 })),
+      longRunWeekday: 6,
+    });
+    const plan = draft(planOf(sunday));
+    const first = plan.weeks[0]!;
+    expect(first.startDate).toBe(sunday.today);
+    expect(first.endDate).toBe(sunday.today);
+    expect(first.workouts).toEqual([]);
+    expect(first.fullWeekDistanceM).toBeGreaterThan(0);
+
+    plan.weeks = [first];
+    const expected = (45_000 + first.fullWeekDistanceM) / 90_000;
+    expect(result('V04', plan, sunday)).toMatchObject({ actual: expected, status: 'pass' });
+  });
+
+  it('V04: tăng từ mốc 0 vẫn bị Chặn và không có tỉ lệ hữu hạn', () => {
+    const zero = snapshotOf({ weeklyKm: Array<number>(12).fill(0) });
+    const [first, ...weeks] = basePlan.weeks;
+    const plan = { ...basePlan, weeks: [{ ...first!, workouts: [] }, ...weeks] };
+    const r = expectFail('V04', 'TWO_WEEK_GROWTH', plan, zero);
+    expect(r.actual).toBeNull();
+    expect(r.violations[0]).toMatchObject({ weekIndex: 1, actual: null });
+    expect(PlanCheckSchema.safeParse(validatePlan(plan, zero, ready)).success).toBe(true);
+  });
+
   it('V05: dưới 75% thời gian ở E trong một tuần thì Chặn', () => {
     const plan = draft();
     const { workout, weekIndex } = findWorkout(plan, 'T');
@@ -270,6 +298,25 @@ describe('validatePlan', () => {
     shifted.taper.startDate = addDays(shifted.taper.startDate, 1);
     expectFail('V09', 'TAPER_LENGTH', shifted);
   });
+
+  it.each([
+    [0, 'TAPER_VOLUME_LOW'],
+    [1, 'TAPER_VOLUME_HIGH'],
+  ] as const)(
+    'V09: thiếu mốc taper, %i mét chạy mỗi buổi vẫn bị Chặn và không có tỉ lệ',
+    (meters, reason) => {
+      const zero = snapshotOf({ weeklyKm: Array<number>(12).fill(0) });
+      const plan = draft();
+      for (const week of plan.weeks) {
+        for (const workout of week.workouts) {
+          workout.distanceM = workout.date >= plan.taper.startDate ? meters : 0;
+        }
+      }
+      const r = expectFail('V09', reason, plan, zero);
+      expect(r.actual).toBeNull();
+      expect(r.violations).toContainEqual(expect.objectContaining({ reason, actual: null }));
+    },
+  );
 
   it('V10: buổi ngoài ngày rảnh hoặc dài hơn thời gian rảnh thì Chặn', () => {
     const plan = draft();
@@ -375,7 +422,20 @@ describe('validatePlan', () => {
 
     const unmeasured = draft();
     findWorkout(unmeasured, 'T').workout.segments.find((s) => s.zone === 'T')!.distanceM = null;
-    expectFail('V14', 'THRESHOLD_OVER', unmeasured);
+    const r = expectFail('V14', 'THRESHOLD_OVER', unmeasured);
+    expect(r.violations).toContainEqual(
+      expect.objectContaining({ reason: 'THRESHOLD_OVER', actual: null }),
+    );
+  });
+
+  it('V14: có đoạn T khi tổng km tuần bằng 0 vẫn bị Chặn và không có tỉ lệ', () => {
+    const plan = draft();
+    const { week, workout } = findWorkout(plan, 'T');
+    for (const item of week.workouts) item.distanceM = 0;
+    const r = expectFail('V14', 'THRESHOLD_OVER', plan);
+    expect(r.violations).toContainEqual(
+      expect.objectContaining({ reason: 'THRESHOLD_OVER', date: workout.date, actual: null }),
+    );
   });
 
   it('V15: thiếu nguồn pace, sai mục đích hoặc rules rỗng thì Chặn', () => {
