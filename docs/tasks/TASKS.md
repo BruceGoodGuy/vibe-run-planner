@@ -42,6 +42,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T36 | [Siết harness sau review T33](T36-siet-harness-sau-t33.md) | M0 · Nền tảng | T35 | — | done |
 | T37 | [CI kiểm dung lượng file nhị phân](T37-ci-kiem-dung-luong-nhi-phan.md) | M0 · Nền tảng | T36 | security | done |
 | T48 | [Test harness không ghi vào repo thật khi chạy trong git hook](T48-test-git-tach-repo-that.md) | M0 · Nền tảng | T34, T35 | security | review |
+| T49 | [Chặn `.dev.vars` lọt vào bản build](T49-chan-dev-vars-trong-ban-build.md) | M0 · Nền tảng | T05 | security | todo |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
