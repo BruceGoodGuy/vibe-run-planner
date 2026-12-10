@@ -106,17 +106,16 @@ describe('sinh plan thường', () => {
           .weeks.flatMap(({ workouts }) => workouts)
           .filter(({ phase }) => phase === 'taper');
       const taper = taperWorkouts(4);
-      const racePace = taper.find(({ segments }) =>
+      const racePace = taper.filter(({ segments }) =>
         segments.some((segment) => segment.zone === zone),
       );
-      expect(racePace).toMatchObject({
-        hard: true,
-        purpose: 'long_endurance',
-        trace: { purpose: 'long_endurance', secondary_purpose: 'race_specific' },
-      });
-      for (const workout of taper.filter(
-        ({ trace }) => trace.secondary_purpose === 'race_specific',
-      )) {
+      expect(racePace.length).toBeGreaterThan(0);
+      for (const workout of racePace) {
+        expect(workout).toMatchObject({
+          hard: true,
+          purpose: 'long_endurance',
+          trace: { purpose: 'long_endurance', secondary_purpose: 'race_specific' },
+        });
         expect(daysBetween(workout.date, addDays(today, 98))).toBeGreaterThanOrEqual(2);
       }
       expect(taper.some(({ segments }) => segments.some((segment) => segment.zone === 'T'))).toBe(

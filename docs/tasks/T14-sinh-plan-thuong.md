@@ -147,3 +147,12 @@ Kết luận **KHỚP SPEC** tại `560442e` (chỉ đọc code, không chạy t
 - [x] [Gợi ý] packages/domain/src/plan/generate-standard-plan.ts:569-581 · Trần 60 phút của buổi E chưa có pace không hiện trong trace · Thêm `evidence: 'app_rule'` hoặc mục adjustment.
 
 **Penn duyệt 2026-12-10, nhãn Quy tắc app:** (1) taper HM/marathon vẫn giữ đoạn pace HM/M trong chạy dài; (2) làm tròn lên ở bậc 40% khi tính khối lượng taper; (3) tuần có cả phần thường và taper thì trừ km taper khỏi ngân sách cả tuần; (4) chạy dài có đoạn pace đua trong taper phải cách ngày race ≥ 48 giờ (ghi vào spec §4.1). Codex sửa các ý lượt 3.
+
+#### Kết quả sửa và soát lại
+
+- Commit `ae2f070` ghi bốn Quy tắc app vào §4.1. `ENGINE_VERSION` lên 7 vì trace bổ sung mục đích pace đua cho chạy dài và giới hạn thời lượng cho buổi E chưa có pace, với `evidence: 'app_rule'`.
+- Property test giữ các kiểm tra cũ, dùng `fc.chain` lấy thời lượng từ 42 ngày với 5K/10K, 56 ngày với HM và 84 ngày với marathon. Ca taper kiểm dấu truy vết và khoảng cách tối thiểu 48 giờ cho mọi buổi có đoạn HM/M trong ca kiểm.
+- Science-checker **KHỚP SPEC** tại `ae2f070` theo §4.1 và §10. Cả 36 ca T14 đạt. Hai lượt `pnpm test:golden` cùng trả mã 0, golden fixtures thuộc T17.
+- Security-reviewer **ĐẠT** tại `ae2f070`, không có phát hiện trong checklist §3. Gitleaks và Semgrep sạch. OSV sạch sau ngoại lệ esbuild T08. E2E bảo mật đạt 50 ca. Code-reviewer không có mục Phải sửa.
+- `pnpm check` đạt 735 ca (1 skip sẵn có). `pnpm test:e2e` đạt 159 ca trên iPhone 14 Pro Max và desktop (3 skip sẵn có).
+- Đã hoàn tất bốn mục review lượt 3. T14 giữ `review`, tiêu chí V01–V15 còn mở tới T16.
