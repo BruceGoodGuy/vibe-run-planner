@@ -24,9 +24,9 @@ Luật dung lượng file nhị phân của T36 chặn được cả trên CI, k
 ## Tiêu chí nghiệm thu
 - [ ] Trên PR, log CI có dòng `OK: … file nhị phân mới` (không còn "Cảnh báo: Không có origin/main").
 - [ ] PR thử có file nhị phân quá ngưỡng thì job `check` đỏ (thử trên nhánh nháp, xoá sau).
-- [ ] `CI=true` mà không có `origin/main` thì script thoát mã 1 (unit test).
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] `CI=true` mà không có `origin/main` thì script thoát mã 1 (unit test).
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit test cho nhánh `CI=true` không có `origin/main`.
@@ -46,4 +46,7 @@ _Agent điền khi làm._
 ### Tiến độ ngày 2026-12-10
 
 - CLI báo lỗi và thoát mã 1 khi `CI=true` mà thiếu merge-base. Ở máy, lệnh cảnh báo và thoát mã 0. Test CLI kiểm cả trường hợp thiếu ref và có ref nhưng thiếu tổ tiên chung.
+- Kết quả trên worktree cô lập: `pnpm check` đạt 661 test. `pnpm test:e2e` đạt 125 test, với một ca passkey chỉ chạy trên Chromium đã được loại khỏi WebKit theo cấu hình hiện có.
+- Security review đạt cho phần script và test đã commit, không có phát hiện High/Critical. Giữ T37 ở `doing` vì checkout nông sẽ làm PR nháp dừng ở lỗi thiếu merge-base.
+- Gitleaks và Semgrep sạch, E2E bảo mật đạt 50 test. Lệnh OSV trong script quét lỗi nhận diện lockfile trên Windows. Chạy riêng `osv-scanner scan source --lockfile pnpm-lock.yaml` quét 558 gói, áp dụng ngoại lệ esbuild của T08 và không báo vấn đề còn lại.
 - CHỜ PENN: Penn có thể mở lại Codex với `RUN_PLANNER_ALLOW_PROTECTED=1` không? Hook chặn ghi `.github/workflows/ci.yml` và `AGENTS.md` trong phiên này dù lượt 1 đã duyệt. Sau khi sửa hai file, cần kiểm dòng `OK` trên CI và chạy thử đỏ đã duyệt, rồi revert file thử.
