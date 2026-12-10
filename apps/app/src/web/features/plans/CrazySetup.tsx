@@ -9,6 +9,8 @@ import {
   Field,
   HeroCard,
   Pill,
+  SOURCE_LABELS,
+  SelectField,
   Segmented,
   SourceTag,
   StickyActionBar,
@@ -24,7 +26,7 @@ import {
   type RaceDistance,
   type CrazyPlan,
 } from './crazy-format';
-import { formatPlanDate, formatPlanTime } from './format';
+import { formatPlanDate, formatPlanTime, formatPlanWeekday } from './format';
 
 type Limits = CrazyPreviewResponse['setup']['limits'];
 type Choice = NonNullable<CrazyPreviewRequest['benchmarkChoice']>;
@@ -85,7 +87,14 @@ function Countdown({ plan, distance }: { plan: CrazyPlan; distance: string }) {
   return (
     <HeroCard
       label="Tới race"
-      source={<Pill tone="on-cobalt">{formatPlanDate(plan.race.date)}</Pill>}
+      source={
+        <div className="flex flex-wrap justify-end gap-2">
+          <Pill tone="on-cobalt">{SOURCE_LABELS.app}</Pill>
+          <Pill tone="on-cobalt">
+            {formatPlanWeekday(plan.race.date)} {formatPlanDate(plan.race.date)}
+          </Pill>
+        </div>
+      }
       value={
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-[48px]">{formatNumberVi(plan.daysToRace)}</span>
@@ -103,7 +112,7 @@ function Countdown({ plan, distance }: { plan: CrazyPlan; distance: string }) {
       </div>
       <p className="m-0 text-sm text-on-cobalt">
         {test && `Test ${shortDate(test.date)} · `}
-        {build && 'Tăng tải · '}Taper từ {shortDate(plan.taper.startDate)} · Tính trong app
+        {build && 'Tăng tải · '}Taper từ {shortDate(plan.taper.startDate)}
       </p>
     </HeroCard>
   );
@@ -250,25 +259,22 @@ export function CrazySetup({
             <p className="m-0">
               <b>{setup.availableWeekdays.length} buổi</b> theo lịch rảnh
             </p>
-            <label className="flex flex-col gap-1 text-[13px] text-ink-2">
-              Ngày chạy dài
-              <select
-                value={longRun ?? setup.longRunWeekday}
-                onChange={(event) => {
-                  const day = setup.availableWeekdays.find(
-                    (weekday) => String(weekday) === event.currentTarget.value,
-                  );
-                  if (day !== undefined) onLongRun(day);
-                }}
-                className="min-h-12 w-full rounded-xl border border-input-border bg-white px-3 text-base text-ink"
-              >
-                {setup.availableWeekdays.map((day) => (
-                  <option key={day} value={day}>
-                    {weekdayLabels[day]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label="Ngày chạy dài"
+              value={longRun ?? setup.longRunWeekday}
+              onChange={(event) => {
+                const day = setup.availableWeekdays.find(
+                  (weekday) => String(weekday) === event.currentTarget.value,
+                );
+                if (day !== undefined) onLongRun(day);
+              }}
+            >
+              {setup.availableWeekdays.map((day) => (
+                <option key={day} value={day}>
+                  {weekdayLabels[day]}
+                </option>
+              ))}
+            </SelectField>
           </Card>
         </>
       )}

@@ -42,6 +42,12 @@
     outline-offset: 2px;
   }
 
+  /* Chromium giữ focus trong ô ngày khi Tab tới nút lịch. Lúc đó ô ngày rời :focus-visible. */
+  input[type='date']:focus-within:not(:focus-visible)::-webkit-calendar-picker-indicator {
+    outline: 3px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
+
   .on-cobalt :focus-visible {
     outline-color: var(--color-white);
   }

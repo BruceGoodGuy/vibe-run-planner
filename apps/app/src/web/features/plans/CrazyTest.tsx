@@ -1,13 +1,6 @@
 import type { CrazyPreviewResponse } from '@run-planner/contracts';
-import {
-  Button,
-  Card,
-  HeroCard,
-  SourceTag,
-  StickyActionBar,
-  formatNumberVi,
-} from '@run-planner/ui';
-import { compactKm, segmentTarget, shortDate } from './crazy-format';
+import { Button, Card, HeroCard, SourceTag, StickyActionBar } from '@run-planner/ui';
+import { compactKm, formatCrazyDuration, segmentTarget, shortDate } from './crazy-format';
 import { formatPlanTime } from './format';
 
 export function CrazyTest({
@@ -41,6 +34,12 @@ export function CrazyTest({
           </Card>
           {workout && (
             <Card title="Cách chạy" aside={<SourceTag source="app" />}>
+              <p className="m-0 text-sm font-semibold">
+                {formatCrazyDuration(
+                  workout.durationS,
+                  workout.segments.some(({ target }) => target.method === 'pace'),
+                )}
+              </p>
               <ol className="m-0 list-none divide-y divide-hairline p-0 text-sm">
                 {workout.segments.map((segment, index) => (
                   <li className="py-3" key={index}>
@@ -54,7 +53,7 @@ export function CrazyTest({
                     <p className="m-0 text-ink-2">
                       {segment.distanceM !== null && `${compactKm(segment.distanceM)} km · `}
                       {segment.zone !== 'test' &&
-                        `${formatNumberVi(segment.durationS / 60, 1)} phút · `}
+                        `${formatCrazyDuration(segment.durationS, segment.target.method === 'pace')} · `}
                       {segmentTarget(segment)}
                     </p>
                   </li>

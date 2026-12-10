@@ -17,15 +17,14 @@ import { WorkoutWhy } from './WorkoutWhy';
 import {
   blockLabel,
   compactKm,
+  formatCrazyDuration,
   segmentTarget,
   shortDate,
   workoutLabel,
   type CrazyPlan,
   type CrazyWorkout,
 } from './crazy-format';
-import { formatPlanPace, formatPlanTime } from './format';
-
-const weekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'short', timeZone: 'UTC' });
+import { formatPlanPace, formatPlanTime, formatPlanWeekday } from './format';
 
 function calendarDates(start: string, end: string) {
   const day = new Date(`${start}T00:00:00Z`);
@@ -40,7 +39,7 @@ function calendarDates(start: string, end: string) {
 }
 
 function dayLabel(date: string) {
-  return `${weekday.format(new Date(`${date}T00:00:00Z`))} ${shortDate(date)}`;
+  return `${formatPlanWeekday(date)} ${shortDate(date)}`;
 }
 
 function WeeklyChart({ plan }: { plan: CrazyPlan }) {
@@ -79,8 +78,17 @@ function WeeklyChart({ plan }: { plan: CrazyPlan }) {
         />
       ))}
       <div className="flex flex-wrap gap-3 text-xs text-ink-2">
-        <span>● Trung bình 4 tuần</span>
-        <span>◌ Kế hoạch</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-2.5 rounded-full bg-cobalt" />
+          Trung bình 4 tuần
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-full border border-dashed border-cobalt"
+          />
+          Kế hoạch
+        </span>
       </div>
     </Card>
   );
@@ -108,7 +116,10 @@ function WorkoutRow({ workout, gym }: { workout: CrazyWorkout; gym?: string }) {
           repeats ? `${repeats} · ${workoutLabel[workout.purpose]}` : workoutLabel[workout.purpose]
         }
         description={[
-          `${formatNumberVi(workout.durationS / 60, 1)} phút`,
+          formatCrazyDuration(
+            workout.durationS,
+            workout.segments.some(({ target }) => target.method === 'pace'),
+          ),
           quality && segmentTarget(quality),
           gym,
         ]
@@ -144,6 +155,7 @@ function Week({
   return (
     <Card
       title={title || 'Lịch chạy'}
+      headingAs="h3"
       aside={
         <span className="shrink-0 text-xs text-ink-2">
           {shortDate(week.startDate)}–{shortDate(week.endDate)} ·{' '}
@@ -170,7 +182,8 @@ function Week({
                 title={`Race ${distance}${level ? ` · ${formatPlanTime(level.timeS)}` : ''}`}
                 description={level && `Pace đều ${formatPlanPace(level.paceSPerKm)}`}
                 trailing={`${compactKm(plan.race.distanceM)} km`}
-                className="rounded-xl bg-lime px-2"
+                active="today"
+                className="rounded-xl px-2"
               />
             );
           }
@@ -270,7 +283,7 @@ export function CrazyPlanScreen({
                 </time>
               }
               trailing={`${compactKm(plan.race.distanceM)} km`}
-              className="bg-lime"
+              active="today"
             />
           </ScheduleList>
         )}
@@ -280,7 +293,7 @@ export function CrazyPlanScreen({
           Duyệt và đẩy lên đồng hồ
         </Button>
         <p id={disabledReason} className="m-0 text-center text-xs text-ink-2">
-          Chờ T26 để lưu plan và T18 để đẩy lên đồng hồ.
+          App chưa hỗ trợ lưu plan và đẩy bài lên đồng hồ.
         </p>
         <Button variant="secondary" fullWidth onClick={onEdit}>
           Đổi lịch

@@ -115,6 +115,7 @@ export {
   type CrazyPlanSnapshot,
   type PlanPreparationInput,
   type PlanPreparationSnapshot,
+  type WorkoutTrace,
 } from './plan';
 export {
   PlanCheckSchema,

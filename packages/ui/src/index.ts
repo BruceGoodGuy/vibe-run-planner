@@ -25,6 +25,7 @@ export {
   type ScheduleRowProps,
 } from './components/ScheduleRow';
 export { Segmented, type SegmentedOption, type SegmentedProps } from './components/Segmented';
+export { SelectField, type SelectFieldProps } from './components/SelectField';
 export { SourceTag, type SourceTagProps } from './components/SourceTag';
 export { SOURCE_LABELS, type DataSource } from './components/source-labels';
 export { StickyActionBar, type StickyActionBarProps } from './components/StickyActionBar';

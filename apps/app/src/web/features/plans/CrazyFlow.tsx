@@ -23,11 +23,11 @@ import {
 } from './crazy-format';
 import { formatPlanDate, formatPlanTime } from './format';
 
-type Result = { preview: CrazyPreviewResponse } | { error: string; tooLong?: CrazyTooLong };
+type PreviewState = { preview: CrazyPreviewResponse } | { error: string; tooLong?: CrazyTooLong };
 
 const previewFailed = 'Chưa tính được bản xem trước. Hãy thử lại.';
 
-async function loadPreview(input: CrazyPreviewRequest, signal: AbortSignal): Promise<Result> {
+async function loadPreview(input: CrazyPreviewRequest, signal: AbortSignal): Promise<PreviewState> {
   try {
     const response = await fetch('/api/plans/crazy/preview', {
       method: 'POST',
@@ -77,7 +77,7 @@ export function CrazyFlow({
   const [longRun, setLongRun] = useState<CrazyPreviewRequest['longRunWeekday']>();
   const [tier, setTier] = useState<GoalTier>('target');
   const [retry, setRetry] = useState(0);
-  const [result, setResult] = useState<{ key: string; race: string; value: Result }>();
+  const [result, setResult] = useState<{ key: string; race: string; value: PreviewState }>();
   const heading = useRef<HTMLHeadingElement>(null);
   const race = `${date}:${distance}`;
   const key = `${race}:${choice ?? ''}:${longRun ?? ''}:${retry}`;

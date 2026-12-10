@@ -156,6 +156,8 @@ const trace = z.strictObject({
     z.enum(['LEG_GYM', 'HEAVY_SPACING', 'LIMITED_VOLUME_OR_TIME', 'LONG_RUN_VOLUME_LIMIT']),
   ),
 });
+export type WorkoutTrace = z.infer<typeof trace>;
+
 const workout = z.strictObject({
   date: LocalDateSchema,
   phase,

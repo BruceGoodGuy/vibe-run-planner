@@ -65,6 +65,9 @@ test.describe('Crazy mode', () => {
     });
     await expect(page.getByRole('radio', { name: 'Test lại', exact: true })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Dùng lại', exact: true })).toBeEnabled();
+    const countdown = page.getByRole('region', { name: 'Tới race' });
+    await expect(countdown.getByText('CN 10/01/2027', { exact: true })).toBeVisible();
+    await expect(countdown.getByText('Tính trong app', { exact: true })).toBeVisible();
 
     const schedule = page.getByRole('button', { name: 'Xếp ngày test', exact: true });
     await expect(schedule).toBeEnabled();
@@ -72,6 +75,9 @@ test.describe('Crazy mode', () => {
     await schedule.click();
     await expect(page).toHaveURL(/\/plans\/crazy\/test$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Test 5K hết sức' })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Cách chạy' }).getByText('tối đa 90 phút', { exact: true }),
+    ).toBeVisible();
 
     const goal = page.getByRole('button', { name: 'Xem mục tiêu', exact: true });
     await expectScreen(page, goal);
@@ -86,10 +92,17 @@ test.describe('Crazy mode', () => {
     await expect(page).toHaveURL(/\/plans\/crazy\/plan$/);
     await expect(page.getByRole('heading', { level: 1, name: /Plan 24 ngày/i })).toBeVisible();
     await expect(page.getByRole('img', { name: /Km mỗi tuần/i })).toBeVisible();
+    const scheduleRegion = page.getByRole('region', { name: 'Lịch tập' });
+    await expect(scheduleRegion.getByRole('heading', { level: 3 }).first()).toBeVisible();
+    await expect(
+      scheduleRegion.getByRole('listitem').filter({ hasText: 'Test thành tích' }),
+    ).toContainText('tối đa 90 phút');
 
     const approve = page.getByRole('button', { name: 'Duyệt và đẩy lên đồng hồ', exact: true });
     await expect(approve).toBeDisabled();
-    await expect(approve).toHaveAccessibleDescription(/T26.*T18/i);
+    await expect(approve).toHaveAccessibleDescription(
+      'App chưa hỗ trợ lưu plan và đẩy bài lên đồng hồ.',
+    );
     await expectScreen(page, approve);
   });
 

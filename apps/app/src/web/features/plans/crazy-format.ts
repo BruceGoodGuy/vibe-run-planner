@@ -1,6 +1,6 @@
 import type { CrazyPreviewRequest, CrazyPreviewResponse } from '@run-planner/contracts';
 import { formatNumberVi } from '@run-planner/ui';
-import { formatPlanDate, formatPlanPace } from './format';
+import { formatPlanDate, formatPlanPace, formatRange } from './format';
 
 export type CrazyPlan = CrazyPreviewResponse['plan'];
 export type CrazyWorkout = CrazyPlan['weeks'][number]['workouts'][number];
@@ -64,20 +64,23 @@ export function shortDate(date: string) {
   return formatPlanDate(date).slice(0, 5);
 }
 
-export function segmentTarget({ target }: CrazyWorkout['segments'][number]) {
+type Segment = CrazyWorkout['segments'][number];
+
+export function formatCrazyDuration(durationS: number, hasPace: boolean) {
+  return `${hasPace ? '' : 'tối đa '}${formatNumberVi(durationS / 60, 1)} phút`;
+}
+
+export function segmentTarget({ target }: Pick<Segment, 'target'>) {
   if (target.method === 'pace') {
     const { fastS, slowS } = target.pace;
     return fastS === slowS
       ? formatPlanPace(fastS)
       : `${formatPlanPace(fastS).replace('/km', '')}–${formatPlanPace(slowS)}`;
   }
-  if (target.method === 'rpe') return `RPE ${target.min}–${target.max}`;
+  if (target.method === 'rpe') return `RPE ${formatRange(target.min, target.max, '')}`;
   const { minBpm, maxBpm, pctMin, pctMax } = target.zone;
-  if (minBpm !== null && maxBpm !== null) return `${minBpm}–${maxBpm} bpm`;
-  if (maxBpm !== null) return `≤ ${maxBpm} bpm`;
-  if (minBpm !== null) return `≥ ${minBpm} bpm`;
-  if (pctMin !== null && pctMax !== null) return `${pctMin}–${pctMax}% nhịp tim tham chiếu`;
-  if (pctMax !== null) return `≤ ${pctMax}% nhịp tim tham chiếu`;
-  if (pctMin !== null) return `≥ ${pctMin}% nhịp tim tham chiếu`;
+  if (minBpm !== null || maxBpm !== null) return formatRange(minBpm, maxBpm, ' bpm');
+  if (pctMin !== null || pctMax !== null)
+    return formatRange(pctMin, pctMax, '% nhịp tim tham chiếu');
   return `Vùng nhịp tim ${target.zone.name}`;
 }
