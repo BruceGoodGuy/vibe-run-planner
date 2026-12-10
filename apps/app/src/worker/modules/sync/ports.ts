@@ -19,6 +19,7 @@ export type SourceActivity = Omit<SyncedActivity, 'fitObjectKey'> & {
 
 export interface ActivitySource {
   listActivities(
+    // `from` là mốc danh nghĩa. Adapter có thể đọc chồng để lấy activity đến muộn.
     window: SyncWindow & { readonly from: string },
     cursor: string | null,
   ): Promise<Result<SyncPage<SourceActivity>, SourceError>>;
@@ -26,6 +27,7 @@ export interface ActivitySource {
 }
 
 export interface HealthSource {
+  /** Chỉ chuyển các số đo đã xác minh thuộc nguồn Garmin đang đồng bộ. */
   listHealth(
     window: SyncWindow,
     cursor: string | null,

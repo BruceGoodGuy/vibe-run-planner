@@ -62,8 +62,10 @@ export function createScheduledSync({
     const activityResult = await syncPages(
       (cursor) => activities.listActivities({ ...window, from }, cursor),
       async ({ hasOriginalFit, ...activity }) => {
-        let fitObjectKey: string | null = null;
-        if (hasOriginalFit) {
+        let fitObjectKey = hasOriginalFit
+          ? await store.activities.getFitObjectKey(activity.source, activity.sourceActivityId)
+          : null;
+        if (hasOriginalFit && fitObjectKey === null) {
           const fit = await activities.downloadFit(activity.sourceActivityId);
           if (!fit.ok) return fit;
           if (fit.value.byteLength > MAX_FIT_BYTES) return err('fit_too_large');

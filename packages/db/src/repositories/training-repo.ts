@@ -1,4 +1,4 @@
-import { and, asc, between, eq, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, between, eq, lt, lte, sql, type SQLWrapper } from 'drizzle-orm';
 import {
   ActivityMetricsSchema,
   err,
@@ -6,6 +6,7 @@ import {
   ok,
   ProfileValueSchema,
   type ActivityRecord,
+  type ActivitySource,
   type ActivitySummary,
   type HealthDailyRecord,
   type LocalDate,
@@ -205,6 +206,21 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     activities: {
+      async getFitObjectKey(
+        source: ActivitySource,
+        sourceActivityId: string,
+      ): Promise<string | null> {
+        const row = await db.query.activities.findFirst({
+          columns: { fitObjectKey: true },
+          where: and(
+            eq(activities.userId, userId),
+            eq(activities.source, source),
+            eq(activities.sourceActivityId, sourceActivityId),
+          ),
+        });
+        return row?.fitObjectKey ?? null;
+      },
+
       /** Chỉ nhập activity mới hoặc bổ sung file gốc. Giữ các chỉnh sửa và vòng đã xử lý. */
       async importFromSync(activity: SyncedActivity): Promise<void> {
         await db
@@ -270,23 +286,28 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     healthDaily: {
-      /** Đợt sync cũ không ghi đè dữ liệu mới, và các trường thiếu không xoá số đã lưu. */
+      /** Lượt cũ có thể bổ sung ô trống. Lượt mới ưu tiên số đo đến từ nguồn nếu có. */
       async mergeFromSync(day: SyncedHealthDay, observedAt: string): Promise<void> {
         const { restingHr, hrvMs, sleepDurationS, sleepScore } = day;
         if ([restingHr, hrvMs, sleepDurationS, sleepScore].every((value) => value === null)) return;
+        const newer = lte(healthDaily.updatedAt, observedAt);
+        const merge = (incoming: number | null, current: SQLWrapper) => sql`
+          case when ${newer} then coalesce(${incoming}, ${current})
+          else coalesce(${current}, ${incoming}) end
+        `;
         await db
           .insert(healthDaily)
           .values({ ...day, userId, source: 'garmin', updatedAt: observedAt })
           .onConflictDoUpdate({
             target: [healthDaily.userId, healthDaily.localDate],
             set: {
-              restingHr: sql`coalesce(${restingHr}, ${healthDaily.restingHr})`,
-              hrvMs: sql`coalesce(${hrvMs}, ${healthDaily.hrvMs})`,
-              sleepDurationS: sql`coalesce(${sleepDurationS}, ${healthDaily.sleepDurationS})`,
-              sleepScore: sql`coalesce(${sleepScore}, ${healthDaily.sleepScore})`,
-              updatedAt: observedAt,
+              restingHr: merge(restingHr, healthDaily.restingHr),
+              hrvMs: merge(hrvMs, healthDaily.hrvMs),
+              sleepDurationS: merge(sleepDurationS, healthDaily.sleepDurationS),
+              sleepScore: merge(sleepScore, healthDaily.sleepScore),
+              updatedAt: sql`max(${healthDaily.updatedAt}, ${observedAt})`,
             },
-            setWhere: and(eq(healthDaily.source, 'garmin'), lte(healthDaily.updatedAt, observedAt)),
+            setWhere: eq(healthDaily.source, 'garmin'),
           });
       },
 

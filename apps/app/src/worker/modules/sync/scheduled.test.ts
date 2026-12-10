@@ -109,7 +109,7 @@ describe('handler đồng bộ theo lịch với D1 local', () => {
         await blocked.wait;
         return ok({ items: [{ ...day, hrvMs: 20 }], nextCursor: null });
       }
-      return ok({ items: [day], nextCursor: null });
+      return ok({ items: [{ ...day, sleepDurationS: null }], nextCursor: null });
     });
     const older = run(TIME);
     await reached.wait;
@@ -123,12 +123,44 @@ describe('handler đồng bộ theo lịch với D1 local', () => {
       lastSyncedAt: NEXT_THROUGH,
     });
     expect(await deps.store.healthDaily.listBetween(DAY, DAY)).toEqual(
-      ok([expect.objectContaining({ hrvMs: day.hrvMs, updatedAt: NEXT_THROUGH })]),
+      ok([
+        expect.objectContaining({
+          hrvMs: day.hrvMs,
+          sleepDurationS: day.sleepDurationS,
+          updatedAt: NEXT_THROUGH,
+        }),
+      ]),
     );
     expect(await deps.store.activities.listBetween(DAY, DAY)).toEqual(
       ok([expect.objectContaining({ sourceActivityId: activity.sourceActivityId })]),
     );
     expect(objects.size).toBe(1);
+  });
+
+  it('giữ dòng wellness nhập tay và bỏ qua ngày không có số đo', async () => {
+    const { deps, run } = await setup();
+    const manual = { ...day, source: 'manual' as const, restingHr: 51 };
+    await deps.store.healthDaily.upsert(manual);
+    const emptyDay = LocalDateSchema.parse('2026-12-06');
+    deps.health.listHealth.mockResolvedValueOnce(
+      ok({
+        items: [
+          day,
+          {
+            localDate: emptyDay,
+            restingHr: null,
+            hrvMs: null,
+            sleepDurationS: null,
+            sleepScore: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    );
+    expect(await run(TIME)).toEqual(ok(undefined));
+    expect(await deps.store.healthDaily.listBetween(emptyDay, DAY)).toEqual(
+      ok([{ ...manual, updatedAt: THROUGH }]),
+    );
   });
 
   it('đọc đủ trang của hai nguồn và giữ FIT, vòng đã xử lý cùng giá trị wellness còn hiệu lực', async () => {
@@ -146,10 +178,10 @@ describe('handler đồng bộ theo lịch với D1 local', () => {
       fitObjectKey: 'fit/da-luu.fit',
     });
     deps.activities.listActivities
+      .mockResolvedValueOnce(ok({ items: [activity], nextCursor: 'p2' }))
       .mockResolvedValueOnce(
-        ok({ items: [{ ...activity, hasOriginalFit: false }], nextCursor: 'p2' }),
-      )
-      .mockResolvedValueOnce(ok({ items: [], nextCursor: null }));
+        ok({ items: [{ ...activity, hasOriginalFit: false }], nextCursor: null }),
+      );
     deps.health.listHealth
       .mockResolvedValueOnce(ok({ items: [], nextCursor: 'h2' }))
       .mockResolvedValueOnce(
