@@ -35,3 +35,10 @@ Luật dung lượng file nhị phân của T36 chặn được cả trên CI, k
 _Agent điền khi làm._
 
 - Tạo 2026-12-09 từ review T36 (security-reviewer, Medium). Penn: "có, tạo task thêm fetch-depth cho CI". Sửa `.github/` thuộc luật 3: plan phải được Penn duyệt riêng.
+
+### Penn duyệt lượt 1 ngày 2026-12-10
+
+- Plan: `docs/tasks/T37/plan.md` (Codex lập 2026-12-09). Claude soạn phần duyệt đêm 2026-12-09, Penn xác nhận sáng 2026-12-10: "Tôi đồng ý hết các đề xuất".
+- Luật 3: Penn cho phép sửa `.github/workflows/ci.yml` (chỉ job `check`), `scripts/check-binary-size.mjs` và test, dòng luật file nhị phân trong `AGENTS.md`.
+- Q1: checkout đầy đủ (`fetch-depth: 0`) chỉ ở job `check`. `CI=true` mà thiếu `origin/main` hoặc merge-base thì exit 1; chạy local vẫn chỉ cảnh báo.
+- Q2: thử đỏ ngay trong PR nháp của T37 ở repo chính. File thử gồm 512.001 byte 0 (git nén còn khoảng 1 KB). Commit tạm, xác nhận job `check` đỏ, rồi revert bằng commit mới, không force-push. Ghi link run đỏ vào đây. Merge squash nên file không vào lịch sử `main`.
