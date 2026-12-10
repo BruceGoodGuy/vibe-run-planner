@@ -117,3 +117,5 @@ CHỜ PENN (mỗi câu có đề xuất mặc định của Claude; trả lời 
 4. PAR-Q+ dương: km phẳng cả plan, không tuần hồi phục. **Mặc định:** giữ phẳng (thận trọng), ghi vào spec.
 5. Buổi E khi chưa có pace. **Mặc định:** thời lượng buổi E không dài hơn buổi chạy dài trong tuần và không quá 60 phút.
 6. Mục 1 "mỗi giai đoạn ≥ 1 tuần" nghĩa là ≥ 7 ngày trước taper. **Mặc định:** đúng như vậy, ghi vào spec.
+
+**Penn trả lời 2026-12-10: "Đồng ý mặc định" cho cả 6 câu trên.** Codex sửa theo các mặc định này, ghi các số vào spec §4.1 với nhãn Quy tắc app.
