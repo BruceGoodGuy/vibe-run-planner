@@ -45,8 +45,7 @@ function Block({ id, title, children }: { id: string; title: string; children: R
 
 const NOTICE = 'm-0 mt-3 rounded-xl px-3.5 py-3 text-sm font-semibold';
 
-const loadLists = () =>
-  Promise.all([authApi.listPasskeys(), authApi.listSessions(), authApi.listLoginLog()]);
+const loadLists = () => Promise.all([authApi.listPasskeys(), authApi.listSessions()]);
 
 type Notice = { readonly kind: 'ok' | 'error'; readonly text: string };
 type LoginEntry = LoginLogResponse['entries'][number];
@@ -99,15 +98,14 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const apply = useCallback(
-    ([p, s, log]: Awaited<ReturnType<typeof loadLists>>) => {
+    ([p, s]: Awaited<ReturnType<typeof loadLists>>) => {
       // Phiên vừa hết hạn hoặc bị thu hồi ở máy khác: quay về màn đăng nhập.
-      if ([p, s, log].some((res) => !res.ok && res.error.status === 401)) {
+      if ((!p.ok && p.error.status === 401) || (!s.ok && s.error.status === 401)) {
         onSignedOut();
         return;
       }
       if (p.ok) setPasskeys(p.value);
       if (s.ok) setSessions(s.value);
-      setLoginLog(log.ok ? log.value : 'error');
       if (!p.ok || !s.ok)
         setNotice({ kind: 'error', text: 'Không tải được dữ liệu. Thử lại sau.' });
     },
@@ -120,10 +118,18 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
     void loadLists().then((lists) => {
       if (live) apply(lists);
     });
+    void authApi.listLoginLog().then((log) => {
+      if (!live) return;
+      if (!log.ok && log.error.status === 401) {
+        onSignedOut();
+        return;
+      }
+      setLoginLog(log.ok ? log.value : 'error');
+    });
     return () => {
       live = false;
     };
-  }, [apply]);
+  }, [apply, onSignedOut]);
 
   async function run(
     action: () => Promise<{ ok: boolean; error?: { message: string } }>,

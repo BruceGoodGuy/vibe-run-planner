@@ -21,14 +21,29 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
     expect(await denied.json()).toMatchObject({ error: { code: 'unauthorized' } });
 
     await signInForTest(context, baseURL ?? '');
+    let releaseLog!: () => void;
+    const logPending = new Promise<void>((resolve) => {
+      releaseLog = resolve;
+    });
+    await page.route(`**${LOG_PATH}`, async (route) => {
+      await logPending;
+      await route.fallback();
+    });
     const loaded = page.waitForResponse((res) => new URL(res.url()).pathname === LOG_PATH);
-    await page.goto('/settings/security');
+    const log = page.getByRole('region', { name: 'Nhật ký đăng nhập' });
+    try {
+      await page.goto('/settings/security');
+      const sessions = page.getByRole('region', { name: 'Phiên đăng nhập' });
+      await expect(sessions.getByText('Đang dùng')).toBeVisible();
+      await expect(log.getByText('Đang tải…')).toBeVisible();
+    } finally {
+      releaseLog();
+    }
     const logResponse = await loaded;
     expect(logResponse.status()).toBe(200);
     expect(logResponse.headers()['cache-control']).toBe('no-store');
     expect(await logResponse.json()).toEqual({ entries: [] });
 
-    const log = page.getByRole('region', { name: 'Nhật ký đăng nhập' });
     await expect(log.getByText('Chưa có lượt đăng nhập nào.')).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
