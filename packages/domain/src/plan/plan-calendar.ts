@@ -26,6 +26,7 @@ export const STANDARD_PLAN_RULES = {
   heavyLongMinutes: 90,
   /** Spec §4: mặc định 2, tối đa 3 bài nặng mỗi tuần (V06). */
   maxHardPerWeek: 3,
+  scheduledHardPerWeek: 2,
   unpacedEasyMaxMinutes: 60,
   easyTimePercent: 75,
   taperMinVolumePercent: 40,
@@ -34,6 +35,20 @@ export const STANDARD_PLAN_RULES = {
   intervalPercent: 8,
   benchmarkShortBelowKm: 20,
 } as const;
+
+export type ScheduleRules = Pick<
+  typeof STANDARD_PLAN_RULES,
+  | 'recoveryPercent'
+  | 'weeklyGrowthPercent'
+  | 'twoWeekGrowthPercent'
+  | 'longPercent'
+  | 'legGymStopDays'
+  | 'heavyLongMinutes'
+  | 'scheduledHardPerWeek'
+  | 'unpacedEasyMaxMinutes'
+  | 'taperMinVolumePercent'
+  | 'taperMaxVolumePercent'
+>;
 
 export function distanceRules(distanceM: number) {
   const distances = STANDARD_PLAN_RULES.distance;
@@ -118,8 +133,8 @@ export function nextNormalTarget(
   lastWasRecovery: boolean,
   recovery: boolean,
   easyOnly: boolean,
+  rules: ScheduleRules = STANDARD_PLAN_RULES,
 ): number {
-  const rules = STANDARD_PLAN_RULES;
   if (recovery) return Math.floor((lastNormalM * rules.recoveryPercent) / 100);
   if (lastWasRecovery) return lastNormalM;
   if (weekIndex === 0 || easyOnly) return lastTargetM;
@@ -127,11 +142,11 @@ export function nextNormalTarget(
 }
 
 /** Trần V04 của tuần đủ, dùng km đã xếp ở các tuần trước. 0/0 được coi là không tăng. */
-export function volumeCeiling(history: readonly [number, number, number]): number {
+export function volumeCeiling(
+  history: readonly [number, number, number],
+  rules: ScheduleRules = STANDARD_PLAN_RULES,
+): number {
   const [older, previous, last] = history;
   if (older + previous === 0) return 0;
-  return Math.max(
-    0,
-    Math.ceil(((older + previous) * STANDARD_PLAN_RULES.twoWeekGrowthPercent) / 100 - last) - 1,
-  );
+  return Math.max(0, Math.ceil(((older + previous) * rules.twoWeekGrowthPercent) / 100 - last) - 1);
 }
