@@ -26,7 +26,7 @@ Luật dung lượng file nhị phân của T36 chặn được cả trên CI, k
 - [x] PR thử có file nhị phân quá ngưỡng thì job `check` đỏ (thử trên nhánh nháp, xoá sau).
 - [x] `CI=true` mà không có `origin/main` thì script thoát mã 1 (unit test).
 - [x] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit test cho nhánh `CI=true` không có `origin/main`.
@@ -60,3 +60,4 @@ _Agent điền khi làm._
 - CI sau khi sửa: run 48463552008, job `check` in `OK: 0 file nhị phân mới, trong ngưỡng.`
 - Thử đỏ: commit `14931c7` thêm `docs/tasks/T37/thu-do.bin` (512.001 byte 0). Run 48464170407, job `check` đỏ với `docs/tasks/T37/thu-do.bin: 512.001 byte > 512.000 byte (500 KB) mỗi file`, e2e bị bỏ qua. Đã revert bằng commit mới, không force-push. Merge squash nên file không vào `main`.
 - Máy local: `pnpm check` 663 test đạt (1 ca chỉ chạy Linux), `pnpm test:e2e` 125 đạt.
+- Security-reviewer vòng 2 (phần sửa cuối): ĐẠT, ba lỗi vòng 1 đã sửa, `security-scan.sh` sạch. Đã sửa thêm Low `maxBuffer` 64 MB cho lệnh git. Còn lại Low chấp nhận: so trạng thái cuối nên phải merge squash; `safePath` chưa escape C1 và U+2028/2029 (GitHub chỉ nhận lệnh `::` ở đầu dòng tách bằng `\n`).
