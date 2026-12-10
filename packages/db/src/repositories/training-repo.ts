@@ -1,4 +1,4 @@
-import { and, asc, between, eq } from 'drizzle-orm';
+import { and, asc, between, eq, lt, lte, sql, type SQLWrapper } from 'drizzle-orm';
 import {
   ActivityMetricsSchema,
   err,
@@ -6,6 +6,7 @@ import {
   ok,
   ProfileValueSchema,
   type ActivityRecord,
+  type ActivitySource,
   type ActivitySummary,
   type HealthDailyRecord,
   type LocalDate,
@@ -13,6 +14,8 @@ import {
   type ProfileItemRecord,
   type RepoError,
   type Result,
+  type SyncedActivity,
+  type SyncedHealthDay,
   type SyncSource,
   type SyncStateRecord,
 } from '@run-planner/contracts';
@@ -203,6 +206,34 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     activities: {
+      async getFitObjectKey(
+        source: ActivitySource,
+        sourceActivityId: string,
+      ): Promise<string | null> {
+        const row = await db.query.activities.findFirst({
+          columns: { fitObjectKey: true },
+          where: and(
+            eq(activities.userId, userId),
+            eq(activities.source, source),
+            eq(activities.sourceActivityId, sourceActivityId),
+          ),
+        });
+        return row?.fitObjectKey ?? null;
+      },
+
+      /** Chỉ nhập activity mới hoặc bổ sung file gốc. Giữ các chỉnh sửa và vòng đã xử lý. */
+      async importFromSync(activity: SyncedActivity): Promise<void> {
+        await db
+          .insert(activities)
+          .values({ ...activity, id: deps.newId(), userId, createdAt: deps.now() })
+          .onConflictDoUpdate({
+            target: [activities.userId, activities.source, activities.sourceActivityId],
+            set: {
+              fitObjectKey: sql`coalesce(${activities.fitObjectKey}, ${activity.fitObjectKey})`,
+            },
+          });
+      },
+
       /**
        * Thêm hoặc cập nhật theo (source, sourceActivityId): đồng bộ lại không nhân đôi (T09).
        * Vòng chạy được thay toàn bộ trong cùng batch. Hai lần đồng bộ chạy song song: lần chèn
@@ -255,6 +286,31 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     healthDaily: {
+      /** Lượt cũ có thể bổ sung ô trống. Lượt mới ưu tiên số đo đến từ nguồn nếu có. */
+      async mergeFromSync(day: SyncedHealthDay, observedAt: string): Promise<void> {
+        const { restingHr, hrvMs, sleepDurationS, sleepScore } = day;
+        if ([restingHr, hrvMs, sleepDurationS, sleepScore].every((value) => value === null)) return;
+        const newer = lte(healthDaily.updatedAt, observedAt);
+        const merge = (incoming: number | null, current: SQLWrapper) => sql`
+          case when ${newer} then coalesce(${incoming}, ${current})
+          else coalesce(${current}, ${incoming}) end
+        `;
+        await db
+          .insert(healthDaily)
+          .values({ ...day, userId, source: 'garmin', updatedAt: observedAt })
+          .onConflictDoUpdate({
+            target: [healthDaily.userId, healthDaily.localDate],
+            set: {
+              restingHr: merge(restingHr, healthDaily.restingHr),
+              hrvMs: merge(hrvMs, healthDaily.hrvMs),
+              sleepDurationS: merge(sleepDurationS, healthDaily.sleepDurationS),
+              sleepScore: merge(sleepScore, healthDaily.sleepScore),
+              updatedAt: sql`max(${healthDaily.updatedAt}, ${observedAt})`,
+            },
+            setWhere: eq(healthDaily.source, 'garmin'),
+          });
+      },
+
       async upsert(h: Omit<HealthDailyRecord, 'updatedAt'>): Promise<HealthDailyRecord> {
         const updatedAt = deps.now();
         const set = {
@@ -299,6 +355,18 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     syncState: {
+      /** Ghi mốc sau khi toàn bộ lượt sync thành công. Lượt cũ không thể lùi mốc. */
+      async advance(source: SyncSource, through: string): Promise<void> {
+        await db
+          .insert(syncState)
+          .values({ userId, source, lastSyncedAt: through, cursor: null })
+          .onConflictDoUpdate({
+            target: [syncState.userId, syncState.source],
+            set: { lastSyncedAt: through, cursor: null },
+            setWhere: lt(syncState.lastSyncedAt, through),
+          });
+      },
+
       async get(source: SyncSource): Promise<SyncStateRecord | null> {
         const row = await db.query.syncState.findFirst({
           where: and(eq(syncState.userId, userId), eq(syncState.source, source)),
@@ -308,6 +376,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
           : null;
       },
 
+      /** Tương thích T08. Đồng bộ theo lịch dùng `advance` sau khi ghi đủ cả lượt. */
       async set(source: SyncSource, cursor: string | null): Promise<SyncStateRecord> {
         const row = { userId, source, lastSyncedAt: deps.now(), cursor };
         await db

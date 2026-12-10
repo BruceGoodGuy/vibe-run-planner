@@ -140,6 +140,17 @@ export {
 } from './plan-check';
 export { PlanCheckDraftSchema, type PlanCheckDraft } from './plan-check-draft';
 export { err, ok, type Result } from './result';
+export {
+  SourceActivitySchema,
+  SyncedActivitySchema,
+  SyncedHealthDaySchema,
+  SyncPageSchema,
+  SyncStatusSchema,
+  type SourceActivity,
+  type SyncedActivity,
+  type SyncedHealthDay,
+  type SyncStatus,
+} from './sync';
 export { WorkerModeSchema, WorkerVarsSchema, type WorkerMode, type WorkerVars } from './worker-env';
 export {
   ActivityMetricsSchema,

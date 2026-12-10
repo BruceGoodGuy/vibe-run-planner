@@ -1,0 +1,67 @@
+import type {
+  Result,
+  SourceActivity,
+  SyncedActivity,
+  SyncedHealthDay,
+  SyncSource,
+} from '@run-planner/contracts';
+
+export const INTERVALS_SYNC_SOURCE = 'intervals_icu';
+
+export type SourceError =
+  'unauthorized' | 'rate_limited' | 'network' | 'invalid_response' | 'fit_too_large';
+
+export interface SyncWindow {
+  readonly lastSyncedAt: string | null;
+  readonly through: string;
+}
+
+export interface SyncPage<T> {
+  readonly items: readonly T[];
+  readonly nextCursor: string | null;
+}
+
+export interface FitDownload {
+  readonly body: ReadableStream<Uint8Array> | null;
+  readonly contentLength: string | null;
+}
+
+export interface ActivitySource {
+  listActivities(
+    // `from` là mốc danh nghĩa. Adapter có thể đọc chồng để lấy activity đến muộn.
+    window: SyncWindow & { readonly from: string },
+    cursor: string | null,
+  ): Promise<Result<SyncPage<SourceActivity>, SourceError>>;
+  /** Trả stream FIT gốc để bộ đọc áp trần. Nếu cần giải nén, adapter cũng áp trần đầu vào. */
+  downloadFit(sourceActivityId: string): Promise<Result<FitDownload, SourceError>>;
+}
+
+export interface HealthSource {
+  /** Chỉ chuyển các số đo đã xác minh thuộc nguồn Garmin đang đồng bộ. */
+  listHealth(
+    window: SyncWindow,
+    cursor: string | null,
+  ): Promise<Result<SyncPage<SyncedHealthDay>, SourceError>>;
+}
+
+export interface BlobStore {
+  putIfAbsent(key: string, bytes: Uint8Array): Promise<void>;
+}
+
+/** Kho dữ liệu đã giới hạn theo một người dùng. */
+export interface SyncStore {
+  readonly activities: {
+    getFitObjectKey(
+      source: SyncedActivity['source'],
+      sourceActivityId: string,
+    ): Promise<string | null>;
+    importFromSync(activity: SyncedActivity): Promise<void>;
+  };
+  readonly healthDaily: {
+    mergeFromSync(day: SyncedHealthDay, observedAt: string): Promise<void>;
+  };
+  readonly syncState: {
+    get(source: SyncSource): Promise<{ readonly lastSyncedAt: string } | null>;
+    advance(source: SyncSource, through: string): Promise<void>;
+  };
+}

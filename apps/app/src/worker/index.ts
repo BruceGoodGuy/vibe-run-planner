@@ -26,6 +26,7 @@ import {
 } from './modules/auth';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
+import { syncRoutes } from './modules/sync';
 import {
   testCrazyPreviewSources,
   testPlanCheckSources,
@@ -57,11 +58,13 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   // Repository gắn với D1 của request: mọi dữ liệu cá nhân chỉ đi qua `forUser(userId)`.
-  const storeFor = (c: Context<AppEnv>): AuthStore => {
-    const repos = createRepos(c.var.config.db, {
+  const reposFor = (c: Context<AppEnv>) =>
+    createRepos(c.var.config.db, {
       now: () => new Date(deps.clock.nowMs()).toISOString(),
       newId: deps.newId,
     });
+  const storeFor = (c: Context<AppEnv>): AuthStore => {
+    const repos = reposFor(c);
     return { lookup: repos.authLookup, forUser: (userId) => repos.forUser(userId) };
   };
   const serviceFor = (c: Context<AppEnv>) => {
@@ -109,6 +112,10 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   app.route('/api/health', healthRoutes({ version }));
   app.route('/api/auth', authRoutes({ serviceFor }));
   app.route('/api/account', accountRoutes({ serviceFor }));
+  app.route(
+    '/api/sync',
+    syncRoutes((c, userId) => reposFor(c).forUser(userId).syncState),
+  );
   app.route(
     '/api/plan-check',
     planCheckRoutes((c) => (c.var.config.mode === 'test' ? testPlanCheckSources : null)),
