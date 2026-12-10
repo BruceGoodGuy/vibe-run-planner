@@ -52,3 +52,12 @@ Câu hỏi sau lượt 1 (Penn "duyệt" 2026-12-10: giữ cả 6 mặc định,
 5. V14: Daniels giới hạn I ở "8% km tuần hoặc 10 km, lấy số nhỏ hơn"; spec bỏ vế 10 km. Mặc định: giữ spec.
 6. Nielsen 2014 (V04) chỉ xét người mới chạy, nghiên cứu quan sát. Mặc định: giữ nhãn Nghiên cứu.
 
+### Lượt 2 (Codex, 2026-12-10)
+
+- Worker thêm `PlanInputSource` và `PlanReadinessSource`. `GET /api/plan-check/draft` kiểm phiên, sinh plan thường và chạy V01–V15. DTO Zod chặt chỉ gồm kết quả kiểm tra, cự ly và số ngày tới race. Response có `Cache-Control: no-store`. Nguồn mẫu cố định ngày 17/12/2026 chỉ hoạt động khi `ENV=test`. Production trả 409 `plan_inputs_unavailable` tới khi có nguồn T11.
+- Màn `/plans/check` dùng các thành phần `packages/ui`. Nút Duyệt plan bị khoá và nêu mã quy tắc Chặn không đạt. Khi bật, nút đang chờ T26 nối lưu và kích hoạt. Link đầu màn trỏ về `/plans`, đến màn Hôm nay trong khung hiện tại vì T26 chưa dựng trang Plan. `WorkoutWhy` đọc trực tiếp trace, chờ T26 gắn vào chi tiết buổi.
+- So với mẫu, màn hiện phiên bản engine và kết quả tính thật, bỏ hash và giờ tính minh hoạ, bỏ thẻ ACWR cùng hai câu về nới pace và trần Crazy. Thanh đáy dùng Duyệt plan và bổ sung lý do khi bị khoá. Các hàng có chữ trạng thái cạnh icon.
+- `pnpm check` đạt 842 ca, 1 ca được bỏ qua sẵn. Golden chưa có fixture (T17). `pnpm test:e2e` đạt 188 ca, 4 ca được bỏ qua sẵn, gồm 4 ca T16 qua axe, vùng bấm 44 px và khung 375 px trên iPhone 14 Pro Max và desktop.
+- Fixture có kiểu nằm trong `worker/modules/test-support/` vì luật `worker-testing-only-in-tests` chặn Worker import từ `worker/testing/`. CHỜ PENN: nếu cần đúng đường dẫn `worker/testing/`, có duyệt thay đổi luật phụ thuộc để cho phép riêng fixture tổng hợp mà Worker dùng trong `ENV=test` không?
+- Giữ T16 `doing` để Claude soát bảo mật, khoa học và giao diện trên PR nháp #28. Soát kỹ giới hạn DTO, việc chọn nguồn giả theo chế độ và cách UI trình bày ngưỡng V04/V09 từ số validator.
+
