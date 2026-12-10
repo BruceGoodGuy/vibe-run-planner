@@ -218,23 +218,32 @@ Các lựa chọn cụ thể của bảng là **Quy tắc app** (Penn duyệt 20
 
 Chạy sau mỗi lần tạo plan, sửa plan, nhận đề xuất từ AI và đổi lịch. Plan chỉ hiện nút "Duyệt" khi mọi quy tắc **Chặn** đều đạt.
 
-| Mã | Kiểm tra |
-|---|---|
-| V01 | Đủ dữ liệu bắt buộc ở mục 1.1, và dữ liệu còn trong hạn dùng |
-| V02 | Mốc thành tích hợp lệ theo mục 2.2, hoặc plan có buổi test |
-| V03 | Mốc tính tăng km là trung bình 4 tuần, không phải tuần cao nhất |
-| V04 | Không có cửa sổ 2 tuần nào tăng từ 30% trở lên |
-| V05 | Ít nhất 75% thời gian chạy ở vùng nhẹ, tính từng tuần |
-| V06 | Không tuần nào có hơn 3 bài nặng |
-| V07 | Hai bài nặng cách nhau ít nhất 48 giờ |
-| V08 | Gym chân không rơi vào 48 giờ trước bài nặng |
-| V09 | Độ dài taper và mức giảm khối lượng đúng theo cự ly |
-| V10 | Mọi buổi nằm trong ngày rảnh và thời gian rảnh của người dùng |
-| V11 | Mọi dải pace và nhịp tim truy được về vùng tập ở mục 2 |
-| V12 | Mục tiêu không dùng phần tiến bộ vượt trần ở mục 3.4 |
-| V13 | Tính lại từ `inputs_snapshot` ra plan giống hệt plan đã lưu |
-| V14 | Mỗi buổi: pace T không quá 10% km tuần, pace I không quá 8% km tuần (Daniels) |
-| V15 | Mỗi buổi có `purpose` và `trace` đầy đủ (mục 10) |
+| Mã | Kiểm tra | Mức | Bằng chứng |
+|---|---|---|---|
+| V01 | Đủ dữ liệu bắt buộc ở mục 1.1, và dữ liệu còn trong hạn dùng | Chặn | Quy tắc app |
+| V02 | Mốc thành tích hợp lệ theo mục 2.2, hoặc plan có buổi test | Chặn | Quy tắc app |
+| V03 | Mốc tính tăng km là trung bình 4 tuần, không phải tuần cao nhất | Chặn | Quy tắc app |
+| V04 | Không có cửa sổ 2 tuần nào tăng từ 30% trở lên | Chặn | Nghiên cứu (Nielsen 2014) |
+| V05 | Ít nhất 75% thời gian chạy ở vùng nhẹ, tính từng tuần | Chặn | Nghiên cứu (Stöggl & Sperlich 2015; Seiler) |
+| V06 | Không tuần nào có hơn 3 bài nặng | Chặn | Nghiên cứu (Stöggl & Sperlich 2015) |
+| V07 | Hai bài nặng cách nhau ít nhất 48 giờ | Chặn | Quy tắc app |
+| V08 | Gym chân không rơi vào 48 giờ trước bài nặng | Chặn | Quy tắc app |
+| V09 | Độ dài taper và mức giảm khối lượng đúng theo cự ly | Chặn | Nghiên cứu (Bosquet 2007; Wang 2023) |
+| V10 | Mọi buổi nằm trong ngày rảnh và thời gian rảnh của người dùng | Chặn | Quy tắc app |
+| V11 | Mọi dải pace và nhịp tim truy được về vùng tập ở mục 2 | Chặn | Quy tắc app |
+| V12 | Mục tiêu không dùng phần tiến bộ vượt trần ở mục 3.4 | Chặn | Quy tắc app |
+| V13 | Tính lại từ `inputs_snapshot` ra plan giống hệt plan đã lưu | Chặn | Quy tắc app |
+| V14 | Mỗi buổi: pace T không quá 10% km tuần, pace I không quá 8% km tuần (Daniels) | Chặn | Quy tắc app (nguồn Daniels) |
+| V15 | Mỗi buổi có `purpose` và `trace` đầy đủ (mục 10) | Chặn | Quy tắc app |
+
+**Quy tắc app** (T16, Penn duyệt 2026-12-10):
+
+- Bộ kiểm tra tính lại mọi con số từ plan và snapshot, không tin các cờ bộ sinh tự ghi.
+- **Bài nặng** (V06, V07): buổi có đoạn T, I, test hết sức, M hoặc HM, hoặc chạy dài trên 90 phút. Strides không tính. **Race** cũng tính là mốc nặng cho V07.
+- **V01** kiểm từng nhóm dòng ở mục 1.1 (race, dự báo nhiệt, lịch sử tập, mốc, nhịp tim, lịch sống, gym, chấn thương, PAR-Q+) với trạng thái có / thiếu / quá hạn. Khi chưa kiểm được dữ liệu thì V01 không đạt.
+- **V13:** plan lưu bằng phiên bản engine khác bản hiện tại thì không đạt (`ENGINE_VERSION_CHANGED`), giao diện gợi ý tạo lại plan.
+- **V04** dùng km quy đổi đủ tuần, cửa sổ đầu lấy mốc V03 (mục 4.1). **V09** giữ 40–59% khối lượng so với mốc taper của mục 4.1. **V12** dùng trần của mục 3.4 với số tuần chất lượng không vượt số tuần thường của plan.
+- Hai mục Cảnh báo của mục 4 (tuần hồi phục; chạy dài) chưa có mã V.
 
 Kết quả từng mã kiểm tra được hiện trên màn "Kiểm tra plan", gồm giá trị thực, ngưỡng, nguồn và mức độ bằng chứng:
 - **Nghiên cứu:** có nghiên cứu hoặc phân tích tổng hợp trực tiếp;

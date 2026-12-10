@@ -49,6 +49,12 @@ export {
   type TrainingWeek,
 } from './plan/standard-plan';
 export {
+  isApprovable,
+  isHardWorkout,
+  validatePlan,
+  type PlanReadiness,
+} from './validate/validate-plan';
+export {
   timeAtVdot,
   vdotFromPerformance,
   type Performance,

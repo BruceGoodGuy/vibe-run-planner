@@ -1,0 +1,624 @@
+import {
+  RULE_CODES,
+  type LocalDate,
+  type PlanCheck,
+  type PlanPreparationSnapshot,
+  type RequiredDataItem,
+  type RuleCode,
+  type RuleResult,
+  type RuleViolation,
+} from '@run-planner/contracts';
+import { checkBenchmarkValidity } from '../benchmark/validity';
+import { ENGINE_VERSION } from '../engine-version';
+import { progressCapFraction } from '../goal/goal';
+import { addDays, daysBetween } from '../local-date';
+import {
+  generateStandardPlan,
+  type StandardPlan,
+  type StandardPlanWeek,
+} from '../plan/generate-standard-plan';
+import { distanceRules, STANDARD_PLAN_RULES as rules } from '../plan/plan-calendar';
+import { averageWeeklyKm, weekdayIndex } from '../plan/standard-plan';
+import {
+  hrFor,
+  paceFor,
+  type PaceContext,
+  type Purpose,
+  type StandardWorkout,
+  type Zone,
+} from '../plan/workouts';
+import { trainingPaces } from '../vdot/training-paces';
+import { vdotFromPerformance } from '../vdot/vdot';
+import { hrZones } from '../zones/hr-zones';
+import { deepEqual } from './deep-equal';
+import { VALIDATOR_RULES } from './rule-meta';
+
+/** Dữ liệu bên ngoài plan mà validator cần. T11 cung cấp danh sách V01 thật. */
+export interface PlanReadiness {
+  /** `null` khi chưa kiểm được dữ liệu bắt buộc (chưa có T11): V01 không đạt. */
+  readonly requiredData: readonly RequiredDataItem[] | null;
+}
+
+const PURPOSES = [
+  'aerobic_endurance',
+  'long_endurance',
+  'recovery',
+  'running_economy',
+  'lactate_threshold',
+  'vo2max',
+  'race_specific',
+  'benchmark_test',
+] as const satisfies readonly Purpose[];
+
+const HARD_ZONES: readonly Zone[] = ['T', 'I', 'test', 'M', 'HM'];
+const HOURS_PER_DAY = 24;
+
+interface Outcome {
+  readonly actual: number | null;
+  readonly threshold: RuleResult['threshold'];
+  readonly violations: readonly RuleViolation[];
+  readonly applicable?: boolean;
+}
+
+interface Context {
+  readonly plan: StandardPlan;
+  readonly snapshot: PlanPreparationSnapshot;
+  readonly readiness: PlanReadiness;
+  readonly workouts: readonly { workout: StandardWorkout; weekIndex: number }[];
+  readonly weekDistanceM: readonly number[];
+  readonly fullWeekM: readonly number[];
+  readonly hardDates: readonly LocalDate[];
+}
+
+const max = (value: number) => ({ min: null, max: value });
+const min = (value: number) => ({ min: value, max: null });
+
+function violation(
+  reason: RuleViolation['reason'],
+  at: { weekIndex?: number; date?: LocalDate } = {},
+  values: {
+    actual?: number;
+    threshold?: RuleViolation['threshold'];
+    item?: RuleViolation['item'];
+  } = {},
+): RuleViolation {
+  return {
+    reason,
+    weekIndex: at.weekIndex ?? null,
+    date: at.date ?? null,
+    actual: values.actual ?? null,
+    threshold: values.threshold ?? null,
+    ...(values.item ? { item: values.item } : {}),
+  };
+}
+
+function availableSlots(snapshot: PlanPreparationSnapshot, start: LocalDate, end: LocalDate) {
+  const weekdays = new Set(snapshot.availability.map(({ weekday }) => weekday));
+  let count = 0;
+  for (let offset = 0; offset <= daysBetween(start, end); offset += 1) {
+    if (weekdays.has(weekdayIndex(addDays(start, offset)) + 1)) count += 1;
+  }
+  return count;
+}
+
+/**
+ * Bài nặng tính lại theo spec §4 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
+ * chạy dài trên 90 phút. Strides không tính. Cờ `hard` của bộ sinh chỉ có thể thêm, không bớt.
+ */
+export function isHardWorkout(
+  workout: Pick<StandardWorkout, 'hard' | 'date' | 'durationS' | 'segments' | 'purpose'>,
+  longRunWeekday: number,
+): boolean {
+  const longRun =
+    workout.purpose === 'long_endurance' || weekdayIndex(workout.date) + 1 === longRunWeekday;
+  return (
+    workout.hard ||
+    workout.segments.some(({ zone }) => HARD_ZONES.includes(zone)) ||
+    (longRun && workout.durationS > rules.heavyLongMinutes * 60)
+  );
+}
+
+function context(
+  plan: StandardPlan,
+  snapshot: PlanPreparationSnapshot,
+  readiness: PlanReadiness,
+): Context {
+  const workouts = plan.weeks.flatMap((week, weekIndex) =>
+    week.workouts.map((workout) => ({ workout, weekIndex })),
+  );
+  const weekDistanceM = plan.weeks.map((week) =>
+    week.workouts.reduce((sum, workout) => sum + workout.distanceM, 0),
+  );
+  // Km quy đổi đủ tuần (spec §4.1). Tuần không có slot rảnh giữ số bộ sinh ghi.
+  const fullWeekM = plan.weeks.map((week, index) => {
+    const slots = availableSlots(snapshot, week.startDate, week.endDate);
+    return slots === 0
+      ? week.fullWeekDistanceM
+      : (weekDistanceM[index]! * snapshot.availability.length) / slots;
+  });
+  const hardDates = workouts
+    .filter(({ workout }) => isHardWorkout(workout, snapshot.longRunWeekday))
+    .map(({ workout }) => workout.date)
+    .sort();
+  return { plan, snapshot, readiness, workouts, weekDistanceM, fullWeekM, hardDates };
+}
+
+function v01({ readiness }: Context): Outcome {
+  const items = readiness.requiredData;
+  if (items === null || items.length === 0) {
+    return { actual: null, threshold: min(1), violations: [violation('REQUIRED_DATA_UNCHECKED')] };
+  }
+  const violations = items
+    .filter(({ status }) => status !== 'ok')
+    .map(({ code, status }) =>
+      violation(status === 'missing' ? 'DATA_MISSING' : 'DATA_EXPIRED', {}, { item: code }),
+    );
+  return {
+    actual: items.length - violations.length,
+    threshold: min(items.length),
+    violations,
+  };
+}
+
+function v02({ plan, snapshot, workouts }: Context): Outcome {
+  const { benchmark, parQPositive, today } = snapshot;
+  if (parQPositive) {
+    // PAR-Q+ dương: chỉ chạy E, không test hết sức (spec §1.1).
+    const hard = workouts.filter(({ workout }) => isHardWorkout(workout, snapshot.longRunWeekday));
+    return {
+      actual: hard.length,
+      threshold: max(0),
+      violations: hard.map(({ workout, weekIndex }) =>
+        violation('EASY_ONLY_HAS_HARD', { weekIndex, date: workout.date }),
+      ),
+    };
+  }
+  const usable = benchmark !== null && checkBenchmarkValidity(benchmark, today).usable;
+  const tests = (plan.weeks[0]?.workouts ?? []).filter(
+    ({ purpose }) => purpose === 'benchmark_test',
+  ).length;
+  return {
+    actual: usable ? 1 : tests,
+    threshold: min(1),
+    violations: usable || tests > 0 ? [] : [violation('BENCHMARK_TEST_MISSING', { weekIndex: 0 })],
+  };
+}
+
+function v03({ plan, snapshot }: Context): Outcome {
+  const expectedM = averageWeeklyKm(snapshot.weeklyKm) * 1000;
+  const actualM = plan.avgWeeklyKm * 1000;
+  return {
+    actual: actualM,
+    threshold: { min: expectedM, max: expectedM },
+    violations:
+      actualM === expectedM
+        ? []
+        : [violation('BASELINE_MISMATCH', {}, { actual: actualM, threshold: max(expectedM) })],
+  };
+}
+
+function v04({ snapshot, fullWeekM, plan }: Context): Outcome {
+  // Cửa sổ đầu lấy mốc V03 (spec §4.1); so bằng nhân 10 và 13 để tránh lỗi làm tròn của 1,3.
+  const baselineM = Math.floor(averageWeeklyKm(snapshot.weeklyKm) * 1000);
+  const history = [baselineM, baselineM, baselineM, ...fullWeekM];
+  const ratioLimit = rules.twoWeekGrowthPercent / 100;
+  let worst: number | null = null;
+  const violations: RuleViolation[] = [];
+  for (let index = 0; index < fullWeekM.length; index += 1) {
+    const [older, previous, last, current] = history.slice(index, index + 4) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    const before = older + previous;
+    const after = last + current;
+    if (before === 0 && after === 0) continue;
+    const ratio = before === 0 ? Infinity : after / before;
+    worst = worst === null ? ratio : Math.max(worst, ratio);
+    if (after * 100 >= before * rules.twoWeekGrowthPercent) {
+      violations.push(
+        violation(
+          'TWO_WEEK_GROWTH',
+          { weekIndex: index, date: plan.weeks[index]!.startDate },
+          { actual: ratio, threshold: { min: null, max: ratioLimit } },
+        ),
+      );
+    }
+  }
+  return { actual: worst, threshold: { min: null, max: ratioLimit }, violations };
+}
+
+function v05({ plan }: Context): Outcome {
+  let worst: number | null = null;
+  const violations: RuleViolation[] = [];
+  plan.weeks.forEach((week, weekIndex) => {
+    const segments = week.workouts.flatMap(({ segments }) => segments);
+    const totalS = segments.reduce((sum, { durationS }) => sum + durationS, 0);
+    if (totalS === 0) return;
+    const easyS = segments
+      .filter(({ zone }) => zone === 'E')
+      .reduce((sum, { durationS }) => sum + durationS, 0);
+    const percent = (easyS * 100) / totalS;
+    worst = worst === null ? percent : Math.min(worst, percent);
+    if (easyS * 100 < totalS * rules.easyTimePercent) {
+      violations.push(
+        violation(
+          'EASY_TIME_LOW',
+          { weekIndex, date: week.startDate },
+          { actual: percent, threshold: min(rules.easyTimePercent) },
+        ),
+      );
+    }
+  });
+  return { actual: worst, threshold: min(rules.easyTimePercent), violations };
+}
+
+/** Spec §4: mặc định 2, tối đa 3 bài nặng mỗi tuần lịch. */
+const MAX_HARD_PER_WEEK = 3;
+
+function v06({ plan, snapshot }: Context): Outcome {
+  let worst = 0;
+  const violations: RuleViolation[] = [];
+  plan.weeks.forEach((week, weekIndex) => {
+    const hard = week.workouts.filter((workout) =>
+      isHardWorkout(workout, snapshot.longRunWeekday),
+    ).length;
+    worst = Math.max(worst, hard);
+    if (hard > MAX_HARD_PER_WEEK) {
+      violations.push(
+        violation(
+          'TOO_MANY_HARD',
+          { weekIndex, date: week.startDate },
+          { actual: hard, threshold: max(MAX_HARD_PER_WEEK) },
+        ),
+      );
+    }
+  });
+  return { actual: worst, threshold: max(MAX_HARD_PER_WEEK), violations };
+}
+
+function weekOf(plan: StandardPlan, date: LocalDate): number | undefined {
+  const index = plan.weeks.findIndex(
+    ({ startDate, endDate }) => date >= startDate && date <= endDate,
+  );
+  return index === -1 ? undefined : index;
+}
+
+function v07({ plan, snapshot, hardDates }: Context): Outcome {
+  // Race là mốc nặng (Penn duyệt 2026-12-10). Lịch chỉ có ngày: 2 ngày lịch = 48 giờ (§4.1).
+  const dates = [...hardDates, snapshot.race.date];
+  const limitH = rules.heavyGapDays * HOURS_PER_DAY;
+  let worst: number | null = null;
+  const violations: RuleViolation[] = [];
+  for (let index = 1; index < dates.length; index += 1) {
+    const gapH = daysBetween(dates[index - 1]!, dates[index]!) * HOURS_PER_DAY;
+    worst = worst === null ? gapH : Math.min(worst, gapH);
+    if (gapH < limitH) {
+      violations.push(
+        violation(
+          'HARD_TOO_CLOSE',
+          { weekIndex: weekOf(plan, dates[index]!), date: dates[index]! },
+          { actual: gapH, threshold: min(limitH) },
+        ),
+      );
+    }
+  }
+  return { actual: worst, threshold: min(limitH), violations };
+}
+
+function legGymDates(snapshot: PlanPreparationSnapshot): LocalDate[] {
+  // Tính lại từ lịch gym cố định, gồm cả hôm trước ngày bắt đầu (ảnh hưởng bài nặng hôm nay).
+  const dates: LocalDate[] = [];
+  const start = addDays(snapshot.today, -1);
+  for (let offset = 0; offset < daysBetween(start, snapshot.race.date); offset += 1) {
+    const date = addDays(start, offset);
+    if (
+      snapshot.legGymWeekdays.includes(weekdayIndex(date) + 1) &&
+      daysBetween(date, snapshot.race.date) > rules.legGymStopDays
+    ) {
+      dates.push(date);
+    }
+  }
+  return dates;
+}
+
+function v08({ plan, snapshot, hardDates }: Context): Outcome {
+  const violations: RuleViolation[] = [];
+  const legs = legGymDates(snapshot);
+  for (const hard of hardDates) {
+    const gym = legs.find((date) => {
+      const gap = daysBetween(date, hard);
+      return gap >= 0 && gap < rules.heavyGapDays;
+    });
+    if (gym) {
+      violations.push(
+        violation(
+          'LEG_GYM_BEFORE_HARD',
+          { weekIndex: weekOf(plan, hard), date: hard },
+          { actual: daysBetween(gym, hard) * HOURS_PER_DAY, threshold: min(48) },
+        ),
+      );
+    }
+  }
+  plan.weeks.forEach((week, weekIndex) => {
+    for (const { date, kind } of week.gym) {
+      if (kind === 'legs' && daysBetween(date, snapshot.race.date) <= rules.legGymStopDays) {
+        violations.push(
+          violation(
+            'LEG_GYM_BEFORE_RACE',
+            { weekIndex, date },
+            {
+              actual: daysBetween(date, snapshot.race.date),
+              threshold: min(rules.legGymStopDays + 1),
+            },
+          ),
+        );
+      }
+    }
+  });
+  return { actual: violations.length, threshold: max(0), violations };
+}
+
+function taperReferenceM(ctx: Context): number {
+  // Mốc taper: TB km quy đổi đủ tuần của hai tuần thường gần nhất trước taper (spec §4.1).
+  const { plan, snapshot, fullWeekM } = ctx;
+  const normal: number[] = [];
+  for (const [index, week] of plan.weeks.entries()) {
+    if (isTaperWeek(week)) break;
+    const slots = availableSlots(snapshot, week.startDate, week.endDate);
+    if (!week.recovery && slots > 0) normal.push(fullWeekM[index]!);
+  }
+  const recent = normal.slice(-2);
+  return recent.length
+    ? recent.reduce((sum, meters) => sum + meters, 0) / recent.length
+    : Math.floor(averageWeeklyKm(snapshot.weeklyKm) * 1000);
+}
+
+function isTaperWeek(week: StandardPlanWeek): boolean {
+  return week.periods.some(({ phase }) => phase === 'taper');
+}
+
+function v09(ctx: Context): Outcome {
+  const { plan, snapshot, workouts } = ctx;
+  const distance = distanceRules(snapshot.race.distanceM);
+  const violations: RuleViolation[] = [];
+  const taperDays = daysBetween(plan.taper.startDate, snapshot.race.date);
+  if (!distance || taperDays !== distance.taperDays) {
+    violations.push(
+      violation(
+        'TAPER_LENGTH',
+        { date: plan.taper.startDate },
+        {
+          actual: taperDays,
+          threshold: distance ? { min: distance.taperDays, max: distance.taperDays } : null,
+        },
+      ),
+    );
+  }
+  const lastDay = addDays(snapshot.race.date, -1);
+  const slots = availableSlots(snapshot, plan.taper.startDate, lastDay);
+  const baselineM = (taperReferenceM(ctx) * slots) / snapshot.availability.length;
+  const taperM = workouts
+    .filter(({ workout }) => workout.date >= plan.taper.startDate)
+    .reduce((sum, { workout }) => sum + workout.distanceM, 0);
+  const keptPercent = baselineM === 0 ? null : (taperM * 100) / baselineM;
+  const threshold = { min: rules.taperMinVolumePercent, max: rules.taperMaxVolumePercent };
+  const at = { weekIndex: weekOf(plan, plan.taper.startDate), date: plan.taper.startDate };
+  if (taperM === 0 || taperM < (baselineM * rules.taperMinVolumePercent) / 100) {
+    violations.push(violation('TAPER_VOLUME_LOW', at, { actual: keptPercent ?? 0, threshold }));
+  } else if (taperM > (baselineM * rules.taperMaxVolumePercent) / 100) {
+    violations.push(violation('TAPER_VOLUME_HIGH', at, { actual: keptPercent ?? 0, threshold }));
+  }
+  return { actual: keptPercent, threshold, violations };
+}
+
+function v10({ snapshot, workouts }: Context): Outcome {
+  const slots = new Map(
+    snapshot.availability.map(({ weekday, maxMinutes }) => [weekday, maxMinutes]),
+  );
+  const violations: RuleViolation[] = [];
+  for (const { workout, weekIndex } of workouts) {
+    const maxMinutes = slots.get(weekdayIndex(workout.date) + 1);
+    const at = { weekIndex, date: workout.date };
+    if (
+      maxMinutes === undefined ||
+      workout.date < snapshot.today ||
+      workout.date >= snapshot.race.date
+    ) {
+      violations.push(violation('OUTSIDE_AVAILABILITY', at));
+    } else if (workout.durationS > maxMinutes * 60) {
+      violations.push(
+        violation('OVER_MAX_DURATION', at, {
+          actual: workout.durationS,
+          threshold: max(maxMinutes * 60),
+        }),
+      );
+    }
+  }
+  return { actual: violations.length, threshold: max(0), violations };
+}
+
+function paceContext(snapshot: PlanPreparationSnapshot): PaceContext | null {
+  const { benchmark, today } = snapshot;
+  if (!benchmark || !checkBenchmarkValidity(benchmark, today).usable) return null;
+  const vdot = vdotFromPerformance(benchmark);
+  if (!vdot.ok) return null;
+  const paces = trainingPaces(vdot.value.vdot);
+  return paces.ok ? { benchmark, paces: paces.value } : null;
+}
+
+/** Spec §1.1/§4.1: E chưa có pace chấm RPE 2–3, test hết sức RPE 9–10. */
+const EASY_RPE = { min: 2, max: 3 };
+const TEST_RPE = { min: 9, max: 10 };
+
+function v11({ snapshot, workouts }: Context): Outcome {
+  const pace = paceContext(snapshot);
+  const zones = hrZones(snapshot.heartRate);
+  const hr = zones.ok ? zones.value : null;
+  const violations: RuleViolation[] = [];
+  for (const { workout, weekIndex } of workouts) {
+    const at = { weekIndex, date: workout.date };
+    for (const { zone, target } of workout.segments) {
+      if (target.method === 'pace') {
+        const expected = pace && zone !== 'test' ? paceFor(pace, zone) : null;
+        if (!expected) violations.push(violation('TARGET_WITHOUT_SOURCE', at));
+        else if (!deepEqual(expected, target.pace)) violations.push(violation('PACE_MISMATCH', at));
+      } else if (target.method === 'heart_rate') {
+        const expected = hrFor(hr, zone);
+        if (!expected) violations.push(violation('TARGET_WITHOUT_SOURCE', at));
+        else if (!deepEqual(expected, target.zone)) violations.push(violation('HR_MISMATCH', at));
+      } else {
+        const expected =
+          zone === 'test' ? TEST_RPE : zone === 'E' && !hrFor(hr, 'E') ? EASY_RPE : null;
+        // E có vùng nhịp tim thì phải chấm theo nhịp tim, không dùng RPE.
+        if (!expected) {
+          violations.push(violation(zone === 'E' ? 'HR_MISMATCH' : 'TARGET_WITHOUT_SOURCE', at));
+        } else if (target.min !== expected.min || target.max !== expected.max) {
+          violations.push(violation('TARGET_WITHOUT_SOURCE', at));
+        }
+      }
+    }
+  }
+  return { actual: violations.length, threshold: max(0), violations };
+}
+
+function v12({ plan }: Context): Outcome {
+  const goal = plan.goal;
+  const progress = goal?.steps.find(({ code }) => code === 'PROGRESS');
+  const conversion = goal?.steps.find(({ code }) => code.startsWith('CONVERSION_'));
+  if (!goal || !progress || !conversion) {
+    return { actual: null, threshold: max(0), violations: [], applicable: false };
+  }
+  // Số tuần chất lượng không vượt số tuần thường (không hồi phục, không chứa taper) của plan.
+  const normalWeeks = plan.weeks.filter((week) => !week.recovery && !isTaperWeek(week)).length;
+  const qualityWeeks = Math.min(plan.qualityWeeks, normalWeeks);
+  const allowedS = Math.floor(
+    conversion.deltaS * progressCapFraction('standard', goal.daysToRace, qualityWeeks),
+  );
+  const actualS = Math.max(0, -progress.deltaS);
+  return {
+    actual: actualS,
+    threshold: max(allowedS),
+    violations:
+      actualS > allowedS
+        ? [violation('PROGRESS_OVER_CAP', {}, { actual: actualS, threshold: max(allowedS) })]
+        : [],
+  };
+}
+
+function v13({ plan, snapshot }: Context): Outcome {
+  const threshold = { min: ENGINE_VERSION, max: ENGINE_VERSION };
+  if (plan.engineVersion !== ENGINE_VERSION) {
+    return {
+      actual: plan.engineVersion,
+      threshold,
+      violations: [
+        violation('ENGINE_VERSION_CHANGED', {}, { actual: plan.engineVersion, threshold }),
+      ],
+    };
+  }
+  const regenerated = generateStandardPlan(snapshot);
+  return {
+    actual: plan.engineVersion,
+    threshold,
+    violations:
+      regenerated.ok && deepEqual(regenerated.value, plan) ? [] : [violation('NOT_REPRODUCIBLE')],
+  };
+}
+
+function v14({ workouts, weekDistanceM }: Context): Outcome {
+  const violations: RuleViolation[] = [];
+  for (const { workout, weekIndex } of workouts) {
+    const weekM = weekDistanceM[weekIndex]!;
+    for (const [zone, percent, reason] of [
+      ['T', rules.thresholdPercent, 'THRESHOLD_OVER'],
+      ['I', rules.intervalPercent, 'INTERVAL_OVER'],
+    ] as const) {
+      const meters = workout.segments
+        .filter((segment) => segment.zone === zone)
+        .reduce((sum, segment) => sum + (segment.distanceM ?? 0), 0);
+      if (meters * 100 > weekM * percent) {
+        violations.push(
+          violation(
+            reason,
+            { weekIndex, date: workout.date },
+            { actual: weekM === 0 ? 100 : (meters * 100) / weekM, threshold: max(percent) },
+          ),
+        );
+      }
+    }
+  }
+  return { actual: violations.length, threshold: max(0), violations };
+}
+
+function v15({ workouts }: Context): Outcome {
+  const violations: RuleViolation[] = [];
+  for (const { workout, weekIndex } of workouts) {
+    const { trace } = workout;
+    const methods = new Set(workout.segments.map(({ target }) => target.method));
+    const complete =
+      (PURPOSES as readonly string[]).includes(workout.purpose) &&
+      trace.purpose === workout.purpose &&
+      (!methods.has('pace') || trace.pace_source !== null) &&
+      (!methods.has('heart_rate') || trace.hr_source !== null) &&
+      trace.volume_rule !== undefined &&
+      trace.placement !== undefined &&
+      trace.rules.length > 0;
+    if (!complete)
+      violations.push(violation('TRACE_INCOMPLETE', { weekIndex, date: workout.date }));
+  }
+  return { actual: violations.length, threshold: max(0), violations };
+}
+
+const CHECKS: Record<RuleCode, (ctx: Context) => Outcome> = {
+  V01: v01,
+  V02: v02,
+  V03: v03,
+  V04: v04,
+  V05: v05,
+  V06: v06,
+  V07: v07,
+  V08: v08,
+  V09: v09,
+  V10: v10,
+  V11: v11,
+  V12: v12,
+  V13: v13,
+  V14: v14,
+  V15: v15,
+};
+
+/** Spec §7 (T16). Thuần và tất định: chạy lại 15 quy tắc, không tin cờ của bộ sinh. */
+export function validatePlan(
+  plan: StandardPlan,
+  snapshot: PlanPreparationSnapshot,
+  readiness: PlanReadiness,
+): PlanCheck {
+  const ctx = context(plan, snapshot, readiness);
+  const results = RULE_CODES.map((code): RuleResult => {
+    const meta = VALIDATOR_RULES[code];
+    const outcome = CHECKS[code](ctx);
+    return {
+      code,
+      status:
+        outcome.applicable === false
+          ? 'not_applicable'
+          : outcome.violations.length > 0
+            ? 'fail'
+            : 'pass',
+      severity: meta.severity,
+      evidence: meta.evidence,
+      sources: [...meta.sources],
+      unit: meta.unit,
+      actual: outcome.actual,
+      threshold: outcome.threshold,
+      violations: [...outcome.violations],
+    };
+  });
+  return { engineVersion: ENGINE_VERSION, results, approvable: isApprovable(results) };
+}
+
+export function isApprovable(results: readonly RuleResult[]): boolean {
+  return results.every(({ severity, status }) => severity !== 'block' || status !== 'fail');
+}
