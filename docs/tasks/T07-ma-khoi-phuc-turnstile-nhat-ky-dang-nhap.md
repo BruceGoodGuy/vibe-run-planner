@@ -89,3 +89,11 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - [ ] [Gợi ý] `apps/app/src/worker/modules/auth/service.ts:195` · Nhiều lượt sai có thể đẩy bản ghi thành công khỏi màn hình 20 lượt · CHỜ PENN: có đổi cách chọn mục nhật ký không? Mặc định giữ thêm lượt thành công gần nhất nếu nằm ngoài 20 lượt, trong một thay đổi sau.
 
 Đo PBKDF2 trong workerd cục bộ, dùng 15 mẫu mỗi cấu hình sau lượt làm nóng. 10.000 vòng mất trung vị 6,40 ms cho một mã và 39,75 ms cho bộ 10 mã. 20.000 vòng lần lượt mất 9,16 ms và 70,45 ms. Đây là thời gian khứ hồi cục bộ, gồm cả request và response. Đo CPU của Worker khi nối luồng để xác nhận mức mặc định phù hợp lúc tạo cả bộ.
+
+### Kiểm tra sau review
+
+- `pnpm check` đạt 699 ca, một ca skip có sẵn. `pnpm test:e2e` đạt 165 ca, ba ca skip có sẵn, gồm sáu ca nhật ký trên `iphone-14-pro-max` và `desktop` có axe. Các lần này dùng worktree sạch cùng thư viện đã có.
+- `security-reviewer` đạt phần đã triển khai, không còn phát hiện runtime. Đề xuất đã giữ bộ đếm của IP khi giải phóng lượt thành công và ràng buộc challenge đăng ký passkey với đúng phiên đã xác minh lại (`653167d`).
+- Gitleaks, Semgrep và 50 ca E2E bảo mật đạt. Script tổng hợp trả mã 1 vì OSV không nhận diện tên lockfile trong worktree Windows. Quét trực tiếp cùng lockfile (đối chiếu SHA-256) đạt, dùng ngoại lệ T08 cho GHSA-67mh-4wv8-2f99 như hiện hành.
+- `ui-reviewer` đạt ở 430 × 932 và 1280 × 900. Kiểm nhãn mã khôi phục, axe, vùng bấm và focus. `code-reviewer` không có phát hiện ở các commit sửa code.
+- T07 tiếp tục ở `doing`. Tiêu chí nghiệm thu và E2E toàn luồng khôi phục còn chờ schema bản 2 cùng bước cấu hình đã ghi.
