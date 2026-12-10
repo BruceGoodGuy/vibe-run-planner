@@ -73,3 +73,10 @@ Việc phát sinh (ngoài T15, có từ T14): `allocate` áp trần chạy dài 
 - Bốn màn lấy số từ DTO và kiểm V01–V15 trên bản Crazy. Khi mới xếp lịch test, màn Test và Mục tiêu hiện trạng thái chờ kết quả. Biểu đồ tuần dùng cột nét đứt của thư viện UI cho km kế hoạch. Pace từng km và AI thuộc T20/T24 và T23. Nút duyệt báo chờ T26 để lưu và T18 để đẩy lên đồng hồ.
 - Soát bảo mật đạt, Semgrep trên mã lượt 2 không có phát hiện. Soát khoa học đối chiếu ngưỡng test, diễn giải mục tiêu và golden. Soát giao diện bằng WebKit 430 × 932 và Chromium 1280 × 900, kèm kiểm focus bàn phím.
 - `pnpm check` đạt 917 ca và 4 golden, 1 ca skip sẵn. `pnpm test:e2e` đạt 198 ca, gồm 10 ca Crazy trên iPhone 14 Pro Max và desktop với axe, 4 ca skip sẵn.
+
+### Sửa sau review cuối (Codex, 2026-12-10)
+
+- Sửa tương phản hàng race, phân biệt giới hạn dừng với thời lượng dự kiến, bổ sung tiêu đề tuần cấp 3 và focus cho nút lịch Chromium.
+- Preview trả `benchmark: null` khi thiếu mốc và trả hai lỗi 409 riêng cho thiếu tham chiếu nhịp tim hoặc thiếu ngày chạy. Đối chiếu 84 hồ sơ plan thường trùng từng byte. Engine giữ v8.
+- Nút quay lại màn nhập race là “Hôm nay” thay cho “‹ Tất cả plan” vì chưa có trang Tất cả plan (T26).
+- `pnpm check` đạt 985 ca và 4 golden, 1 ca skip sẵn. `pnpm test:e2e` đạt 198 ca trên iPhone 14 Pro Max và desktop, 4 ca skip sẵn.
