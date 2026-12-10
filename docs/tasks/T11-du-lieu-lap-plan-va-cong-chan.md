@@ -19,6 +19,8 @@ App biết đủ hay thiếu dữ liệu cá nhân để lập plan, và chặn 
 - Màn `MPlanData`, `MOnboarding`; API trả danh sách mục thiếu kèm cách lấy
 - PAR-Q+ có câu "Có" thì chỉ cho plan chạy nhẹ và hiện khuyến nghị hỏi bác sĩ
 
+Đổi phạm vi (Penn duyệt ngày 2026-12-10, chuẩn bị đa thiết bị cho bản public): lưu bảng khả năng theo thiết bị của từng người dùng (có HRV, giấc ngủ, nhịp tim nghỉ, nhịp tim khi chạy hay không). Mục không bắt buộc mà thiết bị không có thì hiện "thiết bị không hỗ trợ", không coi là thiếu. Cho nhập tay LTHR hoặc HRmax (nguồn "Người dùng nhập") hoặc xếp buổi test khi đồng hồ không đo được.
+
 ## Ngoài phạm vi
 - Không có
 
