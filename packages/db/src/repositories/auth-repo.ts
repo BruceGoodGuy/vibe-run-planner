@@ -20,6 +20,7 @@ import {
   isUniqueViolation,
   parseJson,
   type Db,
+  type NewSession,
   type RepoDeps,
 } from '../client';
 import {
@@ -54,12 +55,6 @@ function credentialRow(userId: string, c: NewCredential, id: string, now: string
     createdAt: now,
     lastUsedAt: null,
   };
-}
-
-export interface NewSession {
-  readonly idHash: string;
-  readonly expiresAt: string;
-  readonly deviceLabel: string | null;
 }
 
 export interface LoginAttempt {

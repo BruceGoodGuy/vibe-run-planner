@@ -10,7 +10,14 @@ import {
   type SecurityEventKind,
   type SecurityEventRecord,
 } from '@run-planner/contracts';
-import { chunkRows, isUniqueViolation, runBatch, type Db, type RepoDeps } from '../client';
+import {
+  chunkRows,
+  isUniqueViolation,
+  runBatch,
+  type Db,
+  type NewSession,
+  type RepoDeps,
+} from '../client';
 import {
   authAccountChallenges,
   authRecoveryGrants,
@@ -22,7 +29,6 @@ import {
   recoveryCodes,
   sessions,
 } from '../schema';
-import type { NewSession } from './auth-repo';
 
 /*
  * Mã khôi phục, hạn mức theo IP, phiên khôi phục và challenge gắn phiên (T07, schema bản 2 Penn
