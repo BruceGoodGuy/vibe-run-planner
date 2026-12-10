@@ -14,7 +14,7 @@ App cài được lên màn hình chính iPhone, mở offline được, có cơ 
 
 ## Phạm vi
 - Manifest, icon (tạo từ một SVG nguồn bằng `@vite-pwa/assets-generator`), apple-touch-icon, splash 430 × 932 @3x
-- `vite-plugin-pwa` (`injectManifest`), chiến lược cache theo `docs/PWA.md`, loại trừ `/api/auth/*`
+- Service worker viết tay (thay `vite-plugin-pwa`, Penn duyệt 2026-12-10), chiến lược cache theo `docs/PWA.md`, loại trừ `/api/auth/*`
 - Layout gốc: `TabBar`, vùng an toàn, `100dvh`, banner offline, banner cập nhật (`registerType: prompt`)
 - Màn hướng dẫn "Thêm vào MH chính" cho iOS Safari (hiện 1 lần, ẩn khi standalone); `beforeinstallprompt` cho Android/desktop
 - `navigator.storage.persist()` khi khởi động

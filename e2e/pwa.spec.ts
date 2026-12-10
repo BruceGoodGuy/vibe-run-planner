@@ -128,6 +128,16 @@ test('Safari hướng dẫn cài một lần rồi ghi nhớ khi tải lại', a
   await expect(guidance).toBeHidden();
 });
 
+test('Safari: hướng dẫn chỉ hiện một lần, kể cả khi chưa bấm Đã hiểu', async ({ page }) => {
+  await emulateIosSafari(page);
+  await openLogin(page);
+  const guidance = page.getByText('Trong Safari, chọn Chia sẻ rồi Thêm vào màn hình chính.');
+  await expect(guidance).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
+  await expect(guidance).toBeHidden();
+});
+
 test('iOS ẩn hướng dẫn khi app đang chạy standalone', async ({ page }) => {
   await emulateIosSafari(page, true);
   await openLogin(page);
@@ -198,7 +208,7 @@ test('khung Hôm nay có các tab chạm được và chừa vùng an toàn', as
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await expect(nav.getByRole('link', { name: 'Hôm nay' })).toHaveAttribute('aria-current', 'page');
   for (const label of ['Plan', 'Chỉ số', 'Đề xuất']) {
-    const tab = nav.getByRole('link', { name: new RegExp(`^${label}`) });
+    const tab = nav.getByRole('link', { name: `${label} Chưa khả dụng`, exact: true });
     await expect(tab).toHaveAttribute('aria-disabled', 'true');
     await expect(tab).toContainText('Chưa khả dụng');
   }
@@ -231,4 +241,161 @@ test('khung Hôm nay có các tab chạm được và chừa vùng an toàn', as
   await expect(page).toHaveURL('/settings/security');
   await expect(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-test-shell', 'retained');
+});
+
+/** Chờ service worker kích hoạt xong (chỉ bản build đăng ký `/sw.js`). */
+async function waitForActiveWorker(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration('/');
+        return registration?.active?.state ?? 'chưa có';
+      }),
+    )
+    .toBe('activated');
+}
+
+/** Tải lại để trang được service worker điều khiển (sw.ts không `clients.claim()`). */
+async function reloadUnderWorker(page: Page) {
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true);
+}
+
+/** Đường dẫn của mọi mục trong Cache Storage, theo tên cache. */
+function cachedPaths(page: Page) {
+  return page.evaluate(async () => {
+    const out: Record<string, string[]> = {};
+    for (const name of await caches.keys()) {
+      const requests = await (await caches.open(name)).keys();
+      out[name] = requests.map((request) => new URL(request.url).pathname);
+    }
+    return out;
+  });
+}
+
+test('service worker đăng ký, kích hoạt và precache có index.html', async ({ page }) => {
+  await openLogin(page);
+  await waitForActiveWorker(page);
+  const caches = await cachedPaths(page);
+  const shells = Object.keys(caches).filter((name) => name.startsWith('rp-shell-'));
+  expect(shells).toHaveLength(1);
+  const precached = caches[shells[0]!]!;
+  expect(precached).toContain('/'); // index.html lưu dưới khoá `/`
+  expect(precached).toContain('/manifest.webmanifest');
+  expect(precached.some((path) => /^\/assets\/index-[\w-]+\.js$/.test(path))).toBe(true);
+  expect(precached.some((path) => /^\/assets\/index-[\w-]+\.css$/.test(path))).toBe(true);
+});
+
+test('offline rồi tải lại: khung Hôm nay hiện từ cache, có banner offline', async ({
+  page,
+  context,
+}) => {
+  // Dữ liệu bài hôm nay (network-first cho /api/today) kiểm bằng fixture trong
+  // apps/app/src/web/pwa/sw-core.test.ts; màn Hôm nay thật và route thuộc T25/T31.
+  await signInForTest(context, PREVIEW_URL, { displayName: 'Kiểm thử offline' });
+  await page.goto('/');
+  const heading = page.getByRole('heading', { level: 1, name: 'Hôm nay' });
+  await expect(heading).toBeVisible();
+  await waitForActiveWorker(page);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Đang offline.' })).toBeVisible();
+  await expect(page.getByText('Chưa tải được dữ liệu vì đang offline.')).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+
+  // Có mạng lại: app tự hỏi lại máy chủ, rời khung offline mà không cần người dùng tải lại.
+  await context.setOffline(false);
+  await expect(page.getByText('Chưa tải được dữ liệu vì đang offline.')).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: 'Đang offline.' })).toBeHidden();
+  // WebKit: signInForTest gắn cookie bằng context.route, mà Playwright WebKit không chặn được
+  // request đi qua service worker, nên phiên chỉ kiểm được trên Chromium.
+  if (context.browser()?.browserType().name() !== 'webkit') {
+    await expect(page.getByText('Xin chào, Kiểm thử offline.')).toBeVisible();
+  }
+});
+
+test.skip('tạo check-in khi offline, có mạng lại thì gửi đúng một lần', () => {
+  // docs/PWA.md test 4. Hàng đợi offline thuộc T31; bật lại và viết ca này ở T31.
+});
+
+test('không có request /api/* nào trong Cache Storage', async ({ page, context }) => {
+  await signInForTest(context, PREVIEW_URL, { displayName: 'Kiểm thử cache' });
+  await page.goto('/');
+  await waitForActiveWorker(page);
+  // Trang do service worker điều khiển: mọi request dưới đây đi qua sự kiện fetch của nó.
+  await reloadUnderWorker(page);
+  // Chromium có phiên thật (200); WebKit trả 401 vì signInForTest không gắn được cookie cho
+  // request qua service worker. Quyết định cache của sw-core chỉ theo đường dẫn nên cả hai đều kiểm.
+  const statuses = await page.evaluate(async () => {
+    const paths = [
+      '/api/account/me',
+      '/api/account/passkeys',
+      '/api/account/sessions',
+      '/api/auth/me',
+      '/api/health',
+    ];
+    return Promise.all(
+      paths.map(async (path) => (await fetch(path, { credentials: 'same-origin' })).status),
+    );
+  });
+  expect(statuses.every((status) => status > 0)).toBe(true);
+  await page.goto('/settings/security');
+  await expect(page.locator('main')).toBeVisible();
+
+  const paths = Object.values(await cachedPaths(page)).flat();
+  expect(paths.length).toBeGreaterThan(0);
+  expect(paths.filter((path) => path === '/api' || path.startsWith('/api/'))).toEqual([]);
+});
+
+test('có service worker mới: hiện banner cập nhật, không tự tải lại', async ({ page }) => {
+  await openLogin(page);
+  await waitForActiveWorker(page);
+  await reloadUnderWorker(page);
+  await page.evaluate(() => {
+    document.documentElement.dataset.testPage = 'giu-nguyen';
+  });
+
+  // Giả lập bản deploy mới: đăng ký URL khác trong cùng scope, trình duyệt cài một worker mới
+  // và để nó chờ (sw.ts không skipWaiting khi cài).
+  await page.evaluate(() => navigator.serviceWorker.register('/sw.js?ban=2', { scope: '/' }));
+  const banner = page.getByRole('region', { name: 'Bản mới' });
+  await expect(banner).toContainText('Có bản mới, cập nhật?');
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration('/');
+        return registration?.waiting?.state ?? 'không chờ';
+      }),
+    )
+    .toBe('installed');
+  await expect(page.locator('html')).toHaveAttribute('data-test-page', 'giu-nguyen');
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).not.toContain(
+    'ban=2',
+  );
+  await expectNoSeriousA11yViolations(page);
+
+  await banner.getByRole('button', { name: 'Cập nhật' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-test-page');
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? ''))
+    .toContain('ban=2');
+});
+
+test('banner cập nhật: Để sau thì ẩn, trang vẫn giữ nguyên', async ({ page }) => {
+  await openLogin(page);
+  await waitForActiveWorker(page);
+  await reloadUnderWorker(page);
+  await page.evaluate(() => {
+    document.documentElement.dataset.testPage = 'giu-nguyen';
+  });
+  await page.evaluate(() => navigator.serviceWorker.register('/sw.js?ban=2', { scope: '/' }));
+  const banner = page.getByRole('region', { name: 'Bản mới' });
+  await banner.getByRole('button', { name: 'Để sau' }).click();
+  await expect(banner).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-test-page', 'giu-nguyen');
 });

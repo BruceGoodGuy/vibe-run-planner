@@ -45,6 +45,8 @@ export function TabBar({
   if (items.length === 0 || items.length > MAX_TABS) {
     throw new Error(`TabBar cần từ 1 đến ${MAX_TABS} tab, nhận ${items.length}`);
   }
+  // `--app-safe-area-bottom` chỉ để e2e giả lập `env(safe-area-inset-bottom)` (docs/PWA.md
+  // test 7). App không đặt biến này; đừng xoá vì test cần nó.
   return (
     <nav
       aria-label={label}
@@ -74,11 +76,10 @@ export function TabBar({
           >
             {item.icon}
             {item.label}
-            {item.disabled && (
-              <span aria-hidden="true" className="text-center leading-tight">
-                Chưa khả dụng
-              </span>
-            )}
+            {/* Không aria-hidden: trình đọc màn hình cần nghe lý do tab bị mờ ("Plan Chưa khả dụng").
+                Khoảng trắng tách hai từ trong tên truy cập; flex không vẽ nó. */}
+            {item.disabled && ' '}
+            {item.disabled && <span className="text-center leading-tight">Chưa khả dụng</span>}
             {item.badge !== undefined && item.badge > 0 && (
               <>
                 <span

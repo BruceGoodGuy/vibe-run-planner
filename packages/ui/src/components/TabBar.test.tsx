@@ -25,7 +25,8 @@ describe('TabBar', () => {
 
   it('giữ tab chưa khả dụng trong thanh điều hướng và bỏ đích bấm', () => {
     render(<TabBar items={[{ ...items[1]!, disabled: true }]} currentHref="/plans" />);
-    const tab = screen.getByRole('link', { name: 'Plan' });
+    // Lý do tab bị mờ nằm trong tên truy cập, trình đọc màn hình đọc được.
+    const tab = screen.getByRole('link', { name: 'Plan Chưa khả dụng' });
     expect(tab).toHaveTextContent('Chưa khả dụng');
     expect(tab).toHaveAttribute('aria-disabled', 'true');
     expect(tab).not.toHaveAttribute('href');

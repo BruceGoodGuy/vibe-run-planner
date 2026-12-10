@@ -17,7 +17,7 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
-import { PwaNotices, useInstall, useOnline } from '../pwa';
+import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 
 const SECURITY_PATH = '/settings/security';
 const tabs: ReadonlyArray<TabItem> = [
@@ -31,6 +31,8 @@ const tabs: ReadonlyArray<TabItem> = [
 type View =
   | { readonly kind: 'loading' }
   | { readonly kind: 'signed-out' }
+  /** Không gọi được máy chủ: hiện khung app (từ service worker) thay vì màn đăng nhập. */
+  | { readonly kind: 'offline' }
   | { readonly kind: 'signed-in'; readonly me: MeResponse };
 
 /** Đường dẫn hiện tại, đổi bằng `navigate` cho luồng đăng nhập và đăng xuất. */
@@ -50,7 +52,8 @@ function usePath() {
 
 async function loadView(): Promise<View> {
   const me = await authApi.me();
-  return me.ok ? { kind: 'signed-in', me: me.value } : { kind: 'signed-out' };
+  if (me.ok) return { kind: 'signed-in', me: me.value };
+  return me.error.code === 'network' ? { kind: 'offline' } : { kind: 'signed-out' };
 }
 
 /** Cổng đăng nhập: chưa có phiên thì hiện màn đăng nhập (hoặc thiết lập ở `/setup`). */
@@ -59,6 +62,7 @@ export function App() {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const online = useOnline();
   const install = useInstall();
+  const serviceWorker = useServiceWorker();
 
   const refresh = useCallback(async () => {
     setView(await loadView());
@@ -74,6 +78,15 @@ export function App() {
     };
   }, []);
 
+  // Có mạng lại sau khi mở app offline: hỏi lại máy chủ để biết đã đăng nhập chưa.
+  const offlineView = view.kind === 'offline';
+  useEffect(() => {
+    if (!offlineView) return;
+    const onOnline = () => void refresh();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [offlineView, refresh]);
+
   const signedIn = useCallback(() => {
     navigate('/');
     void refresh();
@@ -82,6 +95,7 @@ export function App() {
   const signedOut = useCallback(() => {
     navigate('/');
     setView({ kind: 'signed-out' });
+    void clearOfflineData();
   }, [navigate]);
 
   function onNavigationClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -100,7 +114,7 @@ export function App() {
   }
 
   if (view.kind === 'loading') return <main aria-busy="true" />;
-  const notices = <PwaNotices online={online} {...install} />;
+  const notices = <PwaNotices online={online} {...install} {...serviceWorker} />;
   if (view.kind === 'signed-out') {
     return path === '/setup' ? (
       <SetupScreen onSignedIn={signedIn} />
@@ -119,12 +133,20 @@ export function App() {
           <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-6">
             <h1 className="m-0 text-[28px] font-bold">Hôm nay</h1>
             {notices}
-            <Card as="div">
-              <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
-              <Button href={SECURITY_PATH} variant="secondary" onClick={onNavigationClick}>
-                Cài đặt bảo mật
-              </Button>
-            </Card>
+            {view.kind === 'offline' ? (
+              <Card as="div">
+                <p className="m-0 text-base text-ink-2">
+                  Chưa tải được dữ liệu vì đang offline. App sẽ tự tải lại khi có mạng.
+                </p>
+              </Card>
+            ) : (
+              <Card as="div">
+                <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
+                <Button href={SECURITY_PATH} variant="secondary" onClick={onNavigationClick}>
+                  Cài đặt bảo mật
+                </Button>
+              </Card>
+            )}
           </main>
         )}
       </div>
