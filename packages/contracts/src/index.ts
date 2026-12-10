@@ -28,6 +28,7 @@ export {
   type GoalLevel,
   type GoalMode,
   type GoalNoteCode,
+  type GoalProgressSuppressionReason,
   type GoalSourceId,
   type GoalStep,
   type GoalStepCode,
@@ -96,10 +97,25 @@ export {
 export { HealthResponseSchema, type HealthResponse } from './health';
 export { LocalDateSchema, type LocalDate } from './local-date';
 export {
+  CrazyPreviewRequestSchema,
+  CrazyPreviewResponseSchema,
+  CrazyTooLongSchema,
+  type CrazyPreviewRequest,
+  type CrazyPreviewResponse,
+  type CrazyTooLong,
+} from './crazy-preview';
+export {
+  CrazyPlanInputSchema,
+  CrazyPlanPreviewSchema,
+  CrazyPlanSnapshotSchema,
   PlanPreparationInputSchema,
   PlanPreparationSnapshotSchema,
+  type CrazyPlanInput,
+  type CrazyPlanPreview,
+  type CrazyPlanSnapshot,
   type PlanPreparationInput,
   type PlanPreparationSnapshot,
+  type WorkoutTrace,
 } from './plan';
 export {
   PlanCheckSchema,
