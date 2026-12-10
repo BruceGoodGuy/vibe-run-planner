@@ -9,5 +9,5 @@ export interface PlanReadinessSource {
 }
 
 export interface PlanCheckSources extends PlanInputSource, PlanReadinessSource {
-  readonly today: () => string;
+  readonly today: () => LocalDate;
 }

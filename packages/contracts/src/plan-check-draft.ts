@@ -4,7 +4,7 @@ import { PlanCheckSchema } from './plan-check';
 export const PlanCheckDraftSchema = z.strictObject({
   check: PlanCheckSchema,
   plan: z.strictObject({
-    distanceM: z.int().positive(),
+    distanceM: z.number().positive(),
     daysToRace: z.int().positive(),
   }),
 });

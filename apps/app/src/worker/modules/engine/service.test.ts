@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { generatePlan, preparePlan } from './service';
+import { LocalDateSchema, PlanCheckDraftSchema } from '@run-planner/contracts';
+import { describe, expect, it, vi } from 'vitest';
+import type { PlanCheckSources } from './ports';
+import { checkPlanDraft, generatePlan, preparePlan } from './service';
 
 const fakeSource = {
   race: { distanceM: 10000, date: '2027-01-06', forecastTemperatureC: 28.5 },
@@ -93,17 +95,19 @@ describe('use-case chuẩn bị plan', () => {
   });
 });
 
+const planInputs = {
+  ...fakeSource,
+  availability: [
+    { weekday: 2, maxMinutes: 75 },
+    { weekday: 4, maxMinutes: 75 },
+    { weekday: 6, maxMinutes: 75 },
+    { weekday: 7, maxMinutes: 100 },
+  ],
+  race: { distanceM: 10000, date: '2027-02-21' },
+};
+
 it('sinh bản nháp từ snapshot đã kiểm và giữ nguyên hash lẫn byte plan', async () => {
-  const inputs = {
-    ...fakeSource,
-    availability: [
-      { weekday: 2, maxMinutes: 75 },
-      { weekday: 4, maxMinutes: 75 },
-      { weekday: 6, maxMinutes: 75 },
-      { weekday: 7, maxMinutes: 100 },
-    ],
-    race: { distanceM: 10000, date: '2027-02-21' },
-  };
+  const inputs = planInputs;
   const today = () => '2026-12-17';
   const result = await generatePlan({ loadInputs: () => Promise.resolve(inputs), today });
   expect(result).toMatchObject({
@@ -114,4 +118,65 @@ it('sinh bản nháp từ snapshot đã kiểm và giữ nguyên hash lẫn byte
   expect(JSON.stringify(result)).toBe(
     JSON.stringify(await generatePlan({ loadInputs: () => Promise.resolve(reordered), today })),
   );
+});
+
+describe('checkPlanDraft', () => {
+  const date = LocalDateSchema.parse('2026-12-17');
+  const userId = 'runner';
+  const sources: PlanCheckSources = {
+    today: () => date,
+    loadInputs: () => Promise.resolve(planInputs),
+    loadReadiness: () => Promise.resolve(null),
+  };
+
+  it('trả DTO cho bán marathon với cự ly 21.097,5 m và dùng cùng người dùng ở hai nguồn', async () => {
+    const loadInputs = vi.fn(() =>
+      Promise.resolve({ ...planInputs, race: { distanceM: 21097.5, date: '2027-03-28' } }),
+    );
+    const loadReadiness = vi.fn(sources.loadReadiness.bind(sources));
+    const result = await checkPlanDraft(userId, { ...sources, loadInputs, loadReadiness });
+
+    expect(result).toMatchObject({ ok: true, value: { plan: { distanceM: 21097.5 } } });
+    expect(loadInputs).toHaveBeenCalledExactlyOnceWith(userId);
+    expect(loadReadiness).toHaveBeenCalledExactlyOnceWith(userId, date);
+  });
+
+  it('trả plan_inputs_unavailable khi dữ liệu sẵn sàng sai schema', async () => {
+    const result = await checkPlanDraft(userId, {
+      ...sources,
+      loadReadiness: () => Promise.resolve([{ code: 'race', status: 'invalid' }]),
+    });
+    expect(result).toEqual({ ok: false, error: 'plan_inputs_unavailable' });
+  });
+
+  it('trả plan_inputs_unavailable khi dữ liệu đầu vào sai schema', async () => {
+    const result = await checkPlanDraft(userId, {
+      ...sources,
+      loadInputs: () => Promise.resolve({ ...planInputs, parQPositive: 'no' }),
+    });
+    expect(result).toEqual({ ok: false, error: 'plan_inputs_unavailable' });
+  });
+
+  it('trả plan_generation_failed khi domain từ chối ngày đua quá gần', async () => {
+    const result = await checkPlanDraft(userId, {
+      ...sources,
+      loadInputs: () =>
+        Promise.resolve({ ...planInputs, race: { ...planInputs.race, date: '2026-12-18' } }),
+    });
+    expect(result).toEqual({ ok: false, error: 'plan_generation_failed' });
+  });
+
+  it('trả plan_generation_failed khi DTO không qua schema', async () => {
+    const rejected = PlanCheckDraftSchema.safeParse(null);
+    const parseDraft = vi.spyOn(PlanCheckDraftSchema, 'safeParse').mockReturnValueOnce(rejected);
+    try {
+      expect(await checkPlanDraft(userId, sources)).toEqual({
+        ok: false,
+        error: 'plan_generation_failed',
+      });
+      expect(parseDraft).toHaveBeenCalledOnce();
+    } finally {
+      parseDraft.mockRestore();
+    }
+  });
 });

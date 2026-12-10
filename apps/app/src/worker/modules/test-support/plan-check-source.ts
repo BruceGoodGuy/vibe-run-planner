@@ -1,4 +1,5 @@
 import {
+  LocalDateSchema,
   RequiredDataCodeSchema,
   type PlanPreparationInput,
   type RequiredDataItem,
@@ -35,9 +36,10 @@ const requiredData: RequiredDataItem[] = RequiredDataCodeSchema.options.map((cod
   code,
   status: code === 'race_forecast' ? 'missing' : 'ok',
 }));
+const today = LocalDateSchema.parse('2026-12-17');
 
 export const testPlanCheckSources: PlanCheckSources = {
-  today: () => '2026-12-17',
+  today: () => today,
   loadInputs: () => Promise.resolve(inputs),
   loadReadiness: () => Promise.resolve(requiredData),
 };

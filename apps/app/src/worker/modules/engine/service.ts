@@ -114,13 +114,12 @@ export async function checkPlanDraft(
   const plan = generateStandardPlan(snapshot.value);
   if (!plan.ok) return err('plan_generation_failed');
 
-  return ok(
-    PlanCheckDraftSchema.parse({
-      check: validatePlan(plan.value, snapshot.value, { requiredData: requiredData.data }),
-      plan: {
-        distanceM: plan.value.race.distanceM,
-        daysToRace: daysBetween(snapshot.value.today, plan.value.race.date),
-      },
-    }),
-  );
+  const draft = PlanCheckDraftSchema.safeParse({
+    check: validatePlan(plan.value, snapshot.value, { requiredData: requiredData.data }),
+    plan: {
+      distanceM: plan.value.race.distanceM,
+      daysToRace: daysBetween(snapshot.value.today, plan.value.race.date),
+    },
+  });
+  return draft.success ? ok(draft.data) : err('plan_generation_failed');
 }
