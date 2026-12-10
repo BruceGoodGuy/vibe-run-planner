@@ -4,6 +4,8 @@ import {
   GoalInputSchema,
   HealthResponseSchema,
   LocalDateSchema,
+  PlanCheckSchema,
+  RULE_CODES,
   WorkerVarsSchema,
   err,
   ok,
@@ -86,5 +88,44 @@ describe('GoalInputSchema', () => {
 
   it('từ chối trường lạ (strict)', () => {
     expect(GoalInputSchema.safeParse({ ...valid, extra: 1 }).success).toBe(false);
+  });
+});
+
+describe('PlanCheckSchema', () => {
+  const result = (code: string) => ({
+    code,
+    status: 'pass',
+    severity: 'block',
+    evidence: 'app_rule',
+    sources: ['app-rule'],
+    unit: 'count',
+    actual: 2,
+    threshold: { min: null, max: 3 },
+    violations: [],
+  });
+
+  it('nhận đủ 15 kết quả theo thứ tự V01–V15', () => {
+    const parsed = PlanCheckSchema.safeParse({
+      engineVersion: 7,
+      approvable: true,
+      results: RULE_CODES.map(result),
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it('từ chối thiếu mã, sai thứ tự hay trường lạ', () => {
+    const results = RULE_CODES.map(result);
+    for (const bad of [
+      results.slice(1),
+      [results[1], results[0], ...results.slice(2)],
+      [{ ...results[0], note: 'x' }, ...results.slice(1)],
+    ]) {
+      const parsed = PlanCheckSchema.safeParse({
+        engineVersion: 7,
+        approvable: true,
+        results: bad,
+      });
+      expect(parsed.success).toBe(false);
+    }
   });
 });

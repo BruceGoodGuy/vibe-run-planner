@@ -69,13 +69,13 @@ export const GOAL_RULES = {
   /** Spec §3.4: tối đa 0,5% cho Crazy mode dưới 4 tuần. */
   crazyProgressCap: 0.005,
   crazyMaxDaysForCap: 27,
+  standardProgressPerQualityWeek: 0.005,
+  standardProgressCap: 0.02,
   /** An toàn = Mục tiêu × 102/100, làm tròn lên 30 s. */
   safePercent: 102,
   /** Tham vọng = Mục tiêu × 98,5/100, làm tròn xuống 30 s. */
   ambitiousPerMille: 985,
   levelRoundingS: 30,
-  /** Điều kiện Tham vọng dùng ngưỡng nóng sẵn có của spec §2.2. */
-  ambitiousMaxTemperatureC: BENCHMARK_RULES.maxTemperatureC,
   /** Spec §3.2: chạy dài nhất dưới 75% cự ly HM, hoặc dưới 24 km cho marathon, thì ghi chú. */
   longRunMinFractionHm: 0.75,
   longRunMinMarathonKm: 24,
@@ -126,10 +126,18 @@ export function paceSPerKm(timeS: number, distanceM: number): number {
 }
 
 /**
- * Trần phần tiến bộ (spec §3.4), dùng chung cho mục tiêu và cho V12 (T16). Hiện chỉ có trần Crazy
- * còn tối đa 27 ngày; các trường hợp khác trả 0 cho tới khi T14 chốt "trần chung theo cự ly".
+ * Trần phần tiến bộ (spec §3.4). Plan thường truyền số tuần chất lượng đã xếp.
  */
-export function progressCapFraction(mode: GoalMode, daysToRace: number): number {
+export function progressCapFraction(mode: GoalMode, daysToRace: number, qualityWeeks = 0): number {
+  if (mode === 'standard') {
+    if (!Number.isSafeInteger(qualityWeeks) || qualityWeeks < 0) {
+      throw new RangeError('progressCapFraction: số tuần chất lượng không hợp lệ');
+    }
+    return Math.min(
+      GOAL_RULES.standardProgressCap,
+      qualityWeeks * GOAL_RULES.standardProgressPerQualityWeek,
+    );
+  }
   return mode === 'crazy' && daysToRace <= GOAL_RULES.crazyMaxDaysForCap
     ? GOAL_RULES.crazyProgressCap
     : 0;
@@ -153,11 +161,7 @@ function levels(targetS: number, raceDistanceM: number): GoalBreakdown['levels']
   return [
     level('safe', safeS, base),
     level('target', targetS, target),
-    level('ambitious', ambitiousS, [
-      ...target,
-      { code: 'RACE_TEMPERATURE_AT_MOST', maxC: r.ambitiousMaxTemperatureC },
-      { code: 'HEALTHY_TAPER' },
-    ]),
+    level('ambitious', ambitiousS, [...target, { code: 'HEALTHY_TAPER' }]),
   ];
 }
 
@@ -252,7 +256,11 @@ function conversionSteps(input: GoalInput, notes: GoalNoteCode[]): Result<GoalSt
  * tới giây) → sức bền HM (không cộng, chỉ ghi chú) → dự báo nhiệt ngày đua → tiến bộ có
  * trần (làm tròn xuống tới giây). Taper không cộng thêm (spec §3.4, Penn 2026-12-08).
  */
-export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBreakdown, GoalError> {
+export function computeGoal(
+  input: GoalInput,
+  today: LocalDate,
+  qualityWeeks?: number,
+): Result<GoalBreakdown, GoalError> {
   assertValidInput(input);
   const { benchmark, race, mode } = input;
   const forecast = race.forecastTemperatureC;
@@ -276,8 +284,8 @@ export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBrea
   else if (forecast > BENCHMARK_RULES.maxTemperatureC) notes.push('RACE_FORECAST_HOT');
   const heat = forecastHeatStep(race, conversionS, notes);
 
-  const capFraction = progressCapFraction(mode, daysToRace);
-  if (capFraction === 0) notes.push('PROGRESS_RULE_PENDING');
+  const capFraction = progressCapFraction(mode, daysToRace, qualityWeeks);
+  if (capFraction === 0 && qualityWeeks === undefined) notes.push('PROGRESS_RULE_PENDING');
   // Làm tròn xuống tới giây: không vượt trần, và mốc chậm hơn không bao giờ ra mục tiêu nhanh hơn
   // (làm tròn 5 s làm phần tiến bộ nhảy 5 s một lần, phá tính đơn điệu).
   const progressS = Math.floor(conversionS * capFraction);
@@ -285,7 +293,12 @@ export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBrea
   steps.push(heat, {
     code: 'PROGRESS',
     deltaS: progressS === 0 ? 0 : -progressS,
-    inputs: { capFraction, daysToRace, mode },
+    inputs: {
+      capFraction,
+      daysToRace,
+      mode,
+      ...(qualityWeeks === undefined ? {} : { qualityWeeks }),
+    },
     source: 'app-rule',
     evidence: 'app_rule',
   });

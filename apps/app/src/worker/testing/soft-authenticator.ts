@@ -81,6 +81,21 @@ export async function softAuthenticator(origin: string, opts: SoftAuthenticatorO
   let userHandle: string | undefined;
   const flags = 0x01 | (opts.userVerified === false ? 0 : 0x04); // UP | UV
 
+  async function coseKey() {
+    const pub = new Uint8Array(
+      (await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer,
+    );
+    return cbor(
+      new Map<Cbor, Cbor>([
+        [1, 2],
+        [3, -7],
+        [-1, 1],
+        [-2, pub.slice(1, 33)],
+        [-3, pub.slice(33, 65)],
+      ]),
+    );
+  }
+
   const clientData = (type: string, challenge: string, o = origin) =>
     enc.encode(JSON.stringify({ type, challenge, origin: o, crossOrigin: false }));
 
@@ -91,22 +106,28 @@ export async function softAuthenticator(origin: string, opts: SoftAuthenticatorO
       signCount = n;
     },
 
+    /**
+     * Khoá của passkey này cho e2e (T07): khoá công khai COSE (base64url) để gắn vào người dùng
+     * test, khoá bí mật PKCS#8 (base64) để nạp vào passkey ảo của Chromium (CDP).
+     */
+    async exportForTest() {
+      const pkcs8 = new Uint8Array(
+        (await crypto.subtle.exportKey('pkcs8', keys.privateKey)) as ArrayBuffer,
+      );
+      let bin = '';
+      for (const b of pkcs8) bin += String.fromCharCode(b);
+      return {
+        credentialId: b64url(credentialId),
+        publicKey: b64url(await coseKey()),
+        privateKeyPkcs8: btoa(bin),
+      };
+    },
+
     async create(raw: Record<string, unknown>, o = origin): Promise<RegistrationResponse> {
       const options = raw as unknown as Options;
       userHandle = options.user?.id;
       const rpId = options.rp?.id ?? new URL(origin).hostname;
-      const pub = new Uint8Array(
-        (await crypto.subtle.exportKey('raw', keys.publicKey)) as ArrayBuffer,
-      );
-      const coseKey = cbor(
-        new Map<Cbor, Cbor>([
-          [1, 2],
-          [3, -7],
-          [-1, 1],
-          [-2, pub.slice(1, 33)],
-          [-3, pub.slice(33, 65)],
-        ]),
-      );
+      const cose = await coseKey();
       const authData = concat(
         await sha256(enc.encode(rpId)),
         new Uint8Array([flags | 0x40]), // AT: có dữ liệu credential
@@ -114,7 +135,7 @@ export async function softAuthenticator(origin: string, opts: SoftAuthenticatorO
         new Uint8Array(16), // AAGUID rỗng (attestation none)
         new Uint8Array([0, credentialId.length]),
         credentialId,
-        coseKey,
+        cose,
       );
       const attestationObject = cbor(
         new Map<Cbor, Cbor>([

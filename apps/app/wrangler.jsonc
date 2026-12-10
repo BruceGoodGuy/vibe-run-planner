@@ -16,7 +16,13 @@
     "run_worker_first": true,
   },
   // Không phải secret. Secret đặt bằng `gh secret set --env production` (CI) và .dev.vars (local).
-  "vars": { "ENV": "production" },
+  // T07: site key Turnstile công khai (widget cho vibe-run-planner.khoauth.workers.dev) và địa chỉ
+  // gửi thử của Resend (chưa xác minh tên miền). Địa chỉ nhận là secret MAIL_TO vì repo công khai.
+  "vars": {
+    "ENV": "production",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGo8Fd-VxQTdirnN",
+    "MAIL_FROM": "onboarding@resend.dev",
+  },
   // Workers Rate Limiting: mỗi binding một ngưỡng; khoá = IP + route (middleware rate-limit).
   // period chỉ nhận 10 hoặc 60 giây. namespace_id là số nguyên duy nhất trong account.
   "ratelimits": [
@@ -47,6 +53,11 @@
       "vars": {
         "ENV": "test",
         "SETUP_TOKEN": "e2e-thiet-lap-khong-phai-secret-0123456789", // gitleaks:allow
+        // T07: khoá test công khai của Cloudflare (luôn qua; Siteverify trả hostname example.com).
+        // https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+        "TURNSTILE_SECRET": "1x0000000000000000000000000000000AA", // gitleaks:allow
+        "IP_HASH_KEY": "e2e-khoa-bam-ip-khong-phai-secret-0123456789", // gitleaks:allow
       },
       "ratelimits": [
         {

@@ -79,6 +79,18 @@ function harness(overrides: Record<string, unknown> = {}, deps: Partial<AppDeps>
     return call('POST', '/api/auth/login/verify', { body: { response: await device.get(opts) } });
   }
 
+  /** Xác minh passkey lại cho một thao tác: body `{ reauth }` của thao tác đó. */
+  async function reauth(
+    cookie: string,
+    device: Awaited<ReturnType<typeof softAuthenticator>>,
+    purpose: 'replace_recovery' | 'add_passkey' | 'remove_passkey',
+  ) {
+    const opts = await options(
+      await call('POST', '/api/account/reauth/options', { cookie, body: { purpose } }),
+    );
+    return { reauth: await device.get(opts) };
+  }
+
   return {
     call,
     json,
@@ -86,6 +98,7 @@ function harness(overrides: Record<string, unknown> = {}, deps: Partial<AppDeps>
     sessionOf,
     setup,
     login,
+    reauth,
     advance: (ms: number) => {
       now += ms;
     },
@@ -200,6 +213,7 @@ describe('cookie phiên (SECURITY §1)', () => {
     const out = await h.call('POST', '/api/auth/logout', { cookie });
     expect(out.status).toBe(204);
     expect(out.headers.get('Set-Cookie')).toMatch(/__Host-session=;.*Max-Age=0/);
+    expect(out.headers.get('Set-Cookie')).toMatch(/__Host-recovery=;.*Max-Age=0/);
     expect((await h.call('GET', '/api/account/me', { cookie })).status).toBe(401);
   });
 });
@@ -302,6 +316,38 @@ describe('đăng nhập bằng passkey', () => {
   });
 });
 
+describe('nhật ký đăng nhập của tài khoản', () => {
+  it('chỉ trả lượt của người đang đăng nhập, mới nhất trước và không lưu cache', async () => {
+    const h = harness({ ENV: 'test' });
+    const path = '/api/account/login-log';
+    expect((await h.call('GET', path)).status).toBe(401);
+    const { device, cookie } = await h.setup();
+    const other = h.sessionOf(await h.call('POST', '/api/__test__/session', { body: {} }));
+    h.advance(1_000);
+    expect((await h.login(device)).status).toBe(200);
+
+    const listing = await h.call('GET', path, { cookie });
+    expect(listing.status).toBe(200);
+    expect(listing.headers.get('Cache-Control')).toBe('no-store');
+    const entry = {
+      id: expect.any(String) as unknown,
+      at: new Date(START).toISOString(),
+      method: 'passkey',
+      result: 'ok',
+      deviceLabel: 'Safari · iPhone',
+      country: null,
+    };
+    expect(await h.json(listing)).toEqual({
+      entries: [{ ...entry, at: new Date(START + 1_000).toISOString() }, entry],
+      events: [],
+    });
+    expect(await h.json(await h.call('GET', path, { cookie: other }))).toEqual({
+      entries: [],
+      events: [],
+    });
+  });
+});
+
 describe('phiên hết hạn hoặc bị thu hồi thì 401 ngay', () => {
   it('quá 30 ngày thì 401', async () => {
     const h = harness();
@@ -343,8 +389,13 @@ describe('thêm passkey từ thiết bị đã đăng nhập', () => {
     const h = harness();
     expect((await h.call('POST', '/api/account/passkeys/options')).status).toBe(401);
 
-    const { cookie } = await h.setup();
-    const opts = await h.options(await h.call('POST', '/api/account/passkeys/options', { cookie }));
+    const { device, cookie } = await h.setup();
+    const opts = await h.options(
+      await h.call('POST', '/api/account/passkeys/options', {
+        cookie,
+        body: await h.reauth(cookie, device, 'add_passkey'),
+      }),
+    );
     const laptop = await softAuthenticator(ORIGIN);
     const added = await h.call('POST', '/api/account/passkeys/verify', {
       cookie,
@@ -357,39 +408,105 @@ describe('thêm passkey từ thiết bị đã đăng nhập', () => {
     const passkeys = list.passkeys as { id: string }[];
     expect(passkeys).toHaveLength(2);
     const [first, second] = passkeys;
-    expect((await h.call('DELETE', `/api/account/passkeys/${first?.id}`, { cookie })).status).toBe(
-      204,
-    );
-    const last = await h.call('DELETE', `/api/account/passkeys/${second?.id}`, { cookie });
+    const removed = await h.call('DELETE', `/api/account/passkeys/${first?.id}`, {
+      cookie,
+      body: await h.reauth(cookie, laptop, 'remove_passkey'),
+    });
+    expect(removed.status).toBe(204);
+    const last = await h.call('DELETE', `/api/account/passkeys/${second?.id}`, {
+      cookie,
+      body: await h.reauth(cookie, laptop, 'remove_passkey'),
+    });
     expect(last.status).toBe(409);
     expect(await last.json()).toMatchObject({ error: { code: 'last_passkey' } });
+
+    // Thêm passkey ghi sự kiện vào nhật ký MSecurity.
+    const log = await h.json(await h.call('GET', '/api/account/login-log', { cookie }));
+    expect(log.events).toEqual([expect.objectContaining({ event: 'passkey_added' })]);
   });
 
   it('options thêm passkey loại trừ passkey đã có (không đăng ký lại trên cùng máy)', async () => {
     const h = harness();
     const { device, cookie } = await h.setup();
-    const opts = await h.options(await h.call('POST', '/api/account/passkeys/options', { cookie }));
+    const opts = await h.options(
+      await h.call('POST', '/api/account/passkeys/options', {
+        cookie,
+        body: await h.reauth(cookie, device, 'add_passkey'),
+      }),
+    );
     expect(opts.excludeCredentials).toEqual([expect.objectContaining({ id: device.credentialId })]);
   });
 
-  it('challenge thêm passkey gắn với người dùng: phiên của người khác không dùng được', async () => {
+  it('challenge đăng ký gắn với phiên: phiên khác (kể cả của người khác) không dùng được', async () => {
     const h = harness({ ENV: 'test' }); // bật /api/__test__/session để có người dùng thứ hai
-    const { cookie } = await h.setup();
-    const opts = await h.options(await h.call('POST', '/api/account/passkeys/options', { cookie }));
+    const { device, cookie } = await h.setup();
+    const opts = await h.options(
+      await h.call('POST', '/api/account/passkeys/options', {
+        cookie,
+        body: await h.reauth(cookie, device, 'add_passkey'),
+      }),
+    );
     const other = (await h.json(await h.call('POST', '/api/__test__/session', { body: {} })))
       .sessionId as string;
+    const sameUserOtherSession = h.sessionOf(await h.login(device));
     const laptop = await softAuthenticator(ORIGIN);
     const response = await laptop.create(opts);
-    const stolen = await h.call('POST', '/api/account/passkeys/verify', {
-      cookie: other,
-      body: { response },
-    });
-    expect(stolen.status).toBe(400);
-    // Challenge của người A không bị tiêu: chính A vẫn dùng được.
+    for (const thief of [other, sameUserOtherSession]) {
+      const stolen = await h.call('POST', '/api/account/passkeys/verify', {
+        cookie: thief,
+        body: { response },
+      });
+      expect(stolen.status).toBe(400);
+    }
+    // Challenge của phiên A không bị tiêu: chính phiên đó vẫn dùng được.
     const mine = await h.call('POST', '/api/account/passkeys/verify', {
       cookie,
       body: { response },
     });
     expect(mine.status).toBe(201);
+  });
+});
+
+describe('xác minh passkey lại trước thao tác nhạy cảm', () => {
+  it('thiếu, sai mục đích, dùng lại hay ký từ phiên khác đều bị từ chối', async () => {
+    const h = harness();
+    const { device, cookie } = await h.setup();
+    const otherSession = h.sessionOf(await h.login(device));
+    const passkeys = (await h.json(await h.call('GET', '/api/account/passkeys', { cookie })))
+      .passkeys as { id: string }[];
+    const id = passkeys[0]?.id;
+
+    // Thiếu reauth: body sai.
+    expect((await h.call('POST', '/api/account/passkeys/options', { cookie })).status).toBe(400);
+    expect((await h.call('DELETE', `/api/account/passkeys/${id}`, { cookie })).status).toBe(400);
+    // Sai mục đích.
+    const forAdd = await h.reauth(cookie, device, 'add_passkey');
+    const wrong = await h.call('POST', '/api/account/recovery-codes', { cookie, body: forAdd });
+    expect(wrong.status).toBe(403);
+    expect(await wrong.json()).toMatchObject({ error: { code: 'reauth_failed' } });
+    // Challenge của phiên này, gửi từ phiên khác.
+    const signed = await h.reauth(cookie, device, 'replace_recovery');
+    const elsewhere = await h.call('POST', '/api/account/recovery-codes', {
+      cookie: otherSession,
+      body: signed,
+    });
+    expect(elsewhere.status).toBe(403);
+    // Đúng phiên thì qua, dùng lại thì không.
+    expect(
+      (await h.call('POST', '/api/account/recovery-codes', { cookie, body: signed })).status,
+    ).toBe(201);
+    expect(
+      (await h.call('POST', '/api/account/recovery-codes', { cookie, body: signed })).status,
+    ).toBe(403);
+  });
+
+  it('challenge xác minh lại hết hạn sau 5 phút', async () => {
+    const h = harness();
+    const { device, cookie } = await h.setup();
+    const signed = await h.reauth(cookie, device, 'replace_recovery');
+    h.advance(5 * 60 * 1000);
+    expect(
+      (await h.call('POST', '/api/account/recovery-codes', { cookie, body: signed })).status,
+    ).toBe(403);
   });
 });

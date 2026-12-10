@@ -1,10 +1,10 @@
 // Hook dùng chung (.claude/hooks) chạy như thật: tiến trình node riêng, gốc repo là thư mục tạm (T34).
-import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { git as gitIn, spawnClean } from './git-env.mjs';
 
 const hooksDir = join(dirname(fileURLToPath(import.meta.url)), '../../.claude/hooks');
 const dirs = [];
@@ -15,14 +15,14 @@ afterEach(() => {
 function repo(branch = 'task/T99-thu') {
   const root = mkdtempSync(join(tmpdir(), 'hook-'));
   dirs.push(root);
-  const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+  const git = (...args) => gitIn(root, ...args);
   git('init', '-q');
   git('checkout', '-q', '-b', branch);
   return root;
 }
 
 function run(hook, root, input = {}) {
-  return spawnSync(process.execPath, [join(hooksDir, hook)], {
+  return spawnClean(process.execPath, [join(hooksDir, hook)], {
     cwd: root,
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
     input: JSON.stringify(input),

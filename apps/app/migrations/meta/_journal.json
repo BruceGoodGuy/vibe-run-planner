@@ -15,6 +15,13 @@
       "when": 1796740811762,
       "tag": "0001_auth_challenges",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796893825868,
+      "tag": "0002_t07_recovery",
+      "breakpoints": true
     }
   ]
 }

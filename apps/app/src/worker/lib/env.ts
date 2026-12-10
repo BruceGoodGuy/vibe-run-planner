@@ -11,6 +11,22 @@ export interface AppConfig {
   readonly db: D1Database;
   /** Mở thiết lập passkey đầu tiên (T06); không đặt thì thiết lập bị tắt. */
   readonly setupToken: string | undefined;
+  /** Luồng mã khôi phục (T07). `null` khi thiếu cấu hình: luồng tắt. */
+  readonly recovery: RecoveryConfig | null;
+  /** Resend (T07). `null` khi thiếu cấu hình: gửi email coi như lỗi. */
+  readonly mail: MailConfig | null;
+}
+
+export interface RecoveryConfig {
+  readonly turnstileSiteKey: string;
+  readonly turnstileSecret: string;
+  readonly ipHashKey: string;
+}
+
+export interface MailConfig {
+  readonly resendApiKey: string;
+  readonly from: string;
+  readonly to: string;
 }
 
 const isD1 = (value: unknown): value is D1Database =>
@@ -36,10 +52,23 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
   if (!isRateLimit(env.RATE_LIMIT_AUTH)) issues.push('RATE_LIMIT_AUTH');
   if (!isD1(env.DB)) issues.push('DB');
   if (!vars.success || issues.length > 0) return err(issues);
+  const v = vars.data;
   return ok({
-    mode: vars.data.ENV,
+    mode: v.ENV,
     rateLimiters: { api: env.RATE_LIMIT_API, auth: env.RATE_LIMIT_AUTH },
     db: env.DB,
-    setupToken: vars.data.SETUP_TOKEN,
+    setupToken: v.SETUP_TOKEN,
+    recovery:
+      v.TURNSTILE_SITE_KEY && v.TURNSTILE_SECRET && v.IP_HASH_KEY
+        ? {
+            turnstileSiteKey: v.TURNSTILE_SITE_KEY,
+            turnstileSecret: v.TURNSTILE_SECRET,
+            ipHashKey: v.IP_HASH_KEY,
+          }
+        : null,
+    mail:
+      v.RESEND_API_KEY && v.MAIL_FROM && v.MAIL_TO
+        ? { resendApiKey: v.RESEND_API_KEY, from: v.MAIL_FROM, to: v.MAIL_TO }
+        : null,
   });
 }

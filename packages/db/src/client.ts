@@ -11,6 +11,13 @@ export function createDb(d1: AnyD1Database): Db {
   return drizzle(d1, { schema });
 }
 
+/** Phiên mới cần ghi; dùng chung cho auth-repo và recovery-repo. */
+export interface NewSession {
+  readonly idHash: string;
+  readonly expiresAt: string;
+  readonly deviceLabel: string | null;
+}
+
 /** Thời gian và id truyền vào (test đóng băng được, repo không tự gọi Date.now/crypto). */
 export interface RepoDeps {
   /** ISO-8601 UTC, ví dụ `new Date().toISOString()`. */

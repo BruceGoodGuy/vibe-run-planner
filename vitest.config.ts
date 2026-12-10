@@ -16,7 +16,7 @@ export default defineConfig({
         test: {
           name: 'ui',
           environment: 'jsdom',
-          include: ['packages/ui/src/**/*.test.{ts,tsx}'],
+          include: ['packages/ui/src/**/*.test.{ts,tsx}', 'apps/app/src/web/**/*.test.tsx'],
           setupFiles: ['packages/ui/src/test-setup.ts'],
         },
       },
@@ -33,6 +33,8 @@ export default defineConfig({
           name: 'scripts',
           environment: 'node',
           include: ['scripts/**/*.test.mjs'],
+          // Bỏ GIT_* mà hook git đặt cho vitest, để test không ghi vào repo thật (T48).
+          setupFiles: ['scripts/harness/test-setup.mjs'],
         },
       },
       './apps/app/vitest.config.ts',

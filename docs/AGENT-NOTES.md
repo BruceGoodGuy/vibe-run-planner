@@ -27,6 +27,17 @@ Những điều rút ra khi làm việc với Penn, dùng chung cho Claude Code 
 
 Cách làm đúng: ghi file có các chữ đó bằng công cụ sửa file (không qua heredoc); tách lệnh `git add` và `git commit`; viết PR body ra file tạm rồi `--body-file`. Đây là chặn đúng mục đích, chỉ tách lệnh cho hợp lệ, không lách.
 
+## Worktree phụ và hook git (T48)
+Hook git đặt `GIT_DIR` và các biến `GIT_*` khác cho lệnh nó chạy, trong đó có vitest ở `pre-push`. Ngày 2026-12-10, test harness kế thừa các biến đó khi push từ worktree phụ, nên đã ghi vào `.git` thật: `core.bare = true`, `core.worktree`, nhánh rác `task/T99-thu`, ghi đè `origin/main` và `origin/HEAD`.
+- **Không commit/push từ worktree phụ cho tới khi T48 merge vào `main`.**
+- Test trong `scripts/**/*.test.mjs` gọi tiến trình con qua `scripts/harness/git-env.mjs` (`git`, `gitOut`, `spawnClean`), không import `node:child_process` trực tiếp. Có test kiểm điều này. `vitest.config.ts` còn chạy `scripts/harness/test-setup.mjs` để xoá `GIT_*` khỏi env của worker.
+- Dấu hiệu bị hỏng: git báo `core.bare and core.worktree do not make sense` hoặc `fatal: this operation must be run in a work tree`; `git branch` có `task/T99-thu`; `origin/main` trỏ commit lạ ("init", "x").
+- Khôi phục (ở worktree chính, dừng mọi agent khác trước):
+  1. `git config core.bare false` và `git config --unset core.worktree`;
+  2. `git switch <nhánh đang làm>`, rồi xoá nhánh rác bằng `git branch -D task/T99-thu`;
+  3. `git fetch origin` (lấy lại `origin/main` đúng), rồi `git remote set-head origin main`;
+  4. kiểm lại bằng `git config --local --list` và `git for-each-ref refs/remotes/origin`.
+
 ## Tăng tốc `/task` (Penn chọn 2026-12-08)
 - Giữ đủ các bước, nhưng chạy song song `security-reviewer`, `code-reviewer` (cùng `ui-reviewer`, `science-checker` khi cần) trong một lượt, rồi sửa gộp một lần.
 - Soát một lần khi task đã đủ phần, không soát từng nửa.

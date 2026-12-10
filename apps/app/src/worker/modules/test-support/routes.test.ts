@@ -23,12 +23,13 @@ describe('testSupportRoutes', () => {
     expect(res.status).toBe(200);
   });
 
-  // Hai endpoint POST nguy hiểm hơn /ping: tạo phiên không qua passkey và xoá mọi người dùng.
+  // Các endpoint POST nguy hiểm hơn /ping: tạo phiên hay gắn passkey không qua WebAuthn, xoá người dùng.
   const cases = ['production', 'development'].flatMap((mode) =>
     (
       [
         ['GET', '/api/__test__/ping'],
         ['POST', '/api/__test__/session'],
+        ['POST', '/api/__test__/passkey'],
         ['POST', '/api/__test__/reset-auth'],
       ] as const
     ).map(([method, path]) => ({ mode, method, path })),
