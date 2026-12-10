@@ -33,7 +33,9 @@ Mỗi plan lưu kèm:
 | Chấn thương | Đau hiện tại (0–10, theo vị trí), chấn thương trong 6 tháng | Người dùng nhập | Hỏi lại mỗi lần tạo plan |
 | Sức khoẻ | Bảng câu hỏi PAR-Q+ | Người dùng nhập | 12 tháng |
 
-PAR-Q+ có câu trả lời "Có" thì app không lập plan cường độ cao. App khuyên hỏi bác sĩ trước và chỉ cho phép plan chạy nhẹ.
+PAR-Q+ có câu trả lời "Có" thì app khuyên hỏi bác sĩ trước và chỉ cho phép chạy E, kể cả khi chưa có mốc hoặc mốc đã quá hạn. Chấm E bằng vùng nhịp tim đo được nếu có HRmax hoặc LTHR, nếu thiếu cả hai thì dùng RPE 2–3/10. Trong trường hợp này không xếp test hết sức hoặc đặt mục tiêu thành tích.
+
+Khi chưa có dự báo nhiệt, plan vẫn có thể sinh từ các đầu vào còn lại. Mục tiêu ghi `RACE_FORECAST_UNKNOWN` và `HEAT_NOT_APPLIED` theo mục 3.5.
 
 ### 1.2 Không bắt buộc (có thì plan chính xác hơn)
 
@@ -130,12 +132,13 @@ Code đối chiếu ở `packages/domain/src/benchmark/heat-adjustment.ts` và `
 ### 3.4 Phần tiến bộ được tính vào mục tiêu
 - Chỉ được tính một phần nhỏ và có trần:
   - tối đa 0,5% cho Crazy mode dưới 4 tuần;
-  - tối đa khoảng 0,5% mỗi tuần tập chất lượng cho plan dài, với trần chung theo cự ly.
+  - plan thường tính 0,5% cho mỗi tuần chất lượng, tối đa 2% cho mọi cự ly. Tuần chất lượng có đủ bài nặng theo lịch của giai đoạn và lịch rảnh sau khi áp dụng giới hạn số buổi. Tuần hồi phục và tuần chứa taper không tính.
 - Đây là quy tắc thận trọng của app, không phải kết quả nghiên cứu.
 - Lợi ích từ taper không cộng thêm nếu mốc thành tích đã được chạy khi chân còn tươi.
-- **Đang cài (T13):**
+- **Cách tính (T13, T14):**
   - Crazy mode còn tối đa 27 ngày: trần 0,5% của thời gian quy đổi.
-  - Crazy từ 28 ngày trở lên và plan dài: chưa có số cho "trần chung theo cự ly" nên **chưa cộng tiến bộ** (0 s, ghi chú `PROGRESS_RULE_PENDING`); chốt ở T14.
+  - Crazy từ 28 ngày trở lên và phép tính mục tiêu riêng khi chưa có lịch plan thường ghi 0 s và `PROGRESS_RULE_PENDING`.
+  - Tính phần tiến bộ trên thời gian quy đổi trước hiệu chỉnh nhiệt, làm tròn xuống tới giây rồi trừ khỏi mục tiêu. Dòng `PROGRESS` của plan thường ghi số tuần chất lượng và tỷ lệ áp dụng.
   - Taper không bao giờ cộng thêm. Mốc chạy khi chân không tươi (cờ thiếu ngủ, gym chân 48 giờ) cũng không được cộng; chỉ ghi chú (Penn để Claude chọn hướng thận trọng, 2026-12-08).
 
 ### 3.5 Đầu ra
@@ -160,13 +163,33 @@ Quy tắc app (T13, Penn duyệt 2026-12-08; suy ngược từ ví dụ canvas, 
 | Phân bố cường độ | Ít nhất 75% thời gian chạy ở vùng nhẹ (E) | Stöggl & Sperlich 2015; Seiler: vận động viên sức bền tập khoảng 80% ở cường độ thấp | Chặn |
 | Số bài nặng | Mặc định 2 bài mỗi tuần, tối đa 3 | Stöggl & Sperlich 2015: 2 buổi cường độ cao mỗi tuần đủ tạo thích nghi | Chặn nếu hơn 3 |
 | Khoảng cách bài nặng | Ít nhất 48 giờ giữa hai bài nặng. Chạy dài trên 90 phút hoặc có đoạn pace race tính là bài nặng | Quy tắc app | Chặn |
-| Chạy dài | Không quá 30% km tuần (trừ tuần taper) và không quá 150 phút với HM | Quy tắc thực hành | Cảnh báo |
+| Chạy dài | Không quá 30% km tuần (trừ tuần taper), không quá 150 phút với HM và 180 phút với marathon | Quy tắc thực hành; trần marathon là quy tắc app | Cảnh báo |
 | Gym chân | Không trong 48 giờ trước bài nặng. Dừng tập chân nặng 7 ngày trước race | Blagrove 2018: tập sức mạnh cải thiện hiệu quả chạy nên giữ gym, chỉ xếp lịch tránh bài nặng | Chặn |
 | Taper | 5K/10K 7–10 ngày; HM 10–14 ngày; marathon 14–21 ngày. Giảm 41–60% khối lượng, giữ cường độ và số buổi | Bosquet và cộng sự 2007; Wang và cộng sự 2023 | Chặn |
-| Nhiệt | Trời trên 28°C thì nới dải pace và chấm bài theo nhịp tim (trừ I/R: luôn chấm theo pace) | Quy tắc app | Tự động |
+| Nhiệt | Giữ dải pace trong plan. Khi nhiệt độ giờ tập trên 28°C, điều chỉnh hằng ngày chấm E/M/T theo vùng nhịp tim và dùng pace để tham khảo. I/R chấm theo pace. | Quy tắc app | Tự động |
 | Thời gian mỗi buổi | Không vượt thời gian tối đa người dùng đã nhập cho ngày đó | Dữ liệu cá nhân | Chặn |
 
 Mỗi buổi tập lưu: loại bài, mục đích, dải pace, dải nhịp tim, thời lượng, km ước tính, và vùng nào trong mục 2 sinh ra dải đó.
+
+### 4.1 Bộ sinh plan thường (T14)
+
+| Cự ly | Thời gian tối thiểu | Taper trước race | Khối lượng so với mốc | Trần chạy dài |
+|---|---:|---:|---|---:|
+| 5K, 10K | 6 tuần | 7 ngày | 50% | Theo trần km và thời gian rảnh |
+| HM | 8 tuần | 10 ngày | 60% nửa đầu, 40% nửa sau | 150 phút |
+| Marathon | 12 tuần | 14 ngày | 60% nửa đầu, 40% nửa sau | 180 phút |
+
+Các lựa chọn cụ thể của bảng là **Quy tắc app** (Penn duyệt 2026-12-10). Race tách khỏi lịch tập. Taper bắt đầu trước race đúng số ngày trong bảng, kể cả khi rơi giữa tuần lịch. Hai bậc của HM và marathon chiếm số ngày bằng nhau. Mốc taper là trung bình km quy đổi đủ tuần của hai tuần thường gần nhất trước tuần bắt đầu taper, bỏ tuần hồi phục. Giữ số slot và vùng của bài chất lượng trong giới hạn lịch rảnh và khoảng cách an toàn.
+
+- **Giai đoạn:** dành ngày taper trước, rồi chia các tuần lịch còn lại theo Nền 40%, Xây dựng 40%, Cao điểm 20%. Làm tròn xuống, dồn dư về Nền và giữ mỗi giai đoạn ít nhất một tuần. Khi các mức tối thiểu cần chỗ, lấy từ Nền trước. Nếu thiếu thời gian tối thiểu, trả lý do và gợi ý Crazy mode.
+- **Km tuần:** dùng trung bình bốn tuần lịch đã hoàn tất. Tuần đầu lấy mức nền, sau đó tăng tối đa 10% mỗi tuần. Cứ tuần thứ tư giảm 25% so với tuần thường trước đó. Bỏ tuần hồi phục trong hai tuần trước taper. Tuần sau hồi phục quay lại mức tuần thường trước hồi phục.
+- **V04:** `(kmₙ + kmₙ₋₁) / (kmₙ₋₂ + kmₙ₋₃) < 1,30`. Cửa sổ đầu của plan lấy các tuần chưa có bằng mốc V03. Khi cả hai vế bằng 0, xem là không tăng. Trần 10% là quy tắc thận trọng của app, ngưỡng V04 vẫn áp dụng.
+- **Tuần cụt:** tuần lịch từ thứ Hai đến Chủ nhật. Phân bổ km theo tỉ lệ slot còn trong tuần hoặc trong từng bậc taper so với số slot của lịch rảnh đủ tuần. V04 dùng km quy đổi đủ tuần. Km đã chạy trước ngày bắt đầu chưa tính ở T14.
+- **Bài chính:** Nền có E, strides, chạy dài và một bài T ngắn. Xây dựng có T và I. Cao điểm có T và I cho 5K/10K, T và đoạn pace HM cho HM, T và đoạn pace M cho marathon. Giữ bài T trước I khi thiếu chỗ. T14 xếp tối đa hai bài nặng mỗi tuần, với tuần cụt hoặc tối đa ba ngày chạy thì xếp tối đa một bài nặng ngoài chạy dài. Chạy dài trên 90 phút hoặc có đoạn pace race tính là bài nặng.
+- **Đoạn chạy:** khởi động, hồi phục giữa lượt và hạ nhiệt tính vào E. Mỗi tuần có ít nhất 75% thời gian dự kiến ở E. T tối đa 10% và I tối đa 8% km tuần. Mẫu T ngắn ở Nền dùng tối đa một nửa trần T. I có ba lượt, strides có bốn lượt tối đa 20 giây. Phân bổ phần E còn lại với khởi động và hạ nhiệt dài hơn mỗi đoạn hồi phục giữa lượt. Thời lượng dự kiến của đoạn có pace dùng đầu chậm của dải. Pace HM trong bài Cao điểm dùng bảng thời gian cự ly HM của VDOT, lấy đầu nhanh tại VDOT hiện tại và đầu chậm tại VDOT thấp hơn một điểm, trong miền của bảng.
+- **Chạy dài và gym:** ưu tiên ngày chạy dài đã nhập. Ngày gym chân và ngày gym phần trên giữ theo lịch cố định. Khi bài nặng xung đột với gym chân hoặc bài nặng gần đó, chuyển sang slot rảnh đủ cách 48 giờ hoặc giảm về E và ghi lý do. Trong lịch chỉ có ngày, hai ngày lịch tương ứng 48 giờ. Dừng gym chân nặng trong bảy ngày trước race và ghi chú tuần race.
+- **Chờ mốc (V02):** khi thiếu mốc hợp lệ và PAR-Q+ cho phép, xếp test hết sức 5K vào slot đầu tiên của tuần một. Dùng 3K nếu mức nền dưới 20 km/tuần. Tính test là một bài nặng, cách bài nặng kế tiếp ít nhất 48 giờ. Trước khi có kết quả, các đoạn chạy nhẹ chấm theo HR hoặc RPE 2–3/10. Quãng đường và thời gian là các giới hạn dừng khi chưa có pace, và phần test có ngân sách thời gian trong ngưỡng V05. Có kết quả thì sinh lại từ snapshot mới. Lịch không đủ thời gian hoặc có xung đột khiến test và taper không khả thi thì trả lý do có cấu trúc.
+- **Nguồn dải nhịp tim:** dùng lại vùng Daniels E/M/T khi có HRmax. Với LTHR, quy tắc app ánh xạ E/M/T lần lượt sang Friel Z1/Z3/Z4. I/R và đoạn pace HM dùng pace, bài test dùng gắng sức.
 
 ## 5. Điều chỉnh hằng ngày
 
