@@ -62,3 +62,9 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Integration với D1 local xác nhận hai lượt chạy liên tiếp và chồng nhau giữ một activity và một FIT trên kho giả. Lượt cũ có thể bổ sung số đo còn thiếu mà vẫn giữ số đo và mốc mới. Có ca retry sau lỗi D1, nguồn trả lỗi mạng hoặc 401, giới hạn trang, FIT quá cỡ và dữ liệu nhập tay.
 - Code review đã kiểm lại phần sửa hợp nhất wellness và tái dùng tham chiếu FIT. Cron thật và hiển thị lỗi trong Kết nối còn chờ duyệt, nên hai tiêu chí này vẫn mở.
 - Security-reviewer đạt tại `0d64ec6`. `scripts/security-scan.sh` xanh với Gitleaks, Semgrep và OSV sau ngoại lệ esbuild T08. Playwright desktop đạt 50 ca bảo mật và 2 ca thiết lập phiên.
+
+### Penn duyệt bổ sung ngày 2026-12-10 · chuẩn bị OAuth
+
+- Adapter intervals.icu nhận thông tin đăng nhập dạng `{ kind: 'api_key' | 'oauth', ... }`: API key dùng Basic auth (`API_KEY:<key>`), OAuth dùng `Authorization: Bearer <token>`. T09 chỉ cài đặt `api_key`; nhánh `oauth` để T38.
+- 401/403 từ intervals.icu thì đánh dấu nguồn "cần kết nối lại" (OAuth không có refresh token).
+- Penn đã đăng ký app OAuth "RunPlanner" trên intervals.icu ngày 2026-12-10, đang chờ duyệt. Redirect URI: `https://vibe-run-planner.khoauth.workers.dev/api/connect/intervals/callback`.
