@@ -65,3 +65,11 @@ Việc phát sinh (ngoài T15, có từ T14): `allocate` áp trần chạy dài 
 
 - Crazy dùng cùng trần chạy dài taper với plan thường. Golden Crazy giữ nguyên vì các ca có bài dài dưới 90 phút. JSON của 84 hồ sơ plan thường trùng từng byte khi đối chiếu trước và sau. Engine giữ v8.
 - Trace `PROGRESS` ghi lý do bằng 0 cho cờ thiếu ngủ, gym chân hoặc lịch chỉ còn taper. Khi cả hai điều kiện cùng đúng, ưu tiên lý do chỉ còn taper. Test kiểm V12, 1–2 ngày tăng tải và mốc V09 bỏ tuần kết thúc đúng ngày hồi phục.
+
+### Lượt 2 (Codex, 2026-12-10)
+
+- Penn xác nhận đã duyệt lượt 2 ngày 2026-12-10. Preview POST dùng phiên, kiểm Origin, rate limit và Zod strict. Production trả 409 cho tới T11. Nguồn tổng hợp chỉ bật trong môi trường test.
+- Tách hàm xét mốc của domain để Worker xác định mặc định Test lại trước khi sinh lịch. Cách này xử lý mốc có cờ khi thiếu tham chiếu nhịp tim mà không cần sinh thử lịch Dùng lại. Engine giữ v8, bốn golden giữ nguyên.
+- Bốn màn lấy số từ DTO và kiểm V01–V15 trên bản Crazy. Khi mới xếp lịch test, màn Test và Mục tiêu hiện trạng thái chờ kết quả. Biểu đồ tuần dùng cột nét đứt của thư viện UI cho km kế hoạch. Pace từng km và AI thuộc T20/T24 và T23. Nút duyệt báo chờ T26 để lưu và T18 để đẩy lên đồng hồ.
+- Soát bảo mật đạt, Semgrep trên mã lượt 2 không có phát hiện. Soát khoa học đối chiếu ngưỡng test, diễn giải mục tiêu và golden. Soát giao diện bằng WebKit 430 × 932 và Chromium 1280 × 900, kèm kiểm focus bàn phím.
+- `pnpm check` đạt 917 ca và 4 golden, 1 ca skip sẵn. `pnpm test:e2e` đạt 198 ca, gồm 10 ca Crazy trên iPhone 14 Pro Max và desktop với axe, 4 ca skip sẵn.
