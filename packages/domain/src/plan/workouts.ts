@@ -48,11 +48,17 @@ export interface WorkoutDraft {
   readonly durationS: number;
   readonly segments: readonly WorkoutSegment[];
   readonly adjustments: Adjustment[];
+  readonly unpacedEasyLimitS?: number;
 }
 
-export interface StandardWorkout extends Omit<WorkoutDraft, 'adjustments'> {
+export interface StandardWorkout extends Omit<WorkoutDraft, 'adjustments' | 'unpacedEasyLimitS'> {
   readonly trace: {
     readonly purpose: Purpose;
+    readonly secondary_purpose?: 'race_specific';
+    readonly unpaced_easy_limit?: {
+      readonly maxDurationS: number;
+      readonly evidence: 'app_rule';
+    };
     readonly pace_source: {
       readonly benchmark: Pick<BenchmarkCandidate, 'date' | 'distanceM' | 'timeS'>;
       readonly vdot: number;
@@ -176,6 +182,12 @@ export function workout(
   };
 }
 
+export function unpacedMinutes(slot: RunSlot, easyLimit: number, testDate?: LocalDate): number {
+  return slot.long || slot.date === testDate
+    ? slot.maxMinutes
+    : Math.min(slot.maxMinutes, easyLimit);
+}
+
 export function easyWorkout(
   slot: RunSlot,
   distanceM: number,
@@ -183,16 +195,16 @@ export function easyWorkout(
   hr: HrZones | null,
   recovery: boolean,
   easyOnly: boolean,
-  unpacedDurationMinutes: number,
+  unpacedEasyLimitMinutes: number,
 ): WorkoutDraft {
   const durationS = pace
     ? Math.ceil((distanceM * pace.paces.easy.slowS) / 1000)
-    : unpacedDurationMinutes * 60;
+    : unpacedMinutes(slot, unpacedEasyLimitMinutes) * 60;
   const purpose = recovery ? 'recovery' : slot.long ? 'long_endurance' : 'aerobic_endurance';
   const hard = slot.long && durationS > rules.heavyLongMinutes * 60;
   const adjustments =
     slot.longAdjustment && (!slot.long || distanceM >= slot.capacityM) ? [slot.longAdjustment] : [];
-  return workout(
+  const draft = workout(
     slot,
     distanceM,
     purpose,
@@ -200,6 +212,9 @@ export function easyWorkout(
     [easySegment(distanceM, durationS, pace, hr, easyOnly)],
     adjustments,
   );
+  return !pace && !slot.long
+    ? { ...draft, unpacedEasyLimitS: unpacedEasyLimitMinutes * 60 }
+    : draft;
 }
 
 export function benchmarkTimeBudgetS(
@@ -346,7 +361,7 @@ export function placementAdjustment(
 }
 
 export function traceWorkout(
-  { adjustments, ...draft }: WorkoutDraft,
+  { adjustments, unpacedEasyLimitS, ...draft }: WorkoutDraft,
   weekDistanceM: number,
   pace: PaceContext | null,
   hr: HrZones | null,
@@ -355,6 +370,8 @@ export function traceWorkout(
   nextHard: LocalDate,
 ): StandardWorkout {
   const zones = ZONES.filter((zone) => draft.segments.some((segment) => segment.zone === zone));
+  const hasRacePace =
+    draft.purpose === 'long_endurance' && (zones.includes('M') || zones.includes('HM'));
   const ranges = zones.flatMap((zone) =>
     pace && zone !== 'test'
       ? [
@@ -397,6 +414,12 @@ export function traceWorkout(
     ...draft,
     trace: {
       purpose: draft.purpose,
+      ...(hasRacePace ? { secondary_purpose: 'race_specific' as const } : {}),
+      ...(unpacedEasyLimitS === undefined
+        ? {}
+        : {
+            unpaced_easy_limit: { maxDurationS: unpacedEasyLimitS, evidence: 'app_rule' as const },
+          }),
       pace_source:
         pace && ranges.length
           ? {

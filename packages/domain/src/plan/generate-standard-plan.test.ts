@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HALF_MARATHON_M, MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
 import { generateStandardPlan } from './generate-standard-plan';
+import { STANDARD_PLAN_RULES } from './plan-calendar';
 
 const today = LocalDateSchema.parse('2026-12-14');
 const weekdays = [1, 2, 3, 4, 5, 6, 7];
@@ -81,7 +82,11 @@ describe('sinh plan thường', () => {
       .filter(({ segments }) => segments.some((segment) => segment.zone === zone));
     expect(racePace.length).toBeGreaterThan(0);
     for (const workout of racePace) {
-      expect(workout).toMatchObject({ hard: true, purpose: 'long_endurance' });
+      expect(workout).toMatchObject({
+        hard: true,
+        purpose: 'long_endurance',
+        trace: { purpose: 'long_endurance', secondary_purpose: 'race_specific' },
+      });
       expect(workout.segments[0]?.zone).toBe('E');
       expect(workout.segments.at(-1)?.zone).toBe('E');
     }
@@ -104,7 +109,16 @@ describe('sinh plan thường', () => {
       const racePace = taper.find(({ segments }) =>
         segments.some((segment) => segment.zone === zone),
       );
-      expect(racePace).toMatchObject({ hard: true, purpose: 'long_endurance' });
+      expect(racePace).toMatchObject({
+        hard: true,
+        purpose: 'long_endurance',
+        trace: { purpose: 'long_endurance', secondary_purpose: 'race_specific' },
+      });
+      for (const workout of taper.filter(
+        ({ trace }) => trace.secondary_purpose === 'race_specific',
+      )) {
+        expect(daysBetween(workout.date, addDays(today, 98))).toBeGreaterThanOrEqual(2);
+      }
       expect(taper.some(({ segments }) => segments.some((segment) => segment.zone === 'T'))).toBe(
         true,
       );
@@ -116,6 +130,7 @@ describe('sinh plan thường', () => {
       expect(eve?.date).toBe(addDays(today, 97));
       expect(eve?.segments.map((segment) => segment.zone)).toEqual(['E']);
       expect(eve?.trace.adjustments).toContain('HEAVY_SPACING');
+      expect(eve?.trace.secondary_purpose).toBeUndefined();
     },
   );
 
@@ -165,20 +180,30 @@ describe('sinh plan thường', () => {
         if (test) {
           expect(test.durationS * 4).toBeLessThanOrEqual(durationS);
           expect(test.durationS * 2).toBeLessThanOrEqual(workout.durationS);
+          expect(workout.trace.unpaced_easy_limit).toBeUndefined();
         } else if (workout !== long) {
           expect(workout.durationS).toBeLessThanOrEqual(Math.min(3600, long?.durationS ?? 3600));
+        } else {
+          expect(workout.trace.unpaced_easy_limit).toBeUndefined();
         }
       }
     }
+    expect(
+      plan.weeks[0]?.workouts.find(({ purpose }) => purpose === 'aerobic_endurance')?.trace
+        .unpaced_easy_limit,
+    ).toEqual({ maxDurationS: 40 * 60, evidence: 'app_rule' });
     const fullLengthLong = generated(input(10000, 84, { benchmark: null }));
     expect(
       fullLengthLong.weeks[0]?.workouts.find(({ purpose }) => purpose === 'long_endurance')
         ?.durationS,
     ).toBe(90 * 60);
     expect(
-      fullLengthLong.weeks[0]?.workouts.find(({ purpose }) => purpose === 'aerobic_endurance')
-        ?.durationS,
-    ).toBe(60 * 60);
+      fullLengthLong.weeks[0]?.workouts.find(({ purpose }) => purpose === 'aerobic_endurance'),
+    ).toMatchObject({
+      durationS: 3600,
+      trace: { unpaced_easy_limit: { maxDurationS: 3600, evidence: 'app_rule' } },
+    });
+    expect(generated().weeks[0]?.workouts[0]?.trace.unpaced_easy_limit).toBeUndefined();
   });
 
   it('ghi V04 trên tuần và V09 trên mọi buổi taper', () => {
@@ -466,8 +491,13 @@ describe('sinh plan thường', () => {
       let successfulPlans = 0;
       fc.assert(
         fc.property(
-          fc.constantFrom(5000, 10000, HALF_MARATHON_M, MARATHON_M),
-          fc.integer({ min: 84, max: 130 }),
+          fc
+            .constantFrom(5000, 10000, HALF_MARATHON_M, MARATHON_M)
+            .chain((distance) =>
+              fc
+                .integer({ min: STANDARD_PLAN_RULES.distance[distance].minimumWeeks * 7, max: 130 })
+                .map((days) => ({ distance, days })),
+            ),
           sparse
             ? fc.integer({ min: 24, max: 70 }).map((km) => Array<number>(12).fill(km))
             : fc.array(fc.integer({ min: 17, max: 65 }), { minLength: 12, maxLength: 12 }),
@@ -480,7 +510,7 @@ describe('sinh plan thường', () => {
           ),
           fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { maxLength: sparse ? 0 : 2 }),
           fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { maxLength: sparse ? 0 : 4 }),
-          (distance, days, weeklyKm, slots, legGymWeekdays, upperGymWeekdays) => {
+          ({ distance, days }, weeklyKm, slots, legGymWeekdays, upperGymWeekdays) => {
             const snapshot = input(distance, days, {
               weeklyKm,
               availability: slots,

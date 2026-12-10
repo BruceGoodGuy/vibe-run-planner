@@ -141,9 +141,9 @@ CHỜ PENN (mỗi câu có đề xuất mặc định của Claude; trả lời 
 
 Kết luận **KHỚP SPEC** tại `560442e` (chỉ đọc code, không chạy test). Mọi ý lượt 2 đã sửa đúng theo sáu mặc định.
 
-- [ ] [Nên sửa] packages/domain/src/plan/generate-standard-plan.test.ts:470 · Property test chỉ sinh `days` 84–130, chưa phủ plan ngắn (5K/10K 42–83 ngày, HM 56–83 ngày) · Sinh `days` theo cự ly từ `minimumWeeks × 7` trở lên (`fc.chain`).
-- [ ] [Nên sửa] docs/plan-engine-spec.md:181,187,188 · Ba quy tắc Codex thêm ngoài sáu mặc định · Penn đã duyệt (dưới đây); bổ sung điều cách race ≥ 48 giờ vào spec.
-- [ ] [Gợi ý] packages/domain/src/plan/workouts.ts:308 · Chạy dài có đoạn M/HM mang `purpose: 'long_endurance'`, trace không thấy mục đích pace đua · Thêm dấu hiệu riêng trong trace.
-- [ ] [Gợi ý] packages/domain/src/plan/generate-standard-plan.ts:569-581 · Trần 60 phút của buổi E chưa có pace không hiện trong trace · Thêm `evidence: 'app_rule'` hoặc mục adjustment.
+- [x] [Nên sửa] packages/domain/src/plan/generate-standard-plan.test.ts:470 · Property test chỉ sinh `days` 84–130, chưa phủ plan ngắn (5K/10K 42–83 ngày, HM 56–83 ngày) · Sinh `days` theo cự ly từ `minimumWeeks × 7` trở lên (`fc.chain`).
+- [x] [Nên sửa] docs/plan-engine-spec.md:181,187,188 · Ba quy tắc Codex thêm ngoài sáu mặc định · Penn đã duyệt (dưới đây); bổ sung điều cách race ≥ 48 giờ vào spec.
+- [x] [Gợi ý] packages/domain/src/plan/workouts.ts:308 · Chạy dài có đoạn M/HM mang `purpose: 'long_endurance'`, trace không thấy mục đích pace đua · Thêm dấu hiệu riêng trong trace.
+- [x] [Gợi ý] packages/domain/src/plan/generate-standard-plan.ts:569-581 · Trần 60 phút của buổi E chưa có pace không hiện trong trace · Thêm `evidence: 'app_rule'` hoặc mục adjustment.
 
 **Penn duyệt 2026-12-10, nhãn Quy tắc app:** (1) taper HM/marathon vẫn giữ đoạn pace HM/M trong chạy dài; (2) làm tròn lên ở bậc 40% khi tính khối lượng taper; (3) tuần có cả phần thường và taper thì trừ km taper khỏi ngân sách cả tuần; (4) chạy dài có đoạn pace đua trong taper phải cách ngày race ≥ 48 giờ (ghi vào spec §4.1). Codex sửa các ý lượt 3.

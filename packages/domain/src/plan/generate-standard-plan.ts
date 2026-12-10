@@ -33,6 +33,7 @@ import {
   placementAdjustment,
   qualityWorkout,
   traceWorkout,
+  unpacedMinutes,
   type PaceContext,
   type RunSlot,
   type StandardWorkout,
@@ -204,12 +205,6 @@ function allocate(
 function unpacedEasyLimit(runs: readonly RunAllocation[], testDate?: LocalDate): number {
   const long = runs.find(({ slot }) => slot.long && slot.date !== testDate);
   return Math.min(rules.unpacedEasyMaxMinutes, long?.slot.maxMinutes ?? Infinity);
-}
-
-function unpacedMinutes(slot: RunSlot, easyLimit: number, testDate?: LocalDate): number {
-  return slot.long || slot.date === testDate
-    ? slot.maxMinutes
-    : Math.min(slot.maxMinutes, easyLimit);
 }
 
 function scheduleBenchmark(
@@ -577,7 +572,7 @@ function scheduleWeeks(
             hr,
             week.recovery,
             snapshot.parQPositive,
-            unpacedMinutes(slot, easyMaxMinutes, test?.date),
+            easyMaxMinutes,
           ),
     );
     const delivered =
