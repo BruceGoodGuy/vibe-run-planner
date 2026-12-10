@@ -69,7 +69,12 @@ function LoginLog({ entries }: { entries: LoginEntry[] | 'error' | null }) {
       {entries.map(({ id, at, method, result, deviceLabel, country }) => (
         <Row
           key={id}
-          title={`${method === 'passkey' ? 'Passkey' : 'Mã khôi phục'} · ${deviceLabel ?? 'Thiết bị không rõ'}`}
+          title={[
+            method === 'passkey' ? 'Passkey' : 'Mã khôi phục',
+            deviceLabel || (method === 'passkey' ? 'Thiết bị không rõ' : null),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           sub={
             <>
               <time dateTime={at} className="tabular-nums">
@@ -100,6 +105,7 @@ export function SecurityScreen({
   const [passkeys, setPasskeys] = useState<PasskeyDto[] | null>(null);
   const [sessions, setSessions] = useState<SessionDto[] | null>(null);
   const [loginLog, setLoginLog] = useState<LoginEntry[] | 'error' | null>(null);
+  const [loginLogRevision, setLoginLogRevision] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -117,13 +123,23 @@ export function SecurityScreen({
     },
     [onSignedOut],
   );
-  const reload = async () => apply(await loadLists());
+  const reload = async () => {
+    setLoginLogRevision((revision) => revision + 1);
+    apply(await loadLists());
+  };
 
   useEffect(() => {
     let live = true;
     void loadLists().then((lists) => {
       if (live) apply(lists);
     });
+    return () => {
+      live = false;
+    };
+  }, [apply]);
+
+  useEffect(() => {
+    let live = true;
     void authApi.listLoginLog().then((log) => {
       if (!live) return;
       if (!log.ok && log.error.status === 401) {
@@ -135,7 +151,7 @@ export function SecurityScreen({
     return () => {
       live = false;
     };
-  }, [apply, onSignedOut]);
+  }, [loginLogRevision, onSignedOut]);
 
   async function run(
     action: () => Promise<{ ok: boolean; error?: { message: string } }>,

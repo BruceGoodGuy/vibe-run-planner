@@ -48,6 +48,63 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test('làm mới nhật ký sau thao tác bảo mật dù danh sách phiên chưa trả về', async ({
+    page,
+    context,
+    baseURL,
+    request,
+  }) => {
+    const origin = new URL(baseURL ?? '').origin;
+    const { userId } = await signInForTest(context, origin);
+    const otherSession = await request.post('/api/__test__/session', {
+      headers: { Origin: origin },
+      data: { userId },
+    });
+    expect(otherSession.status()).toBe(200);
+
+    await page.goto('/settings/security');
+    const log = page.getByRole('region', { name: 'Nhật ký đăng nhập' });
+    const revokeOthers = page.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' });
+    await expect(log.getByText('Chưa có lượt đăng nhập nào.')).toBeVisible();
+    await expect(revokeOthers).toBeVisible();
+
+    // Luồng khôi phục chưa nối vào API. Giả lập một mục nhật ký có sẵn sau thao tác.
+    await page.route(`**${LOG_PATH}`, (route) =>
+      route.fulfill({
+        json: {
+          entries: [
+            {
+              id: 'recovery-entry',
+              at: '2026-12-16T23:41:00.000Z',
+              method: 'recovery',
+              result: 'locked',
+              deviceLabel: null,
+              country: null,
+            },
+          ],
+        },
+      }),
+    );
+    let releaseSessions!: () => void;
+    const sessionsPending = new Promise<void>((resolve) => {
+      releaseSessions = resolve;
+    });
+    await page.route('**/api/account/sessions', async (route) => {
+      await sessionsPending;
+      await route.fallback();
+    });
+    try {
+      await revokeOthers.click();
+      const row = log.getByRole('listitem').filter({ hasText: 'Bị chặn' });
+      await expect(row.getByText('Mã khôi phục', { exact: true })).toBeVisible();
+      await expect(revokeOthers).toBeVisible();
+    } finally {
+      releaseSessions();
+    }
+    await expect(revokeOthers).toBeHidden();
+    await expectNoSeriousA11yViolations(page);
+  });
+
   test('hiển thị kết quả và thiết bị của các lần đăng nhập passkey', async ({
     page,
     context,
