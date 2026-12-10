@@ -1,4 +1,17 @@
-export { authChallenges, credentials, loginLog, recoveryCodes, sessions, users } from './auth';
+export {
+  ACCOUNT_CHALLENGE_PURPOSES,
+  authAccountChallenges,
+  authChallenges,
+  authRecoveryGrants,
+  authRecoveryLimits,
+  authSecurityEvents,
+  credentials,
+  loginLog,
+  recoveryCodeSets,
+  recoveryCodes,
+  sessions,
+  users,
+} from './auth';
 export { insights, plans, proposals, pushSubscriptions, workouts } from './plans';
 export {
   activities,

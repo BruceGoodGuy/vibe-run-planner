@@ -10,23 +10,27 @@ import {
   type LoginMethod,
   type LoginResult,
   type NewCredential,
-  type NewRecoveryCode,
-  type RecoveryCodeRecord,
   type RepoError,
   type Result,
   type SessionRecord,
   type UserRecord,
 } from '@run-planner/contracts';
 import {
-  chunkRows,
   isForeignKeyViolation,
   isUniqueViolation,
   parseJson,
-  runBatch,
   type Db,
   type RepoDeps,
 } from '../client';
-import { authChallenges, credentials, loginLog, recoveryCodes, sessions, users } from '../schema';
+import {
+  authChallenges,
+  authSecurityEvents,
+  credentials,
+  loginLog,
+  sessions,
+  users,
+} from '../schema';
+import { recoveryLookupRepo, userRecoveryRepo } from './recovery-repo';
 
 type CredentialRow = typeof credentials.$inferSelect;
 
@@ -72,6 +76,8 @@ export interface LoginAttempt {
  */
 export function authLookupRepo(db: Db, deps: RepoDeps) {
   return {
+    recovery: recoveryLookupRepo(db, deps),
+
     async createUser(displayName: string): Promise<UserRecord> {
       const row = { id: deps.newId(), displayName, createdAt: deps.now() };
       await db.insert(users).values(row);
@@ -207,15 +213,24 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
   const mine = (t: { userId: SQLiteColumn }) => eq(t.userId, userId);
 
   return {
+    ...userRecoveryRepo(db, deps, userId),
+
     async getUser(): Promise<UserRecord | null> {
       return (await db.query.users.findFirst({ where: eq(users.id, userId) })) ?? null;
     },
 
     credentials: {
+      /** Thêm passkey và ghi sự kiện `passkey_added` trong cùng một batch (T07). */
       async add(c: NewCredential): Promise<Result<CredentialRecord, RepoError>> {
-        const row = credentialRow(userId, c, deps.newId(), deps.now());
+        const now = deps.now();
+        const row = credentialRow(userId, c, deps.newId(), now);
         try {
-          await db.insert(credentials).values(row);
+          await db.batch([
+            db.insert(credentials).values(row),
+            db
+              .insert(authSecurityEvents)
+              .values({ id: deps.newId(), userId, at: now, event: 'passkey_added' }),
+          ]);
         } catch (e) {
           if (isUniqueViolation(e)) return err('conflict');
           throw e;
@@ -367,49 +382,6 @@ export function userAuthRepo(db: Db, deps: RepoDeps, userId: string) {
           orderBy: desc(loginLog.at),
           limit: Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 20,
         });
-      },
-    },
-
-    recoveryCodes: {
-      /** Thay toàn bộ mã (sinh lại): xoá mã cũ và thêm mã mới trong một batch. */
-      async replaceAll(codes: readonly NewRecoveryCode[]): Promise<void> {
-        const now = deps.now();
-        const rows = codes.map((c) => ({
-          codeHash: c.codeHash,
-          salt: c.salt,
-          iterations: c.iterations,
-          id: deps.newId(),
-          userId,
-          createdAt: now,
-        }));
-        await runBatch(db, [
-          db.delete(recoveryCodes).where(mine(recoveryCodes)),
-          ...chunkRows(recoveryCodes, rows).map((part) => db.insert(recoveryCodes).values(part)),
-        ]);
-      },
-
-      async listUnused(): Promise<RecoveryCodeRecord[]> {
-        return db
-          .select({
-            id: recoveryCodes.id,
-            codeHash: recoveryCodes.codeHash,
-            salt: recoveryCodes.salt,
-            iterations: recoveryCodes.iterations,
-            usedAt: recoveryCodes.usedAt,
-            createdAt: recoveryCodes.createdAt,
-          })
-          .from(recoveryCodes)
-          .where(and(mine(recoveryCodes), isNull(recoveryCodes.usedAt)));
-      },
-
-      /** Đánh dấu đã dùng; chỉ thành công một lần (mã dùng một lần). */
-      async markUsed(id: string): Promise<Result<void, RepoError>> {
-        const res = await db
-          .update(recoveryCodes)
-          .set({ usedAt: deps.now() })
-          .where(and(eq(recoveryCodes.id, id), mine(recoveryCodes), isNull(recoveryCodes.usedAt)))
-          .returning({ id: recoveryCodes.id });
-        return res.length === 1 ? ok(undefined) : err('not_found');
       },
     },
   };
