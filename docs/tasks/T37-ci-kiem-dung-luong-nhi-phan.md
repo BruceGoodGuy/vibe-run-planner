@@ -25,8 +25,8 @@ Luật dung lượng file nhị phân của T36 chặn được cả trên CI, k
 - [ ] Trên PR, log CI có dòng `OK: … file nhị phân mới` (không còn "Cảnh báo: Không có origin/main").
 - [ ] PR thử có file nhị phân quá ngưỡng thì job `check` đỏ (thử trên nhánh nháp, xoá sau).
 - [x] `CI=true` mà không có `origin/main` thì script thoát mã 1 (unit test).
-- [x] `pnpm check` và `pnpm test:e2e` xanh
-- [x] Qua `security-reviewer`
+- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [ ] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit test cho nhánh `CI=true` không có `origin/main`.
@@ -50,3 +50,10 @@ _Agent điền khi làm._
 - Security review đạt cho phần script và test đã commit, không có phát hiện High/Critical. Giữ T37 ở `doing` vì checkout nông sẽ làm PR nháp dừng ở lỗi thiếu merge-base.
 - Gitleaks và Semgrep sạch, E2E bảo mật đạt 50 test. Lệnh OSV trong script quét lỗi nhận diện lockfile trên Windows. Chạy riêng `osv-scanner scan source --lockfile pnpm-lock.yaml` quét 558 gói, áp dụng ngoại lệ esbuild của T08 và không báo vấn đề còn lại.
 - CHỜ PENN: Penn có thể mở lại Codex với `RUN_PLANNER_ALLOW_PROTECTED=1` không? Hook chặn ghi `.github/workflows/ci.yml` và `AGENTS.md` trong phiên này dù lượt 1 đã duyệt. Sau khi sửa hai file, cần kiểm dòng `OK` trên CI và chạy thử đỏ đã duyệt, rồi revert file thử.
+
+### Claude làm tiếp ngày 2026-12-10 (Penn: "đồng ý cả 3, làm T37 trước")
+
+- Review PR #20 (code-reviewer, security-reviewer): ĐẠT, không có High/Critical. Phải sửa: thiếu `fetch-depth: 0` (merge nguyên trạng làm đỏ CI mọi PR), câu luật trong `AGENTS.md` đã sai, hai tiêu chí bị tick sớm (đã bỏ tick).
+- `ci.yml`: chỉ job `check` thêm `fetch-depth: 0`; giữ `persist-credentials: false`, `pull_request`, `contents: read`, action ghim SHA. `AGENTS.md`: CI nay chặn như ở máy.
+- Script (Low từ security-reviewer): dò byte 0 cả file đã track (`.gitattributes` như `*.dat diff` từng lách được), tách numstat theo hai tab đầu (tên file có xuống dòng), escape ký tự điều khiển khi in tên file (chặn chèn lệnh `::…::` vào log CI), thông báo so bằng byte. Ca tên file có xuống dòng chỉ chạy trên Linux (Windows không tạo được tên đó).
+- Giới hạn đã biết, chấp nhận: script so cây cuối với merge-base, nên file lớn thêm rồi xoá giữa các commit vẫn qua (squash merge nên không vào `main`); người viết PR có thể sửa workflow hoặc script để tắt cổng, đây là cổng chống sơ suất, không phải ranh giới bảo mật.
