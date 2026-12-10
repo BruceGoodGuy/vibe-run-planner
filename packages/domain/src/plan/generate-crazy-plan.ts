@@ -14,6 +14,7 @@ import { addDays, daysBetween } from '../local-date';
 import { trainingPaces } from '../vdot/training-paces';
 import { vdotFromPerformance } from '../vdot/vdot';
 import { hrZones } from '../zones/hr-zones';
+import { CRAZY_PROGRESS_SUPPRESS_FLAGS, CRAZY_RETEST_FLAGS } from './crazy-benchmark-flags';
 import {
   distanceRules,
   STANDARD_PLAN_RULES as rules,
@@ -123,9 +124,7 @@ export function assessCrazyBenchmark({
   const performance =
     benchmark && validity?.usable && !parQPositive ? vdotFromPerformance(benchmark) : null;
   const vdot = performance?.ok ? performance.value.vdot : null;
-  const flaggedForRetest = flags.some(
-    ({ code }) => code === 'HOT' || code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H',
-  );
+  const flaggedForRetest = flags.some(({ code }) => CRAZY_RETEST_FLAGS.has(code));
   const recommendedChoice: CrazyPlan['benchmark']['recommendedChoice'] = parQPositive
     ? null
     : vdot === null || flaggedForRetest
@@ -163,10 +162,11 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
   const hr = zones.ok ? zones.value : null;
   const earliestTest = addDays(today, 1);
   const latestTest = addDays(taperStart, -2);
+  const testDistanceM = avgWeeklyKm < rules.benchmarkShortBelowKm ? 3000 : 5000;
   const acceptedTestDate = reusable ? snapshot.completedTestDate : undefined;
   const schedule = (
     pace: PaceContext | null,
-    testDistanceM: 0 | 3000 | 5000,
+    scheduledTestDistanceM: 0 | 3000 | 5000,
     completedTest?: LocalDate,
   ) =>
     scheduleWeeks(
@@ -181,7 +181,7 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
       hr,
       baselineM,
       distance.longMaxMinutes,
-      testDistanceM,
+      scheduledTestDistanceM,
     );
   const trial =
     !parQPositive &&
@@ -189,7 +189,7 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
     earliestTest <= latestTest &&
     !acceptedTestDate &&
     (benchmarkChoice === 'retest' || !reusable)
-      ? schedule(null, avgWeeklyKm < rules.benchmarkShortBelowKm ? 3000 : 5000)
+      ? schedule(null, testDistanceM)
       : null;
   if (trial && !trial.ok && trial.error.code !== 'BENCHMARK_TEST_UNSCHEDULABLE') return trial;
   const pace = trial?.ok ? null : reusable;
@@ -219,7 +219,7 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
       recommendedChoice,
       test: {
         date: testWorkout.date,
-        distanceM: avgWeeklyKm < rules.benchmarkShortBelowKm ? 3000 : 5000,
+        distanceM: testDistanceM,
       },
     };
   }
@@ -232,7 +232,7 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
     const progressSuppressionReason =
       taperStart === today
         ? 'PROGRESS_SUPPRESSED_TAPER_ONLY'
-        : flags.some(({ code }) => code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H')
+        : flags.some(({ code }) => CRAZY_PROGRESS_SUPPRESS_FLAGS.has(code))
           ? 'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH'
           : undefined;
     const computed = computeGoal(

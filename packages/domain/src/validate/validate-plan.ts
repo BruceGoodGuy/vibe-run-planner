@@ -16,6 +16,7 @@ import { ENGINE_VERSION } from '../engine-version';
 import { progressCapFraction } from '../goal/goal';
 import { HALF_MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
+import { CRAZY_PROGRESS_SUPPRESS_FLAGS } from '../plan/crazy-benchmark-flags';
 import { generateCrazyPlan, type CrazyPlan } from '../plan/generate-crazy-plan';
 import {
   generateStandardPlan,
@@ -606,7 +607,7 @@ function v12({ plan, snapshot }: Context): Outcome {
       : [];
   const crazyProgress =
     plan.taper.startDate === snapshot.today ||
-    flags.some(({ code }) => code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H')
+    flags.some(({ code }) => CRAZY_PROGRESS_SUPPRESS_FLAGS.has(code))
       ? 0
       : progressCapFraction('crazy', days);
   const cap =
