@@ -96,7 +96,12 @@ export const GoalStepSchema = z.discriminatedUnion('code', [
     source: z.literal('vdot-o2'),
     evidence: z.literal('app_rule'),
   }),
-  step('PROGRESS', { capFraction: z.number(), daysToRace: z.int(), mode: GoalModeSchema }),
+  step('PROGRESS', {
+    capFraction: z.number(),
+    daysToRace: z.int(),
+    mode: GoalModeSchema,
+    qualityWeeks: z.int().nonnegative().optional(),
+  }),
 ]);
 
 export type GoalStep = z.infer<typeof GoalStepSchema>;
@@ -105,6 +110,7 @@ export type GoalStepCode = GoalStep['code'];
 export const GoalConditionSchema = z.discriminatedUnion('code', [
   z.strictObject({ code: z.literal('COMPLETE_KEY_SESSIONS') }),
   z.strictObject({ code: z.literal('COMPLETE_LONG_RUN') }),
+  // Đọc điều kiện nhiệt của các plan đã lưu từ engine v3.
   z.strictObject({ code: z.literal('RACE_TEMPERATURE_AT_MOST'), maxC: z.number() }),
   z.strictObject({ code: z.literal('HEALTHY_TAPER') }),
 ]);

@@ -13,6 +13,7 @@
     "@run-planner/adapters": "workspace:*",
     "@run-planner/contracts": "workspace:*",
     "@run-planner/db": "workspace:*",
+    "@run-planner/domain": "workspace:*",
     "@run-planner/ui": "workspace:*",
     "@simplewebauthn/browser": "^14.0.0",
     "hono": "^4.13.23",
