@@ -4,7 +4,9 @@ import type { RandomSource } from './ports';
 
 const SALT_BYTES = 16;
 const HASH_BITS = 256;
-// Trần PBKDF2 của Workers. Số vòng phát hành mã sẽ chốt sau khi đo CPU của cả bộ 10 mã.
+// Mã có 130 bit ngẫu nhiên. Dùng mức đã đo cục bộ cho mã mới, đọc số vòng riêng của mã đã lưu.
+const DEFAULT_ITERATIONS = 10_000;
+// Trần PBKDF2 của Workers để chặn giá trị quá lớn khi đọc lại mã đã lưu.
 const MAX_ITERATIONS = 100_000;
 
 const validIterations = (n: number) => Number.isInteger(n) && n > 0 && n <= MAX_ITERATIONS;
@@ -32,7 +34,7 @@ async function derive(code: string, salt: Uint8Array<ArrayBuffer>, iterations: n
 export async function hashRecoveryCode(
   code: string,
   random: RandomSource,
-  iterations: number,
+  iterations = DEFAULT_ITERATIONS,
 ): Promise<NewRecoveryCode> {
   if (!validIterations(iterations)) throw new RangeError('Số vòng PBKDF2 không hợp lệ');
   const salt = random.bytes(SALT_BYTES);
