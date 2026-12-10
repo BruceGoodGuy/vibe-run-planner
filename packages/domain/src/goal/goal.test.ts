@@ -94,11 +94,7 @@ describe('computeGoal (spec §3)', () => {
         tier: 'ambitious',
         timeS: 2670,
         paceSPerKm: 267,
-        conditions: [
-          { code: 'COMPLETE_KEY_SESSIONS' },
-          { code: 'RACE_TEMPERATURE_AT_MOST', maxC: 28 },
-          { code: 'HEALTHY_TAPER' },
-        ],
+        conditions: [{ code: 'COMPLETE_KEY_SESSIONS' }, { code: 'HEALTHY_TAPER' }],
       },
     ]);
     expect(g.notes).toEqual([]);
@@ -161,6 +157,10 @@ describe('computeGoal (spec §3)', () => {
       expect(g.steps.find((s) => s.code === 'HEAT_FORECAST')?.deltaS).toBe(118);
       expect(g.notes).toEqual(['RACE_FORECAST_HOT']);
       expect(g.targetTimeS).toBe(2761);
+      expect(g.levels[2].conditions).toEqual([
+        { code: 'COMPLETE_KEY_SESSIONS' },
+        { code: 'HEALTHY_TAPER' },
+      ]);
     });
 
     it('dưới 15°C thì không cộng giây', () => {

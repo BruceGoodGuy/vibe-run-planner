@@ -74,8 +74,6 @@ export const GOAL_RULES = {
   /** Tham vọng = Mục tiêu × 98,5/100, làm tròn xuống 30 s. */
   ambitiousPerMille: 985,
   levelRoundingS: 30,
-  /** Điều kiện Tham vọng dùng ngưỡng nóng sẵn có của spec §2.2. */
-  ambitiousMaxTemperatureC: BENCHMARK_RULES.maxTemperatureC,
   /** Spec §3.2: chạy dài nhất dưới 75% cự ly HM, hoặc dưới 24 km cho marathon, thì ghi chú. */
   longRunMinFractionHm: 0.75,
   longRunMinMarathonKm: 24,
@@ -153,11 +151,7 @@ function levels(targetS: number, raceDistanceM: number): GoalBreakdown['levels']
   return [
     level('safe', safeS, base),
     level('target', targetS, target),
-    level('ambitious', ambitiousS, [
-      ...target,
-      { code: 'RACE_TEMPERATURE_AT_MOST', maxC: r.ambitiousMaxTemperatureC },
-      { code: 'HEALTHY_TAPER' },
-    ]),
+    level('ambitious', ambitiousS, [...target, { code: 'HEALTHY_TAPER' }]),
   ];
 }
 
