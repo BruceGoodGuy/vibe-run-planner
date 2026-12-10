@@ -46,3 +46,12 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Q3: lịch sử hoạt động 12 tuần theo spec §1.1. HRmax 12 tháng lấy từ intervals.icu nếu có, không có thì ghi là nguồn còn thiếu.
 - Luật 3: Penn cho phép sửa cột nguồn ở spec §1.1 thành "Garmin qua intervals.icu". API key intervals.icu và khoá AES-GCM do Penn tự đặt bằng secret. Cron, KV, R2 và migration trình riêng trước khi thêm.
 - T18 (đẩy bài lên intervals.icu) dùng lại adapter và API key này.
+
+### Tiến độ lượt 1 ngày 2026-12-10
+
+- Có handler đồng bộ theo từng người dùng với nguồn và kho FIT giả trong test. Giới hạn 32 trang mỗi luồng và 10 MiB mỗi FIT. Mốc chỉ tiến sau khi ghi đủ activity và wellness. Nhập lại bổ sung tham chiếu FIT còn thiếu, giữ vòng đã xử lý và giữ giá trị wellness khi nguồn trả thiếu. Dòng wellness nhập tay được giữ nguyên.
+- `GET /api/sync/status` trả lần thành công gần nhất theo chủ phiên với `Cache-Control: no-store`. Handler log mã lỗi như `network` và `unauthorized`. Trạng thái lỗi của lần thử gần nhất chưa được lưu.
+- Đã lập [bảng trường để duyệt lượt 2](T09/truong-intervals-icu.md). Tài liệu xác nhận các trường công bố nhưng quyền đọc activity Garmin qua intervals.icu có hạn chế. Garmin hiện công bố Personal API cho người dùng cá nhân. HRmax 12 tháng còn thiếu nguồn đã xác minh.
+- CHỜ PENN: Duyệt bảng trường lượt 2 và chốt nguồn. Giữ intervals.icu sau khi xác nhận quyền đọc bằng mẫu activity, FIT và wellness đã che nhận dạng, hay chuyển sang Garmin Personal API chính thức? Nếu giữ intervals.icu, chốt thời lượng `moving_time`, nguồn HRV ban đêm và cửa sổ tải cùng quy tắc đọc chồng.
+- CHỜ PENN: Duyệt riêng lịch 30 phút và cách gắn KV/R2 cho nguồn đã chọn. Duyệt đề xuất thêm bảng trạng thái lần thử gần nhất theo người dùng và nguồn, với thời điểm và mã lỗi cố định, để lưu được cả lần đầu thất bại. Chốt có hiển thị trạng thái trong Settings ở T09 hay đợi màn Kết nối T29.
+- CHỜ PENN: Mở lại Codex với `RUN_PLANNER_ALLOW_PROTECTED=1` sau khi chốt nguồn. Hook phiên này chặn sửa cột nguồn spec §1.1 đã được duyệt ở lượt 1.

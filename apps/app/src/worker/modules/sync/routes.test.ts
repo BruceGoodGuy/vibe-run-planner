@@ -1,0 +1,49 @@
+import { SyncStatusSchema } from '@run-planner/contracts';
+import { env } from 'cloudflare:workers';
+import { expect, it } from 'vitest';
+import app from '../../index';
+import { fakeEnv, ORIGIN, url } from '../../testing/fake-env';
+import { twoUsers } from '../../testing/repos';
+import { INTERVALS_SYNC_SOURCE } from './scheduled';
+
+it('chỉ trả mốc thành công của chủ phiên và không cache trạng thái', async () => {
+  const { a, aId, bId } = await twoUsers();
+  const testEnv = fakeEnv({ DB: env.DB, ENV: 'test' });
+  const path = url('/api/sync/status');
+  const through = '2026-12-08T12:00:00.000Z';
+  await a.syncState.advance(INTERVALS_SYNC_SOURCE, through);
+  await a.syncState.set('garmin', 'con-tro-noi-bo');
+
+  const denied = await app.request(path, {}, testEnv);
+  expect(denied.status).toBe(401);
+  expect(denied.headers.get('Cache-Control')).toBe('no-store');
+
+  for (const [userId, lastSyncedAt] of [
+    [aId, through],
+    [bId, null],
+  ] as const) {
+    const session = await app.request(
+      url('/api/__test__/session'),
+      {
+        method: 'POST',
+        headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+      },
+      testEnv,
+    );
+    expect(session.status).toBe(200);
+    const { sessionId } = await session.json<{ sessionId: string }>();
+    const response = await app.request(
+      path,
+      {
+        headers: { Cookie: `__Host-session=${sessionId}` },
+      },
+      testEnv,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const body: unknown = await response.json();
+    expect(body).toEqual({ source: INTERVALS_SYNC_SOURCE, lastSyncedAt });
+    expect(SyncStatusSchema.safeParse(body).success).toBe(true);
+  }
+});

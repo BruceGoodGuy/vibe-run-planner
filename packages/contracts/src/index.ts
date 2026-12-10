@@ -67,6 +67,12 @@ export {
 export { HealthResponseSchema, type HealthResponse } from './health';
 export { LocalDateSchema, type LocalDate } from './local-date';
 export { err, ok, type Result } from './result';
+export {
+  SyncStatusSchema,
+  type SyncedActivity,
+  type SyncedHealthDay,
+  type SyncStatus,
+} from './sync';
 export { WorkerModeSchema, WorkerVarsSchema, type WorkerMode, type WorkerVars } from './worker-env';
 export {
   ActivityMetricsSchema,

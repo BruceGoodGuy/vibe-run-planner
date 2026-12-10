@@ -1,4 +1,4 @@
-import { and, asc, between, eq } from 'drizzle-orm';
+import { and, asc, between, eq, lt, lte, sql } from 'drizzle-orm';
 import {
   ActivityMetricsSchema,
   err,
@@ -13,6 +13,8 @@ import {
   type ProfileItemRecord,
   type RepoError,
   type Result,
+  type SyncedActivity,
+  type SyncedHealthDay,
   type SyncSource,
   type SyncStateRecord,
 } from '@run-planner/contracts';
@@ -203,6 +205,19 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     activities: {
+      /** Chỉ nhập activity mới hoặc bổ sung file gốc. Giữ các chỉnh sửa và vòng đã xử lý. */
+      async importFromSync(activity: SyncedActivity): Promise<void> {
+        await db
+          .insert(activities)
+          .values({ ...activity, id: deps.newId(), userId, createdAt: deps.now() })
+          .onConflictDoUpdate({
+            target: [activities.userId, activities.source, activities.sourceActivityId],
+            set: {
+              fitObjectKey: sql`coalesce(${activities.fitObjectKey}, ${activity.fitObjectKey})`,
+            },
+          });
+      },
+
       /**
        * Thêm hoặc cập nhật theo (source, sourceActivityId): đồng bộ lại không nhân đôi (T09).
        * Vòng chạy được thay toàn bộ trong cùng batch. Hai lần đồng bộ chạy song song: lần chèn
@@ -255,6 +270,26 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     healthDaily: {
+      /** Đợt sync cũ không ghi đè dữ liệu mới, và các trường thiếu không xoá số đã lưu. */
+      async mergeFromSync(day: SyncedHealthDay, observedAt: string): Promise<void> {
+        const { restingHr, hrvMs, sleepDurationS, sleepScore } = day;
+        if ([restingHr, hrvMs, sleepDurationS, sleepScore].every((value) => value === null)) return;
+        await db
+          .insert(healthDaily)
+          .values({ ...day, userId, source: 'garmin', updatedAt: observedAt })
+          .onConflictDoUpdate({
+            target: [healthDaily.userId, healthDaily.localDate],
+            set: {
+              restingHr: sql`coalesce(${restingHr}, ${healthDaily.restingHr})`,
+              hrvMs: sql`coalesce(${hrvMs}, ${healthDaily.hrvMs})`,
+              sleepDurationS: sql`coalesce(${sleepDurationS}, ${healthDaily.sleepDurationS})`,
+              sleepScore: sql`coalesce(${sleepScore}, ${healthDaily.sleepScore})`,
+              updatedAt: observedAt,
+            },
+            setWhere: and(eq(healthDaily.source, 'garmin'), lte(healthDaily.updatedAt, observedAt)),
+          });
+      },
+
       async upsert(h: Omit<HealthDailyRecord, 'updatedAt'>): Promise<HealthDailyRecord> {
         const updatedAt = deps.now();
         const set = {
@@ -299,6 +334,18 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     syncState: {
+      /** Ghi mốc sau khi toàn bộ lượt sync thành công. Lượt cũ không thể lùi mốc. */
+      async advance(source: SyncSource, through: string): Promise<void> {
+        await db
+          .insert(syncState)
+          .values({ userId, source, lastSyncedAt: through, cursor: null })
+          .onConflictDoUpdate({
+            target: [syncState.userId, syncState.source],
+            set: { lastSyncedAt: through, cursor: null },
+            setWhere: lt(syncState.lastSyncedAt, through),
+          });
+      },
+
       async get(source: SyncSource): Promise<SyncStateRecord | null> {
         const row = await db.query.syncState.findFirst({
           where: and(eq(syncState.userId, userId), eq(syncState.source, source)),
