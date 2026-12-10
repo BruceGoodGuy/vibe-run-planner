@@ -1,5 +1,12 @@
+import type { WorkoutTrace } from '@run-planner/contracts';
 import { SourceTag, formatNumberVi } from '@run-planner/ui';
-import { formatPlanDate, formatPlanKm, formatPlanPace, formatPlanTime } from './format';
+import {
+  formatPlanDate,
+  formatPlanKm,
+  formatPlanPace,
+  formatPlanTime,
+  formatRange,
+} from './format';
 import { ruleSourceText } from './rule-text';
 
 const purposes = {
@@ -20,82 +27,17 @@ const adjustments = {
   LONG_RUN_VOLUME_LIMIT: 'Giới hạn khối lượng chạy dài',
 };
 
-/** Các trường đọc từ trace §10. Màn chi tiết buổi của T26 sẽ truyền trace vào đây. */
-export interface WorkoutWhyTrace {
-  readonly purpose: keyof typeof purposes;
-  readonly secondary_purpose?: 'race_specific';
-  readonly unpaced_easy_limit?: { readonly maxDurationS: number; readonly evidence: 'app_rule' };
-  readonly pace_source: {
-    readonly benchmark: {
-      readonly date: string;
-      readonly distanceM: number;
-      readonly timeS: number;
-    };
-    readonly vdot: number;
-    readonly vdotSource: 'daniels-gilbert-1979';
-    readonly ranges: readonly {
-      readonly zone: string;
-      readonly pace: { readonly fastS: number; readonly slowS: number };
-      readonly source: 'vdot-o2-2026-12-07' | 'daniels-gilbert-1979';
-      readonly evidence?: 'app_rule';
-    }[];
-  } | null;
-  readonly hr_source: {
-    readonly basis: 'lthr' | 'hrmax';
-    readonly source: 'friel-lthr' | 'daniels-hrmax';
-    readonly referenceBpm: number;
-    readonly ranges: readonly {
-      readonly zone: string;
-      readonly hr: {
-        readonly name: string;
-        readonly pctMin: number | null;
-        readonly pctMax: number | null;
-        readonly minBpm: number | null;
-        readonly maxBpm: number | null;
-        readonly condition: 'WELL_TRAINED_ONLY' | null;
-      };
-      readonly evidence?: 'app_rule';
-    }[];
-  } | null;
-  readonly volume_rule: {
-    readonly weekDistanceM: number;
-    readonly quality: readonly {
-      readonly zone: string;
-      readonly distanceM: number;
-      readonly weekPercent: number;
-      readonly maxPercent: number | null;
-      readonly source: 'daniels-running-formula' | 'app-rule';
-      readonly evidence: 'app_rule';
-    }[];
-  };
-  readonly placement: {
-    readonly previousHardHours: number | null;
-    readonly nextHardHours: number | null;
-    readonly previousLegGymHours: number | null;
-    readonly nextLegGymHours: number | null;
-  };
-  readonly rules: readonly string[];
-  readonly adjustments: readonly (keyof typeof adjustments)[];
-}
-
 const number = (value: number) => formatNumberVi(value, 20);
 const percent = (value: number) => `${number(value)}%`;
-
-function range(min: number | null, max: number | null, unit: string, openMax = false) {
-  if (max === null) return min === null ? '—' : `≥ ${number(min)}${unit}`;
-  if (min === null) return `${openMax ? '<' : '≤'} ${number(max)}${unit}`;
-  if (openMax) return `≥ ${number(min)}${unit} và < ${number(max)}${unit}`;
-  return `${number(min)}–${number(max)}${unit}`;
-}
 
 const placementLabels = {
   previousHardHours: 'Bài nặng trước',
   nextHardHours: 'Mốc nặng tiếp theo',
   previousLegGymHours: 'Gym chân trước',
   nextLegGymHours: 'Gym chân sau',
-} satisfies Record<keyof WorkoutWhyTrace['placement'], string>;
+} satisfies Record<keyof WorkoutTrace['placement'], string>;
 
-export function WorkoutWhy({ trace }: { readonly trace: WorkoutWhyTrace }) {
+export function WorkoutWhy({ trace }: { readonly trace: WorkoutTrace }) {
   const { pace_source: pace, hr_source: hr, volume_rule: volume } = trace;
   return (
     <details className="rounded-[20px] border border-hairline bg-white px-4 shadow-card">
@@ -138,9 +80,10 @@ export function WorkoutWhy({ trace }: { readonly trace: WorkoutWhyTrace }) {
             </dd>
             {hr.ranges.map(({ zone, hr: band, evidence }) => (
               <dd key={zone}>
-                {zone} ({band.name}) · {range(band.pctMin, band.pctMax, '%', hr.basis === 'lthr')}
+                {zone} ({band.name}) ·{' '}
+                {formatRange(band.pctMin, band.pctMax, '%', hr.basis === 'lthr')}
                 {' · '}
-                {range(band.minBpm, band.maxBpm, ' bpm')}
+                {formatRange(band.minBpm, band.maxBpm, ' bpm')}
                 {band.condition === 'WELL_TRAINED_ONLY' && ' · Dành cho người đã tập tốt'}
                 {evidence && ' · Quy tắc app'}
               </dd>

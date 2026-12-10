@@ -1,12 +1,13 @@
+import { LocalDateSchema, type WorkoutTrace } from '@run-planner/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { WorkoutWhy, type WorkoutWhyTrace } from './WorkoutWhy';
+import { WorkoutWhy } from './WorkoutWhy';
 
 const trace = {
   purpose: 'long_endurance',
   secondary_purpose: 'race_specific',
   pace_source: {
-    benchmark: { date: '2026-12-12', distanceM: 5000, timeS: 1265 },
+    benchmark: { date: LocalDateSchema.parse('2026-12-12'), distanceM: 5000, timeS: 1265 },
     vdot: 46.8,
     vdotSource: 'daniels-gilbert-1979',
     ranges: [{ zone: 'T', pace: { fastS: 283, slowS: 294 }, source: 'vdot-o2-2026-12-07' }],
@@ -50,9 +51,9 @@ const trace = {
   },
   rules: ['V05', 'V07', 'V14'],
   adjustments: ['HEAVY_SPACING'],
-} as const satisfies WorkoutWhyTrace;
+} satisfies WorkoutTrace;
 
-function render(trace: WorkoutWhyTrace) {
+function render(trace: WorkoutTrace) {
   const root = new DOMParser().parseFromString(
     renderToStaticMarkup(<WorkoutWhy trace={trace} />),
     'text/html',

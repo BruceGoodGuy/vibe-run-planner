@@ -36,6 +36,14 @@ export {
 } from './goal/goal';
 export { addDays, daysBetween } from './local-date';
 export {
+  assessCrazyBenchmark,
+  generateCrazyPlan,
+  MIN_CRAZY_DAYS,
+  type CrazyPlan,
+  type CrazyPlanError,
+} from './plan/generate-crazy-plan';
+export { distanceRules, STANDARD_PLAN_RULES } from './plan/plan-calendar';
+export {
   generateStandardPlan,
   type StandardPlan,
   type StandardPlanError,
