@@ -26,7 +26,7 @@ import { scheduleWeeks, traceWeeks, type StandardPlanWeek } from './schedule-wee
 import { averageWeeklyKm, trainingWeek } from './standard-plan';
 import type { PaceContext } from './workouts';
 
-const MIN_CRAZY_DAYS = 7;
+export const MIN_CRAZY_DAYS = 7;
 
 export interface CrazyPlan extends Omit<CrazyPlanPreview, 'weeks' | 'taper'> {
   readonly weeks: readonly StandardPlanWeek[];
@@ -112,6 +112,28 @@ function blocksFor(
   return blocks;
 }
 
+/** Xét mốc trước khi chọn lịch; Worker dùng cùng quy tắc chọn mặc định. */
+export function assessCrazyBenchmark({
+  benchmark,
+  today,
+  parQPositive,
+}: Pick<CrazyPlanSnapshot, 'benchmark' | 'today' | 'parQPositive'>) {
+  const validity = benchmark ? checkBenchmarkValidity(benchmark, today) : null;
+  const flags = [...(validity?.flags ?? [])];
+  const performance =
+    benchmark && validity?.usable && !parQPositive ? vdotFromPerformance(benchmark) : null;
+  const vdot = performance?.ok ? performance.value.vdot : null;
+  const flaggedForRetest = flags.some(
+    ({ code }) => code === 'HOT' || code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H',
+  );
+  const recommendedChoice: CrazyPlan['benchmark']['recommendedChoice'] = parQPositive
+    ? null
+    : vdot === null || flaggedForRetest
+      ? 'retest'
+      : 'reuse';
+  return { flags, vdot, recommendedChoice };
+}
+
 /** T15 (spec §4.2). Kết quả test trong tương lai không được dùng để ước tính pace hay mục tiêu. */
 export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan, CrazyPlanError> {
   const { today, race, benchmark, benchmarkChoice, availability, parQPositive } = snapshot;
@@ -130,23 +152,13 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
   if (baselineM === 0) return err({ code: 'NO_TRAINING_VOLUME' });
   const taper = remainingTaper(snapshot, distance.taperDays);
   const taperStart = taper[0]!.startDate;
-  const validity = benchmark ? checkBenchmarkValidity(benchmark, today) : null;
-  const flags = [...(validity?.flags ?? [])];
+  const { flags, vdot, recommendedChoice } = assessCrazyBenchmark(snapshot);
   let reusable: PaceContext | null = null;
-  if (benchmark && validity?.usable && !parQPositive) {
-    const vdot = vdotFromPerformance(benchmark);
-    if (vdot.ok) {
-      const paces = trainingPaces(vdot.value.vdot);
-      if (!paces.ok) return err({ code: paces.error });
-      reusable = { benchmark, paces: paces.value };
-    }
+  if (benchmark && vdot !== null) {
+    const paces = trainingPaces(vdot);
+    if (!paces.ok) return err({ code: paces.error });
+    reusable = { benchmark, paces: paces.value };
   }
-  const recommendedChoice = parQPositive
-    ? null
-    : !reusable ||
-        flags.some(({ code }) => code === 'HOT' || code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H')
-      ? 'retest'
-      : 'reuse';
   const zones = hrZones(snapshot.heartRate);
   const hr = zones.ok ? zones.value : null;
   const earliestTest = addDays(today, 1);

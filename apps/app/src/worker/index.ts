@@ -24,9 +24,13 @@ import {
   type RandomSource,
   type TurnstileVerifier,
 } from './modules/auth';
-import { planCheckRoutes } from './modules/engine';
+import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
-import { testPlanCheckSources, testSupportRoutes } from './modules/test-support';
+import {
+  testCrazyPreviewSources,
+  testPlanCheckSources,
+  testSupportRoutes,
+} from './modules/test-support';
 
 /** Phụ thuộc bên ngoài của app; test thay bằng bản giả (đồng hồ, byte ngẫu nhiên, WebAuthn). */
 export interface AppDeps {
@@ -108,6 +112,10 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   app.route(
     '/api/plan-check',
     planCheckRoutes((c) => (c.var.config.mode === 'test' ? testPlanCheckSources : null)),
+  );
+  app.route(
+    '/api/plans/crazy',
+    crazyPreviewRoutes((c) => (c.var.config.mode === 'test' ? testCrazyPreviewSources : null)),
   );
   app.route('/api/__test__', testSupportRoutes({ serviceFor }));
 
