@@ -71,21 +71,34 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 
 ### Review lượt 1 (Claude, 2026-12-10)
 
-- [ ] [Nên sửa] `scheduled.ts:69–78` · Một FIT quá cỡ hoặc hỏng chặn cả lượt và phần wellness · Lưu activity với FIT trống, ghi mã lỗi rồi tiếp tục. Lỗi mạng, 401/403 và giới hạn gọi API giữ mốc để thử lại.
-- [ ] [Nên sửa] `scheduled.ts:2,15`, `routes.ts:2,9` · Điều phối và route dùng kiểu repo D1 · Khai báo port `SyncStore`.
-- [ ] [Nên sửa] `scheduled.ts:46–47,72` · ID ghi key FIT có thể lệch với chủ repo · Lấy repo qua `forUser` với chính ID dùng cho key.
-- [ ] [Nên sửa] `docs/tasks/T09-keo-du-lieu-garmin-theo-lich.md:29–30` · Tick tiêu chí sớm · Bỏ tick và giữ kết quả kiểm tra theo phạm vi đã triển khai.
-- [ ] [Nên sửa] `scheduled.test.ts:204` · Tên ca retry che việc tải FIT lần hai · Đổi tên và kiểm rõ hai lần tải cùng dữ liệu file được giữ.
-- [ ] [Gợi ý] `scheduled.ts:75` · Adapter có thể đưa nhãn nguồn nhập tay hoặc tải FIT · Gắn nhãn `garmin` ở điều phối cho dữ liệu cổng Garmin.
-- [ ] [Gợi ý] `training-repo.ts:225` · Chỉnh sửa hoặc số đo đến muộn từ nguồn chưa được cập nhật vào activity đã nhập · Ghi rõ chính sách giữ chỉnh sửa và chỉ bổ sung FIT.
-- [ ] [Gợi ý] `training-repo.ts:379` · `syncState.set` có thể ghi mốc giữa lượt · Ghi rõ dùng `advance` cho đồng bộ theo lịch.
-- [ ] [Gợi ý] `training-repo.test.ts:1` · Thiếu ca trực tiếp cho ba hàm repo mới · Kiểm riêng bổ sung FIT, hợp nhất wellness và mốc không lùi.
-- [ ] [Gợi ý] `docs/tasks/T09/plan.md:9` · Plan cũ còn trỏ adapter Garmin · Ghi chú đã thay bằng intervals.icu.
+- [x] [Nên sửa] `scheduled.ts:69–78` · Một FIT quá cỡ hoặc hỏng chặn cả lượt và phần wellness · Lưu activity với FIT trống, ghi mã lỗi rồi tiếp tục. Lỗi mạng, 401/403 và giới hạn gọi API giữ mốc để thử lại.
+- [x] [Nên sửa] `scheduled.ts:2,15`, `routes.ts:2,9` · Điều phối và route dùng kiểu repo D1 · Khai báo port `SyncStore`.
+- [x] [Nên sửa] `scheduled.ts:46–47,72` · ID ghi key FIT có thể lệch với chủ repo · Lấy repo qua `forUser` với chính ID dùng cho key.
+- [x] [Nên sửa] `docs/tasks/T09-keo-du-lieu-garmin-theo-lich.md:29–30` · Tick tiêu chí sớm · Bỏ tick và giữ kết quả kiểm tra theo phạm vi đã triển khai.
+- [x] [Nên sửa] `scheduled.test.ts:204` · Tên ca retry che việc tải FIT lần hai · Đổi tên và kiểm rõ hai lần tải cùng dữ liệu file được giữ.
+- [x] [Gợi ý] `scheduled.ts:75` · Adapter có thể đưa nhãn nguồn nhập tay hoặc tải FIT · Gắn nhãn `garmin` ở điều phối cho dữ liệu cổng Garmin.
+- [x] [Gợi ý] `training-repo.ts:225` · Chỉnh sửa hoặc số đo đến muộn từ nguồn chưa được cập nhật vào activity đã nhập · Ghi rõ chính sách giữ chỉnh sửa và chỉ bổ sung FIT.
+- [x] [Gợi ý] `training-repo.ts:379` · `syncState.set` có thể ghi mốc giữa lượt · Ghi rõ dùng `advance` cho đồng bộ theo lịch.
+- [x] [Gợi ý] `training-repo.test.ts:1` · Thiếu ca trực tiếp cho ba hàm repo mới · Kiểm riêng bổ sung FIT, hợp nhất wellness và mốc không lùi.
+- [x] [Gợi ý] `docs/tasks/T09/plan.md:9` · Plan cũ còn trỏ adapter Garmin · Ghi chú đã thay bằng intervals.icu.
 - [ ] [Gợi ý] `ports.ts:31` · Chưa chốt mốc đầu và khoảng đọc chồng wellness · CHỜ PENN: Duyệt cửa sổ khi duyệt bảng trường. Mặc định đề xuất lấy 14 ngày lịch khi chạy lần đầu và đọc lại 7 ngày lịch ở mỗi lượt sau.
-- [ ] [Nên sửa] `ports.ts:26`, `scheduled.ts:69–71` · Giới hạn FIT áp sau khi tải hết · Chuyển port sang stream, kiểm chiều dài khai báo, đếm byte và hủy khi vượt 10 MiB.
-- [ ] [Nên sửa] `ports.ts:16–18`, `packages/contracts/src/sync.ts:12–14` · Dữ liệu nguồn đi vào D1 và key FIT qua kiểu TS · Validate activity và wellness bằng Zod ở tầng điều phối.
-- [ ] [Nên sửa] `routes.ts:16` · Status parse có thể ném khi D1 có mốc sai định dạng · Dùng `safeParse` và trả lỗi kiểm soát được.
+- [x] [Nên sửa] `ports.ts:26`, `scheduled.ts:69–71` · Giới hạn FIT áp sau khi tải hết · Chuyển port sang stream, kiểm chiều dài khai báo, đếm byte và hủy khi vượt 10 MiB.
+- [x] [Nên sửa] `ports.ts:16–18`, `packages/contracts/src/sync.ts:12–14` · Dữ liệu nguồn đi vào D1 và key FIT qua kiểu TS · Validate activity và wellness bằng Zod ở tầng điều phối.
+- [x] [Nên sửa] `routes.ts:16` · Status parse có thể ném khi D1 có mốc sai định dạng · Dùng `safeParse` và trả lỗi kiểm soát được.
 - [ ] [Gợi ý] `docs/tasks/T09-keo-du-lieu-garmin-theo-lich.md:21,47` · Thiết kế mã hóa API key còn thiếu chi tiết · CHỜ PENN: Duyệt KV và cách cấp API key, khóa AES-GCM. Mặc định đề xuất Penn tự đặt thông tin xác thực, dùng IV ngẫu nhiên 96 bit mỗi lần, AAD theo người dùng và nguồn, khóa không xuất được, lưu phiên bản khóa và kiểm log không chứa token.
 - [ ] [Gợi ý] `apps/app/src/worker/index.ts:100` · Cron thật chưa nối handler · CHỜ PENN: Duyệt cron mỗi 30 phút và binding R2/KV. Mặc định đề xuất repo và adapter riêng cho từng người, kho FIT riêng theo tiền tố người dùng, cache thông tin đăng nhập theo từng người và nguồn.
 
-- Khi đồng bộ lại activity đã nhập, chỉ bổ sung tham chiếu FIT còn thiếu. Giữ tên, cự ly, nhịp tim và các chỉnh sửa đang lưu, kể cả khi nguồn gửi bản mới. Giữ nguyên vòng và chỉ số đã xử lý.
+Commit `02a107e` sửa 13 mục đã đánh dấu. Khi đồng bộ lại activity đã nhập, chỉ bổ sung tham chiếu FIT còn thiếu. Giữ tên, cự ly, nhịp tim và các chỉnh sửa đang lưu, kể cả khi nguồn gửi bản mới. Giữ nguyên vòng và chỉ số đã xử lý.
+
+### Soát lại phần sửa
+
+- `e3c123e` xử lý hai phát hiện soát lại. Bộ đọc khởi động hủy stream quá cỡ và trả lỗi ngay. Handler kiểm mốc D1 bằng cùng schema với API trạng thái trước khi so sánh và báo lỗi khi mốc hỏng.
+- Activity sai Zod bị bỏ qua với mã `invalid_response`. Trang hoặc mục wellness sai Zod giữ mốc để thử lại. CHỜ PENN: Duyệt cách xử lý wellness sai cố định cùng bảng trường. Mặc định giữ mốc và báo lỗi để có thể thử lại.
+- CHỜ PENN: Duyệt điều kiện nối adapter thật cùng bảng trường. Mặc định áp thời hạn cho cả kết nối và đọc body, đếm byte trước và sau giải nén, phân loại gzip hỏng thành `invalid_response` riêng activity và kiểm các hành vi này bằng fixture.
+
+### Kiểm tra sau review lượt 1
+
+- Trên `e3c123e`, `pnpm check` xanh với 707 ca đạt và một ca skip có sẵn. `pnpm test:e2e` xanh với 163 ca đạt trên iPhone 14 Pro Max và desktop, ba ca skip có sẵn.
+- Security-reviewer đạt trên `e3c123e`, đã kiểm đủ checklist SECURITY §3. Deadline khi nối adapter thật nằm trong mục CHỜ PENN ở trên.
+- Gitleaks sạch. Semgrep chạy 118 rule trên 353 file Git, không có phát hiện. Playwright bảo mật đạt 50 ca và hai ca thiết lập phiên. Script tổng trả lỗi vì OSV không nhận đường dẫn lockfile trong bản xuất trên Windows. Quét trực tiếp lockfile có cùng SHA-256 đạt với ngoại lệ esbuild T08 đã có.
+- Vite tự nạp cấu hình cục bộ ở lần kiểm ban đầu. Các lượt xác minh cuối chạy trên bản xuất Git tách biệt. Lần thử đầu trong bản xuất khiến pnpm tự chạy bước liên kết từ cache. Đã khôi phục liên kết package của repo về đúng workspace trước khi chạy lại, với chế độ tự cài của pnpm đã tắt.
