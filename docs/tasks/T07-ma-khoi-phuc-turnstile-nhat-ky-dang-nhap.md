@@ -107,3 +107,9 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Gitleaks, Semgrep và 50 ca E2E bảo mật đạt. Script tổng hợp trả mã 1 vì OSV không nhận diện tên lockfile trong worktree Windows. Quét trực tiếp cùng lockfile (đối chiếu SHA-256) đạt, dùng ngoại lệ T08 cho GHSA-67mh-4wv8-2f99 như hiện hành.
 - `ui-reviewer` đạt ở 430 × 932 và 1280 × 900. Kiểm nhãn mã khôi phục, axe, vùng bấm và focus. `code-reviewer` không có phát hiện ở các commit sửa code.
 - T07 tiếp tục ở `doing`. Tiêu chí nghiệm thu và E2E toàn luồng khôi phục còn chờ schema bản 2 cùng bước cấu hình đã ghi.
+
+### Secret production (Penn, 2026-12-10)
+
+- Penn đã tự đặt bằng `wrangler secret put` (đã kiểm `wrangler secret list`): `TURNSTILE_SECRET`, `RESEND_API_KEY`, `IP_HASH_KEY`. Tên khoá băm IP chốt là `IP_HASH_KEY`: code lượt 2 dùng đúng tên này, thêm vào schema env (Zod) và `.dev.vars.example`.
+- Turnstile: widget cho hostname `vibe-run-planner.khoauth.workers.dev`. Site key (công khai) Penn đưa khi bắt đầu lượt 2, ghi vào cấu hình.
+- Email: Penn đưa địa chỉ gửi và nhận khi bắt đầu lượt 2 (không phải secret).
