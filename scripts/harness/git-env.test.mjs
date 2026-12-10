@@ -110,6 +110,7 @@ const GIT_WRITING_FILES = [
 describe('hồi quy GIT_DIR (hook pre-push trong worktree phụ)', () => {
   it('chạy test harness với GIT_DIR trỏ tới repo khác thì repo đó không đổi config, nhánh, ref', () => {
     const real = fakeRealRepo();
+    const out = join(real, 'vitest-report.json'); // ngoài .git, không vào snapshot
     const before = snapshot(real);
     const require = createRequire(import.meta.url);
     const pkg = require.resolve('vitest/package.json');
@@ -120,24 +121,51 @@ describe('hồi quy GIT_DIR (hook pre-push trong worktree phụ)', () => {
     for (const k of Object.keys(env)) if (/^VITEST/i.test(k)) delete env[k];
     const r = spawnUnfiltered(
       process.execPath,
-      [bin, 'run', '--project', 'scripts', '-t', GIT_WRITING_CASES.join('|'), ...GIT_WRITING_FILES],
+      [
+        bin,
+        'run',
+        '--project',
+        'scripts',
+        '--reporter=json',
+        `--outputFile=${out}`,
+        '-t',
+        GIT_WRITING_CASES.join('|'),
+        ...GIT_WRITING_FILES,
+      ],
       { cwd: repoRoot, env, encoding: 'utf8' },
     );
     expect(snapshot(real)).toEqual(before);
     expect(r.status, r.stdout + r.stderr).toBe(0);
+    // Đổi tên ca thì `-t` không khớp gì mà vitest vẫn thoát 0: kiểm đúng số ca đã chạy.
+    // 1 ca hooks, 2 ca guards, 3 ca check-binary-size (CLI khi … có 2 biến thể).
+    const report = JSON.parse(readFileSync(out, 'utf8'));
+    expect(report.numPassedTests).toBe(6);
+    expect(report.numFailedTests).toBe(0);
   }, 180_000);
 });
 
 describe('chỉ git-env.mjs gọi tiến trình con', () => {
-  it('không file test nào trong scripts/ tự import child_process', () => {
-    const scriptsDir = join(repoRoot, 'scripts');
-    const offenders = readdirSync(scriptsDir, { recursive: true })
+  const scriptsDir = join(repoRoot, 'scripts');
+  const testFiles = () =>
+    readdirSync(scriptsDir, { recursive: true })
       .map((f) => String(f))
       .filter((f) => f.endsWith('.test.mjs'))
-      .filter((f) =>
-        /(['"])(node:)?child_process\1/.test(readFileSync(join(scriptsDir, f), 'utf8')),
-      )
-      .map((f) => relative(repoRoot, join(scriptsDir, f)).split(sep).join('/'));
+      .map((f) => ({
+        name: relative(repoRoot, join(scriptsDir, f)).split(sep).join('/'),
+        src: readFileSync(join(scriptsDir, f), 'utf8'),
+      }));
+
+  it('không file test nào trong scripts/ tự import child_process', () => {
+    const offenders = testFiles()
+      .filter(({ src }) => /(['"`])(node:)?child_process\1/.test(src))
+      .map(({ name }) => name);
     expect(offenders).toEqual([]);
+  });
+
+  it('chỉ test hồi quy được dùng spawnUnfiltered', () => {
+    const offenders = testFiles()
+      .filter(({ src }) => src.includes('spawnUnfiltered'))
+      .map(({ name }) => name);
+    expect(offenders).toEqual(['scripts/harness/git-env.test.mjs']);
   });
 });

@@ -28,11 +28,11 @@ Claude đã khôi phục tay (đặt lại `core.bare`, bỏ `core.worktree`, xo
 - Sửa script chạy Codex (thuộc T47)
 
 ## Tiêu chí nghiệm thu
-- [ ] Không lời gọi `git` nào trong `scripts/harness/**/*.test.mjs` kế thừa biến `GIT_*` của tiến trình cha.
-- [ ] Test hồi quy đỏ trên code cũ, xanh sau khi sửa.
-- [ ] Chạy thử thật: tạo worktree phụ, commit và push một nhánh `task/*` từ đó, `.git/config`, các nhánh và `origin/*` không đổi. Ghi kết quả vào Ghi chú.
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Không lời gọi `git` nào trong `scripts/harness/**/*.test.mjs` kế thừa biến `GIT_*` của tiến trình cha.
+- [x] Test hồi quy đỏ trên code cũ, xanh sau khi sửa.
+- [x] Chạy thử thật: tạo worktree phụ, commit và push một nhánh `task/*` từ đó, `.git/config`, các nhánh và `origin/*` không đổi. Ghi kết quả vào Ghi chú.
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit test cho hàm lọc env và test hồi quy `GIT_DIR` (`scripts/harness/*.test.mjs`)
@@ -55,3 +55,25 @@ _Agent điền khi làm._
   3. Test hồi quy lọc `-t`, chỉ giữ các ca có ghi git: **có**.
   4. Test tĩnh "chỉ `git-env.mjs` được import `node:child_process` trong `scripts/**/*.test.mjs`": **có**.
   5. Làm trên nhánh `task/T48-test-git-tach-repo-that` ở worktree chính: **có**. Nhánh cũ đã squash vào main (PR #26), nên merge `origin/main` vào thay vì tạo lại, để khỏi phải force push.
+
+### Kết quả lượt 1 (Claude, 2026-12-10)
+
+- **Hồi quy đỏ trên code cũ** (commit `be43b2c`, chưa sửa test khác): repo giả bị ghi `bare = true` và `worktree = …\Temp\guard-…`, đúng như sự cố. Test tĩnh liệt kê ba file tự import `child_process`.
+- **Sau khi sửa** (`321d756`): project `scripts` đạt 126 ca (1 skip sẵn có). Kiểm thêm: tạm bỏ `setupFiles` thì repo giả không bị ghi, nhưng ca `checkBinarySize` chạy ngay trong tiến trình test vẫn đọc nhầm `GIT_DIR` và đỏ. Vậy cần cả hai lớp: helper và `setupFiles`.
+- `pnpm check`: 743 ca đạt (1 skip sẵn có). `pnpm test:e2e`: 159 ca đạt (3 skip sẵn có).
+- **Chạy thử thật:** tạo worktree phụ (trong scratchpad) với nhánh `task/T48-thu` từ `321d756`. Chạy `pnpm install --offline --frozen-lockfile`, không tải gói mới. Commit rỗng rồi `git push -u`. Hook `pre-push` `quick` chạy đủ 743 ca và đạt. So với bản sao lưu trước đó:
+  - `.git/config`: chỉ thêm mục upstream `[branch "task/T48-thu"]` do `-u`, không có `core.bare`/`core.worktree`;
+  - `for-each-ref` (trừ nhánh thử) và `HEAD` của worktree chính không đổi;
+  - không có `task/T99-thu`.
+
+  Sau đó xoá nhánh thử trên remote và ở máy, `git worktree prune`. `.git/config` khớp lại bản trước.
+
+### Review lượt 1 (Claude, 2026-12-10)
+
+- security-reviewer: **ĐẠT**. Không có Critical/High. security-scan sạch (máy thiếu gitleaks, osv-scanner, semgrep nên bỏ qua; CI vẫn quét). 50/50 E2E bảo mật đạt.
+- code-reviewer: không có mục Phải sửa.
+- Đã sửa theo review:
+  - test hồi quy đọc báo cáo JSON của vitest con và kiểm đúng 6 ca đã chạy, để đổi tên ca thì `-t` không âm thầm bỏ qua hết (Medium bảo mật, Nên sửa code);
+  - test tĩnh bắt cả backtick;
+  - chỉ `git-env.test.mjs` được dùng `spawnUnfiltered`.
+- Để lại (Low): `checkBinarySize` gọi git ngay trong tiến trình, chỉ được `setupFiles` của project `scripts` che. Ngoài test thì kế thừa env là hành vi đúng.
