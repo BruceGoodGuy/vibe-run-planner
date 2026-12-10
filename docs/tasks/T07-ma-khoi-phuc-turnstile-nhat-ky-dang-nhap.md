@@ -59,6 +59,16 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - CHỜ PENN: duyệt đề xuất schema bản 2. Mặc định dùng [đề xuất bản 2](T07/de-xuat-schema.md), gồm tiền tố nhận diện bộ mã, hạn mức theo IP, đặt chỗ trước PBKDF2 và tách sự kiện khỏi kết quả đăng nhập.
 - CHỜ PENN: Sau khi duyệt schema, có thể mở phiên cho phép sửa schema/migration và cấu hình Turnstile, Resend không? Mặc định Penn tự đặt các khoá đã duyệt và một khoá riêng để băm IP nếu duyệt hạn mức bản 2. Site key và địa chỉ gửi/nhận lấy từ cấu hình.
 
+### Penn duyệt lượt 2 ngày 2026-12-10
+
+- Penn: "Duyệt T07". Hiểu là duyệt schema bản 2 và đồng ý mọi mặc định đang chờ:
+  - Dùng [đề xuất schema bản 2](T07/de-xuat-schema.md): tiền tố nhận diện bộ mã, hạn mức theo IP (băm HMAC), đặt chỗ nguyên tử trước PBKDF2, tách bảng sự kiện khỏi kết quả đăng nhập. Luật 3: được tạo migration theo bản 2.
+  - Slot `NOT NULL`: nếu bảng cũ đã có dòng thì dừng, hỏi Penn chọn chuyển đổi hay phát hành lại.
+  - Secret: Penn tự đặt `RESEND_API_KEY`, secret Turnstile và một khoá riêng để băm IP. Agent không đọc hay đặt secret. Site key, địa chỉ gửi/nhận lấy từ cấu hình.
+  - Route khôi phục: 403 khi Turnstile từ chối token, 503 khi Siteverify lỗi.
+  - Giữ phạm vi đã duyệt: chưa thêm xác minh lại khi thu hồi phiên (trình riêng), giữ nội dung email báo sự kiện, đổi cách chọn mục nhật ký (thêm lượt thành công gần nhất) để thay đổi sau.
+- Bước kế: triển khai lượt 2 (migration, nối luồng khôi phục), rồi đánh dấu các mục review ở trên.
+
 ### Kết quả phần đã triển khai
 
 - API và MSecurity hiển thị 20 lượt gần nhất của tài khoản. Đã kiểm cách ly tài khoản, `no-store`, kết quả passkey và trường hợp nhật ký chậm. Adapter Turnstile, Resend và hàm PBKDF2 đã có test riêng.
