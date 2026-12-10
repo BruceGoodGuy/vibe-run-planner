@@ -56,9 +56,13 @@ export type PlanPreparationError =
 const MONDAY = '1970-01-05' as LocalDate;
 const DAYS_PER_WEEK = 7;
 
-function weekdayIndex(date: LocalDate): number {
+export function weekdayIndex(date: LocalDate): number {
   const day = daysBetween(MONDAY, date);
   return ((day % DAYS_PER_WEEK) + DAYS_PER_WEEK) % DAYS_PER_WEEK;
+}
+
+export function averageWeeklyKm(weeklyKm: readonly number[]): number {
+  return weeklyKm.slice(-4).reduce((total, km) => total + km, 0) / 4;
 }
 
 /**
@@ -118,7 +122,7 @@ export function prepareStandardPlan(
   const paces = trainingPaces(vdot.value.vdot);
   if (!paces.ok) return err({ code: paces.error });
 
-  const avgWeeklyKm = weeklyKm.slice(-4).reduce((total, km) => total + km, 0) / 4;
+  const avgWeeklyKm = averageWeeklyKm(weeklyKm);
   const base = { engineVersion: ENGINE_VERSION, avgWeeklyKm, benchmark: vdot.value };
   if (parQPositive) {
     return ok({

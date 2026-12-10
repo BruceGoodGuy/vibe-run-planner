@@ -96,7 +96,12 @@ export const GoalStepSchema = z.discriminatedUnion('code', [
     source: z.literal('vdot-o2'),
     evidence: z.literal('app_rule'),
   }),
-  step('PROGRESS', { capFraction: z.number(), daysToRace: z.int(), mode: GoalModeSchema }),
+  step('PROGRESS', {
+    capFraction: z.number(),
+    daysToRace: z.int(),
+    mode: GoalModeSchema,
+    qualityWeeks: z.int().nonnegative().optional(),
+  }),
 ]);
 
 export type GoalStep = z.infer<typeof GoalStepSchema>;

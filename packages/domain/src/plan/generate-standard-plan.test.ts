@@ -1,0 +1,229 @@
+import { LocalDateSchema, PlanPreparationSnapshotSchema } from '@run-planner/contracts';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { HALF_MARATHON_M, MARATHON_M } from '../distances';
+import { addDays, daysBetween } from '../local-date';
+import { generateStandardPlan } from './generate-standard-plan';
+
+const today = LocalDateSchema.parse('2026-12-14');
+const benchmark = {
+  date: '2026-12-12',
+  distanceM: 5000,
+  timeS: 1265,
+  rpe: 9,
+  elevationGainM: 10,
+  gpsStable: true,
+  sleepHoursNightBefore: 7,
+  legGymWithin48h: false,
+};
+const availability = [1, 2, 3, 4, 5, 7].map((weekday) => ({ weekday, maxMinutes: 120 }));
+const input = (distanceM = 10000, days = 70, overrides = {}) =>
+  PlanPreparationSnapshotSchema.parse({
+    today,
+    race: { distanceM, date: addDays(today, days) },
+    benchmark,
+    weeklyKm: Array.from({ length: 12 }, () => 45),
+    longestRunKm: 16,
+    availability,
+    longRunWeekday: 7,
+    legGymWeekdays: [],
+    upperGymWeekdays: [],
+    heartRate: { measuredHrMax: 190 },
+    parQPositive: false,
+    ...overrides,
+  });
+
+function generated(snapshot = input()) {
+  const plan = generateStandardPlan(snapshot);
+  if (!plan.ok) throw new Error(JSON.stringify(plan.error));
+  return plan.value;
+}
+
+describe('sinh plan thường', () => {
+  it.each([
+    [5000, 42, 7, [0.5]],
+    [10000, 42, 7, [0.5]],
+    [HALF_MARATHON_M, 56, 10, [0.6, 0.4]],
+    [MARATHON_M, 84, 14, [0.6, 0.4]],
+  ] as const)(
+    'taper theo ngày đua %s và yêu cầu đủ thời gian',
+    (distance, days, taper, fractions) => {
+      const snapshot = input(distance, days);
+      const plan = generated(snapshot);
+      expect(plan.race.date).toBe(snapshot.race.date);
+      expect(daysBetween(plan.taper.startDate, plan.race.date)).toBe(taper);
+      expect(plan.taper.stages.map(({ volumeFraction }) => volumeFraction)).toEqual(fractions);
+      expect(
+        new Set(plan.weeks.flatMap(({ periods }) => periods.map(({ phase }) => phase))),
+      ).toEqual(new Set(['base', 'build', 'peak', 'taper']));
+      expect(generateStandardPlan(input(distance, days - 1))).toMatchObject({
+        ok: false,
+        error: { code: 'STANDARD_PLAN_TOO_SHORT', minimumWeeks: days / 7, suggestion: 'crazy' },
+      });
+    },
+  );
+
+  it('tính mốc 4 tuần, phân giai đoạn và tuần hồi phục theo chu kỳ', () => {
+    const plan = generated(
+      input(10000, 84, { weeklyKm: [80, 80, 80, 80, 80, 80, 80, 80, 42, 44, 46, 48] }),
+    );
+    expect(plan.avgWeeklyKm).toBe(45);
+    expect(plan.weeks.slice(0, 4).map((week) => week.periods[0]?.phase)).toEqual(
+      Array(4).fill('base'),
+    );
+    expect(plan.weeks[0]?.fullWeekTargetM).toBe(45000);
+    const prior = plan.weeks[2]!;
+    const recovery = plan.weeks[3]!;
+    expect(recovery.recovery).toBe(true);
+    expect(recovery.fullWeekTargetM).toBe(Math.floor(prior.fullWeekTargetM * 0.75));
+    expect(plan.weeks[4]?.fullWeekTargetM).toBe(prior.fullWeekTargetM);
+    expect(plan.weeks.slice(-3).every((week) => !week.recovery)).toBe(true);
+    expect(plan.goal?.steps.at(-1)).toMatchObject({
+      code: 'PROGRESS',
+      inputs: { capFraction: 0.02 },
+    });
+  });
+
+  it('xếp buổi test 3K đầu tuần và chờ kết quả để tính pace/mục tiêu', () => {
+    const plan = generated(input(10000, 70, { benchmark: null, weeklyKm: Array(12).fill(19) }));
+    expect(plan.status).toBe('benchmark_pending');
+    expect(plan.goal).toBeNull();
+    const first = plan.weeks[0]?.workouts[0];
+    expect(first).toMatchObject({ date: today, purpose: 'benchmark_test', hard: true });
+    expect(first?.segments.find(({ zone }) => zone === 'test')?.distanceM).toBe(3000);
+    expect(
+      plan.weeks
+        .flatMap(({ workouts }) => workouts)
+        .every(({ trace }) => trace.pace_source === null),
+    ).toBe(true);
+  });
+
+  it('lịch test 5K thay mốc hết hạn tuân thủ giới hạn gym chân và thời gian E', () => {
+    const stale = { ...benchmark, date: '2026-10-01' };
+    const snapshot = input(10000, 70, { benchmark: stale });
+    const plan = generated(snapshot);
+    const firstWeek = plan.weeks[0]!;
+    const test = firstWeek.workouts[0]!;
+    const segments = firstWeek.workouts.flatMap((session) => session.segments);
+    const easyS = segments
+      .filter(({ zone }) => zone === 'E')
+      .reduce((total, segment) => total + segment.durationS, 0);
+    expect(test.segments.find(({ zone }) => zone === 'test')?.distanceM).toBe(5000);
+    expect(easyS * 4).toBeGreaterThanOrEqual(
+      segments.reduce((total, segment) => total + segment.durationS, 0) * 3,
+    );
+    expect(generateStandardPlan({ ...snapshot, legGymWeekdays: [7] })).toEqual({
+      ok: false,
+      error: { code: 'BENCHMARK_TEST_UNSCHEDULABLE', date: today },
+    });
+  });
+
+  it('taper giữa tuần giữ hai bậc khối lượng và chạy dài theo ngày đã chọn', () => {
+    const plan = generated(input(HALF_MARATHON_M, 59, { weeklyKm: Array(12).fill(65) }));
+    expect(plan.taper.startDate).toBe(addDays(today, 49));
+    for (const stage of plan.taper.stages) {
+      const workouts = plan.weeks
+        .flatMap((week) => week.workouts)
+        .filter(({ date }) => date >= stage.startDate && date <= stage.endDate);
+      expect(workouts.length).toBeGreaterThan(0);
+      const totalM = workouts.reduce((sum, workout) => sum + workout.distanceM, 0);
+      expect(totalM).toBeCloseTo(
+        (plan.taper.referenceWeekM * stage.volumeFraction * workouts.length) / availability.length,
+        -1,
+      );
+    }
+    for (const week of plan.weeks) {
+      const long = week.workouts.find(({ purpose }) => purpose === 'long_endurance');
+      if (!long) continue;
+      expect(new Date(long.date + 'T00:00:00Z').getUTCDay()).toBe(0);
+      expect(long.durationS).toBeLessThanOrEqual(150 * 60);
+      if (long.phase !== 'taper') expect(long.distanceM).toBeLessThanOrEqual(week.distanceM * 0.3);
+    }
+  });
+
+  it('PAR-Q+ có thể tập nhẹ theo RPE khi mốc và nhịp tim đều thiếu', () => {
+    const plan = generated(
+      input(10000, 42, { benchmark: null, heartRate: {}, parQPositive: true }),
+    );
+    expect(plan).toMatchObject({ status: 'easy_only', advisory: 'CONSULT_DOCTOR', goal: null });
+    const workouts = plan.weeks.flatMap((week) => week.workouts);
+    expect(workouts.length).toBeGreaterThan(0);
+    for (const workout of workouts) {
+      expect(workout.hard).toBe(false);
+      expect(workout.segments).toEqual([
+        expect.objectContaining({ zone: 'E', target: { method: 'rpe', min: 2, max: 3 } }),
+      ]);
+    }
+  });
+
+  it('đổi bài nặng thành E nếu các ngày gym chắn lịch và hiện ghi chú tuần đua', () => {
+    const plan = generated(input(10000, 77, { legGymWeekdays: [1, 2, 3, 4, 5, 6, 7] }));
+    const build = plan.weeks.find(({ periods }) => periods[0]?.phase === 'build');
+    expect(build?.workouts.some(({ trace }) => trace.adjustments.includes('LEG_GYM'))).toBe(true);
+    expect(build?.workouts.every(({ hard }) => !hard)).toBe(true);
+    expect(plan.race.notes).toContain('STOP_HEAVY_LEG_GYM');
+  });
+
+  it('cùng snapshot đảo lịch vẫn ra cùng byte và giữ giới hạn tuần, buổi và khoảng nghỉ', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(5000, 10000, HALF_MARATHON_M, MARATHON_M),
+        fc.integer({ min: 84, max: 130 }),
+        fc.integer({ min: 24, max: 70 }),
+        fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { minLength: 3, maxLength: 7 }),
+        (distance, days, km, weekdays) => {
+          const slots = weekdays.map((weekday) => ({ weekday, maxMinutes: 180 }));
+          const fields = { weeklyKm: Array(12).fill(km), availability: slots };
+          const plan = generated(input(distance, days, fields));
+          expect(JSON.stringify(plan)).toBe(
+            JSON.stringify(
+              generated(input(distance, days, { ...fields, availability: [...slots].reverse() })),
+            ),
+          );
+          let lastHard = null;
+          let nextStart = today;
+          const effective = [km * 1000, km * 1000, km * 1000];
+          for (const week of plan.weeks) {
+            expect(week.startDate).toBe(nextStart);
+            nextStart = addDays(week.endDate, 1);
+            const sum = week.workouts.reduce((total, workout) => total + workout.distanceM, 0);
+            const durationS = week.workouts.reduce(
+              (total, workout) => total + workout.durationS,
+              0,
+            );
+            const easyS = week.workouts
+              .flatMap(({ segments }) => segments)
+              .filter(({ zone }) => zone === 'E')
+              .reduce((total, segment) => total + segment.durationS, 0);
+            expect(easyS * 4).toBeGreaterThanOrEqual(durationS * 3);
+            expect(week.workouts.filter(({ hard }) => hard).length).toBeLessThanOrEqual(2);
+            const [older, previous, last] = effective.slice(-3) as [number, number, number];
+            if (older + previous > 0)
+              expect((week.fullWeekDistanceM + last) / (older + previous)).toBeLessThan(1.3);
+            effective.push(week.fullWeekDistanceM);
+            for (const workout of week.workouts) {
+              const weekday = new Date(workout.date + 'T00:00:00Z').getUTCDay() || 7;
+              expect(weekdays).toContain(weekday);
+              expect(workout.durationS).toBeLessThanOrEqual(180 * 60);
+              expect(workout.trace.purpose).toBe(workout.purpose);
+              for (const [zone, fraction] of [
+                ['T', 0.1],
+                ['I', 0.08],
+              ] as const) {
+                const work = workout.segments
+                  .filter((segment) => segment.zone === zone)
+                  .reduce((total, segment) => total + (segment.distanceM ?? 0), 0);
+                expect(work).toBeLessThanOrEqual(sum * fraction + 1e-9);
+              }
+              if (!workout.hard) continue;
+              if (lastHard) expect(daysBetween(lastHard, workout.date)).toBeGreaterThanOrEqual(2);
+              lastHard = workout.date;
+            }
+          }
+          expect(nextStart).toBe(plan.race.date);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});

@@ -1,1 +1,1 @@
-export { preparePlan } from './service';
+export { generatePlan, preparePlan } from './service';

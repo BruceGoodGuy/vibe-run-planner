@@ -5,12 +5,18 @@ import { LocalDateSchema } from './local-date';
 
 const { avgWeeklyKm, longestRunKm: longestRun } = GOAL_INPUT_LIMITS;
 const race = GoalInputSchema.shape.race;
+const weekday = z.int().min(1).max(7);
+const gymWeekdays = z
+  .array(weekday)
+  .max(7)
+  .refine((days) => new Set(days).size === days.length)
+  .transform((days) => days.sort((a, b) => a - b));
 
 const availability = z
   .array(
     z.strictObject({
       /** Thứ Hai = 1, Chủ nhật = 7. */
-      weekday: z.int().min(1).max(7),
+      weekday,
       maxMinutes: z
         .int()
         .positive()
@@ -29,12 +35,13 @@ export const PlanPreparationInputSchema = z.strictObject({
   weeklyKm: z.array(z.number().min(avgWeeklyKm.min).max(avgWeeklyKm.max)).length(12),
   longestRunKm: z.number().min(longestRun.min).max(longestRun.max),
   availability,
-  heartRate: z
-    .strictObject({
-      measuredHrMax: z.int().min(100).max(230).optional(),
-      lthr: z.int().min(80).max(220).optional(),
-    })
-    .refine(({ measuredHrMax, lthr }) => measuredHrMax !== undefined || lthr !== undefined),
+  longRunWeekday: weekday,
+  legGymWeekdays: gymWeekdays,
+  upperGymWeekdays: gymWeekdays,
+  heartRate: z.strictObject({
+    measuredHrMax: z.int().min(100).max(230).optional(),
+    lthr: z.int().min(80).max(220).optional(),
+  }),
   parQPositive: z.boolean(),
 });
 

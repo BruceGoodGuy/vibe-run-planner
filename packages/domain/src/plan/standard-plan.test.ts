@@ -32,6 +32,9 @@ const snapshot = (overrides: Partial<PlanPreparationSnapshot> = {}) =>
       { weekday: 5, maxMinutes: 45 },
     ],
     heartRate: { measuredHrMax: 190 },
+    longRunWeekday: 7,
+    legGymWeekdays: [],
+    upperGymWeekdays: [],
     parQPositive: false,
     ...overrides,
   });

@@ -1,0 +1,375 @@
+import type { LocalDate, PlanPreparationSnapshot } from '@run-planner/contracts';
+import type { BenchmarkCandidate } from '../benchmark/validity';
+import { HALF_MARATHON_M } from '../distances';
+import { daysBetween } from '../local-date';
+import type { PaceRange, TrainingPaces } from '../vdot/training-paces';
+import { timeAtVdot } from '../vdot/vdot';
+import { VDOT_MIN } from '../vdot/vdot-table';
+import type { HrZone, HrZones } from '../zones/hr-zones';
+import { STANDARD_PLAN_RULES as rules, type TrainingPhase } from './plan-calendar';
+import { weekdayIndex } from './standard-plan';
+
+type Zone = 'E' | 'M' | 'T' | 'I' | 'R' | 'HM' | 'test';
+type QualityZone = Exclude<Zone, 'E' | 'test'>;
+type Purpose =
+  | 'aerobic_endurance'
+  | 'long_endurance'
+  | 'recovery'
+  | 'running_economy'
+  | 'lactate_threshold'
+  | 'vo2max'
+  | 'race_specific'
+  | 'benchmark_test';
+type Adjustment = 'LEG_GYM' | 'HEAVY_SPACING' | 'LIMITED_VOLUME_OR_TIME';
+type Target =
+  | { readonly method: 'pace'; readonly pace: PaceRange }
+  | { readonly method: 'heart_rate'; readonly zone: HrZone }
+  | { readonly method: 'rpe'; readonly min: number; readonly max: number };
+
+export interface WorkoutSegment {
+  readonly zone: Zone;
+  /** Đoạn không có pace dùng thời gian và quãng đường làm giới hạn dừng. */
+  readonly distanceM: number | null;
+  readonly durationS: number;
+  readonly target: Target;
+}
+
+export interface PaceContext {
+  readonly benchmark: BenchmarkCandidate;
+  readonly paces: TrainingPaces;
+}
+
+export interface WorkoutDraft {
+  readonly date: LocalDate;
+  readonly phase: TrainingPhase;
+  readonly purpose: Purpose;
+  readonly hard: boolean;
+  readonly distanceM: number;
+  readonly durationS: number;
+  readonly segments: readonly WorkoutSegment[];
+  readonly adjustments: Adjustment[];
+}
+
+export interface StandardWorkout extends Omit<WorkoutDraft, 'adjustments'> {
+  readonly trace: {
+    readonly purpose: Purpose;
+    readonly pace_source: {
+      readonly benchmark: Pick<BenchmarkCandidate, 'date' | 'distanceM' | 'timeS'>;
+      readonly vdot: number;
+      readonly source: TrainingPaces['source'];
+      readonly ranges: readonly { zone: Zone; pace: PaceRange }[];
+    } | null;
+    readonly hr_source: {
+      readonly basis: HrZones['basis'];
+      readonly source: HrZones['source'];
+      readonly referenceBpm: number;
+      readonly ranges: readonly { zone: Zone; hr: HrZone }[];
+    } | null;
+    readonly volume_rule: {
+      readonly weekDistanceM: number;
+      readonly quality: readonly {
+        zone: Exclude<Zone, 'E'>;
+        distanceM: number;
+        weekPercent: number;
+        maxPercent: number | null;
+        source: 'daniels-running-formula' | 'app-rule';
+        evidence: 'app_rule';
+      }[];
+    };
+    readonly placement: {
+      readonly previousHardHours: number | null;
+      readonly nextHardHours: number | null;
+      readonly previousLegGymHours: number | null;
+      readonly nextLegGymHours: number | null;
+    };
+    readonly rules: readonly string[];
+    readonly adjustments: readonly Adjustment[];
+  };
+}
+
+export interface RunSlot {
+  readonly date: LocalDate;
+  readonly maxMinutes: number;
+  readonly phase: TrainingPhase;
+  readonly long: boolean;
+  readonly capacityM: number;
+}
+
+const EASY_RPE = { method: 'rpe', min: 2, max: 3 } as const;
+const ZONES = ['E', 'M', 'T', 'I', 'R', 'HM', 'test'] as const;
+
+function paceFor({ paces }: PaceContext, zone: Exclude<Zone, 'test'>): PaceRange {
+  switch (zone) {
+    case 'E':
+      return paces.easy;
+    case 'M':
+      return paces.marathon;
+    case 'T':
+      return paces.threshold;
+    case 'I':
+      return paces.interval;
+    case 'R':
+      return paces.repetition;
+    case 'HM':
+      return {
+        fastS: Math.ceil(timeAtVdot(HALF_MARATHON_M, paces.vdot) / (HALF_MARATHON_M / 1000)),
+        slowS: Math.ceil(
+          timeAtVdot(HALF_MARATHON_M, Math.max(VDOT_MIN, paces.vdot - 1)) /
+            (HALF_MARATHON_M / 1000),
+        ),
+      };
+  }
+}
+
+function hrFor(hr: HrZones | null, zone: Zone): HrZone | undefined {
+  if (!hr) return undefined;
+  const friel = { E: 'Z1', M: 'Z3', T: 'Z4' } as const;
+  if (zone !== 'E' && zone !== 'M' && zone !== 'T') return undefined;
+  return hr.zones.find(({ name }) => name === (hr.basis === 'lthr' ? friel[zone] : zone));
+}
+
+export function easySegment(
+  distanceM: number | null,
+  durationS: number,
+  pace: PaceContext | null,
+  hr: HrZones | null,
+  scoreByEffort: boolean,
+): WorkoutSegment {
+  const zone = hrFor(hr, 'E');
+  const target: Target =
+    pace && !scoreByEffort
+      ? { method: 'pace', pace: pace.paces.easy }
+      : zone
+        ? { method: 'heart_rate', zone }
+        : EASY_RPE;
+  return { zone: 'E', distanceM, durationS, target };
+}
+
+export function workout(
+  slot: RunSlot,
+  distanceM: number,
+  purpose: Purpose,
+  hard: boolean,
+  segments: readonly WorkoutSegment[],
+  adjustments: Adjustment[] = [],
+): WorkoutDraft {
+  return {
+    date: slot.date,
+    phase: slot.phase,
+    purpose,
+    distanceM,
+    hard,
+    durationS: segments.reduce((sum, segment) => sum + segment.durationS, 0),
+    segments,
+    adjustments,
+  };
+}
+
+export function easyWorkout(
+  slot: RunSlot,
+  distanceM: number,
+  pace: PaceContext | null,
+  hr: HrZones | null,
+  recovery: boolean,
+  easyOnly: boolean,
+): WorkoutDraft {
+  const durationS = pace
+    ? Math.ceil((distanceM * pace.paces.easy.slowS) / 1000)
+    : slot.maxMinutes * 60;
+  const purpose = recovery ? 'recovery' : slot.long ? 'long_endurance' : 'aerobic_endurance';
+  const hard = slot.long && durationS > rules.heavyLongMinutes * 60;
+  return workout(slot, distanceM, purpose, hard, [
+    easySegment(distanceM, durationS, pace, hr, easyOnly),
+  ]);
+}
+
+export function benchmarkWorkout(
+  slot: RunSlot,
+  distanceM: number,
+  testDistanceM: number,
+  weeklyTimeS: number,
+  hr: HrZones | null,
+): WorkoutDraft {
+  const slotTimeS = slot.maxMinutes * 60;
+  const testS = Math.min(
+    Math.floor((weeklyTimeS * (100 - rules.easyTimePercent)) / 100),
+    Math.floor(slotTimeS / 2),
+  );
+  const warmS = Math.floor((slotTimeS - testS) / 2);
+  const coolS = slotTimeS - testS - warmS;
+  return workout(slot, distanceM, 'benchmark_test', true, [
+    easySegment(null, warmS, null, hr, true),
+    {
+      zone: 'test',
+      distanceM: testDistanceM,
+      durationS: testS,
+      target: { method: 'rpe', min: 9, max: 10 },
+    },
+    easySegment(null, coolS, null, hr, true),
+  ]);
+}
+
+function pacedSegment(
+  zone: Exclude<Zone, 'test'>,
+  distanceM: number,
+  pace: PaceContext,
+): WorkoutSegment {
+  const range = paceFor(pace, zone);
+  return {
+    zone,
+    distanceM,
+    durationS: Math.ceil((distanceM * range.slowS) / 1000),
+    target: { method: 'pace', pace: range },
+  };
+}
+
+const PURPOSE_BY_ZONE = {
+  M: 'race_specific',
+  HM: 'race_specific',
+  T: 'lactate_threshold',
+  I: 'vo2max',
+  R: 'running_economy',
+} as const;
+
+export function qualityWorkout(
+  slot: RunSlot,
+  distanceM: number,
+  weekDistanceM: number,
+  zone: QualityZone,
+  pace: PaceContext,
+): WorkoutDraft | null {
+  const percent = zone === 'I' ? rules.intervalPercent : rules.thresholdPercent;
+  const repetitions = zone === 'R' ? 4 : zone === 'I' ? 3 : 1;
+  // T nền ngắn hơn T ở các giai đoạn sau. Strides dùng các đoạn tối đa 20 giây.
+  const weekLimitM = Math.floor(
+    (weekDistanceM * percent) / (zone === 'T' && slot.phase === 'base' ? 200 : 100),
+  );
+  const sessionLimitM = Math.floor((distanceM * (100 - rules.easyTimePercent)) / 100);
+  const repetitionM = Math.min(
+    Math.floor(Math.min(weekLimitM, sessionLimitM) / repetitions),
+    zone === 'R' ? Math.floor(20_000 / pace.paces.repetition.slowS) : Infinity,
+  );
+  if (repetitionM === 0) return null;
+
+  const easyM = distanceM - repetitionM * repetitions;
+  // Khởi động và hạ nhiệt dài hơn mỗi đoạn hồi phục giữa các lượt.
+  const unitM = Math.floor(easyM / (repetitions + 3));
+  if (unitM === 0) return null;
+  const segments = [pacedSegment('E', 2 * unitM, pace)];
+  for (let index = 0; index < repetitions; index += 1) {
+    if (index > 0) segments.push(pacedSegment('E', unitM, pace));
+    segments.push(pacedSegment(zone, repetitionM, pace));
+  }
+  segments.push(pacedSegment('E', easyM - (repetitions + 1) * unitM, pace));
+  const session = workout(slot, distanceM, PURPOSE_BY_ZONE[zone], zone !== 'R', segments);
+  const qualityS = repetitions * Math.ceil((repetitionM * paceFor(pace, zone).slowS) / 1000);
+  return session.durationS <= slot.maxMinutes * 60 && qualityS * 4 <= session.durationS
+    ? session
+    : null;
+}
+
+export function nearestGymDays(
+  date: LocalDate,
+  { legGymWeekdays, race }: PlanPreparationSnapshot,
+  direction: -1 | 1,
+): number | null {
+  const weekday = weekdayIndex(date);
+  const untilRace = daysBetween(date, race.date);
+  const searchDays = direction === -1 ? 7 + rules.legGymStopDays : 7;
+  for (let days = 0; days < searchDays; days += 1) {
+    const offset = direction * days;
+    if (untilRace - offset <= rules.legGymStopDays) continue;
+    if (legGymWeekdays.includes(((weekday + (offset % 7) + 7) % 7) + 1)) return days;
+  }
+  return null;
+}
+
+export function placementAdjustment(
+  date: LocalDate,
+  hardDates: readonly LocalDate[],
+  snapshot: PlanPreparationSnapshot,
+): Adjustment | null {
+  const gym = nearestGymDays(date, snapshot, -1);
+  if (gym !== null && gym < rules.heavyGapDays) return 'LEG_GYM';
+  if (hardDates.some((hardDate) => Math.abs(daysBetween(date, hardDate)) < rules.heavyGapDays)) {
+    return 'HEAVY_SPACING';
+  }
+  return null;
+}
+
+export function traceWorkout(
+  { adjustments, ...draft }: WorkoutDraft,
+  weekDistanceM: number,
+  pace: PaceContext | null,
+  hr: HrZones | null,
+  snapshot: PlanPreparationSnapshot,
+  previousHard: LocalDate | null,
+  nextHard: LocalDate,
+): StandardWorkout {
+  const zones = ZONES.filter((zone) => draft.segments.some((segment) => segment.zone === zone));
+  const ranges = zones.flatMap((zone) =>
+    pace && zone !== 'test' ? [{ zone, pace: paceFor(pace, zone) }] : [],
+  );
+  const hrRanges = zones.flatMap((zone) => {
+    const range = hrFor(hr, zone);
+    return range ? [{ zone, hr: range }] : [];
+  });
+  const quality = zones.flatMap((zone) => {
+    if (zone === 'E') return [];
+    const meters = draft.segments
+      .filter((segment) => segment.zone === zone)
+      .reduce((sum, segment) => sum + (segment.distanceM ?? 0), 0);
+    const maxPercent =
+      zone === 'T' ? rules.thresholdPercent : zone === 'I' ? rules.intervalPercent : null;
+    return [
+      {
+        zone,
+        distanceM: meters,
+        weekPercent: (meters * 100) / weekDistanceM,
+        maxPercent,
+        source: maxPercent === null ? ('app-rule' as const) : ('daniels-running-formula' as const),
+        evidence: 'app_rule' as const,
+      },
+    ];
+  });
+  const priorGym = nearestGymDays(draft.date, snapshot, -1);
+  const followingGym = nearestGymDays(draft.date, snapshot, 1);
+  return {
+    ...draft,
+    trace: {
+      purpose: draft.purpose,
+      pace_source:
+        pace && ranges.length
+          ? {
+              benchmark: {
+                date: pace.benchmark.date,
+                distanceM: pace.benchmark.distanceM,
+                timeS: pace.benchmark.timeS,
+              },
+              vdot: pace.paces.vdot,
+              source: pace.paces.source,
+              ranges,
+            }
+          : null,
+      hr_source:
+        hr && hrRanges.length
+          ? {
+              basis: hr.basis,
+              source: hr.source,
+              referenceBpm: hr.referenceBpm,
+              ranges: hrRanges,
+            }
+          : null,
+      volume_rule: { weekDistanceM, quality },
+      placement: {
+        previousHardHours:
+          previousHard === null ? null : daysBetween(previousHard, draft.date) * 24,
+        nextHardHours: daysBetween(draft.date, nextHard) * 24,
+        previousLegGymHours: priorGym === null ? null : priorGym * 24,
+        nextLegGymHours: followingGym === null ? null : followingGym * 24,
+      },
+      rules: ['V05', 'V06', 'V07', 'V08', 'V10', 'V11', 'V14'],
+      adjustments,
+    },
+  };
+}

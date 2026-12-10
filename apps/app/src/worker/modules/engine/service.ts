@@ -7,8 +7,11 @@ import {
   type Result,
 } from '@run-planner/contracts';
 import {
+  generateStandardPlan,
   prepareStandardPlan,
   type PlanPreparationError,
+  type StandardPlan,
+  type StandardPlanError,
   type StandardPlanPreparation,
 } from '@run-planner/domain';
 
@@ -18,11 +21,16 @@ interface PlanPreparationPorts {
   readonly today: () => string;
 }
 
-interface PreparedPlanInputs {
+interface SnapshotWithHash {
   readonly snapshot: PlanPreparationSnapshot;
   readonly inputsHash: string;
+}
+
+interface PreparedPlanInputs extends SnapshotWithHash {
   readonly preparation: StandardPlanPreparation;
 }
+
+type SnapshotError = { readonly code: 'INVALID_PLAN_INPUT' };
 
 /** JSON chuẩn hoá của dữ liệu đã parse. Giữ thứ tự mảng, sắp key ở mọi cấp. */
 function canonicalJson(value: unknown): string {
@@ -40,23 +48,44 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** Use-case nội bộ T14 để nối nguồn giả. Chưa có API hay lưu bản plan. */
-export async function preparePlan({
+async function loadSnapshot({
   loadInputs,
   today,
-}: PlanPreparationPorts): Promise<
-  Result<PreparedPlanInputs, PlanPreparationError | { readonly code: 'INVALID_PLAN_INPUT' }>
-> {
+}: PlanPreparationPorts): Promise<Result<PlanPreparationSnapshot, SnapshotError>> {
   const inputs = PlanPreparationInputSchema.safeParse(await loadInputs());
   const localDate = LocalDateSchema.safeParse(today());
   if (!inputs.success || !localDate.success) return err({ code: 'INVALID_PLAN_INPUT' });
 
-  const snapshot = { ...inputs.data, today: localDate.data };
-  const preparation = prepareStandardPlan(snapshot);
-  if (!preparation.ok) return preparation;
+  return ok({ ...inputs.data, today: localDate.data });
+}
 
+async function withHash(snapshot: PlanPreparationSnapshot): Promise<SnapshotWithHash> {
   const bytes = new TextEncoder().encode(canonicalJson(snapshot));
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const inputsHash = Array.from(hash, (value) => value.toString(16).padStart(2, '0')).join('');
-  return ok({ snapshot, inputsHash, preparation: preparation.value });
+  return { snapshot, inputsHash };
+}
+
+/** Use-case nội bộ cho bước xem trước dữ liệu chuẩn bị. */
+export async function preparePlan(
+  ports: PlanPreparationPorts,
+): Promise<Result<PreparedPlanInputs, PlanPreparationError | SnapshotError>> {
+  const snapshot = await loadSnapshot(ports);
+  if (!snapshot.ok) return snapshot;
+  const preparation = prepareStandardPlan(snapshot.value);
+  if (!preparation.ok) return preparation;
+  return ok({ ...(await withHash(snapshot.value)), preparation: preparation.value });
+}
+
+/** Sinh bản nháp từ dữ liệu đã kiểm, kèm snapshot và SHA-256 để tái lập. */
+export async function generatePlan(
+  ports: PlanPreparationPorts,
+): Promise<
+  Result<SnapshotWithHash & { readonly plan: StandardPlan }, StandardPlanError | SnapshotError>
+> {
+  const snapshot = await loadSnapshot(ports);
+  if (!snapshot.ok) return snapshot;
+  const plan = generateStandardPlan(snapshot.value);
+  if (!plan.ok) return plan;
+  return ok({ ...(await withHash(snapshot.value)), plan: plan.value });
 }
