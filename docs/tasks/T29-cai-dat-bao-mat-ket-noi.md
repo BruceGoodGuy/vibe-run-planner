@@ -16,6 +16,8 @@ Quản lý passkey, phiên, mã khôi phục, kết nối và trạng thái đ�
 - Danh sách passkey, phiên (đăng xuất từ xa), nhật ký đăng nhập
 - Kết nối Garmin, intervals.icu, AI provider: trạng thái, lần sync cuối, lỗi, thử lại
 
+Đổi phạm vi (Penn duyệt ngày 2026-12-10, chuẩn bị đa thiết bị cho bản public): màn Kết nối hiện từng nguồn (intervals.icu, AI) với trạng thái riêng: chưa kết nối, đang hoạt động, lỗi, cần kết nối lại. Nguồn nào chưa bật thì các màn khác vẫn dùng được. Nếu T38 (OAuth intervals.icu) xong trước thì nút kết nối dùng OAuth, không thì nhập API key.
+
 ## Ngoài phạm vi
 - Không có
 
