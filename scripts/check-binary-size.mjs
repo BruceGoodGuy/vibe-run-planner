@@ -12,7 +12,12 @@ const BINARY_EXT =
   /\.(png|jpe?g|gif|webp|avif|bmp|ico|tiff?|heic|pdf|fit|zip|gz|tgz|7z|rar|mp4|mov|webm|mp3|wav|woff2?|ttf|otf|wasm|sqlite|db)$/i;
 
 const git = (root, args) =>
-  execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 64 * 1024 * 1024, // diff rất lớn: tránh ENOBUFS (mặc định 1 MB)
+  });
 
 function looksBinary(path) {
   const fd = openSync(path, 'r');
