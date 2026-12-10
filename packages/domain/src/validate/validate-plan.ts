@@ -1,6 +1,7 @@
 import {
   RequiredDataCodeSchema,
   RULE_CODES,
+  type CrazyPlanSnapshot,
   type LocalDate,
   type PlanCheck,
   type PlanPreparationSnapshot,
@@ -15,6 +16,7 @@ import { ENGINE_VERSION } from '../engine-version';
 import { progressCapFraction } from '../goal/goal';
 import { HALF_MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
+import { generateCrazyPlan, type CrazyPlan } from '../plan/generate-crazy-plan';
 import {
   generateStandardPlan,
   type StandardPlan,
@@ -58,13 +60,14 @@ interface Outcome {
 }
 
 interface Context {
-  readonly plan: StandardPlan;
-  readonly snapshot: PlanPreparationSnapshot;
+  readonly plan: StandardPlan | CrazyPlan;
+  readonly snapshot: PlanPreparationSnapshot | CrazyPlanSnapshot;
   readonly readiness: PlanReadiness;
   readonly workouts: readonly { workout: StandardWorkout; weekIndex: number }[];
   readonly weekDistanceM: readonly number[];
   readonly fullWeekM: readonly number[];
   readonly hardDates: readonly LocalDate[];
+  readonly completedTest: LocalDate | null;
 }
 
 const max = (value: number) => ({ min: null, max: value });
@@ -117,8 +120,8 @@ export function isHardWorkout(
 }
 
 function context(
-  plan: StandardPlan,
-  snapshot: PlanPreparationSnapshot,
+  plan: Context['plan'],
+  snapshot: Context['snapshot'],
   readiness: PlanReadiness,
 ): Context {
   const workouts = plan.weeks.flatMap((week, weekIndex) =>
@@ -138,7 +141,28 @@ function context(
     .filter(({ workout }) => isHardWorkout(workout, snapshot.longRunWeekday))
     .map(({ workout }) => workout.date)
     .sort();
-  return { plan, snapshot, readiness, workouts, weekDistanceM, fullWeekM, hardDates };
+  const benchmarkDate = snapshot.benchmark?.date;
+  const completedTest =
+    'branch' in plan &&
+    plan.benchmark.status === 'reuse' &&
+    benchmarkDate &&
+    (benchmarkDate === snapshot.today ||
+      ('benchmarkChoice' in snapshot && benchmarkDate === snapshot.completedTestDate)) &&
+    daysBetween(benchmarkDate, snapshot.today) <= 1 &&
+    daysBetween(benchmarkDate, plan.taper.startDate) >= 2
+      ? benchmarkDate
+      : null;
+  if (completedTest) hardDates.unshift(completedTest);
+  return {
+    plan,
+    snapshot,
+    readiness,
+    workouts,
+    weekDistanceM,
+    fullWeekM,
+    hardDates,
+    completedTest,
+  };
 }
 
 /**
@@ -183,13 +207,25 @@ function v02({ plan, snapshot, workouts }: Context): Outcome {
     };
   }
   const usable = benchmark !== null && checkBenchmarkValidity(benchmark, today).usable;
-  const tests = (plan.weeks[0]?.workouts ?? []).filter(
-    ({ purpose }) => purpose === 'benchmark_test',
-  ).length;
+  const isCrazy = 'branch' in plan;
+  const usesBenchmark = usable && (!isCrazy || plan.benchmark.status === 'reuse');
+  const tests = (
+    isCrazy ? workouts.map(({ workout }) => workout) : (plan.weeks[0]?.workouts ?? [])
+  ).filter(({ purpose }) => purpose === 'benchmark_test').length;
+  // Crazy cho phép chạy E khi không còn cửa sổ để test. V13 sinh lại từ snapshot để kiểm nhánh này.
+  if (
+    isCrazy &&
+    plan.status === 'easy_only' &&
+    plan.benchmark.status === 'none' &&
+    workouts.every(({ workout }) => workout.segments.every(({ zone }) => zone === 'E'))
+  ) {
+    return { actual: null, threshold: min(1), violations: [], applicable: false };
+  }
   return {
-    actual: usable ? 1 : tests,
+    actual: usesBenchmark ? 1 : tests,
     threshold: min(1),
-    violations: usable || tests > 0 ? [] : [violation('BENCHMARK_TEST_MISSING', { weekIndex: 0 })],
+    violations:
+      usesBenchmark || tests > 0 ? [] : [violation('BENCHMARK_TEST_MISSING', { weekIndex: 0 })],
   };
 }
 
@@ -286,7 +322,7 @@ function v06({ plan, snapshot }: Context): Outcome {
   return { actual: worst, threshold: max(rules.maxHardPerWeek), violations };
 }
 
-function weekOf(plan: StandardPlan, date: LocalDate): number | undefined {
+function weekOf(plan: Context['plan'], date: LocalDate): number | undefined {
   const index = plan.weeks.findIndex(
     ({ startDate, endDate }) => date >= startDate && date <= endDate,
   );
@@ -374,11 +410,21 @@ function v08({ plan, snapshot, hardDates }: Context): Outcome {
 function taperReferenceM(ctx: Context): number {
   // Mốc taper: TB km quy đổi đủ tuần của hai tuần thường gần nhất trước taper (spec §4.1).
   const { plan, snapshot, fullWeekM } = ctx;
+  const testWorkout = ctx.workouts.find(({ workout }) => workout.purpose === 'benchmark_test');
+  const testDate = testWorkout?.workout.date ?? ctx.completedTest;
+  const recoveryEnd = testDate ? addDays(testDate, 1) : null;
   const normal: number[] = [];
   for (const [index, week] of plan.weeks.entries()) {
     if (isTaperWeek(week)) break;
     const slots = availableSlots(snapshot, week.startDate, week.endDate);
-    if (!week.recovery && slots > 0) normal.push(fullWeekM[index]!);
+    const meters = fullWeekM[index]!;
+    if (
+      !week.recovery &&
+      slots > 0 &&
+      (!('branch' in plan) || (meters > 0 && (!recoveryEnd || week.endDate > recoveryEnd)))
+    ) {
+      normal.push(meters);
+    }
   }
   const recent = normal.slice(-2);
   return recent.length
@@ -395,14 +441,19 @@ function v09(ctx: Context): Outcome {
   const distance = distanceRules(snapshot.race.distanceM);
   const violations: RuleViolation[] = [];
   const taperDays = daysBetween(plan.taper.startDate, snapshot.race.date);
-  if (!distance || taperDays !== distance.taperDays) {
+  const expectedDays =
+    distance &&
+    ('branch' in plan
+      ? Math.min(distance.taperDays, daysBetween(snapshot.today, snapshot.race.date))
+      : distance.taperDays);
+  if (taperDays !== expectedDays) {
     violations.push(
       violation(
         'TAPER_LENGTH',
         { date: plan.taper.startDate },
         {
           actual: taperDays,
-          threshold: distance ? { min: distance.taperDays, max: distance.taperDays } : null,
+          threshold: expectedDays === undefined ? null : { min: expectedDays, max: expectedDays },
         },
       ),
     );
@@ -536,7 +587,7 @@ function v11({ snapshot, workouts }: Context): Outcome {
   return { actual: violations.length, threshold: max(0), violations };
 }
 
-function v12({ plan }: Context): Outcome {
+function v12({ plan, snapshot }: Context): Outcome {
   const goal = plan.goal;
   const progress = goal?.steps.find(({ code }) => code === 'PROGRESS');
   const conversion = goal?.steps.find(({ code }) => code.startsWith('CONVERSION_'));
@@ -546,9 +597,23 @@ function v12({ plan }: Context): Outcome {
   // Số tuần chất lượng không vượt số tuần thường (không hồi phục, không chứa taper) của plan.
   const normalWeeks = plan.weeks.filter((week) => !week.recovery && !isTaperWeek(week)).length;
   const qualityWeeks = Math.min(plan.qualityWeeks, normalWeeks);
-  const allowedS = Math.floor(
-    conversion.deltaS * progressCapFraction('standard', goal.daysToRace, qualityWeeks),
-  );
+  const goalDate =
+    'benchmarkChoice' in snapshot ? (snapshot.completedTestDate ?? snapshot.today) : snapshot.today;
+  const days = daysBetween(goalDate, snapshot.race.date);
+  const flags =
+    'branch' in plan && snapshot.benchmark
+      ? checkBenchmarkValidity(snapshot.benchmark, snapshot.today).flags
+      : [];
+  const crazyProgress =
+    plan.taper.startDate === snapshot.today ||
+    flags.some(({ code }) => code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H')
+      ? 0
+      : progressCapFraction('crazy', days);
+  const cap =
+    'branch' in plan
+      ? crazyProgress
+      : progressCapFraction('standard', goal.daysToRace, qualityWeeks);
+  const allowedS = Math.floor(conversion.deltaS * cap);
   const actualS = Math.max(0, -progress.deltaS);
   return {
     actual: actualS,
@@ -571,7 +636,8 @@ function v13({ plan, snapshot }: Context): Outcome {
       ],
     };
   }
-  const regenerated = generateStandardPlan(snapshot);
+  const regenerated =
+    'benchmarkChoice' in snapshot ? generateCrazyPlan(snapshot) : generateStandardPlan(snapshot);
   return {
     actual: plan.engineVersion,
     threshold,
@@ -647,8 +713,8 @@ const CHECKS: Record<RuleCode, (ctx: Context) => Outcome> = {
 
 /** Spec §7 (T16). Thuần và tất định: chạy lại 15 quy tắc, không tin cờ của bộ sinh. */
 export function validatePlan(
-  plan: StandardPlan,
-  snapshot: PlanPreparationSnapshot,
+  plan: Context['plan'],
+  snapshot: PlanPreparationSnapshot | CrazyPlanSnapshot,
   readiness: PlanReadiness,
 ): PlanCheck {
   const ctx = context(plan, snapshot, readiness);

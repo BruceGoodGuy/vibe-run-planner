@@ -35,6 +35,7 @@ export {
   type GoalTier,
 } from './goal/goal';
 export { addDays, daysBetween } from './local-date';
+export { generateCrazyPlan, type CrazyPlan, type CrazyPlanError } from './plan/generate-crazy-plan';
 export {
   generateStandardPlan,
   type StandardPlan,
