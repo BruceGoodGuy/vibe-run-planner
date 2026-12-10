@@ -90,7 +90,13 @@ function LoginLog({ entries }: { entries: LoginEntry[] | 'error' | null }) {
 }
 
 /** Cài đặt passkey, các phiên đang dùng và nhật ký đăng nhập theo MSecurity. */
-export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
+export function SecurityScreen({
+  onSignedOut,
+  children,
+}: {
+  onSignedOut: () => void;
+  children: ReactNode;
+}) {
   const [passkeys, setPasskeys] = useState<PasskeyDto[] | null>(null);
   const [sessions, setSessions] = useState<SessionDto[] | null>(null);
   const [loginLog, setLoginLog] = useState<LoginEntry[] | 'error' | null>(null);
@@ -147,12 +153,19 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
 
   async function signOut() {
     setBusy(true);
-    await authApi.signOut();
-    onSignedOut();
+    setNotice(null);
+    const res = await authApi.signOut();
+    if (res.ok) return onSignedOut();
+    // Không báo đã đăng xuất khi máy chủ chưa thu hồi phiên: cookie vẫn dùng được (T03, offline).
+    setBusy(false);
+    setNotice({
+      kind: 'error',
+      text: res.error.code === 'network' ? 'Cần kết nối mạng để đăng xuất.' : res.error.message,
+    });
   }
 
   return (
-    <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-5 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
+    <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-5 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-6">
       {/* Hai vùng thông báo luôn có sẵn (để trình đọc màn hình bắt được thay đổi) và không chiếm
           chỗ khi rỗng, vì nằm trong khối không có gap. */}
       <div>
@@ -168,6 +181,8 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
           )}
         </div>
       </div>
+
+      {children}
 
       <Block id="security-passkeys" title="Passkey">
         {passkeys === null ? (
