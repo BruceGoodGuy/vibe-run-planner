@@ -44,3 +44,14 @@ _Agent điền khi làm._
 
 - Penn: "ừ tạo task harness sửa test đó." Luật 3: task sửa harness (`scripts/harness/`), cần mở khoá file bảo vệ khi code. Không cài thư viện mới.
 - Vẫn theo `/task`: lập plan, trình Penn, chờ duyệt rồi mới code.
+
+### Plan lượt 1 · Penn duyệt 2026-12-10 ("đồng ý mặc định")
+
+- Helper `scripts/harness/git-env.mjs`: `cleanGitEnv()` bỏ mọi khoá khớp `/^GIT_/i` (kể cả khoá truyền thêm), và các hàm bọc `git`/`gitOut`/`spawnClean`. Mọi test trong `scripts/**/*.test.mjs` gọi tiến trình con qua đây.
+- Test hồi quy: repo "thật" giả R trong thư mục tạm; chạy vitest con với `GIT_DIR=R/.git` trên các ca có ghi git, so config/ref/HEAD của R trước và sau.
+- Câu trả lời của Penn (đều theo đề xuất):
+  1. Mở phạm vi sang `scripts/check-binary-size.test.mjs` và thêm `setupFiles` cho project `scripts` trong `vitest.config.ts` để xoá `GIT_*` khỏi env của worker: **có**.
+  2. Chạy thử thật worktree phụ: **agent làm**, sao lưu `.git/config` và `git for-each-ref` trước/sau, push nhánh thử `task/T48-thu` rồi xoá trên remote.
+  3. Test hồi quy lọc `-t`, chỉ giữ các ca có ghi git: **có**.
+  4. Test tĩnh "chỉ `git-env.mjs` được import `node:child_process` trong `scripts/**/*.test.mjs`": **có**.
+  5. Làm trên nhánh `task/T48-test-git-tach-repo-that` ở worktree chính: **có**. Nhánh cũ đã squash vào main (PR #26), nên merge `origin/main` vào thay vì tạo lại, để khỏi phải force push.
