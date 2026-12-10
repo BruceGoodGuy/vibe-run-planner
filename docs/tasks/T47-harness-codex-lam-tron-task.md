@@ -42,6 +42,8 @@ Codex làm một task từ đầu tới cuối, kể cả lượt sửa sau revi
 ## Ghi chú
 _Agent điền khi làm._
 
+- CHỜ PENN: duyệt plan docs/tasks/T47/plan.md
+
 ### Penn duyệt ngày 2026-12-10
 
 - Claude soạn nháp sau khi Penn hỏi vì sao usage Claude cao dù Codex làm task. Penn: "đồng ý T47, tạo task luôn".
