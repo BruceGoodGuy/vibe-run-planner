@@ -26,8 +26,8 @@ Mất điện thoại vẫn vào lại được, và không ai dò được mã.
 ## Tiêu chí nghiệm thu
 - [ ] Mã đã dùng không dùng lại được
 - [ ] Sai 5 lần thì bị khoá đúng 15 phút
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] `pnpm check` và `pnpm test:e2e` xanh cho phần đã triển khai
+- [x] Qua `security-reviewer` cho phần đã triển khai
 
 ## Test bắt buộc
 - Unit test hash và so sánh
@@ -58,3 +58,10 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 
 - CHỜ PENN: Duyệt [schema D1, định dạng mã dài hơn mẫu và quy tắc cửa sổ khoá](T07/de-xuat-schema.md) để tạo migration và nối luồng khôi phục với Turnstile, passkey bắt buộc và thông báo Resend.
 - CHỜ PENN: Sau khi duyệt schema, mở phiên cho phép sửa file schema/migration theo harness. Penn tự cấu hình khóa Resend, khóa Turnstile, site key và địa chỉ gửi/nhận theo plan đã duyệt.
+
+### Kết quả phần đã triển khai
+
+- API và MSecurity hiển thị 20 lượt gần nhất của tài khoản. Đã kiểm cách ly tài khoản, `no-store`, kết quả passkey và trường hợp nhật ký chậm. Adapter Turnstile, Resend và hàm PBKDF2 đã có test riêng.
+- `pnpm check` đạt 670 test. `pnpm test:e2e` đạt 129 ca trên `iphone-14-pro-max` và `desktop`, gồm 4 ca nhật ký với axe. Một ca passkey hiện hữu chỉ chạy trên Chromium.
+- `security-reviewer` và `ui-reviewer` đạt cho phần đã triển khai. Gitleaks và Semgrep sạch, OSV sạch sau ngoại lệ T08 đã ghi, E2E bảo mật đạt 50 ca.
+- Hai tiêu chí dùng mã một lần, khóa đúng 15 phút và E2E Turnstile test key chờ triển khai lượt 2. Giữ T07 ở `doing` và soát lại sau khi nối luồng khôi phục.
