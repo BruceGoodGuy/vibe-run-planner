@@ -113,3 +113,9 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Penn đã tự đặt bằng `wrangler secret put` (đã kiểm `wrangler secret list`): `TURNSTILE_SECRET`, `RESEND_API_KEY`, `IP_HASH_KEY`. Tên khoá băm IP chốt là `IP_HASH_KEY`: code lượt 2 dùng đúng tên này, thêm vào schema env (Zod) và `.dev.vars.example`.
 - Turnstile: widget cho hostname `vibe-run-planner.khoauth.workers.dev`. Site key (công khai) Penn đưa khi bắt đầu lượt 2, ghi vào cấu hình.
 - Email: Penn đưa địa chỉ gửi và nhận khi bắt đầu lượt 2 (không phải secret).
+
+### Cấu hình lượt 2 (Penn, 2026-12-10)
+
+- Site key Turnstile (công khai): `0x4AAAAAAGo8Fd-VxQTdirnN`, ghi vào `vars` của wrangler.
+- Địa chỉ gửi: `onboarding@resend.dev` (địa chỉ thử của Resend), ghi vào `vars`.
+- Địa chỉ nhận: repo public nên **không ghi vào repo**. Penn chọn phương án A: địa chỉ nhận là secret `MAIL_TO`, Penn tự đặt bằng `wrangler secret put MAIL_TO`. Code đọc qua schema env (Zod) và thêm tên vào `.dev.vars.example`. Agent không đọc hay đặt secret.
