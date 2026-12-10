@@ -19,7 +19,7 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
-import { PLAN_CHECK_PATH, PlanCheckScreen } from '../features/plans';
+import { CrazyFlow, PLAN_CHECK_PATH, PlanCheckScreen, isCrazyPath } from '../features/plans';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 
 const SECURITY_PATH = '/settings/security';
@@ -48,8 +48,9 @@ function usePath() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const navigate = useCallback((to: string) => {
-    window.history.pushState(null, '', to);
+  const navigate = useCallback((to: string, replace = false) => {
+    if (replace) window.history.replaceState(null, '', to);
+    else window.history.pushState(null, '', to);
     setPath(to);
   }, []);
   return { path, navigate };
@@ -118,7 +119,7 @@ export function App() {
   }, [offlineView, refresh]);
 
   const signedIn = useCallback(() => {
-    if (path !== PLAN_CHECK_PATH) navigate('/');
+    if (path !== PLAN_CHECK_PATH && !isCrazyPath(path)) navigate('/');
     void refresh();
   }, [navigate, path, refresh]);
 
@@ -166,6 +167,19 @@ export function App() {
           canInstall={false}
         />
       </PlanCheckScreen>
+    );
+  }
+  if (view.kind === 'signed-in' && isCrazyPath(path)) {
+    return (
+      <CrazyFlow path={path} navigate={navigate} onBackClick={onNavigationClick}>
+        <PwaNotices
+          online={online}
+          {...install}
+          {...serviceWorker}
+          showIosGuide={false}
+          canInstall={false}
+        />
+      </CrazyFlow>
     );
   }
   // Khung offline không có phiên: luôn hiện Hôm nay, không dựng màn Cài đặt.

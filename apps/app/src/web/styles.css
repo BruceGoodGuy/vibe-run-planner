@@ -3,6 +3,11 @@
 @source './**/*.tsx';
 @source not './**/*.test.tsx';
 
+html:has(.crazy-flow) {
+  scroll-padding-block: calc(72px + env(safe-area-inset-top))
+    calc(160px + env(safe-area-inset-bottom));
+}
+
 @media (min-width: 900px) {
   .app-shell {
     flex-direction: row;

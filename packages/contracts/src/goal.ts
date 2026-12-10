@@ -52,6 +52,12 @@ export const GoalSourceIdSchema = z.enum([
 ]);
 export type GoalSourceId = z.infer<typeof GoalSourceIdSchema>;
 
+const GoalProgressSuppressionReasonSchema = z.enum([
+  'PROGRESS_SUPPRESSED_TAPER_ONLY',
+  'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH',
+]);
+export type GoalProgressSuppressionReason = z.infer<typeof GoalProgressSuppressionReasonSchema>;
+
 const step = <C extends string, I extends z.ZodRawShape>(code: C, inputs: I) =>
   z.strictObject({
     code: z.literal(code),
@@ -101,6 +107,7 @@ export const GoalStepSchema = z.discriminatedUnion('code', [
     daysToRace: z.int(),
     mode: GoalModeSchema,
     qualityWeeks: z.int().nonnegative().optional(),
+    suppressionReason: GoalProgressSuppressionReasonSchema.optional(),
   }),
 ]);
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Card } from './Card';
 
@@ -37,4 +37,18 @@ describe('Card', () => {
     expect(card).not.toHaveAttribute('aria-labelledby');
     expect(card).toHaveClass('bg-warn-bg', 'border-warn-bg');
   });
+});
+
+it('dùng đúng cấp tiêu đề và giữ tên vùng theo tiêu đề', () => {
+  render(
+    <Card title="Lịch tập">
+      <Card title="Taper" headingAs="h3">
+        Chạy nhẹ
+      </Card>
+    </Card>,
+  );
+  const schedule = screen.getByRole('region', { name: 'Lịch tập' });
+  expect(within(schedule).getByRole('heading', { name: 'Lịch tập', level: 2 })).toBeVisible();
+  const week = within(schedule).getByRole('region', { name: 'Taper' });
+  expect(within(week).getByRole('heading', { name: 'Taper', level: 3 })).toBeVisible();
 });
