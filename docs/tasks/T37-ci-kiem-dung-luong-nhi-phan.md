@@ -42,3 +42,8 @@ _Agent điền khi làm._
 - Luật 3: Penn cho phép sửa `.github/workflows/ci.yml` (chỉ job `check`), `scripts/check-binary-size.mjs` và test, dòng luật file nhị phân trong `AGENTS.md`.
 - Q1: checkout đầy đủ (`fetch-depth: 0`) chỉ ở job `check`. `CI=true` mà thiếu `origin/main` hoặc merge-base thì exit 1; chạy local vẫn chỉ cảnh báo.
 - Q2: thử đỏ ngay trong PR nháp của T37 ở repo chính. File thử gồm 512.001 byte 0 (git nén còn khoảng 1 KB). Commit tạm, xác nhận job `check` đỏ, rồi revert bằng commit mới, không force-push. Ghi link run đỏ vào đây. Merge squash nên file không vào lịch sử `main`.
+
+### Tiến độ ngày 2026-12-10
+
+- CLI báo lỗi và thoát mã 1 khi `CI=true` mà thiếu merge-base. Ở máy, lệnh cảnh báo và thoát mã 0. Test CLI kiểm cả trường hợp thiếu ref và có ref nhưng thiếu tổ tiên chung.
+- CHỜ PENN: Penn có thể mở lại Codex với `RUN_PLANNER_ALLOW_PROTECTED=1` không? Hook chặn ghi `.github/workflows/ci.yml` và `AGENTS.md` trong phiên này dù lượt 1 đã duyệt. Sau khi sửa hai file, cần kiểm dòng `OK` trên CI và chạy thử đỏ đã duyệt, rồi revert file thử.

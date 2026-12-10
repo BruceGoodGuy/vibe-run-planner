@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Chặn file nhị phân lớn mới vào repo (T36). Lịch sử git giữ file mãi mãi, gỡ ra phải force push (bị cấm).
 // Xét file nhị phân mới hoặc đã đổi so với merge-base với origin/main, gồm cả file chưa commit.
-// Không có origin/main (CI clone nông) thì cảnh báo và cho qua.
+// Thiếu merge-base thì báo lỗi trên CI và cảnh báo khi chạy local.
 import { execFileSync } from 'node:child_process';
 import { existsSync, openSync, readSync, closeSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,7 +35,7 @@ export function checkBinarySize(root, limits = BINARY_LIMITS) {
       base: null,
       files: [],
       errors: [],
-      warning: 'Không có origin/main: bỏ qua kiểm dung lượng file nhị phân.',
+      warning: 'Không tính được merge-base: cần origin/main và lịch sử Git có tổ tiên chung.',
     };
   }
   const paths = new Set();
@@ -54,14 +54,14 @@ export function checkBinarySize(root, limits = BINARY_LIMITS) {
     .filter(isFile)
     .map((p) => ({ path: p, bytes: lstatSync(join(root, p)).size }))
     .sort((a, b) => b.bytes - a.bytes);
-  const kb = (n) => `${Math.round(n / 1024)} KB`;
+  const size = (bytes) => `${Math.round(bytes / 1024)} KB (${bytes.toLocaleString('vi-VN')} byte)`;
   const errors = files
     .filter((f) => f.bytes > limits.perFileBytes)
-    .map((f) => `${f.path}: ${kb(f.bytes)} > ${kb(limits.perFileBytes)} mỗi file`);
+    .map((f) => `${f.path}: ${size(f.bytes)} > ${size(limits.perFileBytes)} mỗi file`);
   const total = files.reduce((s, f) => s + f.bytes, 0);
   if (total > limits.totalBytes) {
     errors.push(
-      `Tổng ${files.length} file nhị phân mới: ${kb(total)} > ${kb(limits.totalBytes)} mỗi nhánh`,
+      `Tổng ${files.length} file nhị phân mới: ${size(total)} > ${size(limits.totalBytes)} mỗi nhánh`,
     );
   }
   return { base, files, errors };
@@ -70,8 +70,16 @@ export function checkBinarySize(root, limits = BINARY_LIMITS) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim();
   const r = checkBinarySize(root);
-  if (r.warning) console.warn(`Cảnh báo: ${r.warning}`);
-  if (r.errors.length) {
+  if (r.warning) {
+    if (process.env.CI === 'true') {
+      console.error(
+        `Lỗi kiểm dung lượng file nhị phân trên CI: ${r.warning} Kiểm tra bước checkout.`,
+      );
+      process.exitCode = 1;
+    } else {
+      console.warn(`Cảnh báo: ${r.warning} Bỏ qua kiểm dung lượng file nhị phân.`);
+    }
+  } else if (r.errors.length) {
     console.error(
       [
         'File nhị phân quá lớn (AGENTS.md, Quy ước):',
@@ -80,7 +88,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         'Nếu file liệt kê đã có trên main: `git fetch origin main` rồi chạy lại (origin/main ở máy đã cũ).',
       ].join('\n'),
     );
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    console.log(`OK: ${r.files.length} file nhị phân mới, trong ngưỡng.`);
   }
-  console.log(`OK: ${r.files.length} file nhị phân mới, trong ngưỡng.`);
 }

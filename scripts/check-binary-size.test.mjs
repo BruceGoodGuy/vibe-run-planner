@@ -17,7 +17,7 @@ function repo({ withOrigin = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'bin-'));
   dirs.push(root);
   const git = (...a) => execFileSync('git', a, { cwd: root, stdio: 'ignore' });
-  git('init', '-q');
+  git('init', '-q', '--initial-branch=work');
   writeFileSync(join(root, 'README.md'), 'x\n');
   writeFileSync(join(root, 'old.png'), bin(800 * 1024)); // có sẵn trên main: không tính
   git('add', '.');
@@ -31,11 +31,17 @@ const commit = (git) => {
   git('add', '.');
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-gpg-sign', '-m', 'x');
 };
+const runCli = (root, ci) =>
+  spawnSync(process.execPath, [script], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, CI: ci },
+  });
 
 describe('checkBinarySize', () => {
   it('file nhị phân mới quá 500 KB thì lỗi, kể cả chưa commit', () => {
     const { root } = repo();
-    writeFileSync(join(root, 'big.png'), bin(600 * 1024));
+    writeFileSync(join(root, 'big.png'), bin(500 * 1024 + 1));
     const r = checkBinarySize(root);
     expect(r.errors).toHaveLength(1);
     expect(r.errors[0]).toContain('big.png');
@@ -43,7 +49,8 @@ describe('checkBinarySize', () => {
 
   it('tổng file nhị phân mới quá 3 MB thì lỗi dù từng file nhỏ', () => {
     const { root, git } = repo();
-    for (let i = 0; i < 8; i++) writeFileSync(join(root, `a${i}.png`), bin(450 * 1024));
+    for (let i = 0; i < 7; i++) writeFileSync(join(root, `a${i}.png`), bin(384 * 1024));
+    writeFileSync(join(root, 'a7.png'), bin(384 * 1024 + 1));
     commit(git);
     const r = checkBinarySize(root);
     expect(r.files).toHaveLength(8);
@@ -71,11 +78,11 @@ describe('checkBinarySize', () => {
 
   it('CLI thoát mã 1 kèm cách xử lý khi vượt ngưỡng', () => {
     const { root } = repo();
-    writeFileSync(join(root, 'big.png'), bin(600 * 1024));
-    const r = spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
+    writeFileSync(join(root, 'big.png'), bin(500 * 1024 + 1));
+    const r = runCli(root, 'true');
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('Cách xử lý');
-    expect(r.stderr).toContain('big.png');
+    expect(r.stderr).toContain('big.png: 500 KB (512.001 byte) > 500 KB (512.000 byte)');
   });
 
   it('không có origin/main thì cảnh báo và cho qua', () => {
@@ -84,5 +91,37 @@ describe('checkBinarySize', () => {
     const r = checkBinarySize(root);
     expect(r.errors).toEqual([]);
     expect(r.warning).toContain('origin/main');
+  });
+
+  it('CI chấp nhận đúng ngưỡng 500 KiB mỗi file và 3 MiB mỗi nhánh', () => {
+    const { root, git } = repo();
+    for (let i = 0; i < 6; i++) writeFileSync(join(root, `a${i}.png`), bin(500 * 1024));
+    writeFileSync(join(root, 'b.png'), bin(72 * 1024));
+    commit(git);
+    const r = runCli(root, 'true');
+    expect(r.status).toBe(0);
+    expect(r.stderr).toBe('');
+    expect(r.stdout).toContain('OK: 7 file nhị phân mới');
+  });
+
+  it.each(['thiếu origin/main', 'origin/main không có tổ tiên chung'])('CLI khi %s', (scenario) => {
+    const { root, git } = repo({ withOrigin: false });
+    if (scenario === 'origin/main không có tổ tiên chung') {
+      git('checkout', '--orphan', 'unrelated');
+      commit(git);
+      git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+      git('checkout', 'work');
+    }
+
+    const ci = runCli(root, 'true');
+    expect(ci.status).toBe(1);
+    expect(ci.stderr).toContain('Không tính được merge-base');
+    expect(ci.stderr).toContain('Kiểm tra bước checkout');
+    expect(ci.stdout).toBe('');
+
+    const local = runCli(root, 'false');
+    expect(local.status).toBe(0);
+    expect(local.stderr).toContain('Cảnh báo: Không tính được merge-base');
+    expect(local.stdout).toBe('');
   });
 });
