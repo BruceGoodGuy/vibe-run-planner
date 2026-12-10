@@ -37,3 +37,11 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 ### Chuyển từ T06 (2026-12-08)
 - Service worker không được cache `/api/auth/*`, `/api/account/*` và `/api/__test__/*`: các route này đặt hoặc đọc cookie phiên và trả dữ liệu tài khoản (SECURITY §3 mục 8).
 - Màn đăng nhập (`LoginScreen`) phải hiện được khi offline nhưng nút passkey cần mạng: báo lỗi bằng `role="alert"` như khi passkey bị huỷ.
+
+### Penn duyệt lượt 1 ngày 2026-12-10
+
+- Plan: `docs/tasks/T03/plan.md` (Codex lập 2026-12-09). Penn: "Tôi đồng ý hết các đề xuất".
+- Luật 3: Penn cho phép cài `vite-plugin-pwa` và `@vite-pwa/assets-generator` (devDependencies), cùng Workbox mà plugin kéo theo. Cần thư viện khác thì hỏi lại.
+- Q1 cache Hôm nay: chỉ kiểm bằng fixture. Bật cache dữ liệu thật ở T25/T26/T31.
+- Q2 tab chưa có màn: hiện trạng thái "chưa khả dụng", không ẩn tab.
+- Kiểm trên iPhone thật: Penn tự cài PWA khi có bản chạy và báo kết quả. Việc này không chặn PR nháp.
