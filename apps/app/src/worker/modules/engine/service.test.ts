@@ -46,6 +46,20 @@ describe('use-case chuẩn bị plan', () => {
     expect(first.value.inputsHash).not.toBe(next.value.inputsHash);
   });
 
+  it('chấp nhận snapshot chưa có dự báo nhiệt ngày đua', async () => {
+    const race = { distanceM: fakeSource.race.distanceM, date: fakeSource.race.date };
+    const result = await preparePlan({
+      loadInputs: () => Promise.resolve({ ...fakeSource, race }),
+      today,
+    });
+
+    if (!result.ok || result.value.preparation.intensity !== 'standard') {
+      throw new Error('Cần dữ liệu plan thường');
+    }
+    expect(result.value.snapshot.race).toEqual(race);
+    expect(result.value.preparation.goal.notes).toContain('RACE_FORECAST_UNKNOWN');
+  });
+
   it.each([
     { ...fakeSource, parQPositive: 'no' },
     { ...fakeSource, heartRate: {} },

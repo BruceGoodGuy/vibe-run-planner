@@ -23,7 +23,7 @@ const availability = z
 
 /** Đầu vào cho phần chuẩn bị T14. Profile và cổng đủ dữ liệu V01 thuộc T11/T16. */
 export const PlanPreparationInputSchema = z.strictObject({
-  race: race.extend({ forecastTemperatureC: race.shape.forecastTemperatureC.unwrap() }),
+  race,
   benchmark: BenchmarkCandidateSchema.nullable(),
   /** 12 tuần lịch đã hoàn tất, từ cũ tới mới. */
   weeklyKm: z.array(z.number().min(avgWeeklyKm.min).max(avgWeeklyKm.max)).length(12),
