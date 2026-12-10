@@ -9,8 +9,8 @@ Thiết bị chính là iPhone 14 Pro Max (viewport 430 × 932), mở app từ m
 | Manifest | `name`, `short_name`, `start_url: "/"`, `scope: "/"`, `display: "standalone"`, `theme_color: #0038FF`, `background_color: #F6F8FB`, icon 192/512 và bản maskable, `lang: "vi"` | T03 |
 | iOS | `apple-touch-icon` 180 px, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style: default`, splash screen cho 430 × 932 @3x | T03 |
 | Viewport | `width=device-width, initial-scale=1, viewport-fit=cover`. Dùng `env(safe-area-inset-*)` cho thanh tab, thanh hành động và header dính. Chiều cao dùng `100dvh` | T03 |
-| Service worker | `vite-plugin-pwa` chế độ `injectManifest`, Workbox. Precache app shell; `NetworkFirst` cho `/api/today`, `/api/plans/active`; `StaleWhileRevalidate` cho font và icon | T03 |
-| Không bao giờ cache | `/api/auth/*`, mọi response có `Set-Cookie`, mọi request không phải GET | T03, T05 |
+| Service worker | Viết tay bằng Service Worker API chuẩn, không Workbox (Penn duyệt 2026-12-10): `apps/app/src/web/pwa/sw-core.ts`, plugin build `apps/app/build/service-worker.ts` sinh `/sw.js` và danh sách precache. Precache app shell vào cache có phiên bản, xoá bản cũ khi kích hoạt; điều hướng trả app shell; network-first cho `/api/today`, `/api/plans/active` (chỉ lưu khi server không gửi `no-store`; 401/403 hoặc đăng xuất thì xoá); stale-while-revalidate cho font và icon | T03 |
+| Không bao giờ cache | `/api/auth/*`, `/api/account/*`, `/api/__test__/*` và mọi API ngoài danh sách trên; mọi response có `Set-Cookie` hoặc `no-store`; mọi request không phải GET hoặc khác origin | T03, T05 |
 | Offline | Mở được app; xem bài hôm nay và plan 14 ngày từ IndexedDB; có banner "Đang offline, dữ liệu lúc HH:MM" | T03, T31 |
 | Hàng đợi offline | Check-in RPE và ghi chú lưu vào IndexedDB, gửi lại khi có mạng hoặc khi mở app, có khoá chống gửi trùng (`Idempotency-Key`) | T31 |
 | Cập nhật | `registerType: "prompt"`. Hiện "Có bản mới, cập nhật?"; không tự tải lại khi đang nhập form | T03 |

@@ -125,8 +125,10 @@ export const authApi = {
     return res.ok ? ok(undefined) : res;
   },
 
-  async signOut(): Promise<void> {
-    await call('POST', '/api/auth/logout');
+  /** Thành công cả khi phiên đã hết (401): máy chủ không còn coi máy này là đăng nhập. */
+  async signOut(): Promise<Result<void, ApiFailure>> {
+    const res = await call('POST', '/api/auth/logout');
+    return res.ok || res.error.status === 401 ? ok(undefined) : res;
   },
 
   async listPasskeys(): Promise<Result<PasskeyDto[], ApiFailure>> {
