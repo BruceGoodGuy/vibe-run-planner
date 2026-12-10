@@ -1,16 +1,22 @@
 import { Button } from '@run-planner/ui';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { authApi } from './api';
 import { CobaltAlert, CobaltShell, PasskeyIcon } from './CobaltShell';
+
+/** Đường dẫn màn `MRecovery`. */
+export const RECOVERY_PATH = '/recovery';
 
 const OFFLINE_ERROR = 'Cần kết nối mạng để đăng nhập bằng passkey.';
 
 /** Màn `MLogin`: đăng nhập bằng passkey (Face ID). Không có đăng ký tài khoản. */
 export function LoginScreen({
   onSignedIn,
+  onUseRecoveryCode,
   children,
 }: {
   onSignedIn: () => void;
+  /** Mở màn `MRecovery`. */
+  onUseRecoveryCode: (event: MouseEvent<HTMLAnchorElement>) => void;
   children: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
@@ -53,6 +59,13 @@ export function LoginScreen({
         Đăng nhập bằng passkey
       </Button>
       <p className="m-0 text-center text-sm text-on-cobalt">Face ID, Touch ID hoặc khoá bảo mật</p>
+      <a
+        href={RECOVERY_PATH}
+        onClick={onUseRecoveryCode}
+        className="flex min-h-12 items-center justify-center text-[15px] font-semibold text-white no-underline"
+      >
+        Dùng mã khôi phục
+      </a>
       <p className="m-0 mt-2 text-center text-xs leading-normal text-on-cobalt">
         Thiết bị mới cần được thêm passkey từ một thiết bị đã đăng nhập.
       </p>

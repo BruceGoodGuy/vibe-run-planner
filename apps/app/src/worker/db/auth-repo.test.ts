@@ -13,13 +13,17 @@ const passkey = (credentialId: string) => ({
 });
 
 describe('D1 · migration', () => {
-  it('có đủ bảng của T08 và auth_challenges (T06)', async () => {
+  it('có đủ bảng của T08, auth_challenges (T06) và bảng khôi phục (T07)', async () => {
     const { results } = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'd1_%' AND name <> '_cf_KV' ORDER BY name",
     ).all<{ name: string }>();
     expect(results.map((r) => r.name)).toEqual([
       'activities',
+      'auth_account_challenges',
       'auth_challenges',
+      'auth_recovery_grants',
+      'auth_recovery_limits',
+      'auth_security_events',
       'checkins',
       'credentials',
       'health_daily',
@@ -30,6 +34,7 @@ describe('D1 · migration', () => {
       'profile_items',
       'proposals',
       'push_subscriptions',
+      'recovery_code_sets',
       'recovery_codes',
       'sessions',
       'shoes',
@@ -227,51 +232,6 @@ describe('login_log', () => {
     const [row] = await a.loginLog.recent(1);
     expect(row?.at).toBe('2026-12-08T00:00:00.000Z');
     expect(row?.id).not.toBe('forged');
-  });
-});
-
-describe('recovery_codes', () => {
-  const code = (h: string) => ({ codeHash: h, salt: 's', iterations: 100_000 });
-
-  it('thay toàn bộ, liệt kê mã chưa dùng, mỗi mã chỉ dùng được một lần', async () => {
-    const { a } = await twoUsers();
-    await a.recoveryCodes.replaceAll([code('h1'), code('h2')]);
-    const unused = await a.recoveryCodes.listUnused();
-    expect(unused.map((c) => c.codeHash).toSorted()).toEqual(['h1', 'h2']);
-
-    const first = unused[0];
-    if (!first) throw new Error('thiếu mã');
-    expect(await a.recoveryCodes.markUsed(first.id)).toEqual({ ok: true, value: undefined });
-    expect(await a.recoveryCodes.markUsed(first.id)).toEqual({ ok: false, error: 'not_found' });
-    expect(await a.recoveryCodes.listUnused()).toHaveLength(1);
-
-    await a.recoveryCodes.replaceAll([code('h3')]);
-    expect((await a.recoveryCodes.listUnused()).map((c) => c.codeHash)).toEqual(['h3']);
-  });
-
-  it('cô lập: B không thấy, không dùng được mã của A', async () => {
-    const { a, b } = await twoUsers();
-    await a.recoveryCodes.replaceAll([code('ha')]);
-    const [mine] = await a.recoveryCodes.listUnused();
-    if (!mine) throw new Error('thiếu mã');
-    expect(await b.recoveryCodes.listUnused()).toEqual([]);
-    expect(await b.recoveryCodes.markUsed(mine.id)).toEqual({ ok: false, error: 'not_found' });
-    await b.recoveryCodes.replaceAll([]);
-    expect(await a.recoveryCodes.listUnused()).toHaveLength(1);
-  });
-
-  it('nhiều mã hơn một câu INSERT chứa được (giới hạn 100 tham số của D1) vẫn lưu đủ', async () => {
-    const { a } = await twoUsers();
-    const many = Array.from({ length: 30 }, (_, i) => code(`hm-${i}`));
-    await a.recoveryCodes.replaceAll(many);
-    expect(await a.recoveryCodes.listUnused()).toHaveLength(30);
-  });
-
-  it('CHECK: iterations phải dương', async () => {
-    const { a } = await twoUsers();
-    await expect(
-      a.recoveryCodes.replaceAll([{ codeHash: 'h', salt: 's', iterations: 0 }]),
-    ).rejects.toThrow();
   });
 });
 

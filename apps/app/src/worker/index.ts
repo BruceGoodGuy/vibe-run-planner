@@ -1,5 +1,6 @@
 // Composition root: gắn middleware, route và các phụ thuộc (ARCHITECTURE §3).
-import { simpleWebAuthn } from '@run-planner/adapters';
+import { resendMailer, simpleWebAuthn, turnstileSiteverify } from '@run-planner/adapters';
+import { err } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
 import { Hono, type Context } from 'hono';
 import { version } from '../../package.json';
@@ -15,10 +16,13 @@ import {
   authRoutes,
   createAuthService,
   d1SessionVerifier,
+  TURNSTILE_ACTION,
   type AuthStore,
   type Clock,
+  type Mailer,
   type PasskeyCeremony,
   type RandomSource,
+  type TurnstileVerifier,
 } from './modules/auth';
 import { healthRoutes } from './modules/health';
 import { testSupportRoutes } from './modules/test-support';
@@ -29,13 +33,19 @@ export interface AppDeps {
   readonly random: RandomSource;
   readonly newId: () => string;
   readonly ceremony: PasskeyCeremony;
+  /** HTTP ra ngoài (Turnstile Siteverify, Resend). Test thay bằng bản giả. */
+  readonly fetcher: typeof fetch;
 }
+
+/** Thiếu cấu hình Resend: coi như gửi lỗi để MSecurity cảnh báo (Penn duyệt T07). */
+const unconfiguredMailer: Mailer = { notifyRecovery: () => Promise.resolve(err('email_failed')) };
 
 export const realDeps = (): AppDeps => ({
   clock: { nowMs: () => Date.now() },
   random: { bytes: (n) => crypto.getRandomValues(new Uint8Array(n)) },
   newId: () => crypto.randomUUID(),
   ceremony: simpleWebAuthn() satisfies PasskeyCeremony,
+  fetcher: (input, init) => fetch(input, init),
 });
 
 export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
@@ -49,15 +59,36 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
     });
     return { lookup: repos.authLookup, forUser: (userId) => repos.forUser(userId) };
   };
-  const serviceFor = (c: Context<AppEnv>) =>
-    createAuthService({
+  const serviceFor = (c: Context<AppEnv>) => {
+    const { recovery, mail, mode } = c.var.config;
+    return createAuthService({
       store: storeFor(c),
       ceremony: deps.ceremony,
       clock: deps.clock,
       random: deps.random,
       newId: deps.newId,
       setupToken: c.var.config.setupToken,
+      recovery: recovery && {
+        // Hostname của widget phải là host đang phục vụ app (Siteverify trả về để so).
+        turnstile: turnstileSiteverify({
+          secret: recovery.turnstileSecret,
+          hostname: new URL(c.req.url).hostname,
+          action: TURNSTILE_ACTION,
+          mode,
+          fetcher: deps.fetcher,
+        }) satisfies TurnstileVerifier,
+        ipHashKey: recovery.ipHashKey,
+      },
+      mailer: mail
+        ? (resendMailer({
+            apiKey: mail.resendApiKey,
+            from: mail.from,
+            to: mail.to,
+            fetcher: deps.fetcher,
+          }) satisfies Mailer)
+        : unconfiguredMailer,
     });
+  };
 
   // Thứ tự có chủ đích: header bảo mật bọc ngoài cùng (cả response lỗi) → requestId, log,
   // kiểm env → CSRF → rate limit → phiên.

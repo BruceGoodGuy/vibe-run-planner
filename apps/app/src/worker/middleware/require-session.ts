@@ -41,6 +41,27 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
     reason: 'Đăng nhập bằng passkey: chữ ký WebAuthn là bằng chứng, rồi mới cấp phiên.',
   },
   {
+    method: 'GET',
+    path: '/api/auth/recovery/config',
+    reason: 'Site key Turnstile công khai cho màn mã khôi phục; không chạm dữ liệu.',
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/recovery',
+    reason:
+      'Đăng nhập bằng mã khôi phục khi mất passkey: Turnstile, hạn mức theo IP rồi mới PBKDF2 (T07).',
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/recovery/passkey/options',
+    reason: 'Chỉ chạy khi có cookie phiên khôi phục còn hạn; cấp challenge đăng ký gắn phiên đó.',
+  },
+  {
+    method: 'POST',
+    path: '/api/auth/recovery/passkey/verify',
+    reason: 'Như trên; challenge dùng một lần, lưu passkey và đổi sang phiên thường nguyên tử.',
+  },
+  {
     method: 'POST',
     path: '/api/auth/logout',
     reason: 'Xoá cookie kể cả khi phiên đã hết hạn; chỉ thu hồi phiên của chính cookie đó.',
@@ -54,6 +75,11 @@ export const TEST_ONLY_PUBLIC_ROUTES: readonly PublicRoute[] = [
     method: 'POST',
     path: '/api/__test__/session',
     reason: 'e2e WebKit không có passkey ảo: tạo người dùng và phiên trực tiếp.',
+  },
+  {
+    method: 'POST',
+    path: '/api/__test__/passkey',
+    reason: 'e2e cần người dùng có passkey để xác minh lại (T07); người dùng test không có sẵn.',
   },
   {
     method: 'POST',

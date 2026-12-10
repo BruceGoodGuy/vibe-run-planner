@@ -12,6 +12,8 @@ import {
 import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import {
   LoginScreen,
+  RECOVERY_PATH,
+  RecoveryScreen,
   SecurityScreen,
   SetupScreen,
   authApi,
@@ -143,10 +145,14 @@ export function App() {
   if (view.kind === 'loading') return <main aria-busy="true" />;
   const notices = <PwaNotices online={online} {...install} {...serviceWorker} />;
   if (view.kind === 'signed-out') {
-    return path === '/setup' ? (
-      <SetupScreen onSignedIn={signedIn} />
-    ) : (
-      <LoginScreen onSignedIn={signedIn}>{notices}</LoginScreen>
+    if (path === '/setup') return <SetupScreen onSignedIn={signedIn} />;
+    if (path === RECOVERY_PATH) {
+      return <RecoveryScreen onBack={() => navigate('/')} onSignedIn={signedIn} />;
+    }
+    return (
+      <LoginScreen onSignedIn={signedIn} onUseRecoveryCode={onNavigationClick}>
+        {notices}
+      </LoginScreen>
     );
   }
   // Khung offline không có phiên: luôn hiện Hôm nay, không dựng màn Cài đặt.

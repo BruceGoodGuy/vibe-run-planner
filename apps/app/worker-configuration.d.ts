@@ -21,6 +21,10 @@ interface __BaseEnv_Env {
 	VAPID_PRIVATE_KEY: string;
 	TURNSTILE_SITE_KEY: string;
 	TURNSTILE_SECRET: string;
+	IP_HASH_KEY: string;
+	RESEND_API_KEY: string;
+	MAIL_FROM: string;
+	MAIL_TO: string;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -46,6 +50,10 @@ declare namespace Cloudflare {
 		VAPID_PRIVATE_KEY: string;
 		TURNSTILE_SITE_KEY: string;
 		TURNSTILE_SECRET: string;
+		IP_HASH_KEY: string;
+		RESEND_API_KEY: string;
+		MAIL_FROM: string;
+		MAIL_TO: string;
 	}
 	interface Env extends __BaseEnv_Env {}
 }
@@ -54,7 +62,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "ENV" | "SETUP_TOKEN" | "TOKEN_ENC_KEY" | "GARMIN_CLIENT_ID" | "GARMIN_CLIENT_SECRET" | "INTERVALS_ATHLETE_ID" | "INTERVALS_API_KEY" | "AI_GATEWAY_ACCOUNT_ID" | "AI_GATEWAY_ID" | "AI_PROVIDER" | "AI_API_KEY" | "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_KEY" | "TURNSTILE_SITE_KEY" | "TURNSTILE_SECRET">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "ENV" | "SETUP_TOKEN" | "TOKEN_ENC_KEY" | "GARMIN_CLIENT_ID" | "GARMIN_CLIENT_SECRET" | "INTERVALS_ATHLETE_ID" | "INTERVALS_API_KEY" | "AI_GATEWAY_ACCOUNT_ID" | "AI_GATEWAY_ID" | "AI_PROVIDER" | "AI_API_KEY" | "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_KEY" | "TURNSTILE_SITE_KEY" | "TURNSTILE_SECRET" | "IP_HASH_KEY" | "RESEND_API_KEY" | "MAIL_FROM" | "MAIL_TO">> {}
 }
 declare module "*.txt" {
 	const value: string;

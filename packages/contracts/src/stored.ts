@@ -63,16 +63,31 @@ export interface LoginLogRecord {
   readonly country: string | null;
 }
 
-export interface RecoveryCodeRecord {
-  readonly id: string;
+/** Phần lưu của một mã khôi phục: PBKDF2 của phần bí mật, salt riêng và số vòng (T07). */
+export interface NewRecoveryCode {
   readonly codeHash: string;
   readonly salt: string;
   readonly iterations: number;
-  readonly usedAt: IsoTimestamp | null;
+}
+
+/** Tình trạng bộ mã khôi phục hiện hành. */
+export interface RecoveryCodeSummary {
+  readonly total: number;
+  readonly remaining: number;
   readonly createdAt: IsoTimestamp;
 }
 
-export type NewRecoveryCode = Pick<RecoveryCodeRecord, 'codeHash' | 'salt' | 'iterations'>;
+/** Mục đích challenge gắn với một phiên (T07, schema bản 2). */
+export type AccountChallengePurpose =
+  'replace_recovery' | 'add_passkey' | 'remove_passkey' | 'register_passkey' | 'recover_passkey';
+
+export type SecurityEventKind = 'email_failed' | 'passkey_added';
+
+export interface SecurityEventRecord {
+  readonly id: string;
+  readonly at: IsoTimestamp;
+  readonly event: SecurityEventKind;
+}
 
 /** Giá trị JSON bất kỳ; schema theo từng khoá hồ sơ sẽ chốt ở T11. */
 export const ProfileValueSchema = z.json();

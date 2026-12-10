@@ -16,10 +16,25 @@ export interface RandomSource {
   bytes(length: number): Uint8Array<ArrayBuffer>;
 }
 
+/** Báo cho chủ tài khoản khi một mã khôi phục vừa được dùng. Không gửi mã hay liên kết bí mật. */
+export interface Mailer {
+  notifyRecovery(): Promise<Result<void, 'email_failed'>>;
+}
+
+export interface TurnstileVerifier {
+  /** IP, nếu có, lấy từ CF-Connecting-IP do Cloudflare đặt. */
+  verify(token: string, remoteIp?: string): Promise<Result<void, 'denied' | 'unavailable'>>;
+}
+
 /** Phần dữ liệu đăng nhập service cần: tra cứu trước khi biết user, và repo theo từng user. */
 export interface AuthStore {
   readonly lookup: Repos['authLookup'];
-  forUser(userId: string): Pick<UserRepos, 'getUser' | 'credentials' | 'sessions'>;
+  forUser(
+    userId: string,
+  ): Pick<
+    UserRepos,
+    'getUser' | 'credentials' | 'sessions' | 'loginLog' | 'recoveryCodes' | 'securityEvents'
+  >;
 }
 
 export interface RelyingParty {
