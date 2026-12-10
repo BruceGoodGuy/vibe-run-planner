@@ -249,13 +249,16 @@ function assignQuality(
       previousHard,
       rules,
     );
+  const racePaceTuneup = crazy && phase === 'taper' && raceSpecificWeek && !racePacePlaced;
   const kinds = mixed
     ? crazy?.preTaperInterval
       ? (['I', 'T'] as const)
       : (['T'] as const)
-    : shortWeek || raceSpecificWeek
-      ? (['T'] as const)
-      : (['T', 'I'] as const);
+    : racePaceTuneup
+      ? ([raceZone, 'T'] as const)
+      : shortWeek || raceSpecificWeek
+        ? (['T'] as const)
+        : (['T', 'I'] as const);
   const hardDates = [
     ...previousHard,
     ...workouts.filter(({ hard }) => hard).map(({ date }) => date),
@@ -263,7 +266,7 @@ function assignQuality(
   let delivered = 0;
   for (const kind of kinds) {
     if (hardDates.length - previousHard.length >= rules.scheduledHardPerWeek) break;
-    if (mixed && delivered > 0) break;
+    if ((mixed || racePaceTuneup) && delivered > 0) break;
     let rejected: { index: number; reason: WorkoutDraft['adjustments'][number] } | undefined;
     for (const [index, { slot, distanceM }] of runs.entries()) {
       const current = workouts[index]!;

@@ -1902,15 +1902,15 @@ exports[`golden Crazy mode > 22 ngày · HM sau test 1`] = `
         {
           "date": "2027-01-05",
           "phase": "taper",
-          "purpose": "lactate_threshold",
+          "purpose": "race_specific",
           "distanceM": 3344,
           "hard": true,
-          "durationS": 1109,
+          "durationS": 1118,
           "segments": [
             {
               "zone": "E",
-              "distanceM": 1168,
-              "durationS": 416,
+              "distanceM": 1176,
+              "durationS": 419,
               "target": {
                 "method": "pace",
                 "pace": {
@@ -1920,21 +1920,21 @@ exports[`golden Crazy mode > 22 ngày · HM sau test 1`] = `
               }
             },
             {
-              "zone": "T",
-              "distanceM": 1008,
-              "durationS": 277,
+              "zone": "HM",
+              "distanceM": 990,
+              "durationS": 279,
               "target": {
                 "method": "pace",
                 "pace": {
-                  "fastS": 270,
-                  "slowS": 274
+                  "fastS": 276,
+                  "slowS": 281
                 }
               }
             },
             {
               "zone": "E",
-              "distanceM": 1168,
-              "durationS": 416,
+              "distanceM": 1178,
+              "durationS": 420,
               "target": {
                 "method": "pace",
                 "pace": {
@@ -1945,7 +1945,7 @@ exports[`golden Crazy mode > 22 ngày · HM sau test 1`] = `
             }
           ],
           "trace": {
-            "purpose": "lactate_threshold",
+            "purpose": "race_specific",
             "pace_source": {
               "benchmark": {
                 "date": "2026-12-19",
@@ -1964,12 +1964,13 @@ exports[`golden Crazy mode > 22 ngày · HM sau test 1`] = `
                   "source": "vdot-o2-2026-12-07"
                 },
                 {
-                  "zone": "T",
+                  "zone": "HM",
                   "pace": {
-                    "fastS": 270,
-                    "slowS": 274
+                    "fastS": 276,
+                    "slowS": 281
                   },
-                  "source": "vdot-o2-2026-12-07"
+                  "source": "daniels-gilbert-1979",
+                  "evidence": "app_rule"
                 }
               ]
             },
@@ -1988,17 +1989,6 @@ exports[`golden Crazy mode > 22 ngày · HM sau test 1`] = `
                     "maxBpm": 150,
                     "condition": null
                   }
-                },
-                {
-                  "zone": "T",
-                  "hr": {
-                    "name": "T",
-                    "pctMin": 88,
-                    "pctMax": 92,
-                    "minBpm": 168,
-                    "maxBpm": 174,
-                    "condition": "WELL_TRAINED_ONLY"
-                  }
                 }
               ]
             },
@@ -2006,11 +1996,11 @@ exports[`golden Crazy mode > 22 ngày · HM sau test 1`] = `
               "weekDistanceM": 13376,
               "quality": [
                 {
-                  "zone": "T",
-                  "distanceM": 1008,
-                  "weekPercent": 7.535885167464115,
-                  "maxPercent": 10,
-                  "source": "daniels-running-formula",
+                  "zone": "HM",
+                  "distanceM": 990,
+                  "weekPercent": 7.401315789473684,
+                  "maxPercent": null,
+                  "source": "app-rule",
                   "evidence": "app_rule"
                 }
               ]
@@ -2028,8 +2018,7 @@ exports[`golden Crazy mode > 22 ngày · HM sau test 1`] = `
               "V08",
               "V09",
               "V10",
-              "V11",
-              "V14"
+              "V11"
             ],
             "adjustments": []
           }
@@ -5948,15 +5937,15 @@ exports[`golden Crazy mode > 42 ngày · Full về đích 1`] = `
         {
           "date": "2027-01-20",
           "phase": "taper",
-          "purpose": "lactate_threshold",
+          "purpose": "race_specific",
           "distanceM": 4447,
           "hard": true,
-          "durationS": 1512,
+          "durationS": 1541,
           "segments": [
             {
               "zone": "E",
-              "distanceM": 1552,
-              "durationS": 567,
+              "distanceM": 1582,
+              "durationS": 578,
               "target": {
                 "method": "pace",
                 "pace": {
@@ -5966,21 +5955,21 @@ exports[`golden Crazy mode > 42 ngày · Full về đích 1`] = `
               }
             },
             {
-              "zone": "T",
-              "distanceM": 1341,
-              "durationS": 377,
+              "zone": "M",
+              "distanceM": 1280,
+              "durationS": 384,
               "target": {
                 "method": "pace",
                 "pace": {
-                  "fastS": 277,
-                  "slowS": 281
+                  "fastS": 295,
+                  "slowS": 300
                 }
               }
             },
             {
               "zone": "E",
-              "distanceM": 1554,
-              "durationS": 568,
+              "distanceM": 1585,
+              "durationS": 579,
               "target": {
                 "method": "pace",
                 "pace": {
@@ -5991,7 +5980,7 @@ exports[`golden Crazy mode > 42 ngày · Full về đích 1`] = `
             }
           ],
           "trace": {
-            "purpose": "lactate_threshold",
+            "purpose": "race_specific",
             "pace_source": {
               "benchmark": {
                 "date": "2026-12-12",
@@ -6010,10 +5999,10 @@ exports[`golden Crazy mode > 42 ngày · Full về đích 1`] = `
                   "source": "vdot-o2-2026-12-07"
                 },
                 {
-                  "zone": "T",
+                  "zone": "M",
                   "pace": {
-                    "fastS": 277,
-                    "slowS": 281
+                    "fastS": 295,
+                    "slowS": 300
                   },
                   "source": "vdot-o2-2026-12-07"
                 }
@@ -6036,14 +6025,14 @@ exports[`golden Crazy mode > 42 ngày · Full về đích 1`] = `
                   }
                 },
                 {
-                  "zone": "T",
+                  "zone": "M",
                   "hr": {
-                    "name": "T",
-                    "pctMin": 88,
-                    "pctMax": 92,
-                    "minBpm": 166,
-                    "maxBpm": 172,
-                    "condition": "WELL_TRAINED_ONLY"
+                    "name": "M",
+                    "pctMin": 80,
+                    "pctMax": 89,
+                    "minBpm": 151,
+                    "maxBpm": 167,
+                    "condition": null
                   }
                 }
               ]
@@ -6052,11 +6041,11 @@ exports[`golden Crazy mode > 42 ngày · Full về đích 1`] = `
               "weekDistanceM": 25410,
               "quality": [
                 {
-                  "zone": "T",
-                  "distanceM": 1341,
-                  "weekPercent": 5.2774498229043685,
-                  "maxPercent": 10,
-                  "source": "daniels-running-formula",
+                  "zone": "M",
+                  "distanceM": 1280,
+                  "weekPercent": 5.037386855568673,
+                  "maxPercent": null,
+                  "source": "app-rule",
                   "evidence": "app_rule"
                 }
               ]
@@ -6074,8 +6063,7 @@ exports[`golden Crazy mode > 42 ngày · Full về đích 1`] = `
               "V08",
               "V09",
               "V10",
-              "V11",
-              "V14"
+              "V11"
             ],
             "adjustments": []
           }
