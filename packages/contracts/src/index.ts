@@ -96,8 +96,14 @@ export {
 export { HealthResponseSchema, type HealthResponse } from './health';
 export { LocalDateSchema, type LocalDate } from './local-date';
 export {
+  CrazyPlanInputSchema,
+  CrazyPlanPreviewSchema,
+  CrazyPlanSnapshotSchema,
   PlanPreparationInputSchema,
   PlanPreparationSnapshotSchema,
+  type CrazyPlanInput,
+  type CrazyPlanPreview,
+  type CrazyPlanSnapshot,
   type PlanPreparationInput,
   type PlanPreparationSnapshot,
 } from './plan';
