@@ -379,4 +379,20 @@ describe('handler đồng bộ theo lịch với D1 local', () => {
     expect(await store.activities.listBetween(DAY, DAY)).toEqual(ok([]));
     expect(await store.syncState.get(INTERVALS_SYNC_SOURCE)).toBeNull();
   });
+
+  it('báo lỗi nếu mốc D1 hỏng trước khi so sánh hoặc hỏi nguồn', async () => {
+    const { deps, store, run, lines } = await setup();
+    await store.syncState.advance(INTERVALS_SYNC_SOURCE, 'moc-hong');
+    expect(await run(TIME)).toEqual(err('internal'));
+    expect(deps.activities.listActivities).not.toHaveBeenCalled();
+    expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
+      {
+        level: 'warn',
+        event: 'sync_failed',
+        source: INTERVALS_SYNC_SOURCE,
+        code: 'internal',
+        requestId: 'fixture-run',
+      },
+    ]);
+  });
 });

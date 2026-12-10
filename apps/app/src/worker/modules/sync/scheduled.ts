@@ -4,6 +4,7 @@ import {
   SourceActivitySchema,
   SyncedHealthDaySchema,
   SyncPageSchema,
+  SyncStatusSchema,
   type Result,
 } from '@run-planner/contracts';
 import type { Logger } from '../../lib/log';
@@ -74,7 +75,12 @@ export function createScheduledSync({
     const store = stores.forUser(userId);
     const through = new Date(scheduledTime).toISOString();
     const previous = await store.syncState.get(INTERVALS_SYNC_SOURCE);
-    const lastSyncedAt = previous?.lastSyncedAt ?? null;
+    const checkpoint = SyncStatusSchema.safeParse({
+      source: INTERVALS_SYNC_SOURCE,
+      lastSyncedAt: previous?.lastSyncedAt ?? null,
+    });
+    if (!checkpoint.success) return err('internal');
+    const { lastSyncedAt } = checkpoint.data;
     if (lastSyncedAt !== null && lastSyncedAt >= through) return ok(undefined);
 
     const window = { through, lastSyncedAt };

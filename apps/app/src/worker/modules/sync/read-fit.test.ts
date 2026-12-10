@@ -6,14 +6,22 @@ const MAX_FIT_BYTES = 10 * 1024 * 1024;
 
 it('hủy tải theo Content-Length trước khi kéo byte đầu tiên', async () => {
   const pull = vi.fn();
-  const cancel = vi.fn();
+  let finishCancel!: () => void;
+  const pendingCancel = new Promise<void>((resolve) => {
+    finishCancel = resolve;
+  });
+  const cancel = vi.fn(() => pendingCancel);
   const body = new ReadableStream<Uint8Array>({ pull, cancel }, { highWaterMark: 0 });
-  expect(await readFit({ body, contentLength: String(MAX_FIT_BYTES + 1) })).toEqual(
-    err('fit_too_large'),
-  );
-  expect(pull).not.toHaveBeenCalled();
-  expect(cancel).toHaveBeenCalledOnce();
-  expect(body.locked).toBe(false);
+  try {
+    expect(await readFit({ body, contentLength: String(MAX_FIT_BYTES + 1) })).toEqual(
+      err('fit_too_large'),
+    );
+    expect(pull).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(body.locked).toBe(false);
+  } finally {
+    finishCancel();
+  }
 });
 
 it('đọc đủ FIT đúng 10 MiB theo thứ tự các chunk', async () => {

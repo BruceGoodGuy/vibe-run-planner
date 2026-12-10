@@ -18,7 +18,8 @@ export async function readFit({
       /^\d+$/u.test(contentLength) &&
       Number(contentLength) > MAX_FIT_BYTES
     ) {
-      await reader.cancel().catch(() => undefined);
+      // Nguồn có thể chờ một nhánh stream khác khi hủy.
+      void reader.cancel().catch(() => undefined);
       return err('fit_too_large');
     }
     for (;;) {
@@ -26,7 +27,7 @@ export async function readFit({
       if (done) break;
       const nextSize = size + value.byteLength;
       if (nextSize > MAX_FIT_BYTES) {
-        await reader.cancel().catch(() => undefined);
+        void reader.cancel().catch(() => undefined);
         return err('fit_too_large');
       }
       if (nextSize > bytes.byteLength) {
