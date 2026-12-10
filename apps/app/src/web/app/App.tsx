@@ -1,5 +1,15 @@
-import { Button } from '@run-planner/ui';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  Button,
+  Card,
+  IconCalendar,
+  IconChart,
+  IconHome,
+  IconInbox,
+  IconShield,
+  TabBar,
+  type TabItem,
+} from '@run-planner/ui';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import {
   LoginScreen,
   SecurityScreen,
@@ -7,13 +17,27 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
+import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
+
+const SECURITY_PATH = '/settings/security';
+/** Hẹn giờ hỏi lại máy chủ khi đang ở khung offline: 5 s, 15 s, rồi mỗi phút. */
+const RETRY_DELAYS_MS = [5_000, 15_000, 60_000];
+const tabs: ReadonlyArray<TabItem> = [
+  { href: '/', label: 'Hôm nay', icon: <IconHome /> },
+  { href: '/plans', label: 'Plan', icon: <IconCalendar />, disabled: true },
+  { href: '/insights', label: 'Chỉ số', icon: <IconChart />, disabled: true },
+  { href: '/proposals', label: 'Đề xuất', icon: <IconInbox />, disabled: true },
+  { href: SECURITY_PATH, label: 'Cài đặt', icon: <IconShield /> },
+];
 
 type View =
   | { readonly kind: 'loading' }
   | { readonly kind: 'signed-out' }
+  /** Không gọi được máy chủ: hiện khung app (từ service worker) thay vì màn đăng nhập. */
+  | { readonly kind: 'offline' }
   | { readonly kind: 'signed-in'; readonly me: MeResponse };
 
-/** Đường dẫn hiện tại, đổi bằng `navigate` (chưa có router: T03). */
+/** Đường dẫn hiện tại, đổi bằng `navigate` cho luồng đăng nhập và đăng xuất. */
 function usePath() {
   const [path, setPath] = useState(() => window.location.pathname);
   useEffect(() => {
@@ -30,13 +54,20 @@ function usePath() {
 
 async function loadView(): Promise<View> {
   const me = await authApi.me();
-  return me.ok ? { kind: 'signed-in', me: me.value } : { kind: 'signed-out' };
+  if (me.ok) return { kind: 'signed-in', me: me.value };
+  if (me.error.code === 'network') return { kind: 'offline' };
+  // Phiên hết hạn hoặc bị thu hồi từ máy khác: bỏ dữ liệu đã lưu cho offline.
+  if (me.error.status === 401 || me.error.status === 403) await clearOfflineData();
+  return { kind: 'signed-out' };
 }
 
 /** Cổng đăng nhập: chưa có phiên thì hiện màn đăng nhập (hoặc thiết lập ở `/setup`). */
 export function App() {
   const { path, navigate } = usePath();
   const [view, setView] = useState<View>({ kind: 'loading' });
+  const online = useOnline();
+  const install = useInstall();
+  const serviceWorker = useServiceWorker();
 
   const refresh = useCallback(async () => {
     setView(await loadView());
@@ -52,6 +83,37 @@ export function App() {
     };
   }, []);
 
+  // Không tới được máy chủ: hỏi lại khi có mạng, khi app quay lại màn hình và theo hẹn giờ lùi
+  // dần (máy có thể vẫn báo có mạng, ví dụ Wi-Fi cần đăng nhập, nên không chờ mỗi sự kiện online).
+  const offlineView = view.kind === 'offline';
+  useEffect(() => {
+    if (!offlineView) return;
+    const retry = () => void refresh();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') retry();
+    };
+    let attempt = 0;
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(
+        () => {
+          attempt += 1;
+          retry();
+          schedule();
+        },
+        RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)],
+      );
+    };
+    schedule();
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [offlineView, refresh]);
+
   const signedIn = useCallback(() => {
     navigate('/');
     void refresh();
@@ -60,32 +122,71 @@ export function App() {
   const signedOut = useCallback(() => {
     navigate('/');
     setView({ kind: 'signed-out' });
+    void clearOfflineData();
   }, [navigate]);
 
+  function onNavigationClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    const to = event.currentTarget.pathname;
+    if (to !== path) navigate(to);
+  }
+
   if (view.kind === 'loading') return <main aria-busy="true" />;
+  const notices = <PwaNotices online={online} {...install} {...serviceWorker} />;
   if (view.kind === 'signed-out') {
     return path === '/setup' ? (
       <SetupScreen onSignedIn={signedIn} />
     ) : (
-      <LoginScreen onSignedIn={signedIn} />
+      <LoginScreen onSignedIn={signedIn}>{notices}</LoginScreen>
     );
   }
-  if (path === '/settings/security') return <SecurityScreen onSignedOut={signedOut} />;
+  // Khung offline không có phiên: luôn hiện Hôm nay, không dựng màn Cài đặt.
+  const inSettings = path === SECURITY_PATH && view.kind !== 'offline';
 
   return (
-    <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))]">
-      <h1 className="m-0 text-[28px] font-bold">Run Planner</h1>
-      <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
-      <Button
-        href="/settings/security"
-        variant="secondary"
-        onClick={(e) => {
-          e.preventDefault();
-          navigate('/settings/security');
-        }}
-      >
-        Cài đặt bảo mật
-      </Button>
-    </main>
+    <div className="app-shell flex min-h-[100dvh] flex-col">
+      <div className="flex min-w-0 grow flex-col">
+        {inSettings ? (
+          <SecurityScreen onSignedOut={signedOut}>{notices}</SecurityScreen>
+        ) : (
+          <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-6">
+            <h1 className="m-0 text-[28px] font-bold">Hôm nay</h1>
+            {notices}
+            {view.kind === 'offline' ? (
+              <Card as="div">
+                <p className="m-0 text-base text-ink-2">
+                  Chưa kết nối được máy chủ. App sẽ tự thử lại khi có mạng.
+                </p>
+                <Button variant="secondary" className="self-start" onClick={() => void refresh()}>
+                  Thử lại
+                </Button>
+              </Card>
+            ) : (
+              <Card as="div">
+                <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
+                <Button href={SECURITY_PATH} variant="secondary" onClick={onNavigationClick}>
+                  Cài đặt bảo mật
+                </Button>
+              </Card>
+            )}
+          </main>
+        )}
+      </div>
+      <TabBar
+        items={tabs}
+        currentHref={inSettings ? SECURITY_PATH : '/'}
+        onTabClick={onNavigationClick}
+        className="app-tabs"
+      />
+    </div>
   );
 }

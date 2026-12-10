@@ -64,7 +64,10 @@ test.describe('Màn bảo mật (MSecurity)', () => {
     const sessions = page.getByRole('region', { name: 'Phiên đăng nhập' });
     await expect(sessions.getByRole('listitem')).toHaveCount(3); // 2 phiên + nút
     await page.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' }).click();
-    await expect(page.getByRole('status')).toHaveText('Đã đăng xuất mọi thiết bị khác.');
+    // Có thêm vùng status của banner offline (T03): lọc đúng câu, khớp toàn bộ.
+    await expect(
+      page.getByRole('status').filter({ hasText: /^Đã đăng xuất mọi thiết bị khác\.$/ }),
+    ).toBeVisible();
     await expect(sessions.getByText('Đang dùng')).toBeVisible();
 
     const cookie = (id: string) => ({ headers: { Cookie: `__Host-session=${id}` } });
@@ -83,7 +86,7 @@ test.describe('Màn bảo mật (MSecurity)', () => {
     await signInForTest(context, base(baseURL), { displayName: 'Thêm passkey' });
     await page.goto('/settings/security');
     await page.getByRole('button', { name: '+ Thêm passkey cho thiết bị khác' }).click();
-    await expect(page.getByRole('status')).toHaveText('Đã thêm passkey.');
+    await expect(page.getByRole('status').filter({ hasText: /^Đã thêm passkey\.$/ })).toBeVisible();
     const passkeys = page.getByRole('region', { name: 'Passkey' });
     await expect(passkeys.getByText(/thêm \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
 

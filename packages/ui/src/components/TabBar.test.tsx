@@ -15,9 +15,22 @@ describe('TabBar', () => {
   it('là vùng điều hướng, tab hiện tại có aria-current="page"', () => {
     render(<TabBar items={items} currentHref="/" />);
     const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' });
-    expect(nav).toHaveClass('grid-cols-5', 'pb-[max(22px,env(safe-area-inset-bottom))]');
+    expect(nav).toHaveClass(
+      'grid-cols-5',
+      'pb-[max(22px,var(--app-safe-area-bottom,env(safe-area-inset-bottom)))]',
+    );
     expect(screen.getByRole('link', { name: 'Hôm nay' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Plan' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('giữ tab chưa khả dụng trong thanh điều hướng và bỏ đích bấm', () => {
+    render(<TabBar items={[{ ...items[1]!, disabled: true }]} currentHref="/plans" />);
+    // Lý do tab bị mờ nằm trong tên truy cập, trình đọc màn hình đọc được.
+    const tab = screen.getByRole('link', { name: 'Plan Chưa khả dụng' });
+    expect(tab).toHaveTextContent('Chưa khả dụng');
+    expect(tab).toHaveAttribute('aria-disabled', 'true');
+    expect(tab).not.toHaveAttribute('href');
+    expect(tab).not.toHaveAttribute('aria-current');
   });
 
   it('badge có chữ cho trình đọc màn hình, số hiển thị bị ẩn', () => {
