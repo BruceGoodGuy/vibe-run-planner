@@ -1,11 +1,11 @@
 // T36, T37: kiểm dung lượng file nhị phân mới so với origin/main, chạy trên repo git tạm.
-import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkBinarySize, safePath } from './check-binary-size.mjs';
+import { git as gitIn, spawnClean } from './harness/git-env.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-binary-size.mjs');
 const dirs = [];
@@ -16,7 +16,7 @@ afterEach(() => {
 function repo({ withOrigin = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'bin-'));
   dirs.push(root);
-  const git = (...a) => execFileSync('git', a, { cwd: root, stdio: 'ignore' });
+  const git = (...a) => gitIn(root, ...a);
   git('init', '-q', '--initial-branch=work');
   writeFileSync(join(root, 'README.md'), 'x\n');
   writeFileSync(join(root, 'old.png'), bin(800 * 1024)); // có sẵn trên main: không tính
@@ -32,7 +32,7 @@ const commit = (git) => {
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-gpg-sign', '-m', 'x');
 };
 const runCli = (root, ci) =>
-  spawnSync(process.execPath, [script], {
+  spawnClean(process.execPath, [script], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, CI: ci },
