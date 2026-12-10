@@ -66,7 +66,12 @@ export {
   type SetupOptionsRequest,
   type SetupVerifyRequest,
 } from './auth';
-export { ResendSendResponseSchema, TurnstileSiteverifyResponseSchema } from './recovery-providers';
+export {
+  ResendSendResponseSchema,
+  TurnstileSiteverifyResponseSchema,
+  TurnstileTokenSchema,
+  TurnstileVerificationSchema,
+} from './recovery-providers';
 export { HealthResponseSchema, type HealthResponse } from './health';
 export { LocalDateSchema, type LocalDate } from './local-date';
 export { err, ok, type Result } from './result';

@@ -21,7 +21,8 @@ export interface Mailer {
 }
 
 export interface TurnstileVerifier {
-  verify(token: string): Promise<Result<void, 'denied' | 'unavailable'>>;
+  /** IP, nếu có, lấy từ CF-Connecting-IP do Cloudflare đặt. */
+  verify(token: string, remoteIp?: string): Promise<Result<void, 'denied' | 'unavailable'>>;
 }
 
 /** Phần dữ liệu đăng nhập service cần: tra cứu trước khi biết user, và repo theo từng user. */
