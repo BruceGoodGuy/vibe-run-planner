@@ -26,8 +26,8 @@ Mất điện thoại vẫn vào lại được, và không ai dò được mã.
 ## Tiêu chí nghiệm thu
 - [ ] Mã đã dùng không dùng lại được
 - [ ] Sai 5 lần thì bị khoá đúng 15 phút
-- [x] `pnpm check` và `pnpm test:e2e` xanh cho phần đã triển khai
-- [x] Qua `security-reviewer` cho phần đã triển khai
+- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [ ] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit test hash và so sánh
@@ -56,8 +56,8 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 
 ### Đề xuất lượt 2
 
-- CHỜ PENN: Duyệt [schema D1, định dạng mã dài hơn mẫu và quy tắc cửa sổ khoá](T07/de-xuat-schema.md) để tạo migration và nối luồng khôi phục với Turnstile, passkey bắt buộc và thông báo Resend.
-- CHỜ PENN: Sau khi duyệt schema, mở phiên cho phép sửa file schema/migration theo harness. Penn tự cấu hình khóa Resend, khóa Turnstile, site key và địa chỉ gửi/nhận theo plan đã duyệt.
+- CHỜ PENN: duyệt đề xuất schema bản 2. Mặc định dùng [đề xuất bản 2](T07/de-xuat-schema.md), gồm tiền tố nhận diện bộ mã, hạn mức theo IP, đặt chỗ trước PBKDF2 và tách sự kiện khỏi kết quả đăng nhập.
+- CHỜ PENN: Sau khi duyệt schema, có thể mở phiên cho phép sửa schema/migration và cấu hình Turnstile, Resend không? Mặc định Penn tự đặt các khoá đã duyệt và một khoá riêng để băm IP nếu duyệt hạn mức bản 2. Site key và địa chỉ gửi/nhận lấy từ cấu hình.
 
 ### Kết quả phần đã triển khai
 
@@ -65,3 +65,27 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - `pnpm check` đạt 670 test. `pnpm test:e2e` đạt 129 ca trên `iphone-14-pro-max` và `desktop`, gồm 4 ca nhật ký với axe. Một ca passkey hiện hữu chỉ chạy trên Chromium.
 - `security-reviewer` và `ui-reviewer` đạt cho phần đã triển khai. Gitleaks và Semgrep sạch, OSV sạch sau ngoại lệ T08 đã ghi, E2E bảo mật đạt 50 ca.
 - Hai tiêu chí dùng mã một lần, khóa đúng 15 phút và E2E Turnstile test key chờ triển khai lượt 2. Giữ T07 ở `doing` và soát lại sau khi nối luồng khôi phục.
+
+### Review lượt 1 (Claude, 2026-12-10)
+
+- [ ] [Phải sửa] `docs/tasks/T07/de-xuat-schema.md:12` · `email_failed` và `passkey_added` trong `login_log.result` làm hỏng contract và bảng thiếu CHECK · Tách bảng sự kiện, CHECK cho `method` và `result` trong bản 2 (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2.
+- [ ] [Phải sửa] `docs/tasks/T07/de-xuat-schema.md:17` · Slot và mã bí mật không xác định được người dùng khi có nhiều tài khoản · Tra bằng ID công khai của bộ mã và slot trong bản 2 (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2.
+- [x] [Nên sửa] `packages/adapters/src/turnstile.ts:26` · Siteverify dùng khoá test trả `example.com` và thiếu `action` · Kiểm phản hồi mẫu ở `ENV=test` và tiếp tục so hostname/action bên ngoài chế độ test (`8a072fb`). [Tài liệu Cloudflare](https://developers.cloudflare.com/turnstile/troubleshooting/testing/#validation-response)
+- [ ] [Nên sửa] `docs/tasks/T07/de-xuat-schema.md:8` · Cửa sổ trượt lưu JSON khó duy trì và chưa rõ cách đếm mã hỏng · Dùng bộ đếm cửa sổ cố định, đếm mã sai định dạng hoặc slot không tồn tại sau Turnstile trong bản 2 (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2.
+- [ ] [Nên sửa] `docs/tasks/T07/de-xuat-schema.md:18` · Batch không tự rollback khi INSERT chèn 0 dòng · Chặn các lệnh sau bằng `EXISTS`, kiểm số dòng, xử lý `fail` hoặc `locked` trong bản 2 (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2.
+- [ ] [Nên sửa] `docs/tasks/T07/de-xuat-schema.md:7` · Slot nullable tạo hai kiểu bản ghi · Đề xuất `NOT NULL` sau khi xác nhận bảng cũ trống (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2 và cách xử lý nếu bảng có dòng. Mặc định dừng để chọn chuyển đổi hoặc phát hành lại.
+- [x] [Nên sửa] `apps/app/src/web/features/auth/SecurityScreen.tsx:115` · Thao tác bảo mật chưa làm mới nhật ký · Tải lại nhật ký độc lập với passkey và phiên, kiểm hồi quy trên hai profile (`0670a6c`).
+- [ ] [Gợi ý] `docs/tasks/T07/de-xuat-schema.md:11` · Chưa rõ quan hệ challenge xác minh lại và challenge đăng ký, thiếu mục đích thu hồi phiên · Bản 2 đề xuất hai challenge cùng ràng buộc đúng phiên. CHỜ PENN: thêm xác minh lại khi thu hồi phiên không? Mặc định giữ phạm vi đã duyệt và trình thay đổi này riêng.
+- [x] [Gợi ý] `apps/app/src/worker/modules/auth/ports.ts:19` · Hàm băm và adapter chưa được gọi từ Worker · Ghi rõ các thành phần đã có test riêng và sẽ nối sau khi Penn duyệt schema bản 2.
+- [x] [Gợi ý] `apps/app/src/worker/modules/auth/recovery-hash.ts:8` · Cần chọn số vòng với chi phí phù hợp cho mã ngẫu nhiên 130 bit · Chọn mặc định 10.000 vòng cho mã mới, giữ số vòng theo bản ghi khi xác minh (`38d5a97`).
+- [ ] [Gợi ý] `apps/app/src/worker/modules/auth/ports.ts:19` · Email báo sự kiện chưa có thời điểm và nhãn thiết bị · CHỜ PENN: có bổ sung dữ liệu vào email Resend không? Mặc định giữ nội dung báo sự kiện đã duyệt.
+- [x] [Gợi ý] `apps/app/src/web/features/auth/SecurityScreen.tsx:45` · Hậu tố thiết bị trống thừa so với màn mẫu · Hiện đúng “Mã khôi phục” khi không có nhãn thiết bị (`0670a6c`).
+- [ ] [Nên sửa] `docs/tasks/T07/de-xuat-schema.md:16` · Khoá theo tài khoản có thể làm Penn mất đường khôi phục từ mọi IP · Khoá theo IP đã chuẩn hoá trong bản 2, có đánh đổi cho mạng dùng chung (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2 và khoá HMAC riêng.
+- [ ] [Nên sửa] `docs/tasks/T07/de-xuat-schema.md:18` · Các lượt song song lọt qua trước khi bộ đếm ghi nhận sai · Đặt chỗ nguyên tử trước PBKDF2 và kiểm 10 lượt cùng lúc trong bản 2 (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2.
+- [x] [Gợi ý] `packages/adapters/src/turnstile.ts:20` · Siteverify thiếu `remoteip` và chưa nêu cách gửi `idempotency_key` khi retry · Adapter nhận IP hợp lệ, bản 2 ghi nguồn header Cloudflare và quy tắc UUID khi có retry (`8a072fb`, `fd29df1`).
+- [ ] [Gợi ý] `apps/app/src/worker/modules/auth/ports.ts:23` · Route khôi phục cần validate token và từ chối khi Siteverify lỗi · Adapter đã kiểm chuỗi dài 1–2.048 ký tự (`8a072fb`). CHỜ PENN: duyệt đề xuất schema bản 2 để nối kiểm ở route. Mặc định trả 403 khi token bị từ chối và 503 khi Siteverify lỗi.
+- [x] [Gợi ý] `apps/app/src/worker/modules/auth/recovery-hash.ts:8` · Cần chốt số vòng và chỉ băm sau khi Turnstile xác nhận · Dùng mặc định đã đo (`38d5a97`) và ghi thứ tự bắt buộc ở bản 2 (`fd29df1`).
+- [ ] [Gợi ý] `docs/tasks/T07/de-xuat-schema.md:19` · Chưa nêu thuộc tính cookie khôi phục và test chặn API tài khoản · Bản 2 ghi thuộc tính, hạn và phép kiểm cùng phiên thường (`fd29df1`). CHỜ PENN: duyệt đề xuất schema bản 2.
+- [ ] [Gợi ý] `apps/app/src/worker/modules/auth/service.ts:195` · Nhiều lượt sai có thể đẩy bản ghi thành công khỏi màn hình 20 lượt · CHỜ PENN: có đổi cách chọn mục nhật ký không? Mặc định giữ thêm lượt thành công gần nhất nếu nằm ngoài 20 lượt, trong một thay đổi sau.
+
+Đo PBKDF2 trong workerd cục bộ, dùng 15 mẫu mỗi cấu hình sau lượt làm nóng. 10.000 vòng mất trung vị 6,40 ms cho một mã và 39,75 ms cho bộ 10 mã. 20.000 vòng lần lượt mất 9,16 ms và 70,45 ms. Đây là thời gian khứ hồi cục bộ, gồm cả request và response. Đo CPU của Worker khi nối luồng để xác nhận mức mặc định phù hợp lúc tạo cả bộ.
