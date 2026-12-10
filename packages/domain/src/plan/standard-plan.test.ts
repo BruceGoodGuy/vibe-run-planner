@@ -141,24 +141,51 @@ describe('chuẩn bị plan thường', () => {
       fc.property(
         fc.integer({ min: 7, max: 100 }),
         fc.integer({ min: 0, max: 6 }),
-        (days, offset) => {
+        fc.uniqueArray(
+          fc.record({
+            weekday: fc.integer({ min: 1, max: 7 }),
+            maxMinutes: fc.integer({ min: 10, max: 120 }),
+          }),
+          { minLength: 1, maxLength: 7, selector: (slot) => slot.weekday },
+        ),
+        fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 12, maxLength: 12 }),
+        fc.boolean(),
+        fc.boolean(),
+        (days, offset, availability, weeklyKm, hasBenchmark, parQPositive) => {
           const input = snapshot();
           const today = addDays(input.today, offset);
-          const current = { ...input, today, race: { ...input.race, date: addDays(today, days) } };
-          const prepared = prepareStandardPlan(current);
-          expect(prepared.ok).toBe(true);
-          expect(JSON.stringify(prepared)).toBe(JSON.stringify(prepareStandardPlan(current)));
+          const raw = {
+            ...input,
+            today,
+            race: { ...input.race, date: addDays(today, days) },
+            availability,
+            weeklyKm,
+            benchmark: hasBenchmark ? input.benchmark : null,
+            parQPositive,
+          };
+          const current = snapshot(raw);
+          const reverse = PlanPreparationSnapshotSchema.parse(
+            Object.fromEntries(
+              Object.entries({ ...raw, availability: [...availability].reverse() }).reverse(),
+            ),
+          );
+          expect(JSON.stringify(prepareStandardPlan(current))).toBe(
+            JSON.stringify(prepareStandardPlan(reverse)),
+          );
+          let nextStart = today;
           for (let i = 0; ; i += 1) {
             const week = trainingWeek(current, i);
             if (!week) break;
-            expect(week.startDate >= today).toBe(true);
+            expect(week.startDate).toBe(nextStart);
             expect(week.endDate < current.race.date).toBe(true);
+            nextStart = addDays(week.endDate, 1);
             for (const slot of week.slots) {
               expect(slot.date >= week.startDate && slot.date <= week.endDate).toBe(true);
               const weekday = new Date(`${slot.date}T00:00:00Z`).getUTCDay() || 7;
-              expect(input.availability).toContainEqual({ weekday, maxMinutes: slot.maxMinutes });
+              expect(availability).toContainEqual({ weekday, maxMinutes: slot.maxMinutes });
             }
           }
+          expect(nextStart).toBe(current.race.date);
         },
       ),
     );

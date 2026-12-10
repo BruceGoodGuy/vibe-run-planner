@@ -24,6 +24,22 @@ interface PreparedPlanInputs {
   readonly preparation: StandardPlanPreparation;
 }
 
+/** JSON chuẩn hoá của dữ liệu đã parse. Giữ thứ tự mảng, sắp key ở mọi cấp. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return '[' + value.map((item) => canonicalJson(item ?? null)).join(',') + ']';
+  }
+  if (value !== null && typeof value === 'object') {
+    const object = value as Record<string, unknown>;
+    const entries = Object.keys(object)
+      .sort()
+      .filter((key) => object[key] !== undefined)
+      .map((key) => JSON.stringify(key) + ':' + canonicalJson(object[key]));
+    return '{' + entries.join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
 /** Use-case nội bộ T14 để nối nguồn giả. Chưa có API hay lưu bản plan. */
 export async function preparePlan({
   loadInputs,
@@ -39,7 +55,7 @@ export async function preparePlan({
   const preparation = prepareStandardPlan(snapshot);
   if (!preparation.ok) return preparation;
 
-  const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
+  const bytes = new TextEncoder().encode(canonicalJson(snapshot));
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const inputsHash = Array.from(hash, (value) => value.toString(16).padStart(2, '0')).join('');
   return ok({ snapshot, inputsHash, preparation: preparation.value });

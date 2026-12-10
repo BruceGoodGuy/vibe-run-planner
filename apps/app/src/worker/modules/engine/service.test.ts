@@ -17,7 +17,7 @@ const fakeSource = {
     { weekday: 7, maxMinutes: 85 },
     { weekday: 3, maxMinutes: 30 },
   ],
-  heartRate: { lthr: 170 },
+  heartRate: { lthr: 170, measuredHrMax: 190 },
   parQPositive: false,
 };
 
@@ -25,11 +25,15 @@ describe('use-case chuẩn bị plan', () => {
   const today = () => '2026-12-17';
 
   it('lấy ngày từ Clock và băm snapshot chuẩn hoá', async () => {
+    const reverseKeys = (object: object) => Object.fromEntries(Object.entries(object).reverse());
     const first = await preparePlan({ loadInputs: () => Promise.resolve(fakeSource), today });
     const second = await preparePlan({
       loadInputs: () =>
         Promise.resolve({
-          ...Object.fromEntries(Object.entries(fakeSource).reverse()),
+          ...reverseKeys(fakeSource),
+          benchmark: reverseKeys(fakeSource.benchmark),
+          race: reverseKeys(fakeSource.race),
+          heartRate: reverseKeys(fakeSource.heartRate),
           availability: [...fakeSource.availability].reverse(),
         }),
       today,
@@ -41,7 +45,16 @@ describe('use-case chuẩn bị plan', () => {
 
     if (!first.ok || !second.ok || !next.ok) throw new Error('Cần kết quả chuẩn bị plan');
     expect(first.value.snapshot.today).toBe('2026-12-17');
-    expect(first.value.inputsHash).toMatch(/^[a-f0-9]{64}$/);
+    const canonical =
+      '{"availability":[{"maxMinutes":30,"weekday":3},{"maxMinutes":85,"weekday":7}],' +
+      '"benchmark":{"date":"2026-12-12","distanceM":5000,"elevationGainM":10,"gpsStable":true,"rpe":9,"timeS":1265},' +
+      '"heartRate":{"lthr":170,"measuredHrMax":190},"longestRunKm":12,"parQPositive":false,' +
+      '"race":{"date":"2027-01-06","distanceM":10000,"forecastTemperatureC":28.5},' +
+      '"today":"2026-12-17","weeklyKm":[20,20,20,20,20,20,20,20,20,20,20,20]}';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+    expect(first.value.inputsHash).toBe(
+      Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(''),
+    );
     expect(JSON.stringify(first)).toBe(JSON.stringify(second));
     expect(first.value.inputsHash).not.toBe(next.value.inputsHash);
   });
