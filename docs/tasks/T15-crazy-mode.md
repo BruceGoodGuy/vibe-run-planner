@@ -80,3 +80,9 @@ Việc phát sinh (ngoài T15, có từ T14): `allocate` áp trần chạy dài 
 - Preview trả `benchmark: null` khi thiếu mốc và trả hai lỗi 409 riêng cho thiếu tham chiếu nhịp tim hoặc thiếu ngày chạy. Đối chiếu 84 hồ sơ plan thường trùng từng byte. Engine giữ v8.
 - Nút quay lại màn nhập race là “Hôm nay” thay cho “‹ Tất cả plan” vì chưa có trang Tất cả plan (T26).
 - `pnpm check` đạt 985 ca và 4 golden, 1 ca skip sẵn. `pnpm test:e2e` đạt 198 ca trên iPhone 14 Pro Max và desktop, 4 ca skip sẵn.
+
+### Sửa lỗi property V09 (Codex, 2026-12-10)
+
+- Ca HM 26 ngày tái hiện 38,18% vì bộ sinh còn tính tuần trước test vào mốc taper. Loại tuần đó khỏi mốc, dùng mức nền nếu chưa có tuần hợp lệ và giữ đường lui dùng lại mốc hoặc chỉ E khi lịch chờ test không khả thi. Ca hồi quy đạt đúng 40%.
+- Ca T14 tương ứng qua V09. So sánh 84 hồ sơ T14 trước và sau cho JSON trùng từng byte. Bốn golden Crazy giữ nguyên, engine v8.
+- `pnpm check` đạt 988 ca và 4 golden trong bản sao Git chỉ chứa file theo dõi. Property Crazy và validator cùng đạt 100 vòng với seed ngẫu nhiên.

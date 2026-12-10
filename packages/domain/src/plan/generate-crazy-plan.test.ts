@@ -341,6 +341,72 @@ describe('Crazy mode · T15', () => {
     });
   });
 
+  it('lấy mốc taper sau khi xếp test lại ở tuần thứ hai', () => {
+    const snapshot = input(26, HALF_MARATHON_M, {
+      today: '2026-12-21',
+      race: { distanceM: HALF_MARATHON_M, date: '2027-01-16' },
+      benchmarkChoice: 'retest',
+      weeklyKm: Array<number>(12).fill(5),
+      availability: [
+        { weekday: 1, maxMinutes: 45 },
+        { weekday: 2, maxMinutes: 45 },
+      ],
+    });
+    const plan = generated(snapshot);
+    expect(
+      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V09'),
+    ).toMatchObject({ status: 'pass', actual: 40 });
+    expect(plan.benchmark).toMatchObject({
+      status: 'test_scheduled',
+      test: { date: '2026-12-28', distanceM: 3000 },
+    });
+    expect(plan.taper.referenceWeekM).toBe(5500);
+  });
+
+  it('dùng mức nền khi bài test và ngày bắt đầu taper rơi vào cùng một tuần', () => {
+    const snapshot = input(43, HALF_MARATHON_M, {
+      today: '2026-12-21',
+      race: { distanceM: HALF_MARATHON_M, date: '2027-02-02' },
+      benchmarkChoice: 'retest',
+      weeklyKm: Array<number>(12).fill(2.1),
+      availability: [
+        { weekday: 1, maxMinutes: 45 },
+        { weekday: 2, maxMinutes: 45 },
+      ],
+    });
+    const plan = generated(snapshot);
+    expect(plan.benchmark).toMatchObject({
+      status: 'test_scheduled',
+      test: { date: '2027-01-18' },
+    });
+    expect(plan.taper).toMatchObject({ startDate: '2027-01-23', referenceWeekM: 2100 });
+    expect(
+      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V09'),
+    ).toMatchObject({ status: 'pass' });
+  });
+
+  it('dùng lại mốc nếu lịch chờ test không xếp được taper', () => {
+    const snapshot = input(27, HALF_MARATHON_M, {
+      today: '2026-12-19',
+      race: { distanceM: HALF_MARATHON_M, date: '2027-01-15' },
+      benchmarkChoice: 'retest',
+      weeklyKm: Array<number>(12).fill(0.005),
+      availability: [
+        { weekday: 4, maxMinutes: 75 },
+        { weekday: 5, maxMinutes: 28 },
+        { weekday: 6, maxMinutes: 58 },
+      ],
+      longRunWeekday: 1,
+      legGymWeekdays: [4],
+      upperGymWeekdays: [],
+    });
+    const plan = generated(snapshot);
+    expect(plan.benchmark.status).toBe('reuse');
+    expect(
+      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V09'),
+    ).toMatchObject({ status: 'pass', actual: 50 });
+  });
+
   it('giữ ít nhất 75% thời gian E khi tuần test có chạy dài trong taper', () => {
     const snapshot = input(11, 5000, {
       today: '2026-12-22',

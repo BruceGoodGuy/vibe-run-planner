@@ -432,9 +432,13 @@ export function scheduleWeeks(
       GOAL_INPUT_LIMITS.avgWeeklyKm.max * 1000,
     );
     const taperWeek = week.periods.some(({ phase }) => phase === 'taper');
+    const pendingCrazyTest = crazy && testDistanceM !== 0 && !testDate;
     if (taperWeek && !weeks.at(-1)?.periods.some(({ phase }) => phase === 'taper')) {
-      referenceWeekM = recentNormalM.length
-        ? recentNormalM.reduce((sum, meters) => sum + meters, 0) / recentNormalM.length
+      // Nếu còn chờ xếp test Crazy, test chỉ có thể rơi vào phần trước taper của tuần này.
+      // Khi đó mọi tuần đã qua đều nằm trước ngày hồi phục.
+      const referenceWeeks = pendingCrazyTest ? [] : recentNormalM;
+      referenceWeekM = referenceWeeks.length
+        ? referenceWeeks.reduce((sum, meters) => sum + meters, 0) / referenceWeeks.length
         : baselineM;
       const allocated = allocateTaper(
         taper,
@@ -445,7 +449,11 @@ export function scheduleWeeks(
         previousHard,
         rules,
       );
-      if (!allocated.ok) return allocated;
+      if (!allocated.ok) {
+        return pendingCrazyTest
+          ? err({ code: 'BENCHMARK_TEST_UNSCHEDULABLE', date: crazy.earliestTest })
+          : allocated;
+      }
       taperRuns = allocated.value;
     }
     const weekTaperRuns = taperRuns.filter(
@@ -492,7 +500,12 @@ export function scheduleWeeks(
           rules,
           canTest ? { eligible: canTest, taperRuns: weekTaperRuns } : undefined,
         );
-        if (test && crazy) testDate = test.date;
+        if (test && crazy) {
+          testDate = test.date;
+          // Tuần đã xếp trước test vẫn tính vào V04, nhưng không làm mốc sau hồi phục.
+          recentNormalM.length = 0;
+          lastNormalM = baselineM;
+        }
         if (!test && !crazy) {
           return err({
             code: 'BENCHMARK_TEST_UNSCHEDULABLE',
@@ -502,6 +515,9 @@ export function scheduleWeeks(
       }
       const allocated = test?.runs ?? allocate(periodSlots, budget, null, rules);
       runs.push(...allocated.filter(({ distanceM }) => distanceM > 0));
+    }
+    if (taperWeek && pendingCrazyTest && !testDate) {
+      return err({ code: 'BENCHMARK_TEST_UNSCHEDULABLE', date: crazy.earliestTest });
     }
     const distanceM = runs.reduce((sum, run) => sum + run.distanceM, 0);
     const fullWeekDistanceM = slots.length
