@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   GoalBreakdownSchema,
   GoalInputSchema,
+  GoalStepSchema,
   LocalDateSchema,
   type LocalDate,
 } from '@run-planner/contracts';
 import type { BenchmarkCandidate } from '../benchmark/validity';
 import { ENGINE_VERSION } from '../engine-version';
 import { computeGoal, GOAL_RULES, type GoalInput } from './goal';
+import { VDOT_O2_HEAT_FORECAST_DATA } from './vdot-o2-heat-data';
 
 const d = (s: string): LocalDate => LocalDateSchema.parse(s);
 const TODAY = d('2026-12-19');
@@ -32,7 +34,7 @@ const input = (
   benchmark,
   mode: 'crazy',
   ...over,
-  race: { distanceM: 10000, date: d('2027-01-10'), forecastTemperatureC: 26, ...race },
+  race: { distanceM: 10000, date: d('2027-01-10'), forecastTemperatureC: 14, ...race },
 });
 
 function okValue(i: GoalInput) {
@@ -43,7 +45,7 @@ function okValue(i: GoalInput) {
 
 describe('computeGoal (spec §3)', () => {
   it('5K 21:05 → 10K Crazy 22 ngày: từng dòng theo quy tắc đã chốt', () => {
-    const g = okValue(input());
+    const g = okValue(input({}, { forecastTemperatureC: 26 }));
     expect(g.daysToRace).toBe(22);
     expect(g.engineVersion).toBe(ENGINE_VERSION);
     expect(g.steps).toEqual([
@@ -56,10 +58,10 @@ describe('computeGoal (spec §3)', () => {
         evidence: 'research',
       },
       {
-        code: 'HEAT_NOT_APPLIED',
-        deltaS: 0,
-        inputs: { forecastTemperatureC: 26 },
-        source: 'app-rule',
+        code: 'HEAT_FORECAST',
+        deltaS: 81,
+        inputs: { forecastTemperatureC: 26, baseTimeS: 2656 },
+        source: 'vdot-o2',
         evidence: 'app_rule',
       },
       {
@@ -71,27 +73,27 @@ describe('computeGoal (spec §3)', () => {
         evidence: 'app_rule',
       },
     ]);
-    expect(g.targetTimeS).toBe(2643);
+    expect(g.targetTimeS).toBe(2724);
     expect(g.levels).toEqual([
-      // 2643 × 1,02 = 2695,86 → làm tròn lên 30 s = 2700; pace 270 s/km
+      // 2724 × 1,02 → làm tròn lên bội 30 s = 2790.
       {
         tier: 'safe',
-        timeS: 2700,
-        paceSPerKm: 270,
+        timeS: 2790,
+        paceSPerKm: 279,
         conditions: [{ code: 'COMPLETE_KEY_SESSIONS' }],
       },
-      // 264,3 s/km → làm tròn lên 265
+      // 272,4 s/km → làm tròn lên 273.
       {
         tier: 'target',
-        timeS: 2643,
-        paceSPerKm: 265,
+        timeS: 2724,
+        paceSPerKm: 273,
         conditions: [{ code: 'COMPLETE_KEY_SESSIONS' }],
       },
-      // 2643 × 0,985 = 2603,36 → làm tròn xuống 30 s = 2580; pace 258 s/km
+      // 2724 × 0,985 → làm tròn xuống bội 30 s = 2670.
       {
         tier: 'ambitious',
-        timeS: 2580,
-        paceSPerKm: 258,
+        timeS: 2670,
+        paceSPerKm: 267,
         conditions: [
           { code: 'COMPLETE_KEY_SESSIONS' },
           { code: 'RACE_TEMPERATURE_AT_MOST', maxC: 28 },
@@ -129,12 +131,81 @@ describe('computeGoal (spec §3)', () => {
     );
   });
 
-  describe('nhiệt ngày race: không hiệu chỉnh (Penn 2026-12-08)', () => {
-    it('dự báo trên 28°C: 0 s, có ghi chú', () => {
+  describe('nhiệt ngày race (T33)', () => {
+    it('đủ 60 điểm dự báo đã xác minh bằng ảnh', () => {
+      expect(VDOT_O2_HEAT_FORECAST_DATA).toHaveLength(60);
+    });
+
+    it.each(VDOT_O2_HEAT_FORECAST_DATA)(
+      'khớp VDOT O2 tại %s',
+      (_id, distanceM, inputTimeS, temperatureC, resultTimeS) => {
+        const g = okValue(
+          input(
+            { mode: 'standard', benchmark: { ...benchmark, distanceM, timeS: inputTimeS } },
+            { distanceM, forecastTemperatureC: temperatureC },
+          ),
+        );
+        expect(g.targetTimeS).toBe(resultTimeS);
+        expect(g.steps).toContainEqual({
+          code: 'HEAT_FORECAST',
+          deltaS: resultTimeS - inputTimeS,
+          inputs: { forecastTemperatureC: temperatureC, baseTimeS: inputTimeS },
+          source: 'vdot-o2',
+          evidence: 'app_rule',
+        });
+      },
+    );
+
+    it('dự báo trên 28°C có hiệu chỉnh và ghi chú', () => {
       const g = okValue(input({}, { forecastTemperatureC: 31 }));
-      expect(g.steps.find((s) => s.code === 'HEAT_NOT_APPLIED')?.deltaS).toBe(0);
+      expect(g.steps.find((s) => s.code === 'HEAT_FORECAST')?.deltaS).toBe(118);
       expect(g.notes).toEqual(['RACE_FORECAST_HOT']);
+      expect(g.targetTimeS).toBe(2761);
+    });
+
+    it('dưới 15°C thì không cộng giây', () => {
+      const g = okValue(input({}, { forecastTemperatureC: 14.9 }));
+      expect(g.steps[1]).toMatchObject({ code: 'HEAT_NOT_APPLIED', deltaS: 0 });
       expect(g.targetTimeS).toBe(2643);
+      expect(g.notes).toEqual([]);
+    });
+
+    it('25,5°C: dùng giá trị thô trước khi làm tròn số giây', () => {
+      const g = okValue(input({}, { forecastTemperatureC: 25.5 }));
+      expect(g.steps[1]).toMatchObject({ code: 'HEAT_FORECAST', deltaS: 77 });
+    });
+
+    it.each([35.1, 40, 60])(
+      'ở %s°C dùng mức cộng của 35°C và ghi chú ngoài miền',
+      (forecastTemperatureC) => {
+        const baseline = okValue(input({}, { forecastTemperatureC: 35 }));
+        const g = okValue(input({}, { forecastTemperatureC }));
+        expect(g.targetTimeS).toBe(baseline.targetTimeS);
+        expect(g.steps[1]).toMatchObject({
+          code: 'HEAT_FORECAST',
+          deltaS: 148,
+          inputs: { forecastTemperatureC },
+        });
+        expect(g.notes).toEqual(['RACE_FORECAST_HOT', 'RACE_HEAT_OUTSIDE_MODEL']);
+        expect(GoalBreakdownSchema.parse(g)).toEqual(g);
+      },
+    );
+
+    it.each([3000, 15000, 42195])('đích %s m nằm ngoài phạm vi hiệu chỉnh', (distanceM) => {
+      const g = okValue(
+        input(
+          { training4w: { avgWeeklyKm: 38, longestRunKm: 24 } },
+          { distanceM, forecastTemperatureC: 26 },
+        ),
+      );
+      expect(g.steps).toContainEqual({
+        code: 'HEAT_NOT_APPLIED',
+        deltaS: 0,
+        inputs: { forecastTemperatureC: 26 },
+        source: 'app-rule',
+        evidence: 'app_rule',
+      });
+      expect(g.notes).toContain('RACE_HEAT_OUTSIDE_MODEL');
     });
 
     it('đúng 28°C thì chưa ghi chú (ngưỡng là "trên 28°C")', () => {
@@ -329,6 +400,25 @@ describe('computeGoal (spec §3)', () => {
 });
 
 describe('khớp contracts (T15 gửi qua API)', () => {
+  it('dòng nhiệt chỉ nhận dữ liệu trong miền đã đối chiếu và đúng nguồn', () => {
+    const step = {
+      code: 'HEAT_FORECAST',
+      deltaS: 47,
+      inputs: { forecastTemperatureC: 28, baseTimeS: 1309 },
+      source: 'vdot-o2',
+      evidence: 'app_rule',
+    };
+    expect(GoalStepSchema.safeParse(step).success).toBe(true);
+    for (const invalid of [
+      { ...step, deltaS: -1 },
+      { ...step, inputs: { ...step.inputs, forecastTemperatureC: 60.1 } },
+      { ...step, source: 'app-rule' },
+      { ...step, evidence: 'research' },
+    ]) {
+      expect(GoalStepSchema.safeParse(invalid).success).toBe(false);
+    }
+  });
+
   it('input mẫu qua GoalInputSchema; output HM và marathon parse được bằng GoalBreakdownSchema', () => {
     const hm = input(
       {
