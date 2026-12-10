@@ -36,6 +36,25 @@ export {
 } from './goal/goal';
 export { addDays, daysBetween } from './local-date';
 export {
+  generateStandardPlan,
+  type StandardPlan,
+  type StandardPlanError,
+  type StandardPlanWeek,
+} from './plan/generate-standard-plan';
+export {
+  prepareStandardPlan,
+  trainingWeek,
+  type PlanPreparationError,
+  type StandardPlanPreparation,
+  type TrainingWeek,
+} from './plan/standard-plan';
+export {
+  isApprovable,
+  isHardWorkout,
+  validatePlan,
+  type PlanReadiness,
+} from './validate/validate-plan';
+export {
   timeAtVdot,
   vdotFromPerformance,
   type Performance,

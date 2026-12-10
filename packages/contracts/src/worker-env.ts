@@ -5,10 +5,14 @@ export const WorkerModeSchema = z.enum(['production', 'development', 'test']);
 
 export type WorkerMode = z.infer<typeof WorkerModeSchema>;
 
+/** Chuỗi trống coi như không đặt (wrangler, `.dev.vars` có thể để `KEY=`). */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
 /**
  * Biến môi trường dạng chuỗi mà Worker cần (wrangler.jsonc `vars`, `.dev.vars`).
  * Binding (ASSETS, RATE_LIMIT_*) không phải dữ liệu nên Worker tự kiểm.
- * Secret của các task sau (SETUP_TOKEN, TOKEN_ENC_KEY, ...) thêm vào đây khi dùng tới.
+ * Secret của các task sau (TOKEN_ENC_KEY, ...) thêm vào đây khi dùng tới.
  */
 export const WorkerVarsSchema = z.object({
   ENV: WorkerModeSchema,
@@ -16,10 +20,23 @@ export const WorkerVarsSchema = z.object({
    * Mở màn thiết lập passkey đầu tiên (T06). Tuỳ chọn: không đặt (hoặc để trống) thì thiết lập bị
    * tắt, nên xoá secret sau khi đã tạo tài khoản. Ít nhất 32 ký tự (`openssl rand -hex 32`).
    */
-  SETUP_TOKEN: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.string().min(32).max(256).optional(),
-  ),
+  SETUP_TOKEN: optional(z.string().min(32).max(256)),
+  /*
+   * Mã khôi phục (T07). Thiếu một trong ba thì luồng khôi phục tắt (503): không bao giờ chạy mà
+   * thiếu Turnstile hay hạn mức theo IP. Site key công khai (wrangler `vars`); hai khoá còn lại là
+   * secret Penn tự đặt.
+   */
+  TURNSTILE_SITE_KEY: optional(z.string().min(1).max(128)),
+  TURNSTILE_SECRET: optional(z.string().min(1).max(256)),
+  /** Khoá HMAC băm IP cho hạn mức (Penn chốt tên 2026-12-10). Ít nhất 32 ký tự. */
+  IP_HASH_KEY: optional(z.string().min(32).max(256)),
+  /*
+   * Email báo dùng mã (Resend, T07). Thiếu thì việc gửi coi như lỗi: vẫn cho khôi phục và ghi
+   * `email_failed` lên MSecurity. `MAIL_TO` là secret vì repo công khai (Penn chọn 2026-12-10).
+   */
+  RESEND_API_KEY: optional(z.string().min(1).max(256)),
+  MAIL_FROM: optional(z.email().max(254)),
+  MAIL_TO: optional(z.email().max(254)),
 });
 
 export type WorkerVars = z.infer<typeof WorkerVarsSchema>;

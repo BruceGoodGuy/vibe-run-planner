@@ -30,13 +30,17 @@ const call = (
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Cần đăng nhập' } };
 
 describe('isPublicRoute', () => {
-  it('allowlist: health và luồng đăng nhập (T06), mỗi mục có lý do', () => {
+  it('allowlist: health, luồng đăng nhập (T06) và mã khôi phục (T07), mỗi mục có lý do', () => {
     expect(PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual([
       'GET /api/health',
       'POST /api/auth/setup/options',
       'POST /api/auth/setup/verify',
       'POST /api/auth/login/options',
       'POST /api/auth/login/verify',
+      'GET /api/auth/recovery/config',
+      'POST /api/auth/recovery',
+      'POST /api/auth/recovery/passkey/options',
+      'POST /api/auth/recovery/passkey/verify',
       'POST /api/auth/logout',
     ]);
     for (const route of PUBLIC_ROUTES) expect(route.reason.length).toBeGreaterThan(10);
@@ -46,6 +50,7 @@ describe('isPublicRoute', () => {
     expect(TEST_ONLY_PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual([
       'GET /api/__test__/ping',
       'POST /api/__test__/session',
+      'POST /api/__test__/passkey',
       'POST /api/__test__/reset-auth',
     ]);
     for (const route of TEST_ONLY_PUBLIC_ROUTES) {

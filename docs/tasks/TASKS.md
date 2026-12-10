@@ -6,20 +6,20 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 |---|---|---|---|---|---|
 | T01 | [Dựng monorepo và công cụ](T01-dung-monorepo-va-cong-cu.md) | M0 · Nền tảng | — | — | done |
 | T02 | [Package `ui`: design system](T02-package-ui-design-system.md) | M0 · Nền tảng | T01 | ui | done |
-| T03 | [Vỏ PWA](T03-vo-pwa.md) | M0 · Nền tảng | T02 | pwa | review |
+| T03 | [Vỏ PWA](T03-vo-pwa.md) | M0 · Nền tảng | T02 | pwa | done |
 | T04 | [CI/CD trên GitHub Actions](T04-ci-cd-tren-github-actions.md) | M0 · Nền tảng | T01 | security | done |
 | T05 | [Nền bảo mật cho Worker](T05-nen-bao-mat-cho-worker.md) | M0 · Nền tảng | T01 | security | done |
 | T06 | [Đăng nhập bằng passkey](T06-dang-nhap-bang-passkey.md) | M1 · Đăng nhập | T05, T08 | security | done |
-| T07 | [Mã khôi phục, Turnstile, nhật ký đăng nhập](T07-ma-khoi-phuc-turnstile-nhat-ky-dang-nhap.md) | M1 · Đăng nhập | T06 | security | todo |
+| T07 | [Mã khôi phục, Turnstile, nhật ký đăng nhập](T07-ma-khoi-phuc-turnstile-nhat-ky-dang-nhap.md) | M1 · Đăng nhập | T06 | security | review |
 | T08 | [Schema D1 và repository](T08-schema-d1-va-repository.md) | M2 · Dữ liệu | T01 | — | done |
 | T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | todo |
 | T10 | [Đọc file FIT](T10-doc-file-fit.md) | M2 · Dữ liệu | T09 | security | todo |
 | T11 | [Dữ liệu lập plan và cổng chặn](T11-du-lieu-lap-plan-va-cong-chan.md) | M2 · Dữ liệu | T08, T09 | science | todo |
 | T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | done |
 | T13 | [Đặt mục tiêu ba mức](T13-dat-muc-tieu-ba-muc.md) | M3 · Engine | T12 | science | done |
-| T14 | [Sinh plan thường](T14-sinh-plan-thuong.md) | M3 · Engine | T12, T13 | science | todo |
+| T14 | [Sinh plan thường](T14-sinh-plan-thuong.md) | M3 · Engine | T12, T13 | science | done |
 | T15 | [Crazy mode](T15-crazy-mode.md) | M3 · Engine | T14 | science | todo |
-| T16 | [Bộ kiểm tra V01–V15 và màn Kiểm tra plan](T16-bo-kiem-tra-v01-v15-va-man-kiem-tra-plan.md) | M3 · Engine | T14 | science | todo |
+| T16 | [Bộ kiểm tra V01–V15 và màn Kiểm tra plan](T16-bo-kiem-tra-v01-v15-va-man-kiem-tra-plan.md) | M3 · Engine | T14 | science | review |
 | T17 | [Golden fixtures và test tất định](T17-golden-fixtures-va-test-tat-dinh.md) | M3 · Engine | T15, T16 | science | todo |
 | T18 | [Đẩy bài lên intervals.icu](T18-day-bai-len-intervals-icu.md) | M4 · Đồng bộ | T14, T09 | security | todo |
 | T19 | [Đổi lịch tuần](T19-doi-lich-tuan.md) | M4 · Đồng bộ | T18, T16 | — | todo |
@@ -36,14 +36,15 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T30 | [Web Push](T30-web-push.md) | M7 · Hoàn thiện | T03, T25 | pwa security | todo |
 | T31 | [Hàng đợi offline](T31-hang-doi-offline.md) | M7 · Hoàn thiện | T03, T22 | pwa | todo |
 | T32 | [Rà soát và phát hành 1.0](T32-ra-soat-va-phat-hanh-1-0.md) | M7 · Hoàn thiện | T24, T25, T26, T27, T28, T29, T30, T31 | security pwa science | todo |
-| T33 | [Hiệu chỉnh nhiệt theo mô hình Daniels](T33-hieu-chinh-nhiet-theo-daniels.md) | M3 · Engine | T12 | science | review |
+| T33 | [Hiệu chỉnh nhiệt theo mô hình Daniels](T33-hieu-chinh-nhiet-theo-daniels.md) | M3 · Engine | T12 | science | done |
 | T34 | [Harness dùng chung: luật, đồng bộ, ghi chú bàn giao](T34-harness-dung-chung.md) | M0 · Nền tảng | T01 | — | done |
 | T35 | [Guard và quyền cho Codex](T35-guard-va-quyen-cho-codex.md) | M0 · Nền tảng | T34 | security | done |
 | T36 | [Siết harness sau review T33](T36-siet-harness-sau-t33.md) | M0 · Nền tảng | T35 | — | done |
 | T37 | [CI kiểm dung lượng file nhị phân](T37-ci-kiem-dung-luong-nhi-phan.md) | M0 · Nền tảng | T36 | security | done |
 | T47 | [Harness để Codex làm trọn task](T47-harness-codex-lam-tron-task.md) | M0 · Nền tảng | T35, T36 | security | todo |
+| T48 | [Test harness không ghi vào repo thật khi chạy trong git hook](T48-test-git-tach-repo-that.md) | M0 · Nền tảng | T34, T35 | security | review |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
 - [ ] Cú pháp workout text của intervals.icu (T18)
-- [ ] Nhà cung cấp email cho thông báo dùng mã khôi phục (T07)
+- [x] Nhà cung cấp email cho thông báo dùng mã khôi phục (T07): Resend

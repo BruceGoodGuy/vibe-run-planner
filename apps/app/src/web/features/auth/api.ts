@@ -1,11 +1,18 @@
 import {
   ApiErrorSchema,
+  LoginLogResponseSchema,
   MeResponseSchema,
   PasskeyListResponseSchema,
   PasskeyOptionsResponseSchema,
+  RecoveryCodesResponseSchema,
+  RecoveryConfigResponseSchema,
+  RecoveryStatusResponseSchema,
   SessionListResponseSchema,
   err,
   ok,
+  type LoginLogResponse,
+  type ReauthPurpose,
+  type RecoveryStatusResponse,
   type MeResponse,
   type PasskeyDto,
   type Result,
@@ -91,21 +98,37 @@ async function register(options: Record<string, unknown>) {
   }
 }
 
+async function authenticate(options: Record<string, unknown>) {
+  try {
+    return ok(
+      await startAuthentication({
+        optionsJSON: options as unknown as PublicKeyCredentialRequestOptionsJSON,
+      }),
+    );
+  } catch {
+    return err(cancelled());
+  }
+}
+
+/** Xác minh passkey lại (Face ID) cho đúng một thao tác nhạy cảm; trả body `{ reauth }`. */
+async function reauth(purpose: ReauthPurpose) {
+  const opts = await callJson(PasskeyOptionsResponseSchema, 'POST', '/api/account/reauth/options', {
+    purpose,
+  });
+  if (!opts.ok) return opts;
+  const response = await authenticate(opts.value.options);
+  return response.ok ? ok({ reauth: response.value }) : response;
+}
+
 export const authApi = {
   me: () => callJson(MeResponseSchema, 'GET', '/api/account/me'),
 
   async signIn(): Promise<Result<void, ApiFailure>> {
     const opts = await callJson(PasskeyOptionsResponseSchema, 'POST', '/api/auth/login/options');
     if (!opts.ok) return opts;
-    let response;
-    try {
-      response = await startAuthentication({
-        optionsJSON: opts.value.options as unknown as PublicKeyCredentialRequestOptionsJSON,
-      });
-    } catch {
-      return err(cancelled());
-    }
-    const res = await call('POST', '/api/auth/login/verify', { response });
+    const response = await authenticate(opts.value.options);
+    if (!response.ok) return response;
+    const res = await call('POST', '/api/auth/login/verify', { response: response.value });
     return res.ok ? ok(undefined) : res;
   },
 
@@ -136,11 +159,15 @@ export const authApi = {
     return res.ok ? ok(res.value.passkeys) : res;
   },
 
+  /** Hai lần Face ID: xác minh lại bằng passkey đang có, rồi tạo passkey mới. */
   async addPasskey(): Promise<Result<void, ApiFailure>> {
+    const proof = await reauth('add_passkey');
+    if (!proof.ok) return proof;
     const opts = await callJson(
       PasskeyOptionsResponseSchema,
       'POST',
       '/api/account/passkeys/options',
+      proof.value,
     );
     if (!opts.ok) return opts;
     const response = await register(opts.value.options);
@@ -150,13 +177,67 @@ export const authApi = {
   },
 
   async removePasskey(id: string): Promise<Result<void, ApiFailure>> {
-    const res = await call('DELETE', `/api/account/passkeys/${encodeURIComponent(id)}`);
+    const proof = await reauth('remove_passkey');
+    if (!proof.ok) return proof;
+    const res = await call(
+      'DELETE',
+      `/api/account/passkeys/${encodeURIComponent(id)}`,
+      proof.value,
+    );
     return res.ok ? ok(undefined) : res;
   },
 
   async listSessions(): Promise<Result<SessionDto[], ApiFailure>> {
     const res = await callJson(SessionListResponseSchema, 'GET', '/api/account/sessions');
     return res.ok ? ok(res.value.sessions) : res;
+  },
+
+  listLoginLog: (): Promise<Result<LoginLogResponse, ApiFailure>> =>
+    callJson(LoginLogResponseSchema, 'GET', '/api/account/login-log'),
+
+  async recoveryStatus(): Promise<Result<RecoveryStatusResponse['summary'], ApiFailure>> {
+    const res = await callJson(RecoveryStatusResponseSchema, 'GET', '/api/account/recovery-codes');
+    return res.ok ? ok(res.value.summary) : res;
+  },
+
+  /** Xác minh lại rồi tạo bộ 10 mã mới. Mã thô chỉ có trong kết quả này. */
+  async newRecoveryCodes(): Promise<Result<string[], ApiFailure>> {
+    const proof = await reauth('replace_recovery');
+    if (!proof.ok) return proof;
+    const res = await callJson(
+      RecoveryCodesResponseSchema,
+      'POST',
+      '/api/account/recovery-codes',
+      proof.value,
+    );
+    return res.ok ? ok(res.value.codes) : res;
+  },
+
+  async recoveryConfig(): Promise<Result<string, ApiFailure>> {
+    const res = await callJson(RecoveryConfigResponseSchema, 'GET', '/api/auth/recovery/config');
+    return res.ok ? ok(res.value.siteKey) : res;
+  },
+
+  /** Đăng nhập bằng mã khôi phục; thành công thì có phiên khôi phục 5 phút để tạo passkey. */
+  async recover(code: string, turnstileToken: string): Promise<Result<void, ApiFailure>> {
+    const res = await call('POST', '/api/auth/recovery', { code, turnstileToken });
+    return res.ok ? ok(undefined) : res;
+  },
+
+  /** Tạo passkey cho thiết bị này trong phiên khôi phục; xong thì đã đăng nhập. */
+  async recoveryPasskey(): Promise<Result<void, ApiFailure>> {
+    const opts = await callJson(
+      PasskeyOptionsResponseSchema,
+      'POST',
+      '/api/auth/recovery/passkey/options',
+    );
+    if (!opts.ok) return opts;
+    const response = await register(opts.value.options);
+    if (!response.ok) return response;
+    const res = await call('POST', '/api/auth/recovery/passkey/verify', {
+      response: response.value,
+    });
+    return res.ok ? ok(undefined) : res;
   },
 
   async revokeSession(id: string): Promise<Result<void, ApiFailure>> {

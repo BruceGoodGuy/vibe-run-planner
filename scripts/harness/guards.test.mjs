@@ -8,12 +8,12 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { codexHooksConfig } from '../../.claude/hooks/codex-hooks.mjs';
+import { git, spawnClean } from './git-env.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const hooksDir = join(repoRoot, '.claude/hooks');
@@ -25,7 +25,7 @@ afterEach(() => {
 function repo() {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'guard-')));
   dirs.push(root);
-  execFileSync('git', ['init', '-q'], { cwd: root, stdio: 'ignore' });
+  git(root, 'init', '-q');
   return root;
 }
 
@@ -36,7 +36,7 @@ function run(hook, input, { root = repo(), env = {} } = {}) {
   const e = { ...process.env, CLAUDE_PROJECT_DIR: root };
   delete e.RUN_PLANNER_ALLOW_PROTECTED;
   Object.assign(e, env);
-  return spawnSync(process.execPath, [join(hooksDir, hook)], {
+  return spawnClean(process.execPath, [join(hooksDir, hook)], {
     cwd: root,
     env: e,
     input: JSON.stringify(input),
@@ -207,7 +207,7 @@ describe('.codex/hooks.json', () => {
     const e = { ...process.env };
     for (const k of ['CLAUDE_PROJECT_DIR', 'RUN_PLANNER_ALLOW_PROTECTED', 'RUN_PLANNER_AGENT'])
       delete e[k];
-    return spawnSync(command, {
+    return spawnClean(command, [], {
       cwd,
       env: { ...e, ...env },
       shell: true,
@@ -225,10 +225,20 @@ describe('.codex/hooks.json', () => {
     return root;
   }
   const commit = (root) => {
-    const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
-    git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-gpg-sign', '-m', 'x');
-    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git(root, 'add', '.');
+    git(
+      root,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '-q',
+      '--no-gpg-sign',
+      '-m',
+      'x',
+    );
+    git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   };
 
   it('hooks.json khớp file hook hiện tại (chạy `node .claude/hooks/codex-hooks.mjs --write` sau khi sửa hook)', () => {
@@ -274,7 +284,7 @@ describe('.codex/hooks.json', () => {
   it('đặt core.worktree trỏ sang bản checkout khác không làm guard đổi gốc repo', () => {
     const root = codexRepo();
     const other = codexRepo();
-    execFileSync('git', ['config', 'core.worktree', other], { cwd: root, stdio: 'ignore' });
+    git(root, 'config', 'core.worktree', other);
     const guard = commandFor('PreToolUse', '^apply_patch$');
     expect(shell(guard, root, patch('*** Update File: AGENTS.md')).status).toBe(2);
   });

@@ -1,4 +1,4 @@
-import { TestSessionRequestSchema } from '@run-planner/contracts';
+import { TestPasskeyRequestSchema, TestSessionRequestSchema } from '@run-planner/contracts';
 import { resetAllUsers } from '@run-planner/db/testing';
 import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../lib/app-env';
@@ -40,6 +40,19 @@ export function testSupportRoutes({ serviceFor }: TestSupportDeps): Hono<AppEnv>
     });
     setSessionCookie(c, session.sessionId);
     return c.json({ userId, sessionId: session.sessionId });
+  });
+
+  /**
+   * Gắn một passkey có sẵn khoá công khai vào người dùng test (T07). Người dùng tạo bằng `/session`
+   * chưa có passkey nên không xác minh lại được; e2e giữ khoá bí mật (authenticator phần mềm hoặc
+   * passkey ảo của Chromium) để ký thật ở các bước sau.
+   */
+  routes.post('/passkey', async (c) => {
+    const body = TestPasskeyRequestSchema.safeParse(await c.req.json<unknown>().catch(() => ({})));
+    if (!body.success) return apiError(c, 400, 'invalid_body', 'Dữ liệu không hợp lệ');
+    const { userId, credentialId, publicKey } = body.data;
+    const added = await serviceFor(c).addPasskeyForTest(userId, { credentialId, publicKey });
+    return added ? c.body(null, 204) : apiError(c, 409, 'conflict', 'Không thêm được passkey');
   });
 
   /** Xoá mọi người dùng của DB test, để chạy lại luồng thiết lập lần đầu. */

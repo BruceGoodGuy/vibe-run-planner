@@ -1,8 +1,13 @@
-import type { PasskeyDto, SessionDto } from '@run-planner/contracts';
+import type {
+  LoginLogResponse,
+  PasskeyDto,
+  RecoveryStatusResponse,
+  SessionDto,
+} from '@run-planner/contracts';
 import { Card } from '@run-planner/ui';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { authApi } from './api';
-import { formatDate, formatDayMonth } from './format';
+import { formatDate, formatDayMonth, formatLoginTime } from './format';
 
 /** Hàng kẻ của màn mẫu: cao tối thiểu 56 px, kẻ `#D9E0EC`; hàng đầu không kẻ. */
 const ROW =
@@ -48,11 +53,129 @@ const NOTICE = 'm-0 mt-3 rounded-xl px-3.5 py-3 text-sm font-semibold';
 const loadLists = () => Promise.all([authApi.listPasskeys(), authApi.listSessions()]);
 
 type Notice = { readonly kind: 'ok' | 'error'; readonly text: string };
+type LoginEntry = LoginLogResponse['entries'][number];
+type SecurityEvent = LoginLogResponse['events'][number];
 
-/**
- * Hai khối PASSKEY và PHIÊN ĐĂNG NHẬP của `MSecurity`, cùng nút Đăng xuất. Mã khôi phục, nhật ký
- * đăng nhập (T07) và kết nối (T29) thêm vào màn này ở task sau.
- */
+const LOGIN_RESULT = {
+  ok: { label: 'Thành công', color: 'text-good' },
+  fail: { label: 'Thất bại', color: 'text-err' },
+  locked: { label: 'Bị chặn', color: 'text-err' },
+} satisfies Record<LoginEntry['result'], { label: string; color: string }>;
+
+/** Sự kiện bảo mật (T07) hiện xen trong nhật ký theo thời gian. */
+const SECURITY_EVENT = {
+  email_failed: {
+    title: 'Email báo dùng mã khôi phục',
+    label: 'Không gửi được',
+    color: 'text-err',
+  },
+  passkey_added: { title: 'Passkey mới', label: 'Đã thêm', color: 'text-good' },
+} satisfies Record<SecurityEvent['event'], { title: string; label: string; color: string }>;
+
+type LogItem =
+  | { readonly kind: 'login'; readonly at: string; readonly entry: LoginEntry }
+  | { readonly kind: 'event'; readonly at: string; readonly event: SecurityEvent };
+
+function LoginLog({ log }: { log: LoginLogResponse | 'error' | null }) {
+  if (log === null) return <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>;
+  if (log === 'error') {
+    return <p className="m-0 py-4 text-sm text-err">Không tải được nhật ký đăng nhập.</p>;
+  }
+  const items: LogItem[] = [
+    ...log.entries.map((entry) => ({ kind: 'login' as const, at: entry.at, entry })),
+    ...log.events.map((event) => ({ kind: 'event' as const, at: event.at, event })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  if (items.length === 0) {
+    return <p className="m-0 py-4 text-sm text-ink-2">Chưa có lượt đăng nhập nào.</p>;
+  }
+  const time = (at: string) => (
+    <time dateTime={at} className="tabular-nums">
+      {formatLoginTime(at)}
+    </time>
+  );
+  const status = (label: string, color: string) => (
+    <span className={`shrink-0 text-[13px] font-semibold ${color}`}>{label}</span>
+  );
+  return (
+    <ul className="m-0 list-none p-0" role="list">
+      {items.map((item) => {
+        if (item.kind === 'event') {
+          const meta = SECURITY_EVENT[item.event.event];
+          return (
+            <Row
+              key={`event-${item.event.id}`}
+              title={meta.title}
+              sub={time(item.at)}
+              aside={status(meta.label, meta.color)}
+            />
+          );
+        }
+        const { id, method, result, deviceLabel, country } = item.entry;
+        return (
+          <Row
+            key={id}
+            title={[
+              method === 'passkey' ? 'Passkey' : 'Mã khôi phục',
+              deviceLabel || (method === 'passkey' ? 'Thiết bị không rõ' : null),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            sub={
+              <>
+                {time(item.at)}
+                {country && ` · ${country}`}
+              </>
+            }
+            aside={status(LOGIN_RESULT[result].label, LOGIN_RESULT[result].color)}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Bộ mã vừa tạo: hiện đúng một lần, chép được, ẩn khi người dùng xác nhận đã lưu. */
+function NewCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(codes.join('\n'));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <li className="flex flex-col gap-3 border-t border-track py-3 first:border-t-0">
+      <p className="m-0 text-sm font-semibold text-err">
+        Mã chỉ hiện lần này. Lưu cả 10 mã vào trình quản lý mật khẩu trước khi rời trang.
+      </p>
+      <ol aria-label="Mã khôi phục mới" className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {codes.map((code) => (
+          <li key={code} className="font-mono text-[15px] leading-snug tabular-nums">
+            {/* Chỉ xuống dòng sau dấu "-" giữa các nhóm 4 ký tự, để chép tay không lẫn nhóm. */}
+            {code.split('-').map((group, i, all) => (
+              <span key={i} className="whitespace-nowrap">
+                {group}
+                {i < all.length - 1 ? '-' : ''}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={ROW_BUTTON} onClick={() => void copy()}>
+          {copied ? 'Đã chép' : 'Chép cả 10 mã'}
+        </button>
+        <button type="button" className={ROW_BUTTON} onClick={onSaved}>
+          Tôi đã lưu xong
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/** Cài đặt passkey, các phiên đang dùng và nhật ký đăng nhập theo MSecurity. */
 export function SecurityScreen({
   onSignedOut,
   children,
@@ -62,6 +185,12 @@ export function SecurityScreen({
 }) {
   const [passkeys, setPasskeys] = useState<PasskeyDto[] | null>(null);
   const [sessions, setSessions] = useState<SessionDto[] | null>(null);
+  const [loginLog, setLoginLog] = useState<LoginLogResponse | 'error' | null>(null);
+  const [recovery, setRecovery] = useState<
+    RecoveryStatusResponse['summary'] | 'error' | undefined
+  >();
+  const [newCodes, setNewCodes] = useState<string[] | null>(null);
+  const [loginLogRevision, setLoginLogRevision] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -79,7 +208,10 @@ export function SecurityScreen({
     },
     [onSignedOut],
   );
-  const reload = async () => apply(await loadLists());
+  const reload = async () => {
+    setLoginLogRevision((revision) => revision + 1);
+    apply(await loadLists());
+  };
 
   useEffect(() => {
     let live = true;
@@ -90,6 +222,36 @@ export function SecurityScreen({
       live = false;
     };
   }, [apply]);
+
+  useEffect(() => {
+    let live = true;
+    void authApi.listLoginLog().then((log) => {
+      if (!live) return;
+      if (!log.ok && log.error.status === 401) {
+        onSignedOut();
+        return;
+      }
+      setLoginLog(log.ok ? log.value : 'error');
+    });
+    void authApi.recoveryStatus().then((res) => {
+      if (live) setRecovery(res.ok ? res.value : 'error');
+    });
+    return () => {
+      live = false;
+    };
+  }, [loginLogRevision, onSignedOut]);
+
+  async function createCodes() {
+    setBusy(true);
+    setNotice(null);
+    const res = await authApi.newRecoveryCodes();
+    setBusy(false);
+    if (res.ok) {
+      setNewCodes(res.value);
+      setNotice({ kind: 'ok', text: 'Đã tạo bộ mã mới. Bộ cũ hết hiệu lực.' });
+    } else setNotice({ kind: 'error', text: res.error.message });
+    await reload();
+  }
 
   async function run(
     action: () => Promise<{ ok: boolean; error?: { message: string } }>,
@@ -183,6 +345,46 @@ export function SecurityScreen({
         )}
       </Block>
 
+      <Block id="security-recovery" title="Mã khôi phục">
+        {recovery === undefined ? (
+          <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {recovery === 'error' ? (
+              <li className={ROW}>
+                <p className="m-0 text-sm text-err">Không tải được mã khôi phục.</p>
+              </li>
+            ) : (
+              <Row
+                title={
+                  recovery ? (
+                    <span className="tabular-nums">{`Còn ${recovery.remaining} / ${recovery.total} mã`}</span>
+                  ) : (
+                    'Chưa có mã khôi phục'
+                  )
+                }
+                sub={
+                  recovery
+                    ? 'Lưu trong trình quản lý mật khẩu'
+                    : 'Tạo 10 mã để vào lại khi mất điện thoại'
+                }
+                aside={
+                  <button
+                    type="button"
+                    className={ROW_BUTTON}
+                    disabled={busy}
+                    onClick={() => void createCodes()}
+                  >
+                    {recovery ? 'Tạo bộ mới' : 'Tạo mã'}
+                  </button>
+                }
+              />
+            )}
+            {newCodes && <NewCodes codes={newCodes} onSaved={() => setNewCodes(null)} />}
+          </ul>
+        )}
+      </Block>
+
       <Block id="security-sessions" title="Phiên đăng nhập">
         {sessions === null ? (
           <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>
@@ -232,6 +434,10 @@ export function SecurityScreen({
             )}
           </ul>
         )}
+      </Block>
+
+      <Block id="security-login-log" title="Nhật ký đăng nhập">
+        <LoginLog log={loginLog} />
       </Block>
 
       <button
