@@ -143,7 +143,7 @@ test.describe('Màn mã khôi phục (MRecovery)', () => {
     await waitForTurnstileToken(page);
     await expectNoSeriousA11yViolations(page);
 
-    await page.getByRole('button', { name: '← Quay lại' }).click();
+    await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
   });

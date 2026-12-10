@@ -30,7 +30,7 @@ function RecoveryShell({
             onClick={onBack}
             className="inline-flex min-h-12 cursor-pointer items-center self-start border-0 bg-transparent p-0 text-[15px] font-semibold text-white"
           >
-            ← Quay lại
+            <span aria-hidden="true">← </span>Quay lại
           </button>
         )}
         <div className="flex flex-col gap-2.5">

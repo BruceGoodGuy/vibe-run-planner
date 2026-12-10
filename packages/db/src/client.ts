@@ -11,7 +11,6 @@ export function createDb(d1: AnyD1Database): Db {
   return drizzle(d1, { schema });
 }
 
-/** Thời gian và id truyền vào (test đóng băng được, repo không tự gọi Date.now/crypto). */
 /** Phiên mới cần ghi; dùng chung cho auth-repo và recovery-repo. */
 export interface NewSession {
   readonly idHash: string;
@@ -19,6 +18,7 @@ export interface NewSession {
   readonly deviceLabel: string | null;
 }
 
+/** Thời gian và id truyền vào (test đóng băng được, repo không tự gọi Date.now/crypto). */
 export interface RepoDeps {
   /** ISO-8601 UTC, ví dụ `new Date().toISOString()`. */
   readonly now: () => string;

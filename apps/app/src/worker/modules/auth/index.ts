@@ -1,5 +1,6 @@
 export { setSessionCookie } from './cookie';
 export { deviceLabel } from './device-label';
+export { TURNSTILE_ACTION } from './policy';
 export type {
   AuthStore,
   Clock,

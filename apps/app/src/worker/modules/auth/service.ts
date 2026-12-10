@@ -348,6 +348,20 @@ export function createAuthService(deps: AuthServiceDeps) {
           country: input.client.country,
         });
 
+      const notifyRecoveryUse = async (userId: string): Promise<void> => {
+        try {
+          const mail = await deps.mailer.notifyRecovery();
+          if (mail.ok) return;
+        } catch {
+          // Coi như gửi lỗi, ghi sự kiện bên dưới.
+        }
+        try {
+          await store.forUser(userId).securityEvents.record('email_failed');
+        } catch {
+          // Không ghi được cảnh báo thì vẫn cho khôi phục; người dùng đã mất mã này.
+        }
+      };
+
       const reserved = await r.reserveAttempt(ipKey, attemptId, RECOVERY_LIMITS);
       if (!reserved.ok) {
         if (reserved.error.kind === 'busy') return err('recovery_busy');
@@ -358,7 +372,9 @@ export function createAuthService(deps: AuthServiceDeps) {
       }
 
       /** Kiểm mã khi đã giữ chỗ: phiên khôi phục nếu đúng, chủ bộ mã (nếu tra được) nếu sai. */
-      const check = async (): Promise<Result<IssuedGrant, { ownerId: string | null }>> => {
+      const check = async (): Promise<
+        Result<{ grant: IssuedGrant; userId: string }, { ownerId: string | null }>
+      > => {
         const stored = parsed ? await r.findCode(parsed.setId, parsed.slot) : null;
         // Luôn chạy PBKDF2 đúng một lần (mã giả khi không tra được) để thời gian phản hồi
         // không cho biết bộ mã hay vị trí có tồn tại.
@@ -378,24 +394,24 @@ export function createAuthService(deps: AuthServiceDeps) {
             grantExpiresAt: expiresAt,
             client: input.client,
           });
-          if (redeemed.ok) {
-            // Penn duyệt: email lỗi vẫn cho khôi phục, ghi sự kiện để MSecurity cảnh báo.
-            const mail = await deps.mailer.notifyRecovery();
-            if (!mail.ok) await store.forUser(stored.userId).securityEvents.record('email_failed');
-            return ok({ grantId, expiresAt });
-          }
+          if (redeemed.ok) return ok({ grant: { grantId, expiresAt }, userId: stored.userId });
         }
         return err({ ownerId: stored?.userId ?? null });
       };
 
-      let outcome: Result<IssuedGrant, { ownerId: string | null }>;
+      let outcome: Result<{ grant: IssuedGrant; userId: string }, { ownerId: string | null }>;
       try {
         outcome = await check();
       } catch (e) {
         await r.releaseAttempt(ipKey, attemptId);
         throw e;
       }
-      if (outcome.ok) return outcome;
+      if (outcome.ok) {
+        // Mã đã dùng và phiên khôi phục đã ghi: từ đây lỗi email hay lỗi ghi sự kiện không được
+        // làm hỏng lượt khôi phục (Penn duyệt: email lỗi vẫn cho khôi phục, MSecurity cảnh báo).
+        await notifyRecoveryUse(outcome.value.userId);
+        return ok(outcome.value.grant);
+      }
 
       const failed = await r.failAttempt(ipKey, attemptId, RECOVERY_LIMITS);
       // Lượt đã mất chỗ (quá hạn giữ): không ghi thay lượt khác.

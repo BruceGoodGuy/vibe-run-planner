@@ -32,7 +32,7 @@ function harness(overrides: Record<string, unknown> = {}) {
   const siteverifyBodies: Record<string, unknown>[] = [];
   const state = {
     siteverify: { success: true, hostname: 'run-planner.test', action: 'recovery' } as Siteverify,
-    mailOk: true,
+    mailOk: true as boolean | 'throw',
   };
   const reply = (res: Response) => Promise.resolve(res);
   const fetcher: typeof fetch = (input, init) => {
@@ -46,6 +46,7 @@ function harness(overrides: Record<string, unknown> = {}) {
     }
     if (target === 'https://api.resend.com/emails') {
       sent.push(body as (typeof sent)[number]);
+      if (state.mailOk === 'throw') return Promise.reject(new TypeError('mạng lỗi'));
       return reply(
         state.mailOk ? Response.json({ id: 'mail-1' }) : new Response('lỗi', { status: 500 }),
       );
@@ -257,6 +258,17 @@ describe('đăng nhập bằng mã khôi phục', () => {
     const { session, codes } = await h.setupWithCodes();
     h.state.mailOk = false;
     expect((await h.recover(codes[2] ?? '')).status).toBe(200);
+    const log = await h.json(await h.call('GET', '/api/account/login-log', { session }));
+    expect(log.events).toEqual([expect.objectContaining({ event: 'email_failed' })]);
+  });
+
+  it('Resend lỗi mạng: vẫn trả phiên khôi phục kèm cookie', async () => {
+    const h = harness();
+    const { session, codes } = await h.setupWithCodes();
+    h.state.mailOk = 'throw';
+    const res = await h.recover(codes[2] ?? '');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Set-Cookie')).toContain('__Host-recovery=');
     const log = await h.json(await h.call('GET', '/api/account/login-log', { session }));
     expect(log.events).toEqual([expect.objectContaining({ event: 'email_failed' })]);
   });

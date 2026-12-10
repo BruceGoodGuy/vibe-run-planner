@@ -39,12 +39,13 @@ function loadTurnstile(): Promise<TurnstileApi> {
     const script = document.createElement('script');
     script.src = SCRIPT_URL;
     script.async = true;
-    script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error()));
-    script.onerror = () => {
+    const fail = () => {
       loading = null;
       script.remove();
       reject(new Error('turnstile'));
     };
+    script.onload = () => (window.turnstile ? resolve(window.turnstile) : fail());
+    script.onerror = fail;
     document.head.append(script);
   });
   return loading;
@@ -107,12 +108,12 @@ export function Turnstile({
     widget.current.api.reset(widget.current.id);
   }, [resetKey]);
 
-  // Khung của màn mẫu: cao tối thiểu 64 px, viền đứt; widget tự vẽ bên trong.
+  // Khung của màn mẫu: viền đứt; widget (cao 65 px) giãn hết bề ngang, cách viền 4 px.
   return (
     <div
       ref={container}
       data-testid="turnstile"
-      className="flex min-h-16 items-center rounded-xl border border-dashed border-on-cobalt-line"
+      className="flex min-h-[72px] flex-col justify-center rounded-xl border border-dashed border-on-cobalt-line p-1 [&>*]:w-full"
     />
   );
 }

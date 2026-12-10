@@ -16,6 +16,7 @@ import {
   authRoutes,
   createAuthService,
   d1SessionVerifier,
+  TURNSTILE_ACTION,
   type AuthStore,
   type Clock,
   type Mailer,
@@ -23,7 +24,6 @@ import {
   type RandomSource,
   type TurnstileVerifier,
 } from './modules/auth';
-import { TURNSTILE_ACTION } from './modules/auth/policy';
 import { healthRoutes } from './modules/health';
 import { testSupportRoutes } from './modules/test-support';
 

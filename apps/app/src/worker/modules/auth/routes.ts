@@ -206,6 +206,8 @@ export function authRoutes({ serviceFor }: AuthRouteDeps): Hono<AppEnv> {
   routes.post('/logout', async (c) => {
     await serviceFor(c).logout(getCookie(c, SESSION_COOKIE));
     clearSessionCookie(c);
+    // Máy dùng chung: đăng xuất bỏ luôn phiên khôi phục còn dở trên trình duyệt này.
+    clearRecoveryCookie(c);
     return c.body(null, 204);
   });
 

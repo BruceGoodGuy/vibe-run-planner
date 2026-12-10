@@ -213,6 +213,7 @@ describe('cookie phiên (SECURITY §1)', () => {
     const out = await h.call('POST', '/api/auth/logout', { cookie });
     expect(out.status).toBe(204);
     expect(out.headers.get('Set-Cookie')).toMatch(/__Host-session=;.*Max-Age=0/);
+    expect(out.headers.get('Set-Cookie')).toMatch(/__Host-recovery=;.*Max-Age=0/);
     expect((await h.call('GET', '/api/account/me', { cookie })).status).toBe(401);
   });
 });

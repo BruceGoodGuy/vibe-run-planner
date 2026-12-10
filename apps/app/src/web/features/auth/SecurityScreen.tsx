@@ -152,8 +152,14 @@ function NewCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) 
       </p>
       <ol aria-label="Mã khôi phục mới" className="m-0 flex list-none flex-col gap-1.5 p-0">
         {codes.map((code) => (
-          <li key={code} className="break-all font-mono text-[15px] leading-snug tabular-nums">
-            {code}
+          <li key={code} className="font-mono text-[15px] leading-snug tabular-nums">
+            {/* Chỉ xuống dòng sau dấu "-" giữa các nhóm 4 ký tự, để chép tay không lẫn nhóm. */}
+            {code.split('-').map((group, i, all) => (
+              <span key={i} className="whitespace-nowrap">
+                {group}
+                {i < all.length - 1 ? '-' : ''}
+              </span>
+            ))}
           </li>
         ))}
       </ol>
@@ -351,9 +357,11 @@ export function SecurityScreen({
             ) : (
               <Row
                 title={
-                  recovery
-                    ? `Còn ${recovery.remaining} / ${recovery.total} mã`
-                    : 'Chưa có mã khôi phục'
+                  recovery ? (
+                    <span className="tabular-nums">{`Còn ${recovery.remaining} / ${recovery.total} mã`}</span>
+                  ) : (
+                    'Chưa có mã khôi phục'
+                  )
                 }
                 sub={
                   recovery
