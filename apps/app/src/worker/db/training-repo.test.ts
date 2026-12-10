@@ -181,6 +181,23 @@ describe('activities + laps', () => {
       .run();
     expect(await a.activities.get(r.value.id)).toEqual({ ok: false, error: 'corrupt_row' });
   });
+
+  it('importFromSync chỉ bổ sung FIT còn thiếu, giữ tên, nhịp tim và vòng đã lưu', async () => {
+    const { a } = await twoUsers();
+    const initial = run({ source: 'garmin' });
+    const stored = await a.activities.upsert(initial);
+    if (!stored.ok) throw new Error(stored.error);
+    const { shoeId, laps, metrics, metricsVersion, ...summary } = stored.value;
+    const fitObjectKey = 'fit/fixture-g-1.fit';
+    const imported = { ...summary, source: 'garmin' as const, name: 'Tên từ nguồn', avgHr: 181 };
+    const { id, createdAt, ...next } = imported;
+    await a.activities.importFromSync({ ...next, fitObjectKey });
+    await a.activities.importFromSync({ ...next, fitObjectKey: 'fit/fixture-moi.fit' });
+    expect(await a.activities.get(id)).toEqual({
+      ok: true,
+      value: { ...initial, id, createdAt, fitObjectKey, laps, metrics, metricsVersion, shoeId },
+    });
+  });
 });
 
 describe('profile_items', () => {
@@ -230,6 +247,28 @@ describe('health_daily', () => {
       value: [],
     });
   });
+
+  it('mergeFromSync cập nhật số có mặt, lượt cũ chỉ bổ sung ô trống', async () => {
+    const { a } = await twoUsers();
+    const day = {
+      localDate: d('2026-12-08'),
+      restingHr: 51,
+      hrvMs: 52,
+      sleepDurationS: null,
+      sleepScore: null,
+    };
+    const latest = '2026-12-08T00:30:00.000Z';
+    await a.healthDaily.mergeFromSync(day, '2026-12-08T00:05:00.000Z');
+    await a.healthDaily.mergeFromSync({ ...day, restingHr: null, hrvMs: 54 }, latest);
+    await a.healthDaily.mergeFromSync(
+      { ...day, restingHr: 49, sleepDurationS: 27_000 },
+      '2026-12-08T00:15:00.000Z',
+    );
+    expect(await a.healthDaily.listBetween(day.localDate, day.localDate)).toEqual({
+      ok: true,
+      value: [{ ...day, hrvMs: 54, sleepDurationS: 27_000, source: 'garmin', updatedAt: latest }],
+    });
+  });
 });
 
 describe('sync_state', () => {
@@ -245,5 +284,19 @@ describe('sync_state', () => {
       cursor: null,
     });
     expect(await b.syncState.get('garmin')).toBeNull();
+  });
+
+  it('advance không lùi mốc nếu lượt cũ kết thúc sau lượt mới', async () => {
+    const { a, b } = await twoUsers();
+    const latest = '2026-12-08T00:30:00.000Z';
+    await a.syncState.advance('intervals_icu', '2026-12-08T00:00:00.000Z');
+    await a.syncState.advance('intervals_icu', latest);
+    await a.syncState.advance('intervals_icu', '2026-12-08T00:15:00.000Z');
+    expect(await a.syncState.get('intervals_icu')).toEqual({
+      source: 'intervals_icu',
+      lastSyncedAt: latest,
+      cursor: null,
+    });
+    expect(await b.syncState.get('intervals_icu')).toBeNull();
   });
 });

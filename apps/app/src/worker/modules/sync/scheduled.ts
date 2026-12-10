@@ -1,36 +1,52 @@
-import { err, ok, type Result } from '@run-planner/contracts';
-import type { UserRepos } from '@run-planner/db';
+import {
+  err,
+  ok,
+  SourceActivitySchema,
+  SyncedHealthDaySchema,
+  SyncPageSchema,
+  type Result,
+} from '@run-planner/contracts';
 import type { Logger } from '../../lib/log';
-import type { ActivitySource, BlobStore, HealthSource, SourceError, SyncPage } from './ports';
+import {
+  INTERVALS_SYNC_SOURCE,
+  type ActivitySource,
+  type BlobStore,
+  type HealthSource,
+  type SourceError,
+  type SyncPage,
+  type SyncStore,
+} from './ports';
+import { readFit } from './read-fit';
 
-export const INTERVALS_SYNC_SOURCE = 'intervals_icu';
 const INITIAL_ACTIVITY_HISTORY_MS = 12 * 7 * 24 * 60 * 60 * 1_000;
 const MAX_PAGES = 32;
-const MAX_FIT_BYTES = 10 * 1024 * 1024;
+const ACTIVITY_SOURCE = 'garmin';
 
 type SyncError = SourceError | 'pagination_limit' | 'internal';
 
 interface ScheduledSyncDeps {
   readonly userId: string;
-  readonly store: Pick<UserRepos, 'activities' | 'healthDaily' | 'syncState'>;
+  readonly stores: { forUser(userId: string): SyncStore };
   readonly activities: ActivitySource;
   readonly health: HealthSource;
   readonly blobs: BlobStore;
   readonly log: Logger;
 }
 
-async function syncPages<T>(
-  getPage: (cursor: string | null) => Promise<Result<SyncPage<T>, SourceError>>,
-  persist: (item: T) => Promise<Result<void, SyncError>>,
+async function syncPages(
+  getPage: (cursor: string | null) => Promise<Result<SyncPage<unknown>, SourceError>>,
+  persist: (item: unknown) => Promise<Result<void, SyncError>>,
 ): Promise<Result<void, SyncError>> {
   let cursor: string | null = null;
   const seen = new Set<string>();
   for (let i = 0; i < MAX_PAGES; i++) {
     const page = await getPage(cursor);
     if (!page.ok) return page;
-    const next = page.value.nextCursor;
+    const parsed = SyncPageSchema.safeParse(page.value);
+    if (!parsed.success) return err('invalid_response');
+    const { items, nextCursor: next } = parsed.data;
     if (next !== null && seen.has(next)) return err('invalid_response');
-    for (const item of page.value.items) {
+    for (const item of items) {
       const written = await persist(item);
       if (!written.ok) return written;
     }
@@ -44,13 +60,18 @@ async function syncPages<T>(
 /** Handler theo từng người dùng. Composition root sẽ cấp repo, adapter và kho FIT cùng phạm vi. */
 export function createScheduledSync({
   userId,
-  store,
+  stores,
   activities,
   health,
   blobs,
   log,
 }: ScheduledSyncDeps) {
+  function reportActivityError(code: 'invalid_response' | 'fit_too_large'): void {
+    log.warn('sync_activity_failed', { source: INTERVALS_SYNC_SOURCE, code });
+  }
+
   async function run(scheduledTime: number): Promise<Result<void, SyncError>> {
+    const store = stores.forUser(userId);
     const through = new Date(scheduledTime).toISOString();
     const previous = await store.syncState.get(INTERVALS_SYNC_SOURCE);
     const lastSyncedAt = previous?.lastSyncedAt ?? null;
@@ -61,18 +82,32 @@ export function createScheduledSync({
       lastSyncedAt ?? new Date(scheduledTime - INITIAL_ACTIVITY_HISTORY_MS).toISOString();
     const activityResult = await syncPages(
       (cursor) => activities.listActivities({ ...window, from }, cursor),
-      async ({ hasOriginalFit, ...activity }) => {
+      async (item) => {
+        const parsed = SourceActivitySchema.safeParse(item);
+        if (!parsed.success) {
+          reportActivityError('invalid_response');
+          return ok(undefined);
+        }
+        const { hasOriginalFit, ...activity } = parsed.data;
         let fitObjectKey = hasOriginalFit
-          ? await store.activities.getFitObjectKey(activity.source, activity.sourceActivityId)
+          ? await store.activities.getFitObjectKey(ACTIVITY_SOURCE, activity.sourceActivityId)
           : null;
         if (hasOriginalFit && fitObjectKey === null) {
-          const fit = await activities.downloadFit(activity.sourceActivityId);
-          if (!fit.ok) return fit;
-          if (fit.value.byteLength > MAX_FIT_BYTES) return err('fit_too_large');
-          fitObjectKey = `fit/${encodeURIComponent(userId)}/${INTERVALS_SYNC_SOURCE}/${encodeURIComponent(activity.sourceActivityId)}.fit`;
-          await blobs.putIfAbsent(fitObjectKey, fit.value);
+          const download = await activities.downloadFit(activity.sourceActivityId);
+          const fit = download.ok ? await readFit(download.value) : download;
+          if (fit.ok) {
+            fitObjectKey = `fit/${encodeURIComponent(userId)}/${INTERVALS_SYNC_SOURCE}/${encodeURIComponent(activity.sourceActivityId)}.fit`;
+            await blobs.putIfAbsent(fitObjectKey, fit.value);
+          } else {
+            if (fit.error !== 'invalid_response' && fit.error !== 'fit_too_large') return fit;
+            reportActivityError(fit.error);
+          }
         }
-        await store.activities.importFromSync({ ...activity, fitObjectKey });
+        await store.activities.importFromSync({
+          ...activity,
+          source: ACTIVITY_SOURCE,
+          fitObjectKey,
+        });
         return ok(undefined);
       },
     );
@@ -80,8 +115,10 @@ export function createScheduledSync({
 
     const healthResult = await syncPages(
       (cursor) => health.listHealth(window, cursor),
-      async (day) => {
-        await store.healthDaily.mergeFromSync(day, through);
+      async (item) => {
+        const day = SyncedHealthDaySchema.safeParse(item);
+        if (!day.success) return err('invalid_response');
+        await store.healthDaily.mergeFromSync(day.data, through);
         return ok(undefined);
       },
     );

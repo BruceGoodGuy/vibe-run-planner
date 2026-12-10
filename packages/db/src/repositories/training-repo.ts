@@ -376,6 +376,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
           : null;
       },
 
+      /** Tương thích T08. Đồng bộ theo lịch dùng `advance` sau khi ghi đủ cả lượt. */
       async set(source: SyncSource, cursor: string | null): Promise<SyncStateRecord> {
         const row = { userId, source, lastSyncedAt: deps.now(), cursor };
         await db

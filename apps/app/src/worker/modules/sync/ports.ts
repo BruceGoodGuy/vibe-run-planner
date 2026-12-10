@@ -1,4 +1,12 @@
-import type { Result, SyncedActivity, SyncedHealthDay } from '@run-planner/contracts';
+import type {
+  Result,
+  SourceActivity,
+  SyncedActivity,
+  SyncedHealthDay,
+  SyncSource,
+} from '@run-planner/contracts';
+
+export const INTERVALS_SYNC_SOURCE = 'intervals_icu';
 
 export type SourceError =
   'unauthorized' | 'rate_limited' | 'network' | 'invalid_response' | 'fit_too_large';
@@ -13,9 +21,10 @@ export interface SyncPage<T> {
   readonly nextCursor: string | null;
 }
 
-export type SourceActivity = Omit<SyncedActivity, 'fitObjectKey'> & {
-  readonly hasOriginalFit: boolean;
-};
+export interface FitDownload {
+  readonly body: ReadableStream<Uint8Array> | null;
+  readonly contentLength: string | null;
+}
 
 export interface ActivitySource {
   listActivities(
@@ -23,7 +32,8 @@ export interface ActivitySource {
     window: SyncWindow & { readonly from: string },
     cursor: string | null,
   ): Promise<Result<SyncPage<SourceActivity>, SourceError>>;
-  downloadFit(sourceActivityId: string): Promise<Result<Uint8Array, SourceError>>;
+  /** Trả stream FIT gốc để bộ đọc áp trần. Nếu cần giải nén, adapter cũng áp trần đầu vào. */
+  downloadFit(sourceActivityId: string): Promise<Result<FitDownload, SourceError>>;
 }
 
 export interface HealthSource {
@@ -36,4 +46,22 @@ export interface HealthSource {
 
 export interface BlobStore {
   putIfAbsent(key: string, bytes: Uint8Array): Promise<void>;
+}
+
+/** Kho dữ liệu đã giới hạn theo một người dùng. */
+export interface SyncStore {
+  readonly activities: {
+    getFitObjectKey(
+      source: SyncedActivity['source'],
+      sourceActivityId: string,
+    ): Promise<string | null>;
+    importFromSync(activity: SyncedActivity): Promise<void>;
+  };
+  readonly healthDaily: {
+    mergeFromSync(day: SyncedHealthDay, observedAt: string): Promise<void>;
+  };
+  readonly syncState: {
+    get(source: SyncSource): Promise<{ readonly lastSyncedAt: string } | null>;
+    advance(source: SyncSource, through: string): Promise<void>;
+  };
 }

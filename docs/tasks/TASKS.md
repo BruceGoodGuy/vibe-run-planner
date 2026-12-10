@@ -43,6 +43,6 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T37 | [CI kiểm dung lượng file nhị phân](T37-ci-kiem-dung-luong-nhi-phan.md) | M0 · Nền tảng | T36 | security | done |
 
 ## Việc còn mở cần xác nhận trước khi code
-- [ ] Nguồn và trường activity, FIT, wellness dùng được trên tài khoản Penn (T09)
+- [ ] Các trường Garmin Personal API thực sự trả về (T09)
 - [ ] Cú pháp workout text của intervals.icu (T18)
 - [ ] Nhà cung cấp email cho thông báo dùng mã khôi phục (T07)

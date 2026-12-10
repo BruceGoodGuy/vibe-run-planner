@@ -6,6 +6,8 @@ Cron 30 phút lấy hoạt động mới, lưu FIT gốc vào R2 và đồng b�
 
 ## File sẽ tạo hoặc sửa
 
+Sau duyệt lượt 1, adapter Garmin Personal API trong plan ban đầu được thay bằng adapter intervals.icu. Xem [Ghi chú T09](../T09-keo-du-lieu-garmin-theo-lich.md#ghi-chú) và [bảng trường lượt 2](truong-intervals-icu.md).
+
 - `packages/adapters/src/garmin/` — HTTP client, mapping theo bảng trường đã xác minh, tải FIT có giới hạn và test với payload giả.
 - `packages/contracts/src/` — DTO trạng thái đồng bộ. Activity chuẩn cần ID ổn định, cự ly theo mét, thời lượng theo giây, UTC và ngày địa phương theo múi giờ đã xác nhận.
 - `apps/app/src/worker/modules/sync/` — ports và service điều phối phân trang có giới hạn, ghi dữ liệu theo user và chỉ dời checkpoint sau khi ghi đủ. Trả trạng thái lỗi cho luồng Kết nối.
