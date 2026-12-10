@@ -43,7 +43,7 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Science-checker lượt 1: LỆCH SPEC nhẹ. Đã sửa: V01 bắt buộc đủ nhóm, V11 ánh xạ pace/HR viết độc lập (thêm Friel, test LTHR, PAR-Q+ không chấm E theo pace), V14 đoạn T/I thiếu mét không đạt, hằng số lấy từ `STANDARD_PLAN_RULES` (`maxHardPerWeek`), bỏ nguồn Seiler (§9 chưa có), V06 đổi sang Quy tắc app (tham khảo Stöggl).
 - `pnpm test:golden` chưa có fixture nào (`--passWithNoTests`): thuộc T17.
 
-CHỜ PENN (mỗi câu có mặc định đang áp dụng; trả lời "đồng ý mặc định" là đủ):
+Câu hỏi sau lượt 1 (Penn "duyệt" 2026-12-10: giữ cả 6 mặc định, cho làm lượt 2: API `GET /api/plan-check/draft`, màn `MPlanCheck`, `WorkoutWhy`, e2e):
 
 1. Tuần không có ngày rảnh nào (tuần cụt đầu/cuối): V04 quy đổi bao nhiêu km? Mặc định: giữ số km mục tiêu bộ sinh ghi. Tính 0 thì chặt hơn nhưng làm vài plan T14 không đạt, phải sửa engine và tăng `ENGINE_VERSION`.
 2. Buổi E thường (không phải ngày chạy dài) trên 90 phút có tính là bài nặng không? Mặc định: không (chỉ chạy dài). Tính có thì phải sửa bộ sinh.
