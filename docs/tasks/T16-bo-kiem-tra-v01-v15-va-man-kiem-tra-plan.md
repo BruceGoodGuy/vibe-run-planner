@@ -30,3 +30,9 @@ Mọi plan và mọi đề xuất đều qua 15 quy tắc; kết quả hiện mi
 
 ## Ghi chú
 _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Penn duyệt ngày 2026-12-10
+
+- Plan: [T16/plan.md](T16/plan.md). Penn: "duyệt", đồng ý mọi mặc định (11 câu), cho sửa spec §7 và tăng `ENGINE_VERSION` nếu property test bắt lỗi bộ sinh.
+- Hai lượt trên cùng nhánh và PR. Lượt 1: contracts + domain + science-checker. Lượt 2 (worker, web, e2e) chỉ làm sau khi Penn duyệt kết quả lượt 1.
+
