@@ -119,6 +119,7 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Site key Turnstile (công khai): `0x4AAAAAAGo8Fd-VxQTdirnN`, ghi vào `vars` của wrangler.
 - Địa chỉ gửi: `onboarding@resend.dev` (địa chỉ thử của Resend), ghi vào `vars`.
 - Địa chỉ nhận: repo public nên **không ghi vào repo**. Penn chọn phương án A: địa chỉ nhận là secret `MAIL_TO`, Penn tự đặt bằng `wrangler secret put MAIL_TO`. Code đọc qua schema env (Zod) và thêm tên vào `.dev.vars.example`. Agent không đọc hay đặt secret.
+- Penn báo đã tự đặt `MAIL_TO` cho production (2026-12-10). Giá trị là email chủ tài khoản Resend, vì địa chỉ gửi `onboarding@resend.dev` chỉ gửi tới chủ tài khoản.
 
 ### Lượt 2: triển khai và kiểm tra (Claude, 2026-12-10)
 
