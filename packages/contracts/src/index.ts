@@ -98,8 +98,31 @@ export { LocalDateSchema, type LocalDate } from './local-date';
 export {
   PlanPreparationInputSchema,
   PlanPreparationSnapshotSchema,
+  type PlanPreparationInput,
   type PlanPreparationSnapshot,
 } from './plan';
+export {
+  PlanCheckSchema,
+  RequiredDataCodeSchema,
+  RequiredDataItemSchema,
+  RULE_CODES,
+  RuleCodeSchema,
+  RuleResultSchema,
+  RuleSourceSchema,
+  RuleUnitSchema,
+  RuleViolationReasonSchema,
+  RuleViolationSchema,
+  type PlanCheck,
+  type RequiredDataCode,
+  type RequiredDataItem,
+  type RuleCode,
+  type RuleResult,
+  type RuleSource,
+  type RuleUnit,
+  type RuleViolation,
+  type RuleViolationReason,
+} from './plan-check';
+export { PlanCheckDraftSchema, type PlanCheckDraft } from './plan-check-draft';
 export { err, ok, type Result } from './result';
 export { WorkerModeSchema, WorkerVarsSchema, type WorkerMode, type WorkerVars } from './worker-env';
 export {

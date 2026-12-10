@@ -9,9 +9,9 @@ import type { HrZone, HrZones } from '../zones/hr-zones';
 import { STANDARD_PLAN_RULES as rules, type TrainingPhase } from './plan-calendar';
 import { weekdayIndex } from './standard-plan';
 
-type Zone = 'E' | 'M' | 'T' | 'I' | 'R' | 'HM' | 'test';
+export type Zone = 'E' | 'M' | 'T' | 'I' | 'R' | 'HM' | 'test';
 type QualityZone = Exclude<Zone, 'E' | 'test'>;
-type Purpose =
+export type Purpose =
   | 'aerobic_endurance'
   | 'long_endurance'
   | 'recovery'
@@ -110,7 +110,7 @@ export interface RunSlot {
 const EASY_RPE = { method: 'rpe', min: 2, max: 3 } as const;
 const ZONES = ['E', 'M', 'T', 'I', 'R', 'HM', 'test'] as const;
 
-function paceFor({ paces }: PaceContext, zone: Exclude<Zone, 'test'>): PaceRange {
+export function paceFor({ paces }: PaceContext, zone: Exclude<Zone, 'test'>): PaceRange {
   switch (zone) {
     case 'E':
       return paces.easy;
@@ -133,7 +133,7 @@ function paceFor({ paces }: PaceContext, zone: Exclude<Zone, 'test'>): PaceRange
   }
 }
 
-function hrFor(hr: HrZones | null, zone: Zone): HrZone | undefined {
+export function hrFor(hr: HrZones | null, zone: Zone): HrZone | undefined {
   if (!hr) return undefined;
   if (zone !== 'E' && zone !== 'M' && zone !== 'T') return undefined;
   if (hr.basis === 'hrmax') return hr.zones.find(({ name }) => name === zone);
