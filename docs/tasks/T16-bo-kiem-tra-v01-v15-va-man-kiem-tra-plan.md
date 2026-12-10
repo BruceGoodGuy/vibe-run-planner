@@ -21,9 +21,9 @@ Mọi plan và mọi đề xuất đều qua 15 quy tắc; kết quả hiện mi
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Plan cố ý vi phạm từng quy tắc đều bị bắt đúng mã
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] Plan cố ý vi phạm từng quy tắc đều bị bắt đúng mã
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Unit test 15 quy tắc, mỗi quy tắc có ca đạt và ca vi phạm
@@ -72,3 +72,9 @@ Câu hỏi sau lượt 1 (Penn "duyệt" 2026-12-10: giữ cả 6 mặc định,
 - Việc cho T26: đưa kiểu trace của domain thành schema Zod trong contracts để `WorkoutWhyTrace` dùng chung. Bổ sung số ngày taper vào DTO và hiển thị ở V09. Nối thao tác lưu và kích hoạt plan.
 - Penn đã duyệt đồng bộ spec §7. Hook của phiên chặn ghi file vì chưa bật `RUN_PLANNER_ALLOW_PROTECTED=1`. Câu V04 còn cần cập nhật thành “Tuần không có ngày rảnh dùng km mục tiêu quy đổi đủ tuần do bộ sinh ghi.”
 
+
+### Soát xét cuối (Claude, 2026-12-10)
+
+- security-reviewer ĐẠT (không có Phải sửa). science-checker: lệch duy nhất là câu V04 ở spec §7, Claude đã sửa thành "dùng km mục tiêu quy đổi đủ tuần do bộ sinh ghi" theo quyết định câu 1. code-reviewer và ui-reviewer: các mục Phải sửa (bán marathon 21.097,5 m, V04 hiện "30%" cạnh "< 30%") đã sửa trong 6d1dbd8..0b1e26a.
+- Nhãn V06 "Quy tắc app" giữ theo spec §7 đã duyệt, dù màn mẫu ghi "Nghiên cứu".
+- T16 chuyển `review`.

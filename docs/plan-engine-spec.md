@@ -242,7 +242,7 @@ Chạy sau mỗi lần tạo plan, sửa plan, nhận đề xuất từ AI và �
 - **Bài nặng** (V06, V07): buổi có đoạn T, I, test hết sức, M hoặc HM, hoặc chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. **Race** cũng tính là mốc nặng cho V07.
 - **V01** kiểm từng nhóm dòng ở mục 1.1 (race, lịch sử tập, mốc, nhịp tim, lịch sống, gym, chấn thương, PAR-Q+) với trạng thái có / thiếu / quá hạn; nhóm không được báo coi là thiếu. Thiếu dự báo nhiệt vẫn đạt (mục 1.1, mục tiêu ghi `RACE_FORECAST_UNKNOWN`), dự báo báo quá hạn thì không đạt. Khi chưa kiểm được dữ liệu thì V01 không đạt.
 - **V13:** plan lưu bằng phiên bản engine khác bản hiện tại thì không đạt (`ENGINE_VERSION_CHANGED`), giao diện gợi ý tạo lại plan.
-- **V04** dùng km quy đổi đủ tuần, cửa sổ đầu lấy mốc V03 làm tròn xuống tới mét (mục 4.1). Tuần không có ngày rảnh nào tính 0 km. **V09** giữ 40–59% khối lượng so với mốc taper của mục 4.1; chưa có tuần thường nào trước taper thì mốc taper là mốc V03. **V14:** đoạn T hoặc I không có số mét thì không đạt. **V12** dùng trần của mục 3.4 với số tuần chất lượng không vượt số tuần thường của plan.
+- **V04** dùng km quy đổi đủ tuần, cửa sổ đầu lấy mốc V03 làm tròn xuống tới mét (mục 4.1). Tuần không có ngày rảnh nào dùng km mục tiêu quy đổi đủ tuần do bộ sinh ghi. **V09** giữ 40–59% khối lượng so với mốc taper của mục 4.1; chưa có tuần thường nào trước taper thì mốc taper là mốc V03. **V14:** đoạn T hoặc I không có số mét thì không đạt. **V12** dùng trần của mục 3.4 với số tuần chất lượng không vượt số tuần thường của plan.
 - Hai mục Cảnh báo của mục 4 (tuần hồi phục; chạy dài) chưa có mã V.
 
 Kết quả từng mã kiểm tra được hiện trên màn "Kiểm tra plan", gồm giá trị thực, ngưỡng, nguồn và mức độ bằng chứng:
