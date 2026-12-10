@@ -38,3 +38,12 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Đổi tiêu chí nghiệm thu (mặc định 1): "tái tạo đúng cấu trúc ví dụ canvas, số theo spec" thay cho km tuần 44/38/24, vì ví dụ canvas trái §4.1 và V09.
 - Làm sau T16 lượt 1. Hai lượt, một PR; lượt 2 chờ Penn duyệt kết quả lượt 1.
 
+### Lượt 1 (Codex, 2026-12-10)
+
+- `aecbf80` tách lõi xếp lịch dùng chung. Chạy lại các test T14 và property test T16. So sánh JSON v7 trên 72 đầu vào trước và sau khi tách, trùng từng byte.
+- `a957677` thêm đầu vào Crazy và DTO preview Zod. `56add31` triển khai phân nhánh, test và hồi phục, taper, mục tiêu, Full về đích và truy vết. Tăng engine lên v8. Viết test trước khi triển khai. Validator T16 kiểm nhánh chỉ E của V02, phần taper còn lại của V09, trần tiến bộ của V12 và tái sinh đúng lựa chọn ở V13. Property test chạy 1.200 đầu vào thuộc năm nhóm mốc và PAR-Q+.
+- `a9105fe` thêm ba golden 7/22/42 ngày, so kết quả hai lần sinh từng byte. `b6169e8` và `a63378a` giữ bài pace HM cuối taper và kiểm đúng vùng tập ngày 05/01. Ca canvas HM test 5K ngày 19/12, chạy hồi phục 20/12, T ngày 22/12, chạy dài 27/12, I ba lượt 29/12, taper từ 31/12 và race 10/01. Quãng đường, pace và mục tiêu do engine tính theo spec.
+- `pnpm check` xanh, 898 ca kiểm thử và 4 ca golden đạt, 1 ca skip sẵn. `pnpm test:e2e` xanh, 188 ca đạt và 4 ca skip sẵn trên iPhone 14 Pro Max và desktop.
+- Điểm cần soát khi áp spec. V09 dùng độ dài taper còn lại tính từ ngày tạo và giữ ngưỡng giảm 41–60%. Buổi dài taper của ca HM vào Chủ nhật 03/01 theo ngày chạy dài cố định. Nếu kết quả test về sau ngày chạy, nguồn snapshot truyền `completedTestDate` trùng ngày mốc để goal dùng đúng mốc thời gian. Trường này thuộc snapshot nội bộ, lựa chọn người dùng vẫn là `benchmarkChoice`.
+- Bàn giao Claude áp nguyên văn §4.2 và đổi §8 theo [spec-patch.md](T15/spec-patch.md), chạy security-reviewer và science-checker rồi báo Penn duyệt lượt 1. Worker, web và e2e riêng của Crazy thuộc lượt 2.
+
