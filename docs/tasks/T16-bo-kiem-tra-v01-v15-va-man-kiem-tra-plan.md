@@ -58,6 +58,17 @@ Câu hỏi sau lượt 1 (Penn "duyệt" 2026-12-10: giữ cả 6 mặc định,
 - Màn `/plans/check` dùng các thành phần `packages/ui`. Nút Duyệt plan bị khoá và nêu mã quy tắc Chặn không đạt. Khi bật, nút đang chờ T26 nối lưu và kích hoạt. Link đầu màn trỏ về `/plans`, đến màn Hôm nay trong khung hiện tại vì T26 chưa dựng trang Plan. `WorkoutWhy` đọc trực tiếp trace, chờ T26 gắn vào chi tiết buổi.
 - So với mẫu, màn hiện phiên bản engine và kết quả tính thật, bỏ hash và giờ tính minh hoạ, bỏ thẻ ACWR cùng hai câu về nới pace và trần Crazy. Thanh đáy dùng Duyệt plan và bổ sung lý do khi bị khoá. Các hàng có chữ trạng thái cạnh icon.
 - `pnpm check` đạt 842 ca, 1 ca được bỏ qua sẵn. Golden chưa có fixture (T17). `pnpm test:e2e` đạt 188 ca, 4 ca được bỏ qua sẵn, gồm 4 ca T16 qua axe, vùng bấm 44 px và khung 375 px trên iPhone 14 Pro Max và desktop.
-- Fixture có kiểu nằm trong `worker/modules/test-support/` vì luật `worker-testing-only-in-tests` chặn Worker import từ `worker/testing/`. CHỜ PENN: nếu cần đúng đường dẫn `worker/testing/`, có duyệt thay đổi luật phụ thuộc để cho phép riêng fixture tổng hợp mà Worker dùng trong `ENV=test` không?
+- Quyết định: giữ fixture trong `worker/modules/test-support/` và giữ luật phụ thuộc hiện hành. Code-reviewer xác nhận luật `worker-testing-only-in-tests` chủ đích chặn Worker import từ `worker/testing/`.
 - Giữ T16 `doing` để Claude soát bảo mật, khoa học và giao diện trên PR nháp #28. Soát kỹ giới hạn DTO, việc chọn nguồn giả theo chế độ và cách UI trình bày ngưỡng V04/V09 từ số validator.
+
+### Sửa lượt 2 (Codex, 2026-12-10)
+
+- API chấp nhận bán marathon 21.097,5 m. Cả hai nguồn nhận cùng `userId` phiên, port ngày dùng `LocalDate`, đầu vào sai schema và DTO bị từ chối trả mã 409 tương ứng. Có ca test cho readiness sai, inputs sai, race quá gần và DTO sai.
+- V04 dùng km mục tiêu quy đổi đủ tuần do bộ sinh ghi khi tuần cụt thiếu slot rảnh, theo mặc định câu 1 Penn đã duyệt. V04, V09 và V14 trả `null` cho số đo không tính được, giữ kết quả chặn và engine v7.
+- Màn kiểm tra hiện số đo tối đa một chữ số lẻ cho các ngưỡng phần trăm và giữ đúng phía ngưỡng theo kết quả kiểm. V09 hiện phần trăm giảm, V12 ghi rõ số giây tiến bộ và thời lượng từ một giờ dùng `h:mm:ss`. Nút Duyệt vẫn nhận focus khi khoá để đọc lý do. Khi đạt, bấm nút hiện trạng thái chờ tính năng lưu plan ở T26.
+- `pnpm check` đạt 869 ca, gồm 31 ca validator và property test. `pnpm test:e2e` đạt 188 ca, gồm 4 ca T16 trên iPhone 14 Pro Max và desktop. Còn 1 ca unit/integration và 4 ca e2e được skip sẵn. Golden chưa có fixture (T17).
+- Security-reviewer và ui-reviewer đạt. Science-checker xác nhận code theo quy tắc đã duyệt và ghi nhận một câu trong spec còn lệch. T16 giữ `doing` trên PR nháp #28.
+- Việc cho T11/T25: khi nối nguồn D1 thật cho plan-check, lọc truy vấn theo `userId` của phiên và giữ DTO strict.
+- Việc cho T26: đưa kiểu trace của domain thành schema Zod trong contracts để `WorkoutWhyTrace` dùng chung. Bổ sung số ngày taper vào DTO và hiển thị ở V09. Nối thao tác lưu và kích hoạt plan.
+- Penn đã duyệt đồng bộ spec §7. Hook của phiên chặn ghi file vì chưa bật `RUN_PLANNER_ALLOW_PROTECTED=1`. Câu V04 còn cần cập nhật thành “Tuần không có ngày rảnh dùng km mục tiêu quy đổi đủ tuần do bộ sinh ghi.”
 
