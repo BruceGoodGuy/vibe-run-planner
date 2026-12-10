@@ -23,9 +23,9 @@ Từ hồ sơ + race ra plan theo tuần, đúng mọi quy tắc cấu trúc.
 
 ## Tiêu chí nghiệm thu
 - [ ] Mọi plan sinh ra qua V01–V15 (sau T16)
-- [ ] Cùng snapshot ra cùng plan từng byte
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] Cùng snapshot ra cùng plan từng byte
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Unit test từng bước
@@ -95,20 +95,26 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 | 18 | Ghi vào spec sau khi duyệt | Bảng giai đoạn, công thức V04, trần tiến bộ, quy tắc nhiệt ngày tập, trần chạy dài marathon, PAR-Q không mốc. Luật 3: sửa `docs/plan-engine-spec.md` cần Penn cho phép (xin cùng lúc này). |
 | 19 | Dọn trạng thái | Bỏ tick sớm hai tiêu chí cuối của T14. T13 trong TASKS chuyển `done`. |
 
+### Review lượt 1 (Claude, 2026-12-10)
+
+- [x] [Phải sửa] packages/contracts/src/plan.ts:26 · Schema bắt buộc dự báo nhiệt vì gọi `.unwrap()` · Giữ `forecastTemperatureC` tùy chọn và kiểm snapshot thiếu dự báo (`5a664b0`).
+
+Mục này truy lại từ dòng 13 của bảng Penn duyệt lượt 2. Bản báo cáo lượt 1 không có trong thư mục báo cáo hoặc PR #22 để đối chiếu các mục khác.
+
 ### Review lượt 2 (Claude, science-checker, 2026-12-10)
 
 Codex code xong a–e rồi hết credit lúc 12:09, trước khi tự soát. `pnpm check` 715 test xanh. Kết luận science-checker: **LỆCH SPEC**. Lõi cài đúng bảng lượt 2 (giai đoạn, taper, hồi phục, V04, tăng ≤10%, tuần cụt, trần tiến bộ, không nới pace nóng, 2 bài nặng, T/I, 75% E, chạy dài, gym, test 5K/3K, PAR-Q+ không mốc). §3.5 đã bỏ 28°C, `ENGINE_VERSION` lên 5, tất định, mỗi buổi có `purpose` và `trace`. Chưa merge.
 
-- [ ] [Phải sửa] packages/domain/src/plan/plan-calendar.ts:66-80 · Số tuần đếm cả tuần lịch cụt nên giai đoạn có thể chỉ 1 ngày (5K 42 ngày bắt đầu thứ Ba: Cao điểm chỉ 1 ngày) · Chia theo số ngày trước taper hoặc gộp phần cụt dưới 7 ngày vào giai đoạn kề; test đủ 7 ngày bắt đầu trong tuần.
-- [ ] [Phải sửa] packages/domain/src/plan/workouts.ts:262,269,273,279 và docs/plan-engine-spec.md:189 · Số chưa duyệt: T ở Nền tối đa nửa trần T, I 3 lượt, strides 4 lượt ≤20 giây, khởi động/hạ nhiệt `repetitions + 3` · Theo câu trả lời CHỜ PENN 1 bên dưới.
-- [ ] [Phải sửa] packages/domain/src/plan/workouts.ts:203-208,227 và docs/plan-engine-spec.md:191 · Số chưa duyệt của buổi test: tối đa nửa slot và 25% thời gian tuần, cận dưới theo `VDOT_MAX`, RPE 9–10 · Theo CHỜ PENN 1.
-- [ ] [Phải sửa] packages/domain/src/plan/workouts.ts:119-125 và docs/plan-engine-spec.md:189 · Đầu chậm pace HM lấy "VDOT − 1 điểm", hằng số tự đặt · Theo CHỜ PENN 1.
-- [ ] [Phải sửa] packages/domain/src/plan/workouts.ts:131 và docs/plan-engine-spec.md:192 · Ánh xạ LTHR E→Friel Z1, M→Z3, T→Z4 chưa duyệt; E→Z1 quá hẹp so với E Daniels · Theo CHỜ PENN 2.
-- [ ] [Nên sửa] packages/domain/src/plan/plan-calendar.ts:86,122 · PAR-Q+ dương thì km phẳng cả plan, không hồi phục; spec chưa nói · Theo CHỜ PENN 4.
-- [ ] [Nên sửa] packages/domain/src/plan/workouts.ts:181-183, generate-standard-plan.ts:143 · Chờ mốc/chưa có pace thì buổi E lấy trọn thời gian slot (slot 150' → E 150' cho 8 km), dài hơn chạy dài 90'; làm kiểm 75% E và trần 25% của test mất tác dụng · Theo CHỜ PENN 5.
-- [ ] [Nên sửa] packages/domain/src/plan/generate-standard-plan.test.ts:252-262 · Property test chưa đủ mục 17: chưa đổi có/không mốc, mốc hết hạn, PAR-Q+, gym, `maxMinutes`, luôn ≥84 ngày; chưa kiểm chạy dài ≤30% và ≤150'/180', taper 41–60%, tăng ≤10%/tuần, gym 48 giờ · Mở rộng bộ sinh và thêm các tính chất.
-- [ ] [Gợi ý] packages/domain/src/plan/workouts.ts:402-410 · `trace.rules` buổi taper thiếu V09, cấp tuần thiếu V04 · Thêm.
-- [ ] [Gợi ý] packages/contracts/src/goal.ts:113 · `RACE_TEMPERATURE_AT_MOST` không còn sinh ra · Giữ nếu cần đọc plan engine v3, ghi chú lý do.
+- [x] [Phải sửa] packages/domain/src/plan/plan-calendar.ts:66-80 · Số tuần đếm cả tuần lịch cụt nên giai đoạn có thể chỉ 1 ngày (5K 42 ngày bắt đầu thứ Ba: Cao điểm chỉ 1 ngày) · Chia theo số ngày trước taper hoặc gộp phần cụt dưới 7 ngày vào giai đoạn kề; test đủ 7 ngày bắt đầu trong tuần.
+- [x] [Phải sửa] packages/domain/src/plan/workouts.ts:262,269,273,279 và docs/plan-engine-spec.md:189 · Số chưa duyệt: T ở Nền tối đa nửa trần T, I 3 lượt, strides 4 lượt ≤20 giây, khởi động/hạ nhiệt `repetitions + 3` · Theo câu trả lời CHỜ PENN 1 bên dưới.
+- [x] [Phải sửa] packages/domain/src/plan/workouts.ts:203-208,227 và docs/plan-engine-spec.md:191 · Số chưa duyệt của buổi test: tối đa nửa slot và 25% thời gian tuần, cận dưới theo `VDOT_MAX`, RPE 9–10 · Theo CHỜ PENN 1.
+- [x] [Phải sửa] packages/domain/src/plan/workouts.ts:119-125 và docs/plan-engine-spec.md:189 · Đầu chậm pace HM lấy "VDOT − 1 điểm", hằng số tự đặt · Theo CHỜ PENN 1.
+- [x] [Phải sửa] packages/domain/src/plan/workouts.ts:131 và docs/plan-engine-spec.md:192 · Ánh xạ LTHR E→Friel Z1, M→Z3, T→Z4 chưa duyệt; E→Z1 quá hẹp so với E Daniels · Theo CHỜ PENN 2.
+- [x] [Nên sửa] packages/domain/src/plan/plan-calendar.ts:86,122 · PAR-Q+ dương thì km phẳng cả plan, không hồi phục; spec chưa nói · Theo CHỜ PENN 4.
+- [x] [Nên sửa] packages/domain/src/plan/workouts.ts:181-183, generate-standard-plan.ts:143 · Chờ mốc/chưa có pace thì buổi E lấy trọn thời gian slot (slot 150' → E 150' cho 8 km), dài hơn chạy dài 90'; làm kiểm 75% E và trần 25% của test mất tác dụng · Theo CHỜ PENN 5.
+- [x] [Nên sửa] packages/domain/src/plan/generate-standard-plan.test.ts:252-262 · Property test chưa đủ mục 17: chưa đổi có/không mốc, mốc hết hạn, PAR-Q+, gym, `maxMinutes`, luôn ≥84 ngày; chưa kiểm chạy dài ≤30% và ≤150'/180', taper 41–60%, tăng ≤10%/tuần, gym 48 giờ · Mở rộng bộ sinh và thêm các tính chất.
+- [x] [Gợi ý] packages/domain/src/plan/workouts.ts:402-410 · `trace.rules` buổi taper thiếu V09, cấp tuần thiếu V04 · Thêm.
+- [x] [Gợi ý] packages/contracts/src/goal.ts:113 · `RACE_TEMPERATURE_AT_MOST` không còn sinh ra · Giữ nếu cần đọc plan engine v3, ghi chú lý do.
 
 CHỜ PENN (mỗi câu có đề xuất mặc định của Claude; trả lời "đồng ý mặc định" là đủ):
 1. Các số Codex tự đặt (T ở Nền ≤ nửa trần T; I 3 lượt; strides 4 × ≤20 giây; khởi động/hạ nhiệt; buổi test ≤ nửa slot và ≤25% thời gian tuần, RPE 9–10; đầu chậm pace HM = VDOT − 1). **Mặc định:** duyệt tất cả với nhãn Quy tắc app, giữ trong spec §4.1.
@@ -119,3 +125,14 @@ CHỜ PENN (mỗi câu có đề xuất mặc định của Claude; trả lời 
 6. Mục 1 "mỗi giai đoạn ≥ 1 tuần" nghĩa là ≥ 7 ngày trước taper. **Mặc định:** đúng như vậy, ghi vào spec.
 
 **Penn trả lời 2026-12-10: "Đồng ý mặc định" cho cả 6 câu trên.** Codex sửa theo các mặc định này, ghi các số vào spec §4.1 với nhãn Quy tắc app.
+
+- Commit `c1fdab7` xử lý toàn bộ các mục trên và đưa đoạn pace HM/M vào buổi chạy dài Cao điểm theo mặc định 3. Engine lên phiên bản 6.
+
+### Soát lượt 3 (Codex, 2026-12-10)
+
+- Code-reviewer và science-checker phát hiện taper HM/marathon có thể xếp I thay vùng pace đua. Commit `2caee54` giữ T và đoạn HM/M trong chạy dài khi lịch taper cho phép, thêm nhãn Quy tắc app cho dải suy ra và giữ cận 41–60% khi làm tròn. Tuần trộn trừ km taper trước khi xếp phần thường để giữ V04.
+- Science-checker **KHỚP SPEC** tại `2caee54`. Unit T14 đạt 36 ca, gồm lịch 3–7 ngày, các trạng thái mốc, PAR-Q+, gym và thời lượng slot. Golden fixtures thuộc T17.
+- Security-reviewer **ĐẠT** tại `2caee54`, không có phát hiện trong diff. Use-case vẫn là lời gọi nội bộ, đầu vào qua Zod và phép sinh lịch thuần.
+- Code-reviewer xác nhận đã xử lý hồi quy taper và không còn mục Phải sửa tại `2caee54`.
+- Kiểm tra cuối: `pnpm check` đạt 735 ca (1 skip sẵn có), `pnpm test:e2e` đạt 159 ca trên iPhone 14 Pro Max và desktop (3 skip sẵn có). `scripts/security-scan.sh` đạt, Gitleaks và Semgrep sạch, OSV sạch sau ngoại lệ esbuild đã ghi ở T08, E2E bảo mật đạt 50 ca.
+- T14 đủ phạm vi để chuyển `review`. Tiêu chí V01–V15 để mở tới T16. Sáu mục CHỜ PENN của lượt 2 đã có quyết định.
