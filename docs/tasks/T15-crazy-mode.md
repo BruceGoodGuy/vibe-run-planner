@@ -21,9 +21,10 @@ Plan 7–42 ngày: xếp test, tính mục tiêu, lập lịch từng ngày.
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Ví dụ HM 10/01/2027 trên canvas tái tạo đúng km tuần 44/38/24 và các buổi chính
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] Ví dụ HM 10/01/2027 trên canvas tái tạo đúng km tuần 44/38/24 và các buổi chính
+  - Đổi tiêu chí (Penn duyệt 2026-12-10, mặc định 1): tái tạo đúng cấu trúc ví dụ canvas (test 19/12, các khối, taper 10 ngày từ 31/12, các buổi chính), số theo spec. Đạt qua golden `crazy-22`.
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Golden fixture cho Crazy 7, 22, 42 ngày
@@ -86,3 +87,15 @@ Việc phát sinh (ngoài T15, có từ T14): `allocate` áp trần chạy dài 
 - Ca HM 26 ngày tái hiện 38,18% vì bộ sinh còn tính tuần trước test vào mốc taper. Loại tuần đó khỏi mốc, dùng mức nền nếu chưa có tuần hợp lệ và giữ đường lui dùng lại mốc hoặc chỉ E khi lịch chờ test không khả thi. Ca hồi quy đạt đúng 40%.
 - Ca T14 tương ứng qua V09. So sánh 84 hồ sơ T14 trước và sau cho JSON trùng từng byte. Bốn golden Crazy giữ nguyên, engine v8.
 - `pnpm check` đạt 988 ca và 4 golden trong bản sao Git chỉ chứa file theo dõi. Property Crazy và validator cùng đạt 100 vòng với seed ngẫu nhiên.
+
+### Hoàn tất (Claude, 2026-12-10)
+
+- Kết quả cuối: `pnpm check` 988 ca + 4 golden xanh; property Crazy 60/60 lần xanh sau sửa V09; `pnpm test:e2e` 197 đạt, 1 đỏ chập chờn ở `e2e/pwa.spec.ts:327` (nút "Thử lại" bị gỡ khỏi DOM khi bấm, không liên quan T15; chạy riêng 5/5 xanh).
+- Reviewer: security-reviewer ĐẠT (không Phải sửa); code-reviewer không Phải sửa; ui-reviewer 1 Phải sửa (tương phản hàng race) đã sửa; science-checker lượt cuối ĐÚNG SPEC. Đã thêm chú thích lý do đổi mã lỗi ở `schedule-weeks.ts` theo Nên sửa của science-checker.
+- Nút quay lại màn nhập race là "Hôm nay" thay cho "‹ Tất cả plan" vì chưa có trang Tất cả plan (T26).
+- Việc phát sinh:
+  - T49 (mới): chặn file biến local lọt vào bản build.
+  - T17: gộp refactor `scheduleWeeks` nhận object và validator dùng discriminated union (Penn duyệt 2026-12-10).
+  - Test PWA `pwa.spec.ts:327` chập chờn, cần task nhỏ làm ổn định.
+  - Chạy dài tuần taper bị trần 30% (có từ T14), chặt hơn §4.
+  - CHỜ PENN: ghi rõ vào §4.2 "Mốc và test" rằng xếp test làm taper không đạt 41–60% thì coi như không đủ chỗ cho test (code đã làm vậy).

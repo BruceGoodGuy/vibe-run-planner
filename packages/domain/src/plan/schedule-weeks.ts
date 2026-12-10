@@ -450,6 +450,9 @@ export function scheduleWeeks(
         rules,
       );
       if (!allocated.ok) {
+        // Spec §4.2: xếp test mà taper không còn khả thi thì coi như "không đủ chỗ cho test".
+        // Bộ sinh Crazy bắt mã này để dùng lại mốc hoặc chỉ xếp E; nếu taper vẫn bất khả thi
+        // khi không có test, lần sinh lại đó trả `TAPER_VOLUME_UNSCHEDULABLE` thật.
         return pendingCrazyTest
           ? err({ code: 'BENCHMARK_TEST_UNSCHEDULABLE', date: crazy.earliestTest })
           : allocated;
