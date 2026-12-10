@@ -115,6 +115,9 @@ describe('routeFor', () => {
       'static',
     );
     expect(routeFor(get('/pwa/pwa-192x192.png'), ORIGIN, precached)).toBe('static');
+    // Query tuỳ ý không được tạo mục cache mới.
+    expect(routeFor(get('/fonts/a.woff2?v=1'), ORIGIN, precached)).toBe('bypass');
+    expect(routeFor(get('/assets/index-abc.js?x'), ORIGIN, precached)).toBe('bypass');
     expect(routeFor(get('/fonts/OFL-BeVietnamPro.txt'), ORIGIN, precached)).toBe('bypass');
     expect(routeFor(get('/sw.js'), ORIGIN, precached)).toBe('bypass');
   });

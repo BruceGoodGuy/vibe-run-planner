@@ -338,6 +338,8 @@ test('không có request /api/* nào trong Cache Storage', async ({ page, contex
       '/api/account/sessions',
       '/api/auth/me',
       '/api/health',
+      '/api/today',
+      '/api/plans/active',
     ];
     return Promise.all(
       paths.map(async (path) => (await fetch(path, { credentials: 'same-origin' })).status),
@@ -398,4 +400,48 @@ test('banner cập nhật: Để sau thì ẩn, trang vẫn giữ nguyên', asyn
   await banner.getByRole('button', { name: 'Để sau' }).click();
   await expect(banner).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-test-page', 'giu-nguyen');
+});
+
+test('đăng xuất xoá dữ liệu đã lưu cho offline', async ({ page, context }) => {
+  await signInForTest(context, PREVIEW_URL, { displayName: 'Kiểm thử đăng xuất' });
+  await page.goto('/settings/security');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
+  await page.evaluate(async () => {
+    const cache = await caches.open('rp-data-v1');
+    await cache.put('/api/today', new Response('{"bai":"Easy"}'));
+  });
+  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => caches.has('rp-data-v1'))).toBe(false);
+});
+
+test('mất mạng: bấm Đăng xuất thì báo cần mạng, không giả vờ đã đăng xuất', async ({
+  page,
+  context,
+}) => {
+  await signInForTest(context, PREVIEW_URL, { displayName: 'Kiểm thử đăng xuất offline' });
+  await page.goto('/settings/security');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
+  // Cắt mạng riêng request đăng xuất: route của signInForTest trên WebKit vẫn gửi được khi
+  // context.setOffline, nên giả lỗi mạng ở đúng request này.
+  await page.route('**/api/auth/logout', (route) => route.abort('internetdisconnected'));
+  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Cần kết nối mạng để đăng xuất.' }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đăng xuất', exact: true })).toBeEnabled();
+});
+
+test('phiên bị thu hồi: lần mở sau xoá dữ liệu đã lưu cho offline', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
+  await page.evaluate(async () => {
+    const cache = await caches.open('rp-data-v1');
+    await cache.put('/api/today', new Response('{"bai":"Easy"}'));
+  });
+  // Chưa có phiên (hoặc phiên đã bị thu hồi): /api/account/me trả 401.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => caches.has('rp-data-v1'))).toBe(false);
 });

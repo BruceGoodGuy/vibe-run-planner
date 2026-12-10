@@ -39,6 +39,8 @@ export function routeFor(req: RequestInfo, origin: string, precached: ReadonlySe
     return DATA_ROUTES.has(path) && url.search === '' ? 'data' : 'bypass';
   }
   if (req.mode === 'navigate') return 'shell';
+  // Có query thì không dùng cache: khoá cache là cả URL, query tuỳ ý làm phình cache.
+  if (url.search !== '') return 'bypass';
   if (precached.has(path)) return 'precached';
   if (STATIC_ROUTE.test(path)) return 'static';
   return 'bypass';

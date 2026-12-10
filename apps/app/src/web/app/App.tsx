@@ -53,7 +53,10 @@ function usePath() {
 async function loadView(): Promise<View> {
   const me = await authApi.me();
   if (me.ok) return { kind: 'signed-in', me: me.value };
-  return me.error.code === 'network' ? { kind: 'offline' } : { kind: 'signed-out' };
+  if (me.error.code === 'network') return { kind: 'offline' };
+  // Phiên hết hạn hoặc bị thu hồi từ máy khác: bỏ dữ liệu đã lưu cho offline.
+  if (me.error.status === 401 || me.error.status === 403) await clearOfflineData();
+  return { kind: 'signed-out' };
 }
 
 /** Cổng đăng nhập: chưa có phiên thì hiện màn đăng nhập (hoặc thiết lập ở `/setup`). */

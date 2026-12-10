@@ -107,8 +107,15 @@ export function SecurityScreen({
 
   async function signOut() {
     setBusy(true);
-    await authApi.signOut();
-    onSignedOut();
+    setNotice(null);
+    const res = await authApi.signOut();
+    if (res.ok) return onSignedOut();
+    // Không báo đã đăng xuất khi máy chủ chưa thu hồi phiên: cookie vẫn dùng được (T03, offline).
+    setBusy(false);
+    setNotice({
+      kind: 'error',
+      text: res.error.code === 'network' ? 'Cần kết nối mạng để đăng xuất.' : res.error.message,
+    });
   }
 
   return (
