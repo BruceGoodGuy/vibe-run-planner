@@ -1,0 +1,2178 @@
+{
+  "accessedOn": "2026-12-09",
+  "calibrationResult": {
+    "distance": "5K",
+    "inputTime": "18:00",
+    "enteredTemperature": "80°F",
+    "reverse": {
+      "mode": "Temperature Conversion",
+      "resultTime": "17:25"
+    },
+    "forecast": {
+      "mode": "Temperature Effect",
+      "resultTime": "18:35"
+    }
+  },
+  "jobs": [
+    {
+      "id": "grid-5k-v35-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-15c-forecast.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "26:59",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-15c-reverse.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "26:59",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-20c-forecast.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "27:21",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-20c-reverse.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "26:37",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-25c-forecast.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "27:44",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-25c-reverse.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "26:14",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-28c-forecast.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "27:57",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-28c-reverse.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "26:01",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-32c-forecast.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "28:15",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-32c-reverse.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "25:43",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-35c-forecast.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "28:29",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v35-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 35,
+      "inputTimeS": 1619,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v35-35c-reverse.png",
+      "distance": "5K",
+      "inputTime": "26:59",
+      "result": {
+        "resultTime": "25:29",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-15c-forecast.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "21:49",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-15c-reverse.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "21:49",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-20c-forecast.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "22:07",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-20c-reverse.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "21:31",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-25c-forecast.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "22:25",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-25c-reverse.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "21:13",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-28c-forecast.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "22:36",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-28c-reverse.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "21:02",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-32c-forecast.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "22:51",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-32c-reverse.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "20:47",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-35c-forecast.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "23:02",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v45-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 45,
+      "inputTimeS": 1309,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v45-35c-reverse.png",
+      "distance": "5K",
+      "inputTime": "21:49",
+      "result": {
+        "resultTime": "20:36",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-15c-forecast.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "18:22",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-15c-reverse.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "18:22",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-20c-forecast.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "18:37",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-20c-reverse.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "18:07",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-25c-forecast.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "18:53",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-25c-reverse.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "17:51",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-28c-forecast.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "19:02",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-28c-reverse.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "17:42",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-32c-forecast.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "19:14",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-32c-reverse.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "17:30",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-35c-forecast.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "19:23",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-5k-v55-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 55,
+      "inputTimeS": 1102,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-5k-v55-35c-reverse.png",
+      "distance": "5K",
+      "inputTime": "18:22",
+      "result": {
+        "resultTime": "17:21",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-15c-forecast.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "56:02",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-15c-reverse.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "56:02",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-20c-forecast.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "56:49",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-20c-reverse.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "55:15",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-25c-forecast.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "57:35",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-25c-reverse.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "54:29",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-28c-forecast.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "58:03",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-28c-reverse.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "54:01",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-32c-forecast.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "58:41",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-32c-reverse.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "53:23",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-35c-forecast.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "59:09",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v35-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 35,
+      "inputTimeS": 3362,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v35-35c-reverse.png",
+      "distance": "10K",
+      "inputTime": "56:02",
+      "result": {
+        "resultTime": "52:55",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-15c-forecast.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "45:13",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-15c-reverse.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "45:13",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-20c-forecast.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "45:51",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-20c-reverse.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "44:35",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-25c-forecast.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "46:28",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-25c-reverse.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "43:58",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-28c-forecast.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "46:51",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-28c-reverse.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "43:35",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-32c-forecast.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "47:21",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-32c-reverse.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "43:05",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-35c-forecast.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "47:44",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v45-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 45,
+      "inputTimeS": 2713,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v45-35c-reverse.png",
+      "distance": "10K",
+      "inputTime": "45:13",
+      "result": {
+        "resultTime": "42:42",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-15c-forecast.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "38:06",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-15c-reverse.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "38:06",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-20c-forecast.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "38:38",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-20c-reverse.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "37:34",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-25c-forecast.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "39:10",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-25c-reverse.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "37:02",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-28c-forecast.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "39:29",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-28c-reverse.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "36:43",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-32c-forecast.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "39:54",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-32c-reverse.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "36:18",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-35c-forecast.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "40:13",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-10k-v55-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 55,
+      "inputTimeS": 2286,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-10k-v55-35c-reverse.png",
+      "distance": "10K",
+      "inputTime": "38:06",
+      "result": {
+        "resultTime": "35:59",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-15c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:04:13",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-15c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:04:13",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-20c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:05:57",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-20c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:02:29",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-25c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:07:40",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-25c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:00:46",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-28c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:08:42",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-28c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "1:59:44",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-32c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:10:05",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-32c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "1:58:21",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-35c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "2:11:07",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v35-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 35,
+      "inputTimeS": 7453,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v35-35c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "2:04:13",
+      "result": {
+        "resultTime": "1:57:19",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-15c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:40:14",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-15c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:40:14",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-20c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:41:38",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-20c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:38:50",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-25c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:43:01",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-25c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:37:27",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-28c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:43:51",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-28c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:36:37",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-32c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:44:58",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-32c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:35:30",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-35c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:45:48",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v45-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 45,
+      "inputTimeS": 6014,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v45-35c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:40:14",
+      "result": {
+        "resultTime": "1:34:40",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-15c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-15c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:24:16",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-15c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 15,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-15c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:24:16",
+        "enteredTemperature": "15°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-20c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-20c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:25:26",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-20c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 20,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-20c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:23:06",
+        "enteredTemperature": "20°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-25c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-25c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:26:36",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-25c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 25,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-25c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:21:56",
+        "enteredTemperature": "25°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-28c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-28c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:27:19",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-28c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 28,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-28c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:21:13",
+        "enteredTemperature": "28°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-32c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-32c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:28:15",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-32c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 32,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-32c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:20:17",
+        "enteredTemperature": "32°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-35c-forecast",
+      "sampleSet": "grid",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-35c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:28:57",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "grid-hm-v55-35c-reverse",
+      "sampleSet": "grid",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 55,
+      "inputTimeS": 5056,
+      "temperatureC": 35,
+      "relativeHumidityPct": null,
+      "imageFile": "grid-hm-v55-35c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:24:16",
+      "result": {
+        "resultTime": "1:19:35",
+        "enteredTemperature": "35°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-5k-v40-17c-forecast",
+      "sampleSet": "holdout",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 40,
+      "inputTimeS": 1446,
+      "temperatureC": 17,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-5k-v40-17c-forecast.png",
+      "distance": "5K",
+      "inputTime": "24:06",
+      "result": {
+        "resultTime": "24:14",
+        "enteredTemperature": "17°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-5k-v40-17c-reverse",
+      "sampleSet": "holdout",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 40,
+      "inputTimeS": 1446,
+      "temperatureC": 17,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-5k-v40-17c-reverse.png",
+      "distance": "5K",
+      "inputTime": "24:06",
+      "result": {
+        "resultTime": "23:58",
+        "enteredTemperature": "17°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-10k-v50-22c-forecast",
+      "sampleSet": "holdout",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 50,
+      "inputTimeS": 2480,
+      "temperatureC": 22,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-10k-v50-22c-forecast.png",
+      "distance": "10K",
+      "inputTime": "41:20",
+      "result": {
+        "resultTime": "42:08",
+        "enteredTemperature": "22°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-10k-v50-22c-reverse",
+      "sampleSet": "holdout",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 50,
+      "inputTimeS": 2480,
+      "temperatureC": 22,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-10k-v50-22c-reverse.png",
+      "distance": "10K",
+      "inputTime": "41:20",
+      "result": {
+        "resultTime": "40:32",
+        "enteredTemperature": "22°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-hm-v40-27c-forecast",
+      "sampleSet": "holdout",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 40,
+      "inputTimeS": 6654,
+      "temperatureC": 27,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-hm-v40-27c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:50:54",
+      "result": {
+        "resultTime": "1:54:36",
+        "enteredTemperature": "27°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-hm-v40-27c-reverse",
+      "sampleSet": "holdout",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 40,
+      "inputTimeS": 6654,
+      "temperatureC": 27,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-hm-v40-27c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:50:54",
+      "result": {
+        "resultTime": "1:47:12",
+        "enteredTemperature": "27°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-5k-v50-30c-forecast",
+      "sampleSet": "holdout",
+      "direction": "forecast",
+      "distanceM": 5000,
+      "targetVdot": 50,
+      "inputTimeS": 1196,
+      "temperatureC": 30,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-5k-v50-30c-forecast.png",
+      "distance": "5K",
+      "inputTime": "19:56",
+      "result": {
+        "resultTime": "20:46",
+        "enteredTemperature": "30°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-5k-v50-30c-reverse",
+      "sampleSet": "holdout",
+      "direction": "reverse",
+      "distanceM": 5000,
+      "targetVdot": 50,
+      "inputTimeS": 1196,
+      "temperatureC": 30,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-5k-v50-30c-reverse.png",
+      "distance": "5K",
+      "inputTime": "19:56",
+      "result": {
+        "resultTime": "19:06",
+        "enteredTemperature": "30°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-10k-v40-33c-forecast",
+      "sampleSet": "holdout",
+      "direction": "forecast",
+      "distanceM": 10000,
+      "targetVdot": 40,
+      "inputTimeS": 3001,
+      "temperatureC": 33,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-10k-v40-33c-forecast.png",
+      "distance": "10K",
+      "inputTime": "50:01",
+      "result": {
+        "resultTime": "52:31",
+        "enteredTemperature": "33°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-10k-v40-33c-reverse",
+      "sampleSet": "holdout",
+      "direction": "reverse",
+      "distanceM": 10000,
+      "targetVdot": 40,
+      "inputTimeS": 3001,
+      "temperatureC": 33,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-10k-v40-33c-reverse.png",
+      "distance": "10K",
+      "inputTime": "50:01",
+      "result": {
+        "resultTime": "47:31",
+        "enteredTemperature": "33°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-hm-v50-34c-forecast",
+      "sampleSet": "holdout",
+      "direction": "forecast",
+      "distanceM": 21097.5,
+      "targetVdot": 50,
+      "inputTimeS": 5491,
+      "temperatureC": 34,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-hm-v50-34c-forecast.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:31:31",
+      "result": {
+        "resultTime": "1:36:21",
+        "enteredTemperature": "34°C",
+        "status": "observed"
+      }
+    },
+    {
+      "id": "holdout-hm-v50-34c-reverse",
+      "sampleSet": "holdout",
+      "direction": "reverse",
+      "distanceM": 21097.5,
+      "targetVdot": 50,
+      "inputTimeS": 5491,
+      "temperatureC": 34,
+      "relativeHumidityPct": null,
+      "imageFile": "holdout-hm-v50-34c-reverse.png",
+      "distance": "Half-Marathon",
+      "inputTime": "1:31:31",
+      "result": {
+        "resultTime": "1:26:41",
+        "enteredTemperature": "34°C",
+        "status": "observed"
+      }
+    }
+  ]
+}
