@@ -5,7 +5,7 @@ import type { RandomSource } from './ports';
 const SALT_BYTES = 16;
 const HASH_BITS = 256;
 // Mã có 130 bit ngẫu nhiên. Dùng mức đã đo cục bộ cho mã mới, đọc số vòng riêng của mã đã lưu.
-const DEFAULT_ITERATIONS = 10_000;
+export const DEFAULT_ITERATIONS = 10_000;
 // Trần PBKDF2 của Workers để chặn giá trị quá lớn khi đọc lại mã đã lưu.
 const MAX_ITERATIONS = 100_000;
 
@@ -55,3 +55,13 @@ export async function matchesRecoveryCode(code: string, stored: NewRecoveryCode)
   );
   return secretEquals(await derive(code, salt, stored.iterations), stored.codeHash);
 }
+
+/**
+ * Bản ghi giả hợp lệ về định dạng, để luồng khôi phục chạy PBKDF2 đúng một lần cả khi không tra được
+ * mã (thời gian phản hồi không cho biết bộ mã có tồn tại). Không khớp với bí mật nào.
+ */
+export const timingDummyCode: NewRecoveryCode = {
+  codeHash: 'A'.repeat(43),
+  salt: 'A'.repeat(22),
+  iterations: DEFAULT_ITERATIONS,
+};

@@ -85,6 +85,8 @@ export {
   type SetupVerifyRequest,
 } from './auth';
 export {
+  Ipv4Schema,
+  Ipv6Schema,
   ResendSendResponseSchema,
   TurnstileSiteverifyResponseSchema,
   TurnstileTokenSchema,

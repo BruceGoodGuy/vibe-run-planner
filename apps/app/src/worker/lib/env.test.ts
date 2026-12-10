@@ -49,4 +49,45 @@ describe('parseEnv', () => {
       error: ['SETUP_TOKEN'],
     });
   });
+  it('mã khôi phục (T07): đủ ba biến mới bật; thiếu một biến thì tắt', () => {
+    const recovery = {
+      TURNSTILE_SITE_KEY: '0xsite',
+      TURNSTILE_SECRET: 'secret', // gitleaks:allow
+      IP_HASH_KEY: 'k'.repeat(32),
+    };
+    expect(parseEnv(fakeEnv(recovery))).toMatchObject({
+      ok: true,
+      value: { recovery: { turnstileSiteKey: '0xsite', ipHashKey: 'k'.repeat(32) } },
+    });
+    for (const key of Object.keys(recovery)) {
+      expect(parseEnv(fakeEnv({ ...recovery, [key]: '' }))).toMatchObject({
+        ok: true,
+        value: { recovery: null },
+      });
+    }
+    expect(parseEnv(fakeEnv({ ...recovery, IP_HASH_KEY: 'ngan' }))).toEqual({
+      ok: false,
+      error: ['IP_HASH_KEY'],
+    });
+  });
+
+  it('email (T07): đủ ba biến mới có Resend; địa chỉ sai định dạng thì lỗi', () => {
+    const mail = {
+      RESEND_API_KEY: 're_x', // gitleaks:allow
+      MAIL_FROM: 'onboarding@resend.dev',
+      MAIL_TO: 'penn@example.com',
+    };
+    expect(parseEnv(fakeEnv(mail))).toMatchObject({
+      ok: true,
+      value: { mail: { from: 'onboarding@resend.dev', to: 'penn@example.com' } },
+    });
+    expect(parseEnv(fakeEnv({ ...mail, MAIL_TO: '' }))).toMatchObject({
+      ok: true,
+      value: { mail: null },
+    });
+    expect(parseEnv(fakeEnv({ ...mail, MAIL_TO: 'khong-phai-email' }))).toEqual({
+      ok: false,
+      error: ['MAIL_TO'],
+    });
+  });
 });

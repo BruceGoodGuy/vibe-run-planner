@@ -1,10 +1,14 @@
 import { z } from 'zod';
 
+/** IP từ header `CF-Connecting-IP` (Cloudflare đặt). */
+export const Ipv4Schema = z.ipv4();
+export const Ipv6Schema = z.ipv6();
+
 export const TurnstileTokenSchema = z.string().min(1).max(2048);
 
 export const TurnstileVerificationSchema = z.object({
   token: TurnstileTokenSchema,
-  remoteIp: z.union([z.ipv4(), z.ipv6()]).optional(),
+  remoteIp: z.union([Ipv4Schema, Ipv6Schema]).optional(),
 });
 
 export const TurnstileSiteverifyResponseSchema = z.object({

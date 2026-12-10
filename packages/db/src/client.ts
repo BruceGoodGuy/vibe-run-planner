@@ -6,7 +6,8 @@ import { err, ok, type RepoError, type Result } from '@run-planner/contracts';
 import type { z } from 'zod';
 import * as schema from './schema';
 
-export type Db = DrizzleD1Database<typeof schema>;
+/** Drizzle trên D1; `$client` là D1 gốc, chỉ `rawBatch` dùng tới. */
+export type Db = DrizzleD1Database<typeof schema> & { $client: AnyD1Database };
 
 export function createDb(d1: AnyD1Database): Db {
   return drizzle(d1, { schema });

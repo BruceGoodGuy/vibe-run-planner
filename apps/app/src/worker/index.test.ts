@@ -42,6 +42,10 @@ describe('composition: mặc định chặn', () => {
     'POST /api/auth/setup/verify',
     'POST /api/auth/login/options',
     'POST /api/auth/login/verify',
+    'GET /api/auth/recovery/config',
+    'POST /api/auth/recovery',
+    'POST /api/auth/recovery/passkey/options',
+    'POST /api/auth/recovery/passkey/verify',
     'POST /api/auth/logout',
   ];
   const EXPECTED_PUBLIC: Record<WorkerMode, readonly string[]> = {

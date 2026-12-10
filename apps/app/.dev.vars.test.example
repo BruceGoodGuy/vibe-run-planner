@@ -6,3 +6,9 @@ ENV=test
 # Mã thiết lập passkey đầu tiên cho e2e (T06): giá trị test, trùng env.test trong wrangler.jsonc
 # và e2e/helpers/auth.ts. Máy đã có .dev.vars.test thì thêm dòng này vào file đó.
 SETUP_TOKEN=e2e-thiet-lap-khong-phai-secret-0123456789
+# Mã khôi phục cho e2e (T07): khoá test công khai của Cloudflare Turnstile (luôn qua) và khoá băm
+# IP test, trùng env.test trong wrangler.jsonc. Máy đã có .dev.vars.test thì thêm ba dòng này.
+# Không đặt RESEND_API_KEY/MAIL_*: e2e không gửi email thật.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+IP_HASH_KEY=e2e-khoa-bam-ip-khong-phai-secret-0123456789   # gitleaks:allow (giá trị test)
