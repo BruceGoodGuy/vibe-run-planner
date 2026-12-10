@@ -53,3 +53,8 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Sau khi dùng mã khôi phục: bắt buộc tạo passkey mới ngay trong phiên khôi phục.
 - Email lỗi: vẫn cho khôi phục, ghi `email_failed` vào nhật ký MSecurity và hiện cảnh báo ở MSecurity.
 - Luật 3: Penn cho phép migration cho mã khôi phục, khoá và nhật ký theo plan; trình schema cho Penn xem trước khi tạo migration. Secret `RESEND_API_KEY` và secret Turnstile do Penn tự đặt, agent không đọc hay đặt secret. Không thêm binding ngoài plan.
+
+### Đề xuất lượt 2
+
+- CHỜ PENN: Duyệt [schema D1, định dạng mã dài hơn mẫu và quy tắc cửa sổ khoá](T07/de-xuat-schema.md) để tạo migration và nối luồng khôi phục với Turnstile, passkey bắt buộc và thông báo Resend.
+- CHỜ PENN: Sau khi duyệt schema, mở phiên cho phép sửa file schema/migration theo harness. Penn tự cấu hình khóa Resend, khóa Turnstile, site key và địa chỉ gửi/nhận theo plan đã duyệt.

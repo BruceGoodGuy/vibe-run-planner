@@ -4,6 +4,7 @@ import {
   type AuthenticationResponse,
   type ChallengePurpose,
   type CredentialRecord,
+  type LoginLogResponse,
   type MeResponse,
   type PasskeyDto,
   type RegistrationResponse,
@@ -12,7 +13,13 @@ import {
 } from '@run-planner/contracts';
 import type { Session } from '../../lib/session';
 import { base64url, secretEquals, sha256Hex } from './crypto';
-import { CHALLENGE_BYTES, CHALLENGE_TTL_MS, SESSION_ID_BYTES, SESSION_TTL_MS } from './policy';
+import {
+  CHALLENGE_BYTES,
+  CHALLENGE_TTL_MS,
+  RECENT_LOGIN_LIMIT,
+  SESSION_ID_BYTES,
+  SESSION_TTL_MS,
+} from './policy';
 import type {
   AuthStore,
   ChallengeCheck,
@@ -301,6 +308,20 @@ export function createAuthService(deps: AuthServiceDeps) {
             expiresAt: s.expiresAt,
             current: s.idHash === session.idHash,
           }));
+        },
+
+        async listLoginLog(): Promise<LoginLogResponse> {
+          const rows = await mine.loginLog.recent(RECENT_LOGIN_LIMIT);
+          return {
+            entries: rows.map(({ id, at, method, result, deviceLabel, country }) => ({
+              id,
+              at,
+              method,
+              result,
+              deviceLabel,
+              country,
+            })),
+          };
         },
 
         async revokeSession(idHash: string): Promise<Result<void, AuthError>> {

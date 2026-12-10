@@ -16,10 +16,18 @@ export interface RandomSource {
   bytes(length: number): Uint8Array<ArrayBuffer>;
 }
 
+export interface Mailer {
+  notifyRecovery(): Promise<Result<void, 'email_failed'>>;
+}
+
+export interface TurnstileVerifier {
+  verify(token: string): Promise<Result<void, 'denied' | 'unavailable'>>;
+}
+
 /** Phần dữ liệu đăng nhập service cần: tra cứu trước khi biết user, và repo theo từng user. */
 export interface AuthStore {
   readonly lookup: Repos['authLookup'];
-  forUser(userId: string): Pick<UserRepos, 'getUser' | 'credentials' | 'sessions'>;
+  forUser(userId: string): Pick<UserRepos, 'getUser' | 'credentials' | 'sessions' | 'loginLog'>;
 }
 
 export interface RelyingParty {

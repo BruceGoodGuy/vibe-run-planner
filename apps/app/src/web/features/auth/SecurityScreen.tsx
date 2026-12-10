@@ -1,8 +1,8 @@
-import type { PasskeyDto, SessionDto } from '@run-planner/contracts';
+import type { LoginLogResponse, PasskeyDto, SessionDto } from '@run-planner/contracts';
 import { Card } from '@run-planner/ui';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { authApi } from './api';
-import { formatDate, formatDayMonth } from './format';
+import { formatDate, formatDayMonth, formatLoginTime } from './format';
 
 /** Hàng kẻ của màn mẫu: cao tối thiểu 56 px, kẻ `#D9E0EC`; hàng đầu không kẻ. */
 const ROW =
@@ -45,29 +45,69 @@ function Block({ id, title, children }: { id: string; title: string; children: R
 
 const NOTICE = 'm-0 mt-3 rounded-xl px-3.5 py-3 text-sm font-semibold';
 
-const loadLists = () => Promise.all([authApi.listPasskeys(), authApi.listSessions()]);
+const loadLists = () =>
+  Promise.all([authApi.listPasskeys(), authApi.listSessions(), authApi.listLoginLog()]);
 
 type Notice = { readonly kind: 'ok' | 'error'; readonly text: string };
+type LoginEntry = LoginLogResponse['entries'][number];
 
-/**
- * Hai khối PASSKEY và PHIÊN ĐĂNG NHẬP của `MSecurity`, cùng nút Đăng xuất. Mã khôi phục, nhật ký
- * đăng nhập (T07) và kết nối (T29) thêm vào màn này ở task sau.
- */
+const LOGIN_RESULT = {
+  ok: { label: 'Thành công', color: 'text-good' },
+  fail: { label: 'Thất bại', color: 'text-err' },
+  locked: { label: 'Bị chặn', color: 'text-err' },
+} satisfies Record<LoginEntry['result'], { label: string; color: string }>;
+
+function LoginLog({ entries }: { entries: LoginEntry[] | 'error' | null }) {
+  if (entries === null) return <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>;
+  if (entries === 'error') {
+    return <p className="m-0 py-4 text-sm text-err">Không tải được nhật ký đăng nhập.</p>;
+  }
+  if (entries.length === 0) {
+    return <p className="m-0 py-4 text-sm text-ink-2">Chưa có lượt đăng nhập nào.</p>;
+  }
+  return (
+    <ul className="m-0 list-none p-0" role="list">
+      {entries.map(({ id, at, method, result, deviceLabel, country }) => (
+        <Row
+          key={id}
+          title={`${method === 'passkey' ? 'Passkey' : 'Mã khôi phục'} · ${deviceLabel ?? 'Thiết bị không rõ'}`}
+          sub={
+            <>
+              <time dateTime={at} className="tabular-nums">
+                {formatLoginTime(at)}
+              </time>
+              {country && ` · ${country}`}
+            </>
+          }
+          aside={
+            <span className={`shrink-0 text-[13px] font-semibold ${LOGIN_RESULT[result].color}`}>
+              {LOGIN_RESULT[result].label}
+            </span>
+          }
+        />
+      ))}
+    </ul>
+  );
+}
+
+/** Cài đặt passkey, các phiên đang dùng và nhật ký đăng nhập theo MSecurity. */
 export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
   const [passkeys, setPasskeys] = useState<PasskeyDto[] | null>(null);
   const [sessions, setSessions] = useState<SessionDto[] | null>(null);
+  const [loginLog, setLoginLog] = useState<LoginEntry[] | 'error' | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
 
   const apply = useCallback(
-    ([p, s]: Awaited<ReturnType<typeof loadLists>>) => {
+    ([p, s, log]: Awaited<ReturnType<typeof loadLists>>) => {
       // Phiên vừa hết hạn hoặc bị thu hồi ở máy khác: quay về màn đăng nhập.
-      if ((!p.ok && p.error.status === 401) || (!s.ok && s.error.status === 401)) {
+      if ([p, s, log].some((res) => !res.ok && res.error.status === 401)) {
         onSignedOut();
         return;
       }
       if (p.ok) setPasskeys(p.value);
       if (s.ok) setSessions(s.value);
+      setLoginLog(log.ok ? log.value : 'error');
       if (!p.ok || !s.ok)
         setNotice({ kind: 'error', text: 'Không tải được dữ liệu. Thử lại sau.' });
     },
@@ -217,6 +257,10 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
             )}
           </ul>
         )}
+      </Block>
+
+      <Block id="security-login-log" title="Nhật ký đăng nhập">
+        <LoginLog entries={loginLog} />
       </Block>
 
       <button

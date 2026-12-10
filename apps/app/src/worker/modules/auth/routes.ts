@@ -3,6 +3,7 @@ import {
   LoginVerifyRequestSchema,
   SetupOptionsRequestSchema,
   SetupVerifyRequestSchema,
+  type LoginLogResponse,
   type MeResponse,
   type PasskeyListResponse,
   type PasskeyOptionsResponse,
@@ -175,6 +176,10 @@ export function accountRoutes({ serviceFor }: AuthRouteDeps): Hono<AppEnv> {
 
   routes.get('/sessions', async (c) => {
     return c.json<SessionListResponse>({ sessions: await mine(c).listSessions() });
+  });
+
+  routes.get('/login-log', async (c) => {
+    return c.json<LoginLogResponse>(await mine(c).listLoginLog());
   });
 
   routes.post('/sessions/revoke-others', async (c) => {

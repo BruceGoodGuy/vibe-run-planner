@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test';
+import { softAuthenticator } from '../apps/app/src/worker/testing/soft-authenticator';
+import { expectNoSeriousA11yViolations } from './helpers/a11y';
+import { signInForTest } from './helpers/auth';
+
+const LOG_PATH = '/api/account/login-log';
+
+test.describe('Nhật ký đăng nhập (MSecurity)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-17T00:00:00.000Z'));
+  });
+
+  test('cần phiên để đọc và hiển thị trạng thái rỗng cho người dùng mới', async ({
+    page,
+    context,
+    baseURL,
+    request,
+  }) => {
+    const denied = await request.get(LOG_PATH);
+    expect(denied.status()).toBe(401);
+    expect(await denied.json()).toMatchObject({ error: { code: 'unauthorized' } });
+
+    await signInForTest(context, baseURL ?? '');
+    const loaded = page.waitForResponse((res) => new URL(res.url()).pathname === LOG_PATH);
+    await page.goto('/settings/security');
+    const logResponse = await loaded;
+    expect(logResponse.status()).toBe(200);
+    expect(logResponse.headers()['cache-control']).toBe('no-store');
+    expect(await logResponse.json()).toEqual({ entries: [] });
+
+    const log = page.getByRole('region', { name: 'Nhật ký đăng nhập' });
+    await expect(log.getByText('Chưa có lượt đăng nhập nào.')).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test('hiển thị kết quả và thiết bị của các lần đăng nhập passkey', async ({
+    page,
+    context,
+    baseURL,
+    request,
+  }) => {
+    const origin = new URL(baseURL ?? '').origin;
+    const { sessionId } = await signInForTest(context, origin);
+    const headers = { Origin: origin, Cookie: `__Host-session=${sessionId}` };
+    // Authenticator phần mềm tạo chữ ký thật cho API, chạy được trên cả hai profile.
+    const device = await softAuthenticator(origin);
+    const registration = await request.post('/api/account/passkeys/options', { headers });
+    expect(registration.status()).toBe(200);
+    const { options: registrationOptions } = (await registration.json()) as {
+      options: Record<string, unknown>;
+    };
+    const registered = await request.post('/api/account/passkeys/verify', {
+      headers,
+      data: { response: await device.create(registrationOptions) },
+    });
+    expect(registered.status()).toBe(201);
+
+    const signIn = async (clientOrigin: string, userAgent: string) => {
+      const challenge = await request.post('/api/auth/login/options', {
+        headers: { Origin: origin },
+      });
+      expect(challenge.status()).toBe(200);
+      const { options } = (await challenge.json()) as { options: Record<string, unknown> };
+      return request.post('/api/auth/login/verify', {
+        headers: { Origin: origin, 'User-Agent': userAgent },
+        data: { response: await device.get(options, clientOrigin) },
+      });
+    };
+    expect((await signIn('https://example.test', 'Safari/605.1 iPad')).status()).toBe(400);
+    expect((await signIn(origin, 'Safari/605.1 iPhone')).status()).toBe(200);
+
+    await page.goto('/settings/security');
+    const log = page.getByRole('region', { name: 'Nhật ký đăng nhập' });
+    const successes = log.getByRole('listitem').filter({ hasText: 'Safari · iPhone' });
+    await expect(successes.getByText('Thành công', { exact: true })).toBeVisible();
+    const failures = log.getByRole('listitem').filter({ hasText: 'Safari · iPad' });
+    await expect(failures.getByText('Thất bại', { exact: true })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
+});

@@ -116,6 +116,23 @@ export type SessionDto = z.infer<typeof SessionDtoSchema>;
 export const SessionListResponseSchema = z.object({ sessions: z.array(SessionDtoSchema) });
 export type SessionListResponse = z.infer<typeof SessionListResponseSchema>;
 
+export const LoginLogResponseSchema = z.object({
+  entries: z.array(
+    z.object({
+      id: z.string(),
+      at: z.iso.datetime(),
+      method: z.enum(['passkey', 'recovery']),
+      result: z.enum(['ok', 'fail', 'locked']),
+      deviceLabel: z.string().nullable(),
+      country: z
+        .string()
+        .regex(/^[A-Z]{2}$/)
+        .nullable(),
+    }),
+  ),
+});
+export type LoginLogResponse = z.infer<typeof LoginLogResponseSchema>;
+
 /** CHỈ cho `POST /api/__test__/session` (ENV=test): người dùng mới, hoặc thêm phiên cho `userId`. */
 export const TestSessionRequestSchema = z.object({
   displayName: DisplayNameSchema.optional(),

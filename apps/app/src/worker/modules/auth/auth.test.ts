@@ -302,6 +302,34 @@ describe('đăng nhập bằng passkey', () => {
   });
 });
 
+describe('nhật ký đăng nhập của tài khoản', () => {
+  it('chỉ trả lượt của người đang đăng nhập, mới nhất trước và không lưu cache', async () => {
+    const h = harness({ ENV: 'test' });
+    const path = '/api/account/login-log';
+    expect((await h.call('GET', path)).status).toBe(401);
+    const { device, cookie } = await h.setup();
+    const other = h.sessionOf(await h.call('POST', '/api/__test__/session', { body: {} }));
+    h.advance(1_000);
+    expect((await h.login(device)).status).toBe(200);
+
+    const listing = await h.call('GET', path, { cookie });
+    expect(listing.status).toBe(200);
+    expect(listing.headers.get('Cache-Control')).toBe('no-store');
+    const entry = {
+      id: expect.any(String) as unknown,
+      at: new Date(START).toISOString(),
+      method: 'passkey',
+      result: 'ok',
+      deviceLabel: 'Safari · iPhone',
+      country: null,
+    };
+    expect(await h.json(listing)).toEqual({
+      entries: [{ ...entry, at: new Date(START + 1_000).toISOString() }, entry],
+    });
+    expect(await h.json(await h.call('GET', path, { cookie: other }))).toEqual({ entries: [] });
+  });
+});
+
 describe('phiên hết hạn hoặc bị thu hồi thì 401 ngay', () => {
   it('quá 30 ngày thì 401', async () => {
     const h = harness();

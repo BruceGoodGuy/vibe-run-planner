@@ -12,5 +12,7 @@ export const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 export const SESSION_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 /** Quy tắc app: body API đăng nhập tối đa 16 KB (passkey JSON chỉ vài KB). */
 export const AUTH_BODY_LIMIT_BYTES = 16 * 1024;
+/** Quy tắc app: số lượt gần nhất hiển thị ở MSecurity. */
+export const RECENT_LOGIN_LIMIT = 20;
 /** Tên Relying Party hiển thị trong hộp thoại passkey của hệ điều hành. */
 export const RP_NAME = 'Run Planner';

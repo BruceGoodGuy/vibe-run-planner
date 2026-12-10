@@ -37,6 +37,7 @@ export {
   AddPasskeyVerifyRequestSchema,
   AuthenticationResponseSchema,
   DisplayNameSchema,
+  LoginLogResponseSchema,
   LoginVerifyRequestSchema,
   MeResponseSchema,
   PasskeyDtoSchema,
@@ -53,6 +54,7 @@ export {
   type AddPasskeyVerifyRequest,
   type AuthenticationResponse,
   type ChallengePurpose,
+  type LoginLogResponse,
   type LoginVerifyRequest,
   type MeResponse,
   type PasskeyDto,
@@ -64,6 +66,7 @@ export {
   type SetupOptionsRequest,
   type SetupVerifyRequest,
 } from './auth';
+export { ResendSendResponseSchema, TurnstileSiteverifyResponseSchema } from './recovery-providers';
 export { HealthResponseSchema, type HealthResponse } from './health';
 export { LocalDateSchema, type LocalDate } from './local-date';
 export { err, ok, type Result } from './result';

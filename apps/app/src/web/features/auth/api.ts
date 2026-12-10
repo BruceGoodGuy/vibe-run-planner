@@ -1,11 +1,13 @@
 import {
   ApiErrorSchema,
+  LoginLogResponseSchema,
   MeResponseSchema,
   PasskeyListResponseSchema,
   PasskeyOptionsResponseSchema,
   SessionListResponseSchema,
   err,
   ok,
+  type LoginLogResponse,
   type MeResponse,
   type PasskeyDto,
   type Result,
@@ -155,6 +157,11 @@ export const authApi = {
   async listSessions(): Promise<Result<SessionDto[], ApiFailure>> {
     const res = await callJson(SessionListResponseSchema, 'GET', '/api/account/sessions');
     return res.ok ? ok(res.value.sessions) : res;
+  },
+
+  async listLoginLog(): Promise<Result<LoginLogResponse['entries'], ApiFailure>> {
+    const res = await callJson(LoginLogResponseSchema, 'GET', '/api/account/login-log');
+    return res.ok ? ok(res.value.entries) : res;
   },
 
   async revokeSession(id: string): Promise<Result<void, ApiFailure>> {
