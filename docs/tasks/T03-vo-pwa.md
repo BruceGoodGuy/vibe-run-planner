@@ -23,10 +23,10 @@ App cài được lên màn hình chính iPhone, mở offline được, có cơ 
 - Hàng đợi offline (T31), push (T30)
 
 ## Tiêu chí nghiệm thu
-- [ ] Cả 7 test trong `docs/PWA.md` đều xanh (test 4 để `skip` có ghi chú, bật ở T31)
-- [ ] App shell mở được khi offline trên profile iPhone
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Cả 7 test trong `docs/PWA.md` đều xanh (test 4 để `skip` có ghi chú, bật ở T31)
+- [x] App shell mở được khi offline trên profile iPhone
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - `e2e/pwa.spec.ts` theo `docs/PWA.md`
@@ -73,3 +73,11 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - E2E: ca 2, 3, 5, 6 của docs/PWA.md, thêm ca Để sau; ca 4 `test.skip` cho T31. Giới hạn môi trường test: Playwright WebKit không chặn được request đi qua service worker, nên `signInForTest` (gắn cookie bằng `context.route`) không giữ phiên sau khi trang do SW điều khiển. Ca 3 kiểm lời chào sau khi có mạng lại chỉ trên Chromium; ca 5 kiểm theo đường dẫn nên chạy cả hai.
 - `docs/PWA.md`: sửa dòng Service worker và Không bao giờ cache cho khớp cách làm mới.
 
+
+### Soát và kết quả cuối lượt 2 ngày 2026-12-10
+
+- security-reviewer: ĐẠT. Đã sửa hai điểm Trung bình: `/api/account/me` trả 401/403 thì xoá cache dữ liệu offline; đăng xuất chỉ coi là xong khi máy chủ xác nhận (mất mạng thì báo "Cần kết nối mạng để đăng xuất."). Sửa thêm: bỏ cache khi có query, phiên bản SW băm cả nguồn header bảo mật, lọc file ẩn mọi cấp.
+- code-reviewer: đã sửa mục Phải sửa (commit Ghi chú) và ba mục Nên sửa: khung offline tự thử lại (quay lại màn hình, hẹn giờ 5 s/15 s/60 s, nút Thử lại, chữ "Chưa kết nối được máy chủ"); hook bắt bản mới đang cài dở; ca 3 kiểm rõ nhánh WebKit. Khung offline không dựng màn Cài đặt; câu banner bản mới là vùng status.
+- Rủi ro chấp nhận, chuyển cho T25/T31 khi bật cache dữ liệu thật: (1) một request dữ liệu đang chờ mạng có thể ghi lại cache sau khi đăng xuất vừa xoá; (2) khung offline không kiểm phiên, nên cần hạn dùng cho cache dữ liệu; (3) shell cũ bị xoá khi bản mới kích hoạt, khi tách chunk cần giữ thêm một phiên bản.
+- Merge `origin/main` sau khi PR #20 (T37) vào main. `pnpm check` 682 test qua (1 skip: ca tên file có xuống dòng không tạo được trên Windows). `pnpm test:e2e` 159 qua, 3 skip (test 4 cho T31 ở hai profile, passkey chỉ Chromium).
+- TASKS: T03 sang `review`. Dọn tracker: T13 (PR #13), T36 (PR #18), T37 (PR #20) đã merge nên chuyển `done`.
