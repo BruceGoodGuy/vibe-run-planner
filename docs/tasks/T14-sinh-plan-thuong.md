@@ -24,8 +24,8 @@ Từ hồ sơ + race ra plan theo tuần, đúng mọi quy tắc cấu trúc.
 ## Tiêu chí nghiệm thu
 - [ ] Mọi plan sinh ra qua V01–V15 (sau T16)
 - [ ] Cùng snapshot ra cùng plan từng byte
-- [x] `pnpm check` và `pnpm test:e2e` xanh
-- [x] Qua `security-reviewer` và `science-checker`
+- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [ ] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Unit test từng bước
@@ -56,3 +56,41 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - CHỜ PENN: Duyệt lượt 2 bảng giai đoạn và mẫu bài (gồm buổi test V02) theo cự ly và số tuần, cách tính tăng km qua tuần cụt/hồi phục, lịch gym và taper đầu ngắn giảm 50% với race tính riêng.
 - CHỜ PENN: Chốt bảng trần tiến bộ theo cự ly và hệ số nới pace khi tập nóng để áp dụng §3.4 và §4.
 - CHỜ PENN: Mở phiên Codex với `RUN_PLANNER_ALLOW_PROTECTED=1` để áp dụng thay đổi §3.5 đã duyệt cùng code, test và phiên bản engine trong một commit. Hook chặn ghi spec trong phiên hiện tại.
+
+### Penn duyệt lượt 2 ngày 2026-12-10
+
+- Penn: "Đồng ý mặc định" cho toàn bộ bảng dưới (Claude soạn từ báo cáo science-checker và code-reviewer của PR #22). Mục 6 lấy phương án chính: 0,5% mỗi tuần chất lượng, trần chung 2%.
+- Mọi số trong bảng là **Quy tắc app** (chưa có nghiên cứu trực tiếp) trừ khi ghi nguồn; nhãn bằng chứng phải hiện đúng như vậy.
+- Luật 3: Penn cho phép sửa `docs/plan-engine-spec.md` để ghi các quyết định ở mục 15 và 18, sửa contract `packages/contracts/src/plan.ts` (thêm `longRunWeekday`, ngày gym, `forecastTemperatureC` tuỳ chọn) và tăng `ENGINE_VERSION`. Không cài thư viện mới, không sửa schema DB, không sửa harness.
+- Mở khoá: docs/plan-engine-spec.md
+- Ba mục CHỜ PENN ở trên đã được trả lời bằng bảng này.
+
+
+#### A. Cấu trúc plan
+
+| # | Câu hỏi | Spec nói | Đề xuất mặc định |
+|---|---|---|---|
+| 1 | Giai đoạn theo cự ly × số tuần | Không có bảng | Bỏ taper ra trước (mục 2). Số tuần còn lại chia: Nền 40%, Xây dựng 40%, Cao điểm 20% (làm tròn xuống, dư cộng vào Nền, mỗi giai đoạn ≥ 1 tuần). Số tuần tối thiểu cho plan thường: 5K/10K 6 tuần, HM 8, marathon 12. Ít hơn thì gợi ý Crazy (T15). Thiếu tuần thì cắt Nền trước, giữ Cao điểm. |
+| 2 | Taper | 5K/10K 7–10 ngày, HM 10–14, marathon 14–21; giảm 41–60%, giữ cường độ và số buổi (Bosquet 2007) | Đầu ngắn: 7/10/14 ngày, đếm lùi từ ngày race (không theo tuần lịch). Giảm theo bậc: 5K/10K một bậc −50%; HM và marathon hai bậc −40% rồi −60% (nửa đầu/nửa sau). Mốc là trung bình 2 tuần thường gần nhất, không tính tuần hồi phục. Race tính riêng. |
+| 3 | Tuần hồi phục | 3–4 tuần thì giảm 20–30% (Cảnh báo) | Chu kỳ 4 tuần (3 tăng, 1 giảm), giảm 25%. Bỏ tuần hồi phục nếu nó rơi vào 2 tuần ngay trước taper. Tuần sau hồi phục quay lại mức của tuần trước hồi phục, chưa tăng thêm. |
+| 4 | Cửa sổ tăng km V04 | Tổng tăng trong 2 tuần liên tiếp dưới 30% (Nielsen 2014, Chặn) | Công thức: (tuần n + tuần n−1) / (tuần n−2 + tuần n−3) < 1,30. Hai tuần đầu so với 2 × mốc V03. Với cách tính tổng 2 tuần, tuần quay lại sau hồi phục không vượt 30% nên không cần ngoại lệ. Bộ sinh plan tăng tối đa 10% mỗi tuần (Quy tắc app; quy tắc 10% không có bằng chứng mạnh, chỉ để thận trọng), V04 vẫn là cổng chặn. |
+| 5 | Tuần cụt (tuần đầu, tuần race) | Không nói | Km mục tiêu quy đổi theo tỉ lệ ngày rảnh còn lại trong tuần. V04 dùng km quy đổi đủ tuần của tuần cụt. Km đã chạy trước `today` chưa có trong snapshot: bỏ qua ở T14, T11 bổ sung. |
+| 6 | Trần tiến bộ plan thường (§3.4) | "Khoảng 0,5% mỗi tuần tập chất lượng, trần chung theo cự ly", không có số | 0,5% mỗi tuần chất lượng (tuần có đủ bài nặng theo kế hoạch, không tính tuần hồi phục và taper). Trần chung 2% cho mọi cự ly. Làm tròn xuống. **Phương án khác:** giữ 0 s như hiện tại cho tới khi có dữ liệu thật của Penn. |
+| 7 | Nới pace khi tập nóng (§4 dòng Nhiệt) | Trên 28°C nới dải pace và chấm theo HR, trừ I/R; không có hệ số | Không nới pace bằng số. Plan lưu dải pace như thường. Ngày trên 28°C thì E/M/T chấm theo dải HR (pace chỉ để tham khảo), I/R vẫn chấm theo pace. Việc này thuộc điều chỉnh hằng ngày (nhiệt độ theo giờ chạy), không làm trong bộ sinh plan T14. Sửa spec §4 cho rõ. |
+| 8 | Số bài nặng | Mặc định 2, tối đa 3 (Stöggl & Sperlich 2015) | Luôn 2 ở T14, chưa dùng 3. Chỉ 3 ngày chạy hoặc tuần cụt thì 1 bài nặng cộng chạy dài. Phải bớt thì bỏ bài I trước, giữ T và chạy dài. Chạy dài trên 90 phút hoặc có đoạn pace race tính là bài nặng (spec). |
+| 9 | Mẫu bài theo giai đoạn | V14: T ≤ 10%, I ≤ 8% km tuần; V05 ≥ 75% thời gian E | Khởi động và hạ nhiệt tính theo vùng thật (E). Nền: E, strides, chạy dài, 1 bài T ngắn. Xây dựng: T và I. Cao điểm: 5K/10K là I và T; HM là T và đoạn pace HM; marathon là đoạn pace M và T. Độ dài từng bài lấy theo trần V14. |
+| 10 | Chạy dài | ≤ 30% km tuần (trừ taper), HM ≤ 150 phút; marathon không có trần | Marathon ≤ 180 phút (Quy tắc app, ghi vào spec). Ngày chạy dài lấy từ input. **Thiếu trong schema:** thêm `longRunWeekday` vào snapshot. |
+| 11 | Gym | Không tập chân trong 48 giờ trước bài nặng; dừng gym chân nặng 7 ngày trước race (Blagrove 2018) | **Thiếu trong schema:** thêm ngày gym chân và ngày gym phần trên. Gym là lịch cố định của người dùng, nên dời bài nặng sang ngày rảnh khác hợp lệ. Không có ngày nào hợp lệ thì đổi bài nặng thành E và ghi lý do. Tuần race hiện ghi chú "dừng gym chân nặng". |
+| 12 | Buổi test V02 khi mốc hết hạn | Quá hạn thì xếp buổi test | Test 5K hết sức (3K nếu km trung bình dưới 20 km/tuần). Đặt ở ngày rảnh đầu tiên của tuần 1, cách bài nặng kế tiếp ≥ 48 giờ, tính là một bài nặng. Trước khi có kết quả, các buổi chấm theo HR/RPE. Có kết quả thì tạo lại plan từ snapshot mới. |
+
+#### B. Việc sửa đi kèm (đã có hướng, cần Penn gật)
+
+| # | Việc | Đề xuất |
+|---|---|---|
+| 13 | Contract dự báo nhiệt (Phải sửa, code-reviewer) | Bỏ `.unwrap()` ở `packages/contracts/src/plan.ts:26`, giữ `forecastTemperatureC` tuỳ chọn, thêm test snapshot không có dự báo. |
+| 14 | PAR-Q+ dương mà chưa có mốc hoặc mốc hết hạn | Hiện code chặn hẳn. Đề xuất: vẫn ra plan nhẹ, chỉ chạy E chấm theo HR (nếu có HRmax/LTHR) hoặc RPE 2–3/10. Không xếp test, có khuyên hỏi bác sĩ. Ghi vào spec §1.1. |
+| 15 | Spec §3.5 bỏ điều kiện 28°C của mức Tham vọng | Đã duyệt lượt 1. Làm commit riêng, tăng `ENGINE_VERSION`, qua science-checker. |
+| 16 | Hash snapshot | Viết `canonicalJson` (sắp key) thay vì dựa vào thứ tự key của Zod. Test đảo key lồng trong `benchmark`, `race`, `heartRate`. |
+| 17 | Property test | Sinh snapshot ngẫu nhiên (lịch rảnh, km 12 tuần, có/không mốc, PAR-Q), so byte sau khi đảo thứ tự. Thêm tính chất tuần nối tiếp không hở, không chồng. |
+| 18 | Ghi vào spec sau khi duyệt | Bảng giai đoạn, công thức V04, trần tiến bộ, quy tắc nhiệt ngày tập, trần chạy dài marathon, PAR-Q không mốc. Luật 3: sửa `docs/plan-engine-spec.md` cần Penn cho phép (xin cùng lúc này). |
+| 19 | Dọn trạng thái | Bỏ tick sớm hai tiêu chí cuối của T14. T13 trong TASKS chuyển `done`. |
