@@ -26,8 +26,8 @@ Hoạt động, file FIT và chỉ số sức khoẻ hằng ngày tự về app 
 ## Tiêu chí nghiệm thu
 - [ ] Chạy cron 2 lần liên tiếp không tạo bản ghi trùng
 - [ ] Lỗi mạng hoặc 401 được ghi log và hiện trạng thái trong màn Kết nối
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` cho phần đã triển khai
 
 ## Test bắt buộc
 - Unit test adapter với response mẫu
@@ -55,3 +55,10 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - CHỜ PENN: Duyệt bảng trường lượt 2 và chốt nguồn. Giữ intervals.icu sau khi xác nhận quyền đọc bằng mẫu activity, FIT và wellness đã che nhận dạng, hay chuyển sang Garmin Personal API chính thức? Nếu giữ intervals.icu, chốt thời lượng `moving_time`, nguồn HRV ban đêm và cửa sổ tải cùng quy tắc đọc chồng.
 - CHỜ PENN: Duyệt riêng lịch 30 phút và cách gắn KV/R2 cho nguồn đã chọn. Duyệt đề xuất thêm bảng trạng thái lần thử gần nhất theo người dùng và nguồn, với thời điểm và mã lỗi cố định, để lưu được cả lần đầu thất bại. Chốt có hiển thị trạng thái trong Settings ở T09 hay đợi màn Kết nối T29.
 - CHỜ PENN: Mở lại Codex với `RUN_PLANNER_ALLOW_PROTECTED=1` sau khi chốt nguồn. Hook phiên này chặn sửa cột nguồn spec §1.1 đã được duyệt ở lượt 1.
+
+### Kiểm tra phần đã triển khai
+
+- `pnpm check` đạt 668 test. `pnpm test:e2e` đạt 129 ca trên iPhone 14 Pro Max và desktop, gồm 4 ca API trạng thái. Một ca passkey nằm ngoài WebKit theo cấu hình sẵn có.
+- Integration với D1 local xác nhận hai lượt chạy liên tiếp và chồng nhau giữ một activity và một FIT trên kho giả. Lượt cũ có thể bổ sung số đo còn thiếu mà vẫn giữ số đo và mốc mới. Có ca retry sau lỗi D1, nguồn trả lỗi mạng hoặc 401, giới hạn trang, FIT quá cỡ và dữ liệu nhập tay.
+- Code review đã kiểm lại phần sửa hợp nhất wellness và tái dùng tham chiếu FIT. Cron thật và hiển thị lỗi trong Kết nối còn chờ duyệt, nên hai tiêu chí này vẫn mở.
+- Security-reviewer đạt tại `0d64ec6`. `scripts/security-scan.sh` xanh với Gitleaks, Semgrep và OSV sau ngoại lệ esbuild T08. Playwright desktop đạt 50 ca bảo mật và 2 ca thiết lập phiên.
