@@ -12,6 +12,9 @@ export const GOAL_INPUT_LIMITS = {
   longestRunKm: { min: 0, max: 500 },
 } as const;
 
+/** Miền nhiệt độ dự báo đã đối chiếu với VDOT O2, spec §3.5. */
+export const RACE_HEAT_FORECAST_RANGE_C = { min: 15, max: 35 } as const;
+
 const bounded = (l: { readonly min: number; readonly max: number }) =>
   z.number().min(l.min).max(l.max);
 
@@ -41,7 +44,12 @@ export type GoalInputDto = z.infer<typeof GoalInputSchema>;
 export const EvidenceLevelSchema = z.enum(['research', 'debated', 'app_rule']);
 export type EvidenceLevel = z.infer<typeof EvidenceLevelSchema>;
 
-export const GoalSourceIdSchema = z.enum(['riegel-1981', 'vickers-vertosick-2016', 'app-rule']);
+export const GoalSourceIdSchema = z.enum([
+  'riegel-1981',
+  'vickers-vertosick-2016',
+  'vdot-o2',
+  'app-rule',
+]);
 export type GoalSourceId = z.infer<typeof GoalSourceIdSchema>;
 
 const step = <C extends string, I extends z.ZodRawShape>(code: C, inputs: I) =>
@@ -75,6 +83,19 @@ export const GoalStepSchema = z.discriminatedUnion('code', [
     longestRunKm: z.number().nullable(),
   }),
   step('HEAT_NOT_APPLIED', { forecastTemperatureC: z.number().nullable() }),
+  z.strictObject({
+    code: z.literal('HEAT_FORECAST'),
+    deltaS: z.int().nonnegative(),
+    inputs: z.strictObject({
+      forecastTemperatureC: bounded({
+        min: RACE_HEAT_FORECAST_RANGE_C.min,
+        max: GOAL_INPUT_LIMITS.forecastTemperatureC.max,
+      }),
+      baseTimeS: z.int().positive(),
+    }),
+    source: z.literal('vdot-o2'),
+    evidence: z.literal('app_rule'),
+  }),
   step('PROGRESS', { capFraction: z.number(), daysToRace: z.int(), mode: GoalModeSchema }),
 ]);
 
@@ -106,6 +127,7 @@ export type GoalLevel = z.infer<typeof GoalLevelSchema>;
 export const GoalNoteCodeSchema = z.enum([
   'RACE_FORECAST_HOT',
   'RACE_FORECAST_UNKNOWN',
+  'RACE_HEAT_OUTSIDE_MODEL',
   'PROGRESS_RULE_PENDING',
   /** Chạy dài nhất 4 tuần dưới 75% cự ly HM hoặc dưới 24 km cho marathon (spec §3.2). */
   'LONG_RUN_SHORT',

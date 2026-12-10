@@ -20,6 +20,7 @@ export {
   GoalSourceIdSchema,
   GoalStepSchema,
   GoalTierSchema,
+  RACE_HEAT_FORECAST_RANGE_C,
   type EvidenceLevel,
   type GoalBreakdown,
   type GoalCondition,
