@@ -17,6 +17,8 @@ Từ file FIT có được lap, pace, nhịp tim, cadence từng km và từng r
 - Tách km và lap theo bài; giới hạn 10 MB, timeout, file hỏng trả lỗi rõ
 - Lưu file FIT mẫu (đã ẩn GPS) trong `packages/test-fixtures`
 
+Đổi phạm vi (Penn duyệt ngày 2026-12-10, chuẩn bị đa thiết bị cho bản public): đọc FIT phải chịu được file thiếu trường (không có power, running dynamics, nhịp tim hoặc cadence; file từ hãng khác Garmin qua intervals.icu). Thiếu trường thì để trống và ghi rõ, không lỗi cả file. Thêm FIT mẫu thiếu trường vào `packages/test-fixtures`.
+
 ## Ngoài phạm vi
 - Không có
 
