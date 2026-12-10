@@ -36,3 +36,19 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Plan: [T16/plan.md](T16/plan.md). Penn: "duyệt", đồng ý mọi mặc định (11 câu), cho sửa spec §7 và tăng `ENGINE_VERSION` nếu property test bắt lỗi bộ sinh.
 - Hai lượt trên cùng nhánh và PR. Lượt 1: contracts + domain + science-checker. Lượt 2 (worker, web, e2e) chỉ làm sau khi Penn duyệt kết quả lượt 1.
 
+### Lượt 1 xong (Claude, 2026-12-10)
+
+- `packages/contracts/src/plan-check.ts` (`PlanCheck`, 15 kết quả theo thứ tự, `approvable` khớp kết quả), `packages/domain/src/validate/` (`validatePlan`, `isApprovable`, `isHardWorkout`), spec §7 thêm cột Mức, Bằng chứng và các quy tắc app.
+- Test: mỗi mã có ca đạt và ca vi phạm, ca biên (V04 đúng 1,30; V07 90/91 phút; V09 cao/thấp; V12 không áp dụng; V01 thiếu nhóm, dự báo nhiệt). Property: 1.500 mẫu × 4 trường hợp (HRmax/LTHR ngẫu nhiên) đều qua mọi quy tắc Chặn, không phải sửa engine. `pnpm check` 833 ca.
+- Science-checker lượt 1: LỆCH SPEC nhẹ. Đã sửa: V01 bắt buộc đủ nhóm, V11 ánh xạ pace/HR viết độc lập (thêm Friel, test LTHR, PAR-Q+ không chấm E theo pace), V14 đoạn T/I thiếu mét không đạt, hằng số lấy từ `STANDARD_PLAN_RULES` (`maxHardPerWeek`), bỏ nguồn Seiler (§9 chưa có), V06 đổi sang Quy tắc app (tham khảo Stöggl).
+- `pnpm test:golden` chưa có fixture nào (`--passWithNoTests`): thuộc T17.
+
+CHỜ PENN (mỗi câu có mặc định đang áp dụng; trả lời "đồng ý mặc định" là đủ):
+
+1. Tuần không có ngày rảnh nào (tuần cụt đầu/cuối): V04 quy đổi bao nhiêu km? Mặc định: giữ số km mục tiêu bộ sinh ghi. Tính 0 thì chặt hơn nhưng làm vài plan T14 không đạt, phải sửa engine và tăng `ENGINE_VERSION`.
+2. Buổi E thường (không phải ngày chạy dài) trên 90 phút có tính là bài nặng không? Mặc định: không (chỉ chạy dài). Tính có thì phải sửa bộ sinh.
+3. V12 đếm lại tuần chất lượng theo §3.4 thay vì tin `qualityWeeks` (chỉ chặn trên bằng số tuần thường)? Mặc định: giữ, V13 bù cho plan do bộ sinh tạo.
+4. V13 với plan đã sửa tay/đề xuất AI (§7 chạy cả sau khi sửa) luôn không đạt. Mặc định: để T26 quy định (lưu chuỗi sửa trong snapshot rồi phát lại).
+5. V14: Daniels giới hạn I ở "8% km tuần hoặc 10 km, lấy số nhỏ hơn"; spec bỏ vế 10 km. Mặc định: giữ spec.
+6. Nielsen 2014 (V04) chỉ xét người mới chạy, nghiên cứu quan sát. Mặc định: giữ nhãn Nghiên cứu.
+
