@@ -18,6 +18,8 @@ AI viết nhận xét, nhưng chỉ câu có dẫn chứng khớp số liệu m�
 - Bộ kiểm chứng: metric_id tồn tại, giá trị khớp ±1 đơn vị hiển thị, mọi số trong text có trong evidence, loại `du_doan`
 - Lưu prompt, model, output gốc, kết quả kiểm
 
+Đổi phạm vi (Penn duyệt ngày 2026-12-10, chuẩn bị đa thiết bị cho bản public): AI là tuỳ chọn. Biến `AI_GATEWAY_*` không bắt buộc trong schema env; thiếu thì app vẫn chạy bình thường, mục nhận xét hiện "Chưa bật nhận xét AI" và mọi chỉ số do code tính vẫn hiện đủ. Port `InsightWriter` có bản "tắt" để test.
+
 ## Ngoài phạm vi
 - Không có
 
