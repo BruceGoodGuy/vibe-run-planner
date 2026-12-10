@@ -61,13 +61,14 @@ export interface StandardWorkout extends Omit<WorkoutDraft, 'adjustments'> {
         zone: Zone;
         pace: PaceRange;
         source: TrainingPaces['source'] | 'daniels-gilbert-1979';
+        evidence?: 'app_rule';
       }[];
     } | null;
     readonly hr_source: {
       readonly basis: HrZones['basis'];
       readonly source: HrZones['source'];
       readonly referenceBpm: number;
-      readonly ranges: readonly { zone: Zone; hr: HrZone }[];
+      readonly ranges: readonly { zone: Zone; hr: HrZone; evidence?: 'app_rule' }[];
     } | null;
     readonly volume_rule: {
       readonly weekDistanceM: number;
@@ -273,7 +274,18 @@ export function qualityWorkout(
     percent === null
       ? Infinity
       : Math.floor((weekDistanceM * percent) / (zone === 'T' && slot.phase === 'base' ? 200 : 100));
-  const sessionLimitM = Math.floor((distanceM * (100 - rules.easyTimePercent)) / 100);
+  const easyPace = pace.paces.easy.slowS;
+  const qualityPace = paceFor(pace, zone).slowS;
+  const qualityTimePercent = 100 - rules.easyTimePercent;
+  // Chừa dưới một giây làm tròn cho mỗi lượt nhanh khi quy ngược từ tỉ lệ thời gian E.
+  const roundingReserve = repetitions * 1000 * rules.easyTimePercent;
+  const sessionLimitM = Math.max(
+    0,
+    Math.floor(
+      (distanceM * easyPace * qualityTimePercent - roundingReserve) /
+        (easyPace * qualityTimePercent + qualityPace * rules.easyTimePercent),
+    ),
+  );
   const repetitionM = Math.min(
     Math.floor(Math.min(weekLimitM, sessionLimitM) / repetitions),
     zone === 'R' ? Math.floor(20_000 / pace.paces.repetition.slowS) : Infinity,
@@ -297,8 +309,9 @@ export function qualityWorkout(
     zone !== 'R',
     segments,
   );
-  const qualityS = repetitions * Math.ceil((repetitionM * paceFor(pace, zone).slowS) / 1000);
-  return session.durationS <= slot.maxMinutes * 60 && qualityS * 4 <= session.durationS
+  const qualityS = repetitions * Math.ceil((repetitionM * qualityPace) / 1000);
+  return session.durationS <= slot.maxMinutes * 60 &&
+    qualityS * 100 <= session.durationS * qualityTimePercent
     ? session
     : null;
 }
@@ -349,13 +362,16 @@ export function traceWorkout(
             zone,
             pace: paceFor(pace, zone),
             source: zone === 'HM' ? ('daniels-gilbert-1979' as const) : pace.paces.source,
+            ...(zone === 'HM' ? { evidence: 'app_rule' as const } : {}),
           },
         ]
       : [],
   );
   const hrRanges = zones.flatMap((zone) => {
     const range = hrFor(hr, zone);
-    return range ? [{ zone, hr: range }] : [];
+    return range
+      ? [{ zone, hr: range, ...(hr?.basis === 'lthr' ? { evidence: 'app_rule' as const } : {}) }]
+      : [];
   });
   const quality = zones.flatMap((zone) => {
     if (zone === 'E') return [];

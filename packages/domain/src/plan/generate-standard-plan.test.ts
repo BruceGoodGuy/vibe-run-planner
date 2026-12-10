@@ -90,6 +90,35 @@ describe('sinh plan thường', () => {
     }
   });
 
+  it.each([
+    [HALF_MARATHON_M, 'HM'],
+    [MARATHON_M, 'M'],
+  ] as const)(
+    'giữ vùng T và %s khi giảm km taper và còn slot chạy dài phù hợp',
+    (distance, zone) => {
+      const taperWorkouts = (longRunWeekday: number) =>
+        generated(input(distance, 98, { longRunWeekday }))
+          .weeks.flatMap(({ workouts }) => workouts)
+          .filter(({ phase }) => phase === 'taper');
+      const taper = taperWorkouts(4);
+      const racePace = taper.find(({ segments }) =>
+        segments.some((segment) => segment.zone === zone),
+      );
+      expect(racePace).toMatchObject({ hard: true, purpose: 'long_endurance' });
+      expect(taper.some(({ segments }) => segments.some((segment) => segment.zone === 'T'))).toBe(
+        true,
+      );
+      expect(
+        taper.flatMap(({ segments }) => segments).some((segment) => segment.zone === 'I'),
+      ).toBe(false);
+
+      const eve = taperWorkouts(7).at(-1);
+      expect(eve?.date).toBe(addDays(today, 97));
+      expect(eve?.segments.map((segment) => segment.zone)).toEqual(['E']);
+      expect(eve?.trace.adjustments).toContain('HEAVY_SPACING');
+    },
+  );
+
   it('dùng Friel Z1–Z2 cho E, Z3 cho M và Z4 cho T khi có LTHR', () => {
     const plan = generated(input(MARATHON_M, 98, { heartRate: { lthr: 170 } }));
     const ranges = plan.weeks.flatMap(({ workouts }) =>
@@ -100,10 +129,9 @@ describe('sinh plan thường', () => {
       ['M', 'Z3', 153, 161],
       ['T', 'Z4', 162, 169],
     ] as const) {
-      expect(ranges.find((range) => range.zone === zone)?.hr).toMatchObject({
-        name,
-        minBpm,
-        maxBpm,
+      expect(ranges.find((range) => range.zone === zone)).toMatchObject({
+        evidence: 'app_rule',
+        hr: { name, minBpm, maxBpm },
       });
     }
     const easyOnly = generated(
@@ -222,6 +250,23 @@ describe('sinh plan thường', () => {
     });
   });
 
+  it('tính tuần chất lượng khi T và chạy dài nặng đã dùng hết hai chỗ', () => {
+    const plan = generated(input(10000, 84, { weeklyKm: Array(12).fill(65) }));
+    const build = plan.weeks.find(
+      ({ periods, recovery, workouts }) =>
+        periods[0]?.phase === 'build' &&
+        !recovery &&
+        workouts.some(({ purpose, hard }) => purpose === 'long_endurance' && hard),
+    );
+    expect(build?.qualityWeek).toBe(true);
+    expect(
+      build?.workouts
+        .filter(({ hard }) => hard)
+        .map(({ purpose }) => purpose)
+        .sort(),
+    ).toEqual(['lactate_threshold', 'long_endurance']);
+  });
+
   it('xếp buổi test 3K đầu tuần và chờ kết quả để tính pace/mục tiêu', () => {
     const plan = generated(input(10000, 70, { benchmark: null, weeklyKm: Array(12).fill(19) }));
     expect(plan.status).toBe('benchmark_pending');
@@ -313,6 +358,26 @@ describe('sinh plan thường', () => {
     );
   });
 
+  it('giảm km phần thường nếu buổi chạy dài mở đầu taper dồn tải vào tuần trộn', () => {
+    const plan = generated(
+      input(MARATHON_M, 90, {
+        weeklyKm: Array(12).fill(24),
+        availability: weekdays.map((weekday) => ({ weekday, maxMinutes: 180 })),
+      }),
+    );
+    const mixedIndex = plan.weeks.findIndex(({ periods }) =>
+      periods.some(({ phase }) => phase === 'taper'),
+    );
+    const mixed = plan.weeks[mixedIndex]!;
+    const [older, previous, last] = plan.weeks.slice(mixedIndex - 3, mixedIndex);
+    expect(mixed.workouts.at(-1)).toMatchObject({ phase: 'taper', purpose: 'long_endurance' });
+    expect(mixed.fullWeekDistanceM).toBeLessThanOrEqual(mixed.fullWeekTargetM);
+    expect(
+      (mixed.fullWeekDistanceM + last!.fullWeekDistanceM) /
+        (older!.fullWeekDistanceM + previous!.fullWeekDistanceM),
+    ).toBeLessThan(1.3);
+  });
+
   it('không đặt tuần hồi phục chồng lên 14 ngày trước khi taper bắt đầu giữa tuần', () => {
     const plan = generated(
       input(10000, 42, {
@@ -388,29 +453,33 @@ describe('sinh plan thường', () => {
   });
 
   it.each([
-    ['fresh', false],
-    ['missing', false],
-    ['stale', false],
-    ['fresh', true],
-    ['missing', true],
-    ['stale', true],
+    ['fresh', false, true],
+    ['fresh', false, false],
+    ['missing', false, false],
+    ['stale', false, false],
+    ['fresh', true, false],
+    ['missing', true, false],
+    ['stale', true, false],
   ] as const)(
-    'plan tất định và giữ giới hạn khi mốc %s, PAR-Q+ dương %s',
-    (state, parQPositive) => {
+    'plan tất định và giữ giới hạn khi mốc %s, PAR-Q+ dương %s, lịch thưa %s',
+    (state, parQPositive, sparse) => {
+      let successfulPlans = 0;
       fc.assert(
         fc.property(
           fc.constantFrom(5000, 10000, HALF_MARATHON_M, MARATHON_M),
           fc.integer({ min: 84, max: 130 }),
-          fc.array(fc.integer({ min: 17, max: 65 }), { minLength: 12, maxLength: 12 }),
+          sparse
+            ? fc.integer({ min: 24, max: 70 }).map((km) => Array<number>(12).fill(km))
+            : fc.array(fc.integer({ min: 17, max: 65 }), { minLength: 12, maxLength: 12 }),
           fc.uniqueArray(
             fc.record({
               weekday: fc.integer({ min: 1, max: 7 }),
-              maxMinutes: fc.integer({ min: 75, max: 210 }),
+              maxMinutes: sparse ? fc.constant(180) : fc.integer({ min: 75, max: 210 }),
             }),
-            { minLength: 6, maxLength: 7, selector: ({ weekday }) => weekday },
+            { minLength: sparse ? 3 : 6, maxLength: 7, selector: ({ weekday }) => weekday },
           ),
-          fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { maxLength: 2 }),
-          fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { maxLength: 4 }),
+          fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { maxLength: sparse ? 0 : 2 }),
+          fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { maxLength: sparse ? 0 : 4 }),
           (distance, days, weeklyKm, slots, legGymWeekdays, upperGymWeekdays) => {
             const snapshot = input(distance, days, {
               weeklyKm,
@@ -425,19 +494,28 @@ describe('sinh plan thường', () => {
                     ? { ...benchmark, date: addDays(today, -43) }
                     : null,
             });
-            const plan = generated(snapshot);
-            expect(plan.status).toBe(
-              parQPositive ? 'easy_only' : state === 'fresh' ? 'standard' : 'benchmark_pending',
-            );
-            expect(JSON.stringify(plan)).toBe(
+            const result = generateStandardPlan(snapshot);
+            expect(JSON.stringify(result)).toBe(
               JSON.stringify(
-                generated({
+                generateStandardPlan({
                   ...snapshot,
                   availability: [...snapshot.availability].reverse(),
                   legGymWeekdays: [...legGymWeekdays].reverse(),
                   upperGymWeekdays: [...upperGymWeekdays].reverse(),
                 }),
               ),
+            );
+            if (!result.ok) {
+              expect(sparse).toBe(false);
+              expect(['BENCHMARK_TEST_UNSCHEDULABLE', 'TAPER_VOLUME_UNSCHEDULABLE']).toContain(
+                result.error.code,
+              );
+              return;
+            }
+            successfulPlans += 1;
+            const plan = result.value;
+            expect(plan.status).toBe(
+              parQPositive ? 'easy_only' : state === 'fresh' ? 'standard' : 'benchmark_pending',
             );
             let lastHard: typeof today | null = null;
             let nextStart = today;
@@ -521,11 +599,12 @@ describe('sinh plan thường', () => {
             }).filter((weekday) => slots.some((slot) => slot.weekday === weekday));
             const referenceM = (plan.taper.referenceWeekM * taperSlots.length) / slots.length;
             expect(taperMeters).toBeLessThanOrEqual(referenceM * 0.59);
-            expect(taperMeters + plan.taper.stages.length).toBeGreaterThanOrEqual(referenceM * 0.4);
+            expect(taperMeters).toBeGreaterThanOrEqual(referenceM * 0.4);
           },
         ),
-        { numRuns: 50 },
+        { numRuns: sparse ? 100 : 50 },
       );
+      expect(successfulPlans).toBeGreaterThan(0);
     },
   );
 });

@@ -248,11 +248,12 @@ function assignQuality(
   const phase = week.periods[0]?.phase;
   const shortWeek = phase === 'base' || week.partial || workouts.length <= 3;
   const raceZone = snapshot.race.distanceM === MARATHON_M ? 'M' : 'HM';
-  const raceSpecificPeak = phase === 'peak' && snapshot.race.distanceM >= HALF_MARATHON_M;
+  const raceSpecificWeek =
+    (phase === 'peak' || phase === 'taper') && snapshot.race.distanceM >= HALF_MARATHON_M;
   const racePacePlaced =
-    raceSpecificPeak &&
-    assignPeakLong(runs, workouts, weekDistanceM, raceZone, pace, snapshot, previousHard);
-  const kinds = shortWeek || raceSpecificPeak ? (['T'] as const) : (['T', 'I'] as const);
+    raceSpecificWeek &&
+    assignRacePaceLong(runs, workouts, weekDistanceM, raceZone, pace, snapshot, previousHard);
+  const kinds = shortWeek || raceSpecificWeek ? (['T'] as const) : (['T', 'I'] as const);
   const hardDates = [
     ...previousHard,
     ...workouts.filter(({ hard }) => hard).map(({ date }) => date),
@@ -291,11 +292,11 @@ function assignQuality(
     if (strides) workouts[index] = strides;
   }
   const heavyLong = workouts.some(({ purpose, hard }) => purpose === 'long_endurance' && hard);
-  if (raceSpecificPeak && !shortWeek) return delivered > 0 && racePacePlaced;
+  if (raceSpecificWeek && !shortWeek) return delivered > 0 && racePacePlaced;
   return delivered > 0 && delivered + Number(heavyLong) >= kinds.length;
 }
 
-function assignPeakLong(
+function assignRacePaceLong(
   runs: readonly RunAllocation[],
   workouts: WorkoutDraft[],
   weekDistanceM: number,
@@ -304,7 +305,7 @@ function assignPeakLong(
   snapshot: PlanPreparationSnapshot,
   previousHard: readonly LocalDate[],
 ): boolean {
-  const index = runs.findIndex(({ slot }) => slot.long && slot.phase === 'peak');
+  const index = runs.findIndex(({ slot }) => slot.long);
   const run = runs[index];
   if (!run) return false;
   const otherHard = workouts.filter((workout, i) => i !== index && workout.hard);
@@ -439,7 +440,12 @@ function allocateTaper(
       pace !== null && !snapshot.parQPositive,
     );
     const stageBaselineM = (referenceWeekM * slots.length) / snapshot.availability.length;
-    const targetM = Math.floor(stageBaselineM * stage.volumeFraction);
+    const stageTargetM = stageBaselineM * stage.volumeFraction;
+    // Giữ ít nhất 40% khối lượng khi làm tròn ở bậc sát cận dưới.
+    const targetM =
+      stage.volumeFraction * 100 === rules.taperMinVolumePercent
+        ? Math.ceil(stageTargetM)
+        : Math.floor(stageTargetM);
     const stageRuns = allocate(slots, targetM, null);
     const stageDistanceM = stageRuns.reduce((sum, run) => sum + run.distanceM, 0);
     if (stageDistanceM < targetM) {
@@ -449,11 +455,10 @@ function allocateTaper(
     totalM += stageDistanceM;
     runs.push(...stageRuns);
   }
-  // Mỗi bậc có thể mất dưới một mét khi làm tròn.
   if (
     totalM === 0 ||
     totalM > (baselineM * rules.taperMaxVolumePercent) / 100 ||
-    totalM + taper.length < (baselineM * rules.taperMinVolumePercent) / 100
+    totalM < (baselineM * rules.taperMinVolumePercent) / 100
   ) {
     return err({ code: 'TAPER_VOLUME_UNSCHEDULABLE', date: taper[0]!.startDate });
   }
@@ -509,13 +514,21 @@ function scheduleWeeks(
       if (!allocated.ok) return allocated;
       taperRuns = allocated.value;
     }
+    const weekTaperRuns = taperRuns.filter(
+      ({ slot }) => slot.date >= week.startDate && slot.date <= week.endDate,
+    );
+    const taperM = weekTaperRuns.reduce((total, run) => total + run.distanceM, 0);
+    const normalBudgetM = Math.max(
+      0,
+      Math.floor((fullWeekTargetM * slots.length) / snapshot.availability.length) - taperM,
+    );
     const hasTest = index === 0 && testDistanceM !== 0;
     let test: ScheduledBenchmark | null = null;
     const runs: RunAllocation[] = [];
     for (const period of week.periods) {
       if (period.phase === 'taper') {
         runs.push(
-          ...taperRuns.filter(
+          ...weekTaperRuns.filter(
             ({ slot }) => slot.date >= period.startDate && slot.date <= period.endDate,
           ),
         );
@@ -530,8 +543,9 @@ function scheduleWeeks(
         previousHard,
         Boolean(pace) && !week.recovery && !snapshot.parQPositive,
       );
-      const budget = Math.floor(
-        (fullWeekTargetM * periodSlots.length) / snapshot.availability.length,
+      const budget = Math.min(
+        Math.floor((fullWeekTargetM * periodSlots.length) / snapshot.availability.length),
+        normalBudgetM,
       );
       if (hasTest) {
         test = scheduleBenchmark(periodSlots, budget, testDistanceM, snapshot, previousHard);
