@@ -217,15 +217,19 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
   if (race.distanceM === MARATHON_M && snapshot.longestRunKm < GOAL_RULES.longRunMinMarathonKm) {
     goalUnavailableReason = 'CRAZY_MARATHON_FINISH_ONLY';
   } else if (pace) {
+    const progressSuppressionReason =
+      taperStart === today
+        ? 'PROGRESS_SUPPRESSED_TAPER_ONLY'
+        : flags.some(({ code }) => code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H')
+          ? 'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH'
+          : undefined;
     const computed = computeGoal(
       {
         benchmark: pace.benchmark,
         race,
         mode: 'crazy',
         training4w: { avgWeeklyKm, longestRunKm: snapshot.longestRunKm },
-        suppressProgress:
-          taperStart === today ||
-          flags.some(({ code }) => code === 'SHORT_SLEEP' || code === 'LEG_GYM_48H'),
+        ...(progressSuppressionReason ? { progressSuppressionReason } : {}),
       },
       acceptedTestDate ?? today,
     );

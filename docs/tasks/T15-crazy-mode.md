@@ -60,3 +60,8 @@ Science-checker: LỆCH SPEC nhẹ (một chỗ). Penn "đồng ý cả 4", Code
 Claude tự làm thêm: test PROGRESS = 0 cho cờ thiếu ngủ, gym chân, nhánh chỉ taper.
 
 Việc phát sinh (ngoài T15, có từ T14): `allocate` áp trần chạy dài 30% cả ở tuần taper, chặt hơn §4 ("trừ tuần taper"); ví dụ golden crazy-22 ngày 03/01 chạy dài 4.514 m. Cần task riêng.
+
+### Sửa lượt 1 (Codex, 2026-12-10)
+
+- Crazy dùng cùng trần chạy dài taper với plan thường. Golden Crazy giữ nguyên vì các ca có bài dài dưới 90 phút. JSON của 84 hồ sơ plan thường trùng từng byte khi đối chiếu trước và sau. Engine giữ v8.
+- Trace `PROGRESS` ghi lý do bằng 0 cho cờ thiếu ngủ, gym chân hoặc lịch chỉ còn taper. Khi cả hai điều kiện cùng đúng, ưu tiên lý do chỉ còn taper. Test kiểm V12, 1–2 ngày tăng tải và mốc V09 bỏ tuần kết thúc đúng ngày hồi phục.

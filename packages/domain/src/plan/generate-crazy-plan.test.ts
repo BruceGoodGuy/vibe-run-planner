@@ -132,6 +132,9 @@ describe('Crazy mode · T15', () => {
       goal: { daysToRace: 22 },
     });
     expect(plan.weeks[0]?.workouts[0]).toMatchObject({ date: '2026-12-20', purpose: 'recovery' });
+    expect(plan.weeks[0]!.endDate).toBe('2026-12-20');
+    expect(plan.weeks[0]!.fullWeekDistanceM).not.toBe(plan.weeks[1]!.fullWeekDistanceM);
+    expect(plan.taper.referenceWeekM).toBe(plan.weeks[1]!.fullWeekDistanceM);
     expect(validatePlan(plan, snapshot, ready).approvable).toBe(true);
   });
 
@@ -194,6 +197,67 @@ describe('Crazy mode · T15', () => {
         input(24, HALF_MARATHON_M, { benchmark: { ...benchmark, ...flagged } }),
       );
       expect(plan.benchmark).toMatchObject({ status: 'reuse', recommendedChoice: 'retest' });
+    },
+  );
+
+  it.each([{ sleepHoursNightBefore: 5 }, { legGymWithin48h: true }])(
+    'ghi lý do tiến bộ bằng 0 khi dùng lại mốc có cờ %j',
+    (flagged) => {
+      const snapshot = input(24, HALF_MARATHON_M, { benchmark: { ...benchmark, ...flagged } });
+      const plan = generated(snapshot);
+      expect(plan.goal?.steps.find(({ code }) => code === 'PROGRESS')).toMatchObject({
+        deltaS: 0,
+        inputs: { capFraction: 0, suppressionReason: 'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH' },
+      });
+      expect(CrazyPlanPreviewSchema.parse(plan)).toEqual(plan);
+      expect(
+        validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V12'),
+      ).toMatchObject({
+        status: 'pass',
+      });
+    },
+  );
+
+  it.each([6, 10])('ghi lý do tiến bộ bằng 0 khi cả lịch %s ngày chỉ còn taper', (days) => {
+    const snapshot = input(days);
+    const plan = generated(snapshot);
+    expect(plan.goal?.steps.find(({ code }) => code === 'PROGRESS')).toMatchObject({
+      deltaS: 0,
+      inputs: { capFraction: 0, suppressionReason: 'PROGRESS_SUPPRESSED_TAPER_ONLY' },
+    });
+    expect(CrazyPlanPreviewSchema.parse(plan)).toEqual(plan);
+    expect(
+      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V12'),
+    ).toMatchObject({
+      status: 'pass',
+    });
+  });
+
+  it.each([11, 12])('vẫn tính tiến bộ khi còn 1–2 ngày tăng tải trong lịch %s ngày', (days) => {
+    const progress = generated(input(days)).goal?.steps.find(({ code }) => code === 'PROGRESS');
+    expect(progress).toMatchObject({ inputs: { capFraction: 0.005 } });
+    expect(progress?.deltaS).toBeLessThan(0);
+    expect(progress?.inputs).not.toHaveProperty('suppressionReason');
+  });
+
+  it.each([
+    [HALF_MARATHON_M, 55, 150],
+    [MARATHON_M, 65, 180],
+  ])(
+    'chạy dài taper cự ly %s có thể vượt 90 phút trong giới hạn cự ly',
+    (distance, weeklyKm, capMinutes) => {
+      const snapshot = input(6, distance, {
+        longestRunKm: 26,
+        weeklyKm: Array<number>(12).fill(weeklyKm),
+        availability: [{ weekday: 7, maxMinutes: 220 }],
+      });
+      const plan = generated(snapshot);
+      const longRun = plan.weeks
+        .flatMap(({ workouts }) => workouts)
+        .find(({ phase, purpose }) => phase === 'taper' && purpose === 'long_endurance');
+      expect(longRun?.durationS).toBeGreaterThan(90 * 60);
+      expect(longRun?.durationS).toBeLessThanOrEqual(capMinutes * 60);
+      expect(validatePlan(plan, snapshot, ready).approvable).toBe(true);
     },
   );
 

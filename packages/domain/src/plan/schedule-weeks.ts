@@ -340,7 +340,6 @@ function allocateTaper(
   longMaxMinutes: number | null,
   previousHard: readonly LocalDate[],
   rules: ScheduleRules,
-  allowHeavyLong: boolean,
 ): Result<RunAllocation[], ScheduleError> {
   const runs: RunAllocation[] = [];
   let baselineM = 0;
@@ -360,7 +359,7 @@ function allocateTaper(
       pace,
       longMaxMinutes,
       previousHard,
-      allowHeavyLong && pace !== null && !snapshot.parQPositive,
+      pace !== null && !snapshot.parQPositive,
       rules,
     );
     const stageBaselineM = (referenceWeekM * slots.length) / snapshot.availability.length;
@@ -445,7 +444,6 @@ export function scheduleWeeks(
         longMaxMinutes,
         previousHard,
         rules,
-        !crazy,
       );
       if (!allocated.ok) return allocated;
       taperRuns = allocated.value;

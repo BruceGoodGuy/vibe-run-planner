@@ -28,6 +28,7 @@ export {
   type GoalLevel,
   type GoalMode,
   type GoalNoteCode,
+  type GoalProgressSuppressionReason,
   type GoalSourceId,
   type GoalStep,
   type GoalStepCode,
