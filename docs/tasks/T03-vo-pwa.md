@@ -25,8 +25,8 @@ App cài được lên màn hình chính iPhone, mở offline được, có cơ 
 ## Tiêu chí nghiệm thu
 - [ ] Cả 7 test trong `docs/PWA.md` đều xanh (test 4 để `skip` có ghi chú, bật ở T31)
 - [ ] App shell mở được khi offline trên profile iPhone
-- [x] `pnpm check` và `pnpm test:e2e` xanh
-- [x] Qua `security-reviewer`
+- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [ ] Qua `security-reviewer`
 
 ## Test bắt buộc
 - `e2e/pwa.spec.ts` theo `docs/PWA.md`
@@ -55,4 +55,21 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - UI review đạt ở 430 × 932, 375 × 812 và 1280 × 900. Axe sạch ở cả 12 trạng thái soát. Ảnh đối chiếu lưu cục bộ trong `coverage/t03-ui/`.
 - Security review đạt. E2E bảo mật, Gitleaks và Semgrep trên phần thay đổi đều xanh. OSV quét trực tiếp lockfile, không có phát hiện mới ngoài ngoại lệ esbuild đã duyệt ở T08.
 - `@vite-pwa/assets-generator` 2.0.0 (MIT) cài được theo policy hiện có. `vite-plugin-pwa` 2.0.0 tương thích Vite 8, nhưng `workbox-build` 7.4.1 kéo `@trickfilm400/rollup-plugin-off-main-thread` 3.0.0-pre1 và pnpm báo hạ cấp mức tin cậy. Auto-review từ chối lệnh cài trực tiếp các module Workbox vì cần duyệt riêng.
-- **CHỜ PENN:** Penn có duyệt dùng Service Worker API chuẩn để hoàn tất mở lại offline, cache fixture Hôm nay và luồng cập nhật có xác nhận trong T03 khi Workbox đang bị trust policy chặn không?
+- ~~CHỜ PENN: dùng Service Worker API chuẩn thay Workbox?~~ Đã trả lời bên dưới.
+
+### Penn duyệt service worker viết tay ngày 2026-12-10
+
+- Penn: "đồng ý cả 3" (Claude đề xuất khi review PR #21: viết tay bằng Service Worker API chuẩn, không cài `vite-plugin-pwa`/Workbox, không nới trust policy của pnpm). Không thêm thư viện nào.
+- Claude làm tiếp T03 (Codex dừng ở lượt 1).
+
+### Thực hiện lượt 2 ngày 2026-12-10 (Claude)
+
+- `apps/app/src/web/pwa/sw-core.ts`: lõi có unit test (17 ca, chạy trong workerd). `sw.ts` chỉ nối sự kiện. Plugin `apps/app/build/service-worker.ts` build `/sw.js`, sinh danh sách precache và phiên bản (SHA-256 của bản build), báo lỗi build nếu `sw.js` import chunk khác.
+- Chiến lược: precache app shell (`index.html` lưu dưới khoá `/` để tránh chuyển hướng), cache có phiên bản, xoá bản cũ khi kích hoạt. Điều hướng trả app shell. `/api/today`, `/api/plans/active` network-first, chỉ lưu khi server không gửi `no-store` (mặc định của `/api/*`, nên T03 chưa lưu dữ liệu thật nào; T25/T26/T31 bật bằng header). 401/403 hoặc đăng xuất thì xoá cache dữ liệu. Font và icon stale-while-revalidate. Mọi API khác, request khác GET hay khác origin đi thẳng ra mạng.
+- Không `skipWaiting` khi cài, không `clients.claim()`. Banner "Có bản mới, cập nhật?" có nút Cập nhật và Để sau; chỉ reload sau khi bấm Cập nhật.
+- Mở app khi offline (`/api/account/me` lỗi mạng) hiện khung Hôm nay với banner offline thay vì màn đăng nhập; có mạng lại thì tự hỏi lại phiên.
+- Banner offline vẫn là "Đang offline.": chưa có dữ liệu cache để ghi giờ. Thêm "dữ liệu lúc HH:MM" ở T31 (đọc header `Date` của response đã lưu).
+- Sửa theo review PR #21: vùng offline luôn có `role="status"`; "Chưa khả dụng" của tab không còn `aria-hidden` (tên đọc là "Plan Chưa khả dụng"); thêm ca gợi ý iOS không bấm Đã hiểu; comment cho `--app-safe-area-bottom`; `e2e/auth.spec.ts` lọc vùng status theo câu.
+- E2E: ca 2, 3, 5, 6 của docs/PWA.md, thêm ca Để sau; ca 4 `test.skip` cho T31. Giới hạn môi trường test: Playwright WebKit không chặn được request đi qua service worker, nên `signInForTest` (gắn cookie bằng `context.route`) không giữ phiên sau khi trang do SW điều khiển. Ca 3 kiểm lời chào sau khi có mạng lại chỉ trên Chromium; ca 5 kiểm theo đường dẫn nên chạy cả hai.
+- `docs/PWA.md`: sửa dòng Service worker và Không bao giờ cache cho khớp cách làm mới.
+

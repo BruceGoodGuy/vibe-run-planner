@@ -29,7 +29,12 @@ export function useServiceWorker() {
       });
     };
     const check = () => {
-      if (document.visibilityState === 'visible') void registration?.update().catch(() => {});
+      if (document.visibilityState !== 'visible' || !registration) return;
+      const reg = registration;
+      void reg.update().then(
+        () => offer(reg.waiting),
+        () => {},
+      );
     };
 
     container
@@ -39,6 +44,8 @@ export function useServiceWorker() {
         registration = reg;
         offer(reg.waiting);
         reg.addEventListener('updatefound', onUpdateFound);
+        // Trình duyệt có thể đã bắt đầu cập nhật trước khi register() resolve: updatefound đã qua.
+        if (reg.installing) onUpdateFound();
       })
       .catch(() => {
         // Không đăng ký được (chế độ riêng tư, bị chặn): app vẫn chạy, chỉ không có offline.
@@ -55,6 +62,8 @@ export function useServiceWorker() {
 
   const update = useCallback(() => {
     if (!waiting) return;
+    // Bản chờ đã bị thay hoặc đã được tab khác kích hoạt: controllerchange có thể không tới.
+    if (waiting.state !== 'installed') return window.location.reload();
     navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
       once: true,
     });

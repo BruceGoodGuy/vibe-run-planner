@@ -284,6 +284,8 @@ test('service worker đăng ký, kích hoạt và precache có index.html', asyn
   const precached = caches[shells[0]!]!;
   expect(precached).toContain('/'); // index.html lưu dưới khoá `/`
   expect(precached).toContain('/manifest.webmanifest');
+  // Lần cài đầu (chưa có controller) không phải bản mới: không hiện banner cập nhật.
+  await expect(page.getByRole('region', { name: 'Bản mới' })).toBeHidden();
   expect(precached.some((path) => /^\/assets\/index-[\w-]+\.js$/.test(path))).toBe(true);
   expect(precached.some((path) => /^\/assets\/index-[\w-]+\.css$/.test(path))).toBe(true);
 });
@@ -291,6 +293,7 @@ test('service worker đăng ký, kích hoạt và precache có index.html', asyn
 test('offline rồi tải lại: khung Hôm nay hiện từ cache, có banner offline', async ({
   page,
   context,
+  browserName,
 }) => {
   // Dữ liệu bài hôm nay (network-first cho /api/today) kiểm bằng fixture trong
   // apps/app/src/web/pwa/sw-core.test.ts; màn Hôm nay thật và route thuộc T25/T31.
@@ -305,18 +308,37 @@ test('offline rồi tải lại: khung Hôm nay hiện từ cache, có banner of
   await expect(heading).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Đang offline.' })).toBeVisible();
-  await expect(page.getByText('Chưa tải được dữ liệu vì đang offline.')).toBeVisible();
+  await expect(page.getByText('Chưa kết nối được máy chủ.', { exact: false })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
   // Có mạng lại: app tự hỏi lại máy chủ, rời khung offline mà không cần người dùng tải lại.
   await context.setOffline(false);
-  await expect(page.getByText('Chưa tải được dữ liệu vì đang offline.')).toBeHidden();
+  await expect(page.getByText('Chưa kết nối được máy chủ.', { exact: false })).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: 'Đang offline.' })).toBeHidden();
   // WebKit: signInForTest gắn cookie bằng context.route, mà Playwright WebKit không chặn được
-  // request đi qua service worker, nên phiên chỉ kiểm được trên Chromium.
-  if (context.browser()?.browserType().name() !== 'webkit') {
+  // request đi qua service worker, nên sau khi có mạng lại WebKit thấy 401 và về màn đăng nhập.
+  if (browserName === 'webkit') {
+    await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
+  } else {
     await expect(page.getByText('Xin chào, Kiểm thử offline.')).toBeVisible();
   }
+});
+
+test('máy báo có mạng nhưng không tới được máy chủ: khung offline có nút Thử lại', async ({
+  page,
+}) => {
+  // Trang chưa do service worker điều khiển nên page.route chặn được trên cả hai trình duyệt.
+  await page.route('**/api/account/me', (route) => route.abort('connectionrefused'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Hôm nay' })).toBeVisible();
+  await expect(page.getByText('Chưa kết nối được máy chủ.', { exact: false })).toBeVisible();
+  // Máy vẫn báo có mạng: không hiện banner "Đang offline." sai sự thật.
+  await expect(page.getByRole('status').filter({ hasText: 'Đang offline.' })).toBeHidden();
+  await expectNoSeriousA11yViolations(page);
+
+  await page.unroute('**/api/account/me');
+  await page.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
 });
 
 test.skip('tạo check-in khi offline, có mạng lại thì gửi đúng một lần', () => {

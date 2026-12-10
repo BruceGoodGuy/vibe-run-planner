@@ -39,7 +39,9 @@ export function PwaNotices({
           aria-label="Bản mới"
           className="text-ink [&_:focus-visible]:outline-cobalt"
         >
-          <p className="m-0 text-sm">Có bản mới, cập nhật?</p>
+          <p role="status" className="m-0 text-sm">
+            Có bản mới, cập nhật?
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={update}>Cập nhật</Button>
             <Button variant="secondary" onClick={dismissUpdate}>

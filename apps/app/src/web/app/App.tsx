@@ -20,6 +20,8 @@ import {
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 
 const SECURITY_PATH = '/settings/security';
+/** Hẹn giờ hỏi lại máy chủ khi đang ở khung offline: 5 s, 15 s, rồi mỗi phút. */
+const RETRY_DELAYS_MS = [5_000, 15_000, 60_000];
 const tabs: ReadonlyArray<TabItem> = [
   { href: '/', label: 'Hôm nay', icon: <IconHome /> },
   { href: '/plans', label: 'Plan', icon: <IconCalendar />, disabled: true },
@@ -81,13 +83,35 @@ export function App() {
     };
   }, []);
 
-  // Có mạng lại sau khi mở app offline: hỏi lại máy chủ để biết đã đăng nhập chưa.
+  // Không tới được máy chủ: hỏi lại khi có mạng, khi app quay lại màn hình và theo hẹn giờ lùi
+  // dần (máy có thể vẫn báo có mạng, ví dụ Wi-Fi cần đăng nhập, nên không chờ mỗi sự kiện online).
   const offlineView = view.kind === 'offline';
   useEffect(() => {
     if (!offlineView) return;
-    const onOnline = () => void refresh();
-    window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
+    const retry = () => void refresh();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') retry();
+    };
+    let attempt = 0;
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(
+        () => {
+          attempt += 1;
+          retry();
+          schedule();
+        },
+        RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)],
+      );
+    };
+    schedule();
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [offlineView, refresh]);
 
   const signedIn = useCallback(() => {
@@ -125,7 +149,8 @@ export function App() {
       <LoginScreen onSignedIn={signedIn}>{notices}</LoginScreen>
     );
   }
-  const inSettings = path === SECURITY_PATH;
+  // Khung offline không có phiên: luôn hiện Hôm nay, không dựng màn Cài đặt.
+  const inSettings = path === SECURITY_PATH && view.kind !== 'offline';
 
   return (
     <div className="app-shell flex min-h-[100dvh] flex-col">
@@ -139,8 +164,11 @@ export function App() {
             {view.kind === 'offline' ? (
               <Card as="div">
                 <p className="m-0 text-base text-ink-2">
-                  Chưa tải được dữ liệu vì đang offline. App sẽ tự tải lại khi có mạng.
+                  Chưa kết nối được máy chủ. App sẽ tự thử lại khi có mạng.
                 </p>
+                <Button variant="secondary" className="self-start" onClick={() => void refresh()}>
+                  Thử lại
+                </Button>
               </Card>
             ) : (
               <Card as="div">

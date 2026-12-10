@@ -131,6 +131,13 @@ describe('canStore', () => {
     expect(canStore(json({ a: 1 }, { 'Cache-Control': 'private, NO-STORE' }))).toBe(false);
     expect(canStore(json({ a: 1 }, { 'Set-Cookie': 'sid=x' }))).toBe(false);
     expect(canStore(new Response('lỗi', { status: 500 }))).toBe(false);
+    // Response sau chuyển hướng hoặc opaque (khác origin) không được lưu.
+    const redirected = json({ a: 1 });
+    Object.defineProperty(redirected, 'redirected', { value: true });
+    expect(canStore(redirected)).toBe(false);
+    const opaque = json({ a: 1 });
+    Object.defineProperty(opaque, 'type', { value: 'opaque' });
+    expect(canStore(opaque)).toBe(false);
   });
 });
 
@@ -184,18 +191,21 @@ describe('createServiceWorker', () => {
     expect(stores.get(DATA_CACHE)?.size ?? 0).toBe(0);
   });
 
-  it('network-first: server trả 401 thì xoá toàn bộ dữ liệu đã lưu', async () => {
-    let status = 200;
-    const { sw, stores } = setup(() =>
-      Promise.resolve(status === 200 ? json({ bai: 'x' }) : new Response(null, { status })),
-    );
-    await sw.handle(new Request(`${ORIGIN}/api/plans/active`))!.response;
-    expect(stores.has(DATA_CACHE)).toBe(true);
-    status = 401;
-    const res = await sw.handle(new Request(`${ORIGIN}/api/plans/active`))!.response;
-    expect(res.status).toBe(401);
-    expect(stores.has(DATA_CACHE)).toBe(false);
-  });
+  it.each([401, 403])(
+    'network-first: server trả %i thì xoá toàn bộ dữ liệu đã lưu',
+    async (code) => {
+      let status = 200;
+      const { sw, stores } = setup(() =>
+        Promise.resolve(status === 200 ? json({ bai: 'x' }) : new Response(null, { status })),
+      );
+      await sw.handle(new Request(`${ORIGIN}/api/plans/active`))!.response;
+      expect(stores.has(DATA_CACHE)).toBe(true);
+      status = code;
+      const res = await sw.handle(new Request(`${ORIGIN}/api/plans/active`))!.response;
+      expect(res.status).toBe(code);
+      expect(stores.has(DATA_CACHE)).toBe(false);
+    },
+  );
 
   it('network-first: mất mạng và chưa có bản lưu thì báo lỗi mạng', async () => {
     const { sw } = setup(offline);
