@@ -2,6 +2,7 @@ import {
   err,
   GOAL_INPUT_LIMITS,
   ok,
+  RACE_HEAT_FORECAST_RANGE_C,
   type GoalBreakdown,
   type GoalCondition,
   type GoalLevel,
@@ -78,7 +79,46 @@ export const GOAL_RULES = {
   /** Spec §3.2: chạy dài nhất dưới 75% cự ly HM, hoặc dưới 24 km cho marathon, thì ghi chú. */
   longRunMinFractionHm: 0.75,
   longRunMinMarathonKm: 24,
+  /** T33, spec §3.5. Cự ly đã đối chiếu và hệ số suy ra từ VDOT O2. */
+  heatForecastDistancesM: [5000, 10000, HALF_MARATHON_M] as readonly number[],
+  heatForecastDivisor: 360,
 } as const;
+
+function forecastHeatStep(
+  { distanceM, forecastTemperatureC }: GoalInput['race'],
+  baseTimeS: number,
+  notes: GoalNoteCode[],
+): GoalStep {
+  const { min, max } = RACE_HEAT_FORECAST_RANGE_C;
+  if (
+    forecastTemperatureC !== undefined &&
+    forecastTemperatureC >= min &&
+    GOAL_RULES.heatForecastDistancesM.includes(distanceM)
+  ) {
+    if (forecastTemperatureC > max) notes.push('RACE_HEAT_OUTSIDE_MODEL');
+    const appliedTemperatureC = Math.min(forecastTemperatureC, max);
+    return {
+      code: 'HEAT_FORECAST',
+      deltaS: Math.round(
+        (baseTimeS * (appliedTemperatureC - min)) / GOAL_RULES.heatForecastDivisor,
+      ),
+      inputs: { forecastTemperatureC, baseTimeS },
+      source: 'vdot-o2',
+      evidence: 'app_rule',
+    };
+  }
+
+  if (forecastTemperatureC !== undefined && forecastTemperatureC > min) {
+    notes.push('RACE_HEAT_OUTSIDE_MODEL');
+  }
+  return {
+    code: 'HEAT_NOT_APPLIED',
+    deltaS: 0,
+    inputs: { forecastTemperatureC: forecastTemperatureC ?? null },
+    source: 'app-rule',
+    evidence: 'app_rule',
+  };
+}
 
 /** Giây mỗi km, làm tròn lên (spec §3.1). Nhân 2 để cự ly HM (21097,5 m) thành số nguyên. */
 export function paceSPerKm(timeS: number, distanceM: number): number {
@@ -209,7 +249,7 @@ function conversionSteps(input: GoalInput, notes: GoalNoteCode[]): Result<GoalSt
  * ở nhiều múi giờ, không cố định một múi).
  *
  * Thứ tự: quy đổi (Riegel k = 1,07 tới HM; Vickers & Vertosick Model 1 cho marathon; làm tròn lên
- * tới giây) → sức bền HM (không cộng, chỉ ghi chú) → nhiệt (không hiệu chỉnh, 0 s) → tiến bộ có
+ * tới giây) → sức bền HM (không cộng, chỉ ghi chú) → dự báo nhiệt ngày đua → tiến bộ có
  * trần (làm tròn xuống tới giây). Taper không cộng thêm (spec §3.4, Penn 2026-12-08).
  */
 export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBreakdown, GoalError> {
@@ -234,6 +274,7 @@ export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBrea
 
   if (forecast === undefined) notes.push('RACE_FORECAST_UNKNOWN');
   else if (forecast > BENCHMARK_RULES.maxTemperatureC) notes.push('RACE_FORECAST_HOT');
+  const heat = forecastHeatStep(race, conversionS, notes);
 
   const capFraction = progressCapFraction(mode, daysToRace);
   if (capFraction === 0) notes.push('PROGRESS_RULE_PENDING');
@@ -241,22 +282,13 @@ export function computeGoal(input: GoalInput, today: LocalDate): Result<GoalBrea
   // (làm tròn 5 s làm phần tiến bộ nhảy 5 s một lần, phá tính đơn điệu).
   const progressS = Math.floor(conversionS * capFraction);
 
-  steps.push(
-    {
-      code: 'HEAT_NOT_APPLIED',
-      deltaS: 0,
-      inputs: { forecastTemperatureC: forecast ?? null },
-      source: 'app-rule',
-      evidence: 'app_rule',
-    },
-    {
-      code: 'PROGRESS',
-      deltaS: progressS === 0 ? 0 : -progressS,
-      inputs: { capFraction, daysToRace, mode },
-      source: 'app-rule',
-      evidence: 'app_rule',
-    },
-  );
+  steps.push(heat, {
+    code: 'PROGRESS',
+    deltaS: progressS === 0 ? 0 : -progressS,
+    inputs: { capFraction, daysToRace, mode },
+    source: 'app-rule',
+    evidence: 'app_rule',
+  });
   const targetTimeS = steps.reduce((sum, s) => sum + s.deltaS, 0);
 
   return ok({
