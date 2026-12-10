@@ -24,6 +24,7 @@ export const STANDARD_PLAN_RULES = {
   legGymStopDays: 7,
   heavyGapDays: 2,
   heavyLongMinutes: 90,
+  unpacedEasyMaxMinutes: 60,
   easyTimePercent: 75,
   taperMinVolumePercent: 40,
   taperMaxVolumePercent: 59,
@@ -63,21 +64,20 @@ export function taperStages(raceDate: LocalDate, days: number): TrainingPeriod[]
   ];
 }
 
-function weeksBeforeTaper(today: LocalDate, taperStart: LocalDate): number {
-  return Math.ceil((daysBetween(today, taperStart) + weekdayIndex(today)) / 7);
-}
-
 export function* planCalendar(
   snapshot: PlanPreparationSnapshot,
   taper: readonly TrainingPeriod[],
   easyOnly: boolean,
 ): Generator<CalendarWeek> {
   const taperStart = taper[0]!.startDate;
-  const trainingWeeks = weeksBeforeTaper(snapshot.today, taperStart);
+  const trainingWeeks = Math.floor(daysBetween(snapshot.today, taperStart) / 7);
   const rules = STANDARD_PLAN_RULES;
   const build = Math.max(1, Math.floor((trainingWeeks * rules.buildPercent) / 100));
   const peak = Math.max(1, Math.floor((trainingWeeks * rules.peakPercent) / 100));
-  const base = trainingWeeks - build - peak;
+  // Giữ tuần lịch trọn trong từng giai đoạn. Hai phần tuần cụt đi cùng giai đoạn kề.
+  const lastFullWeekBoundary = addDays(taperStart, -weekdayIndex(taperStart));
+  const peakStart = addDays(lastFullWeekBoundary, -peak * 7);
+  const buildStart = addDays(peakStart, -build * 7);
 
   for (let index = 0; ; index += 1) {
     const week = trainingWeek(snapshot, index);
@@ -86,7 +86,8 @@ export function* planCalendar(
       !easyOnly &&
       (index + 1) % rules.recoveryCycle === 0 &&
       daysBetween(week.endDate, taperStart) > rules.recoveryFreeWeeksBeforeTaper * 7;
-    const phase = index < base ? 'base' : index < base + build ? 'build' : 'peak';
+    const phase =
+      week.startDate < buildStart ? 'base' : week.startDate < peakStart ? 'build' : 'peak';
     const periods: TrainingPeriod[] = [];
     if (week.startDate < taperStart) {
       periods.push({

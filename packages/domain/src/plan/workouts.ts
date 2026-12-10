@@ -128,9 +128,14 @@ function paceFor({ paces }: PaceContext, zone: Exclude<Zone, 'test'>): PaceRange
 
 function hrFor(hr: HrZones | null, zone: Zone): HrZone | undefined {
   if (!hr) return undefined;
-  const friel = { E: 'Z1', M: 'Z3', T: 'Z4' } as const;
   if (zone !== 'E' && zone !== 'M' && zone !== 'T') return undefined;
-  return hr.zones.find(({ name }) => name === (hr.basis === 'lthr' ? friel[zone] : zone));
+  if (hr.basis === 'hrmax') return hr.zones.find(({ name }) => name === zone);
+  if (zone !== 'E') return hr.zones.find(({ name }) => name === (zone === 'M' ? 'Z3' : 'Z4'));
+  const lower = hr.zones.find(({ name }) => name === 'Z1');
+  const upper = hr.zones.find(({ name }) => name === 'Z2');
+  return lower && upper
+    ? { ...lower, name: 'Z1–Z2', pctMax: upper.pctMax, maxBpm: upper.maxBpm }
+    : undefined;
 }
 
 export function easySegment(
@@ -177,10 +182,11 @@ export function easyWorkout(
   hr: HrZones | null,
   recovery: boolean,
   easyOnly: boolean,
+  unpacedDurationMinutes: number,
 ): WorkoutDraft {
   const durationS = pace
     ? Math.ceil((distanceM * pace.paces.easy.slowS) / 1000)
-    : slot.maxMinutes * 60;
+    : unpacedDurationMinutes * 60;
   const purpose = recovery ? 'recovery' : slot.long ? 'long_endurance' : 'aerobic_endurance';
   const hard = slot.long && durationS > rules.heavyLongMinutes * 60;
   const adjustments =
@@ -284,7 +290,13 @@ export function qualityWorkout(
     segments.push(pacedSegment(zone, repetitionM, pace));
   }
   segments.push(pacedSegment('E', easyM - (repetitions + 1) * unitM, pace));
-  const session = workout(slot, distanceM, PURPOSE_BY_ZONE[zone], zone !== 'R', segments);
+  const session = workout(
+    slot,
+    distanceM,
+    slot.long ? 'long_endurance' : PURPOSE_BY_ZONE[zone],
+    zone !== 'R',
+    segments,
+  );
   const qualityS = repetitions * Math.ceil((repetitionM * paceFor(pace, zone).slowS) / 1000);
   return session.durationS <= slot.maxMinutes * 60 && qualityS * 4 <= session.durationS
     ? session
@@ -404,6 +416,7 @@ export function traceWorkout(
         'V06',
         ...(draft.hard || adjustments.includes('HEAVY_SPACING') ? ['V07'] : []),
         ...(draft.hard || adjustments.includes('LEG_GYM') ? ['V08'] : []),
+        ...(draft.phase === 'taper' ? ['V09'] : []),
         'V10',
         'V11',
         ...(zones.includes('T') || zones.includes('I') ? ['V14'] : []),

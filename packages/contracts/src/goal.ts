@@ -110,6 +110,7 @@ export type GoalStepCode = GoalStep['code'];
 export const GoalConditionSchema = z.discriminatedUnion('code', [
   z.strictObject({ code: z.literal('COMPLETE_KEY_SESSIONS') }),
   z.strictObject({ code: z.literal('COMPLETE_LONG_RUN') }),
+  // Đọc điều kiện nhiệt của các plan đã lưu từ engine v3.
   z.strictObject({ code: z.literal('RACE_TEMPERATURE_AT_MOST'), maxC: z.number() }),
   z.strictObject({ code: z.literal('HEALTHY_TAPER') }),
 ]);

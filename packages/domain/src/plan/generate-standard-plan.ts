@@ -49,6 +49,7 @@ interface ScheduledWeek extends Omit<CalendarWeek, 'slots'> {
 
 export interface StandardPlanWeek extends ScheduledWeek {
   readonly workouts: readonly StandardWorkout[];
+  readonly trace: { readonly rules: readonly ['V04'] };
 }
 
 export interface StandardPlan {
@@ -99,6 +100,13 @@ interface WeekDraft extends ScheduledWeek {
 interface RunAllocation {
   readonly slot: RunSlot;
   distanceM: number;
+}
+
+interface ScheduledBenchmark {
+  readonly date: LocalDate;
+  readonly distanceM: 3000 | 5000;
+  readonly timeS: number;
+  readonly runs: RunAllocation[];
 }
 
 function gymSchedule(week: CalendarWeek, snapshot: PlanPreparationSnapshot): ScheduledWeek['gym'] {
@@ -193,6 +201,40 @@ function allocate(
   return runs;
 }
 
+function unpacedEasyLimit(runs: readonly RunAllocation[], testDate?: LocalDate): number {
+  const long = runs.find(({ slot }) => slot.long && slot.date !== testDate);
+  return Math.min(rules.unpacedEasyMaxMinutes, long?.slot.maxMinutes ?? Infinity);
+}
+
+function unpacedMinutes(slot: RunSlot, easyLimit: number, testDate?: LocalDate): number {
+  return slot.long || slot.date === testDate
+    ? slot.maxMinutes
+    : Math.min(slot.maxMinutes, easyLimit);
+}
+
+function scheduleBenchmark(
+  slots: readonly RunSlot[],
+  budgetM: number,
+  distanceM: 3000 | 5000,
+  snapshot: PlanPreparationSnapshot,
+  previousHard: readonly LocalDate[],
+): ScheduledBenchmark | null {
+  if (budgetM <= distanceM) return null;
+  for (const slot of slots) {
+    const { date } = slot;
+    if (placementAdjustment(date, previousHard, snapshot)) continue;
+    const runs = allocate(slots, budgetM, { date, distanceM }).filter((run) => run.distanceM > 0);
+    const easyLimit = unpacedEasyLimit(runs, date);
+    const weeklyS = runs.reduce(
+      (sum, run) => sum + unpacedMinutes(run.slot, easyLimit, date) * 60,
+      0,
+    );
+    const timeS = benchmarkTimeBudgetS(slot, distanceM, weeklyS);
+    if (timeS !== null) return { date, distanceM, timeS, runs };
+  }
+  return null;
+}
+
 function assignQuality(
   runs: readonly { slot: RunSlot; distanceM: number }[],
   workouts: WorkoutDraft[],
@@ -204,16 +246,13 @@ function assignQuality(
 ): boolean {
   if (week.recovery) return false;
   const phase = week.periods[0]?.phase;
-  const secondary =
-    phase === 'build' || snapshot.race.distanceM < HALF_MARATHON_M
-      ? 'I'
-      : snapshot.race.distanceM === MARATHON_M
-        ? 'M'
-        : 'HM';
-  const kinds =
-    phase === 'base' || week.partial || workouts.length <= 3
-      ? (['T'] as const)
-      : (['T', secondary] as const);
+  const shortWeek = phase === 'base' || week.partial || workouts.length <= 3;
+  const raceZone = snapshot.race.distanceM === MARATHON_M ? 'M' : 'HM';
+  const raceSpecificPeak = phase === 'peak' && snapshot.race.distanceM >= HALF_MARATHON_M;
+  const racePacePlaced =
+    raceSpecificPeak &&
+    assignPeakLong(runs, workouts, weekDistanceM, raceZone, pace, snapshot, previousHard);
+  const kinds = shortWeek || raceSpecificPeak ? (['T'] as const) : (['T', 'I'] as const);
   const hardDates = [
     ...previousHard,
     ...workouts.filter(({ hard }) => hard).map(({ date }) => date),
@@ -252,7 +291,36 @@ function assignQuality(
     if (strides) workouts[index] = strides;
   }
   const heavyLong = workouts.some(({ purpose, hard }) => purpose === 'long_endurance' && hard);
+  if (raceSpecificPeak && !shortWeek) return delivered > 0 && racePacePlaced;
   return delivered > 0 && delivered + Number(heavyLong) >= kinds.length;
+}
+
+function assignPeakLong(
+  runs: readonly RunAllocation[],
+  workouts: WorkoutDraft[],
+  weekDistanceM: number,
+  zone: 'M' | 'HM',
+  pace: PaceContext,
+  snapshot: PlanPreparationSnapshot,
+  previousHard: readonly LocalDate[],
+): boolean {
+  const index = runs.findIndex(({ slot }) => slot.long && slot.phase === 'peak');
+  const run = runs[index];
+  if (!run) return false;
+  const otherHard = workouts.filter((workout, i) => i !== index && workout.hard);
+  if (otherHard.length >= 2) return false;
+  const { slot, distanceM } = run;
+  const hardDates = [...previousHard, ...otherHard.map(({ date }) => date)];
+  const reason = placementAdjustment(slot.date, hardDates, snapshot);
+  const quality = reason ? null : qualityWorkout(slot, distanceM, weekDistanceM, zone, pace);
+  if (!quality) {
+    const adjustments = workouts[index]!.adjustments;
+    const adjustment = reason ?? 'LIMITED_VOLUME_OR_TIME';
+    if (!adjustments.includes(adjustment)) adjustments.push(adjustment);
+    return false;
+  }
+  workouts[index] = quality;
+  return true;
 }
 
 /** T14 (spec §1.1, §2–4, §10). Race, dữ liệu nguồn và giờ đồng hồ do phía gọi cung cấp. */
@@ -442,7 +510,7 @@ function scheduleWeeks(
       taperRuns = allocated.value;
     }
     const hasTest = index === 0 && testDistanceM !== 0;
-    let testDate: LocalDate | null = null;
+    let test: ScheduledBenchmark | null = null;
     const runs: RunAllocation[] = [];
     for (const period of week.periods) {
       if (period.phase === 'taper') {
@@ -466,25 +534,15 @@ function scheduleWeeks(
         (fullWeekTargetM * periodSlots.length) / snapshot.availability.length,
       );
       if (hasTest) {
-        const availableS = periodSlots.reduce((total, slot) => total + slot.maxMinutes * 60, 0);
-        const testSlot = periodSlots.find(
-          (slot) =>
-            !placementAdjustment(slot.date, previousHard, snapshot) &&
-            benchmarkTimeBudgetS(slot, testDistanceM, availableS) !== null,
-        );
-        if (!testSlot || budget <= testDistanceM) {
+        test = scheduleBenchmark(periodSlots, budget, testDistanceM, snapshot, previousHard);
+        if (!test) {
           return err({
             code: 'BENCHMARK_TEST_UNSCHEDULABLE',
             date: slots[0]?.date ?? week.startDate,
           });
         }
-        testDate = testSlot.date;
       }
-      const allocated = allocate(
-        periodSlots,
-        budget,
-        testDate ? { date: testDate, distanceM: testDistanceM } : null,
-      );
+      const allocated = test?.runs ?? allocate(periodSlots, budget, null);
       runs.push(...allocated.filter(({ distanceM }) => distanceM > 0));
     }
     const distanceM = runs.reduce((sum, run) => sum + run.distanceM, 0);
@@ -494,17 +552,20 @@ function scheduleWeeks(
     if (taperWeek && fullWeekDistanceM > volumeCeiling(history)) {
       return err({ code: 'TAPER_VOLUME_UNSCHEDULABLE', date: week.startDate });
     }
+    const easyMaxMinutes = unpacedEasyLimit(runs, test?.date);
     const workouts = runs.map(({ slot, distanceM }) =>
-      easyWorkout(slot, distanceM, pace, hr, week.recovery, snapshot.parQPositive),
+      test && slot.date === test.date
+        ? benchmarkWorkout(slot, distanceM, test.distanceM, test.timeS, hr)
+        : easyWorkout(
+            slot,
+            distanceM,
+            pace,
+            hr,
+            week.recovery,
+            snapshot.parQPositive,
+            unpacedMinutes(slot, easyMaxMinutes, test?.date),
+          ),
     );
-    if (hasTest && testDate) {
-      const testIndex = runs.findIndex(({ slot }) => slot.date === testDate);
-      const run = runs[testIndex]!;
-      const weeklyTimeS = workouts.reduce((sum, session) => sum + session.durationS, 0);
-      const testS = benchmarkTimeBudgetS(run.slot, testDistanceM, weeklyTimeS);
-      if (testS === null) return err({ code: 'BENCHMARK_TEST_UNSCHEDULABLE', date: testDate });
-      workouts[testIndex] = benchmarkWorkout(run.slot, run.distanceM, testDistanceM, testS, hr);
-    }
     const delivered =
       pace && !snapshot.parQPositive
         ? assignQuality(runs, workouts, week, distanceM, pace, snapshot, [
@@ -552,6 +613,7 @@ function traceWeeks(
   let hardIndex = 0;
   return weeks.map(({ workouts, ...week }) => ({
     ...week,
+    trace: { rules: ['V04'] },
     workouts: workouts.map((workout) => {
       const previous = heavyDates[hardIndex - 1] ?? null;
       if (workout.hard) hardIndex += 1;
