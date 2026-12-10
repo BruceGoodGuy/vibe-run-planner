@@ -78,6 +78,11 @@ export const TEST_ONLY_PUBLIC_ROUTES: readonly PublicRoute[] = [
   },
   {
     method: 'POST',
+    path: '/api/__test__/passkey',
+    reason: 'e2e cần người dùng có passkey để xác minh lại (T07); người dùng test không có sẵn.',
+  },
+  {
+    method: 'POST',
     path: '/api/__test__/reset-auth',
     reason: 'e2e chạy lại luồng thiết lập lần đầu: xoá mọi người dùng của DB test.',
   },

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { softAuthenticator } from '../apps/app/src/worker/testing/soft-authenticator';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
-import { signInForTest } from './helpers/auth';
+import { addTestPasskey, signInForTest } from './helpers/auth';
 
 const LOG_PATH = '/api/account/login-log';
 
@@ -42,7 +42,7 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
     const logResponse = await loaded;
     expect(logResponse.status()).toBe(200);
     expect(logResponse.headers()['cache-control']).toBe('no-store');
-    expect(await logResponse.json()).toEqual({ entries: [] });
+    expect(await logResponse.json()).toEqual({ entries: [], events: [] });
 
     await expect(log.getByText('Chưa có lượt đăng nhập nào.')).toBeVisible();
     await expectNoSeriousA11yViolations(page);
@@ -68,7 +68,7 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
     await expect(log.getByText('Chưa có lượt đăng nhập nào.')).toBeVisible();
     await expect(revokeOthers).toBeVisible();
 
-    // Luồng khôi phục chưa nối vào API. Giả lập một mục nhật ký có sẵn sau thao tác.
+    // Giả lập một mục nhật ký có sẵn sau thao tác (lượt mã khôi phục bị chặn).
     await page.route(`**${LOG_PATH}`, (route) =>
       route.fulfill({
         json: {
@@ -82,6 +82,7 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
               country: null,
             },
           ],
+          events: [],
         },
       }),
     );
@@ -112,20 +113,10 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
     request,
   }) => {
     const origin = new URL(baseURL ?? '').origin;
-    const { sessionId } = await signInForTest(context, origin);
-    const headers = { Origin: origin, Cookie: `__Host-session=${sessionId}` };
+    const { userId } = await signInForTest(context, origin);
     // Authenticator phần mềm tạo chữ ký thật cho API, chạy được trên cả hai profile.
     const device = await softAuthenticator(origin);
-    const registration = await request.post('/api/account/passkeys/options', { headers });
-    expect(registration.status()).toBe(200);
-    const { options: registrationOptions } = (await registration.json()) as {
-      options: Record<string, unknown>;
-    };
-    const registered = await request.post('/api/account/passkeys/verify', {
-      headers,
-      data: { response: await device.create(registrationOptions) },
-    });
-    expect(registered.status()).toBe(201);
+    await addTestPasskey(request, origin, userId, await device.exportForTest());
 
     const signIn = async (clientOrigin: string, userAgent: string) => {
       const challenge = await request.post('/api/auth/login/options', {

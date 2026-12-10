@@ -25,7 +25,7 @@ describe('Turnstile Siteverify', () => {
       'https://challenges.cloudflare.com/turnstile/v0/siteverify',
       expect.objectContaining({
         method: 'POST',
-        redirect: 'error',
+        redirect: 'manual',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           secret: 'test-only',
@@ -85,9 +85,11 @@ describe('Turnstile Siteverify', () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(Response.json({ success: 'true' }))
-      .mockRejectedValueOnce(new Error('lỗi mạng'));
+      .mockRejectedValueOnce(new Error('lỗi mạng'))
+      // Không theo chuyển hướng (redirect: 'manual'): 3xx là lỗi.
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: '/x' } }));
     const adapter = turnstileSiteverify({ ...config, fetcher });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       expect(await adapter.verify('widget-token')).toEqual({ ok: false, error: 'unavailable' });
     }
   });

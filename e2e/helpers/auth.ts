@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 
 /** Trùng `env.test` trong apps/app/wrangler.jsonc và `.dev.vars.test.example`. Chỉ là giá trị test. */
 export const E2E_SETUP_TOKEN = 'e2e-thiet-lap-khong-phai-secret-0123456789'; // gitleaks:allow
@@ -7,10 +7,10 @@ export const E2E_SETUP_TOKEN = 'e2e-thiet-lap-khong-phai-secret-0123456789'; // 
  * Passkey ảo của Chromium (CDP WebAuthn): như Face ID luôn đồng ý. WebKit không có, nên test
  * ceremony thật chỉ chạy trên Chromium.
  */
-export async function addVirtualAuthenticator(page: Page): Promise<void> {
+export async function addVirtualAuthenticator(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
     options: {
       protocol: 'ctap2',
       transport: 'internal',
@@ -20,6 +20,39 @@ export async function addVirtualAuthenticator(page: Page): Promise<void> {
       automaticPresenceSimulation: true,
     },
   });
+  // CDP nhận base64 chuẩn có đệm `=`.
+  const base64 = (b64url: string) => Buffer.from(b64url, 'base64url').toString('base64');
+  return {
+    /** Gỡ passkey khỏi passkey ảo (như dùng một máy khác không có passkey đó). */
+    async removeCredential(credentialId: string) {
+      await cdp.send('WebAuthn.removeCredential', {
+        authenticatorId,
+        credentialId: base64(credentialId),
+      });
+    },
+    /**
+     * Nạp passkey có sẵn (khoá từ `softAuthenticator().exportForTest()`) vào passkey ảo, để trình
+     * duyệt ký được challenge xác minh lại cho người dùng test (T07).
+     */
+    async addCredential(
+      passkey: { credentialId: string; privateKeyPkcs8: string },
+      userId: string,
+    ) {
+      // CDP nhận base64 chuẩn có đệm `=`.
+      const base64 = (b64url: string) => Buffer.from(b64url, 'base64url').toString('base64');
+      await cdp.send('WebAuthn.addCredential', {
+        authenticatorId,
+        credential: {
+          credentialId: base64(passkey.credentialId),
+          isResidentCredential: true,
+          rpId: 'localhost',
+          privateKey: passkey.privateKeyPkcs8,
+          userHandle: Buffer.from(userId).toString('base64'),
+          signCount: 0,
+        },
+      });
+    },
+  };
 }
 
 /**
@@ -67,4 +100,21 @@ export async function rejectPasskeyPrompts(page: Page): Promise<void> {
       value: { get: deny, create: deny },
     });
   });
+}
+
+/**
+ * Gắn passkey của authenticator phần mềm vào người dùng test (endpoint test-only, T07): người dùng
+ * tạo bằng `signInForTest` chưa có passkey nên không xác minh lại được.
+ */
+export async function addTestPasskey(
+  request: APIRequestContext,
+  origin: string,
+  userId: string,
+  passkey: { credentialId: string; publicKey: string },
+): Promise<void> {
+  const res = await request.post(`${origin}/api/__test__/passkey`, {
+    headers: { Origin: origin },
+    data: { userId, credentialId: passkey.credentialId, publicKey: passkey.publicKey },
+  });
+  expect(res.status()).toBe(204);
 }

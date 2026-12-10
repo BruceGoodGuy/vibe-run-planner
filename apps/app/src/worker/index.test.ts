@@ -55,6 +55,7 @@ describe('composition: mặc định chặn', () => {
       ...PUBLIC,
       'GET /api/__test__/ping',
       'POST /api/__test__/session',
+      'POST /api/__test__/passkey',
       'POST /api/__test__/reset-auth',
     ],
   };

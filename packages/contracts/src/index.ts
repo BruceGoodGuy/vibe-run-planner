@@ -60,6 +60,7 @@ export {
   SetupOptionsRequestSchema,
   SetupTokenSchema,
   SetupVerifyRequestSchema,
+  TestPasskeyRequestSchema,
   TestSessionRequestSchema,
   type AddPasskeyVerifyRequest,
   type AuthenticationResponse,

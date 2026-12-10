@@ -193,5 +193,12 @@ export const TestSessionRequestSchema = z.object({
   userId: z.uuid().optional(),
 });
 
+/** CHỈ cho `POST /api/__test__/passkey` (ENV=test): passkey có sẵn khoá công khai COSE. */
+export const TestPasskeyRequestSchema = z.object({
+  userId: z.uuid(),
+  credentialId: base64url(1400),
+  publicKey: base64url(2048),
+});
+
 /** Mục đích của một challenge WebAuthn: thiết lập lần đầu, đăng nhập, thêm passkey. */
 export type ChallengePurpose = 'setup' | 'login' | 'add';

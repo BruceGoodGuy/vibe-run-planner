@@ -14,7 +14,7 @@ describe('Resend Mailer', () => {
       'https://api.resend.com/emails',
       expect.objectContaining({
         method: 'POST',
-        redirect: 'error',
+        redirect: 'manual',
         headers: { Authorization: 'Bearer test-only', 'Content-Type': 'application/json' },
       }),
     );
@@ -35,9 +35,11 @@ describe('Resend Mailer', () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response('chi tiết của nhà cung cấp', { status: 403 }))
       .mockResolvedValueOnce(Response.json({}))
-      .mockRejectedValueOnce(new Error('lỗi mạng'));
+      .mockRejectedValueOnce(new Error('lỗi mạng'))
+      // Không theo chuyển hướng (redirect: 'manual'): 3xx là lỗi.
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: '/x' } }));
     const mailer = resendMailer({ ...config, fetcher });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       expect(await mailer.notifyRecovery()).toEqual({ ok: false, error: 'email_failed' });
     }
   });

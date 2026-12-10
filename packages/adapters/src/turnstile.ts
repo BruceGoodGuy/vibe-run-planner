@@ -27,7 +27,9 @@ export function turnstileSiteverify(input: {
       try {
         const response = await fetcher(SITEVERIFY_URL, {
           method: 'POST',
-          redirect: 'error',
+          // Không theo chuyển hướng: 3xx có `ok` false nên coi là lỗi. Workers chỉ nhận
+          // `follow`/`manual` khi chưa bật cờ fetch_redirect_error.
+          redirect: 'manual',
           signal: AbortSignal.timeout(5_000),
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

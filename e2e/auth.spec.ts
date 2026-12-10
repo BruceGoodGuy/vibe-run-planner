@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
-import { addVirtualAuthenticator, rejectPasskeyPrompts, signInForTest } from './helpers/auth';
+import { softAuthenticator } from '../apps/app/src/worker/testing/soft-authenticator';
+import {
+  addTestPasskey,
+  addVirtualAuthenticator,
+  rejectPasskeyPrompts,
+  signInForTest,
+} from './helpers/auth';
 
 /*
  * Đăng nhập passkey (T06) trên iPhone (WebKit) và desktop (Chromium). WebKit không có passkey ảo:
@@ -80,15 +86,31 @@ test.describe('Màn bảo mật (MSecurity)', () => {
     context,
     baseURL,
     browserName,
+    request,
   }) => {
     test.skip(browserName !== 'chromium', 'WebKit không có passkey ảo (CDP WebAuthn)');
-    await addVirtualAuthenticator(page);
-    await signInForTest(context, base(baseURL), { displayName: 'Thêm passkey' });
+    const authenticator = await addVirtualAuthenticator(page);
+    const origin = new URL(base(baseURL)).origin;
+    const { userId } = await signInForTest(context, origin, { displayName: 'Thêm passkey' });
+    // Passkey đang có của người dùng nằm trong passkey ảo: dùng để xác minh lại (T07).
+    const existing = await (await softAuthenticator(origin)).exportForTest();
+    await addTestPasskey(request, origin, userId, existing);
+    await authenticator.addCredential(existing, userId);
+
+    // Passkey ảo đang giữ passkey cũ, nằm trong excludeCredentials nên trình duyệt sẽ từ chối tạo
+    // (WebAuthn §5.1.3). Khi server đã xác minh lại và trả options đăng ký, gỡ passkey cũ ra như
+    // chuyển sang máy khác. Không sửa dữ liệu trả về.
+    await page.route('**/api/account/passkeys/options', async (route) => {
+      const response = await route.fetch();
+      await authenticator.removeCredential(existing.credentialId);
+      await route.fulfill({ response });
+    });
+
     await page.goto('/settings/security');
     await page.getByRole('button', { name: '+ Thêm passkey cho thiết bị khác' }).click();
     await expect(page.getByRole('status').filter({ hasText: /^Đã thêm passkey\.$/ })).toBeVisible();
     const passkeys = page.getByRole('region', { name: 'Passkey' });
-    await expect(passkeys.getByText(/thêm \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
+    await expect(passkeys.getByText(/thêm \d{2}\/\d{2}\/\d{4}/)).toHaveCount(2);
 
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
     await page.getByRole('button', { name: 'Đăng nhập bằng passkey' }).click();

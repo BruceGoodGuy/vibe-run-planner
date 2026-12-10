@@ -634,6 +634,21 @@ export function createAuthService(deps: AuthServiceDeps) {
       return store.lookup.createUser(displayName);
     },
 
+    /** CHỈ cho endpoint test-only: gắn passkey có sẵn khoá công khai (e2e cần xác minh lại). */
+    async addPasskeyForTest(
+      userId: string,
+      passkey: { credentialId: string; publicKey: string },
+    ): Promise<boolean> {
+      const added = await store.forUser(userId).credentials.add({
+        ...passkey,
+        signCount: 0,
+        transports: ['internal'],
+        deviceLabel: 'Passkey e2e',
+        backedUp: false,
+      });
+      return added.ok;
+    },
+
     /** CHỈ cho endpoint test-only: cấp phiên cho người dùng có sẵn (e2e WebKit không có passkey ảo). */
     async issueSessionForTest(userId: string, client: ClientInfo): Promise<IssuedSession> {
       const session = await newSessionId();

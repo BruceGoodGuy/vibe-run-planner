@@ -50,6 +50,7 @@ describe('isPublicRoute', () => {
     expect(TEST_ONLY_PUBLIC_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual([
       'GET /api/__test__/ping',
       'POST /api/__test__/session',
+      'POST /api/__test__/passkey',
       'POST /api/__test__/reset-auth',
     ]);
     for (const route of TEST_ONLY_PUBLIC_ROUTES) {
