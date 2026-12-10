@@ -4,11 +4,16 @@ import {
   CrazyTooLongSchema,
   PlanCheckDraftSchema,
   PlanCheckSchema,
+  PlanPreparationInputSchema,
 } from '@run-planner/contracts';
 import { env } from 'cloudflare:workers';
+import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import app from '../../index';
+import type { AppEnv } from '../../lib/app-env';
 import { ORIGIN, fakeEnv, fakeRateLimit, url } from '../../testing/fake-env';
+import { testCrazyPreviewSources } from '../test-support';
+import { crazyPreviewRoutes } from './routes';
 
 const path = '/api/plan-check/draft';
 
@@ -73,6 +78,43 @@ function preview(body: unknown, headers: HeadersInit = {}, bindings?: Env) {
 }
 
 describe('POST /api/plans/crazy/preview', () => {
+  it.each([
+    {
+      overrides: { heartRate: {} },
+      code: 'missing_hr_reference',
+      message: 'Chưa có nhịp tim tối đa hoặc nhịp tim ngưỡng để lập plan.',
+    },
+    {
+      overrides: { availability: [] },
+      code: 'no_available_training_day',
+      message: 'Hãy thêm ít nhất một ngày chạy vào lịch rảnh để lập plan.',
+    },
+  ])('trả 409 và thông báo riêng cho $code', async ({ overrides, code, message }) => {
+    const userId = 'penn-test';
+    const inputs = PlanPreparationInputSchema.parse(
+      await testCrazyPreviewSources.loadInputs(userId),
+    );
+    const routes = new Hono<AppEnv>();
+    routes.use('*', async (c, next) => {
+      c.set('session', { userId, idHash: 'test-session' });
+      await next();
+    });
+    routes.route(
+      '/api/plans/crazy',
+      crazyPreviewRoutes(() => ({
+        ...testCrazyPreviewSources,
+        loadInputs: () => Promise.resolve({ ...inputs, ...overrides }),
+      })),
+    );
+    const response = await routes.request(url(previewPath), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ race, benchmarkChoice: 'reuse' }),
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: { code, message } });
+  });
+
   it('yêu cầu phiên kể cả trong ENV=test', async () => {
     const response = await preview({ race });
     expect(response.status).toBe(401);

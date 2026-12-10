@@ -57,6 +57,27 @@ describe('previewCrazyPlan', () => {
     expect(result.value.plan.goal).not.toBeNull();
   });
 
+  it('trả preview với benchmark null khi hồ sơ chưa có mốc', async () => {
+    const inputs = PlanPreparationInputSchema.parse(
+      await testCrazyPreviewSources.loadInputs(userId),
+    );
+    const result = await previewCrazyPlan(
+      userId,
+      { race },
+      {
+        ...testCrazyPreviewSources,
+        loadInputs: () => Promise.resolve({ ...inputs, benchmark: null }),
+      },
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        plan: { benchmark: { status: 'test_scheduled' } },
+        setup: { benchmark: null, benchmarkChoice: 'retest' },
+      },
+    });
+  });
+
   it('trả đúng nhánh chỉ taper với mốc dùng lại được khi race dưới 7 ngày', async () => {
     const result = await previewCrazyPlan(
       userId,

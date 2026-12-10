@@ -20,6 +20,7 @@ import {
   distanceRules,
   generateCrazyPlan,
   validatePlan,
+  type CrazyPlanError,
 } from '@run-planner/domain';
 import type { PlanCheckSources } from './ports';
 
@@ -29,7 +30,15 @@ type PreviewError =
   | 'race_not_in_future'
   | 'unsupported_distance'
   | 'long_run_day_unavailable'
+  | 'missing_hr_reference'
+  | 'no_available_training_day'
   | CrazyTooLong;
+
+const generationErrors: Partial<Record<CrazyPlanError['code'], PreviewError>> = {
+  RACE_NOT_IN_FUTURE: 'race_not_in_future',
+  MISSING_HR_REFERENCE: 'missing_hr_reference',
+  NO_AVAILABLE_TRAINING_DAY: 'no_available_training_day',
+};
 
 export async function previewCrazyPlan(
   userId: string,
@@ -82,9 +91,7 @@ export async function previewCrazyPlan(
         limits,
       });
     }
-    return err(
-      plan.error.code === 'RACE_NOT_IN_FUTURE' ? 'race_not_in_future' : 'plan_generation_failed',
-    );
+    return err(generationErrors[plan.error.code] ?? 'plan_generation_failed');
   }
 
   const readiness = RequiredDataItemSchema.array()
@@ -99,13 +106,15 @@ export async function previewCrazyPlan(
       today: input.today,
       limits,
       longestRunKm: input.longestRunKm,
-      benchmark: candidate && {
-        date: candidate.date,
-        distanceM: candidate.distanceM,
-        timeS: candidate.timeS,
-        temperatureC: candidate.temperatureC,
-        usable: benchmark.vdot !== null,
-      },
+      benchmark: candidate
+        ? {
+            date: candidate.date,
+            distanceM: candidate.distanceM,
+            timeS: candidate.timeS,
+            temperatureC: candidate.temperatureC,
+            usable: benchmark.vdot !== null,
+          }
+        : null,
       benchmarkChoice: input.benchmarkChoice,
       availableWeekdays: input.availability.map(({ weekday }) => weekday),
       longRunWeekday: input.longRunWeekday,
