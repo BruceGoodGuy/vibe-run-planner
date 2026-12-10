@@ -25,6 +25,8 @@ export const STANDARD_PLAN_RULES = {
   heavyGapDays: 2,
   heavyLongMinutes: 90,
   easyTimePercent: 75,
+  taperMinVolumePercent: 40,
+  taperMaxVolumePercent: 59,
   thresholdPercent: 10,
   intervalPercent: 8,
   benchmarkShortBelowKm: 20,
@@ -83,7 +85,7 @@ export function* planCalendar(
     const recovery =
       !easyOnly &&
       (index + 1) % rules.recoveryCycle === 0 &&
-      index < trainingWeeks - rules.recoveryFreeWeeksBeforeTaper;
+      daysBetween(week.endDate, taperStart) > rules.recoveryFreeWeeksBeforeTaper * 7;
     const phase = index < base ? 'base' : index < base + build ? 'build' : 'peak';
     const periods: TrainingPeriod[] = [];
     if (week.startDate < taperStart) {
@@ -118,7 +120,7 @@ export function nextNormalTarget(
   if (recovery) return Math.floor((lastNormalM * rules.recoveryPercent) / 100);
   if (lastWasRecovery) return lastNormalM;
   if (weekIndex === 0 || easyOnly) return lastTargetM;
-  return Math.floor((lastTargetM * rules.weeklyGrowthPercent) / 100);
+  return Math.floor((lastNormalM * rules.weeklyGrowthPercent) / 100);
 }
 
 /** Trần V04 của tuần đủ, dùng km đã xếp ở các tuần trước. 0/0 được coi là không tăng. */

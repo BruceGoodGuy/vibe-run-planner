@@ -4,7 +4,7 @@ import { HALF_MARATHON_M } from '../distances';
 import { daysBetween } from '../local-date';
 import type { PaceRange, TrainingPaces } from '../vdot/training-paces';
 import { timeAtVdot } from '../vdot/vdot';
-import { VDOT_MIN } from '../vdot/vdot-table';
+import { VDOT_MAX, VDOT_MIN } from '../vdot/vdot-table';
 import type { HrZone, HrZones } from '../zones/hr-zones';
 import { STANDARD_PLAN_RULES as rules, type TrainingPhase } from './plan-calendar';
 import { weekdayIndex } from './standard-plan';
@@ -20,7 +20,7 @@ type Purpose =
   | 'vo2max'
   | 'race_specific'
   | 'benchmark_test';
-type Adjustment = 'LEG_GYM' | 'HEAVY_SPACING' | 'LIMITED_VOLUME_OR_TIME';
+type Adjustment = 'LEG_GYM' | 'HEAVY_SPACING' | 'LIMITED_VOLUME_OR_TIME' | 'LONG_RUN_VOLUME_LIMIT';
 type Target =
   | { readonly method: 'pace'; readonly pace: PaceRange }
   | { readonly method: 'heart_rate'; readonly zone: HrZone }
@@ -56,8 +56,12 @@ export interface StandardWorkout extends Omit<WorkoutDraft, 'adjustments'> {
     readonly pace_source: {
       readonly benchmark: Pick<BenchmarkCandidate, 'date' | 'distanceM' | 'timeS'>;
       readonly vdot: number;
-      readonly source: TrainingPaces['source'];
-      readonly ranges: readonly { zone: Zone; pace: PaceRange }[];
+      readonly vdotSource: 'daniels-gilbert-1979';
+      readonly ranges: readonly {
+        zone: Zone;
+        pace: PaceRange;
+        source: TrainingPaces['source'] | 'daniels-gilbert-1979';
+      }[];
     } | null;
     readonly hr_source: {
       readonly basis: HrZones['basis'];
@@ -93,6 +97,7 @@ export interface RunSlot {
   readonly phase: TrainingPhase;
   readonly long: boolean;
   readonly capacityM: number;
+  readonly longAdjustment: Adjustment | null;
 }
 
 const EASY_RPE = { method: 'rpe', min: 2, max: 3 } as const;
@@ -178,23 +183,39 @@ export function easyWorkout(
     : slot.maxMinutes * 60;
   const purpose = recovery ? 'recovery' : slot.long ? 'long_endurance' : 'aerobic_endurance';
   const hard = slot.long && durationS > rules.heavyLongMinutes * 60;
-  return workout(slot, distanceM, purpose, hard, [
-    easySegment(distanceM, durationS, pace, hr, easyOnly),
-  ]);
+  const adjustments =
+    slot.longAdjustment && (!slot.long || distanceM >= slot.capacityM) ? [slot.longAdjustment] : [];
+  return workout(
+    slot,
+    distanceM,
+    purpose,
+    hard,
+    [easySegment(distanceM, durationS, pace, hr, easyOnly)],
+    adjustments,
+  );
+}
+
+export function benchmarkTimeBudgetS(
+  slot: RunSlot,
+  testDistanceM: 3000 | 5000,
+  weeklyTimeS: number,
+): number | null {
+  const timeS = Math.min(
+    Math.floor((weeklyTimeS * (100 - rules.easyTimePercent)) / 100),
+    Math.floor((slot.maxMinutes * 60) / 2),
+  );
+  // Chặn cửa sổ quá ngắn để test tạo được mốc trong bảng, không ước lượng pace cá nhân.
+  return timeS >= Math.ceil(timeAtVdot(testDistanceM, VDOT_MAX)) ? timeS : null;
 }
 
 export function benchmarkWorkout(
   slot: RunSlot,
   distanceM: number,
-  testDistanceM: number,
-  weeklyTimeS: number,
+  testDistanceM: 3000 | 5000,
+  testS: number,
   hr: HrZones | null,
 ): WorkoutDraft {
   const slotTimeS = slot.maxMinutes * 60;
-  const testS = Math.min(
-    Math.floor((weeklyTimeS * (100 - rules.easyTimePercent)) / 100),
-    Math.floor(slotTimeS / 2),
-  );
   const warmS = Math.floor((slotTimeS - testS) / 2);
   const coolS = slotTimeS - testS - warmS;
   return workout(slot, distanceM, 'benchmark_test', true, [
@@ -238,12 +259,14 @@ export function qualityWorkout(
   zone: QualityZone,
   pace: PaceContext,
 ): WorkoutDraft | null {
-  const percent = zone === 'I' ? rules.intervalPercent : rules.thresholdPercent;
   const repetitions = zone === 'R' ? 4 : zone === 'I' ? 3 : 1;
   // T nền ngắn hơn T ở các giai đoạn sau. Strides dùng các đoạn tối đa 20 giây.
-  const weekLimitM = Math.floor(
-    (weekDistanceM * percent) / (zone === 'T' && slot.phase === 'base' ? 200 : 100),
-  );
+  const percent =
+    zone === 'I' ? rules.intervalPercent : zone === 'T' ? rules.thresholdPercent : null;
+  const weekLimitM =
+    percent === null
+      ? Infinity
+      : Math.floor((weekDistanceM * percent) / (zone === 'T' && slot.phase === 'base' ? 200 : 100));
   const sessionLimitM = Math.floor((distanceM * (100 - rules.easyTimePercent)) / 100);
   const repetitionM = Math.min(
     Math.floor(Math.min(weekLimitM, sessionLimitM) / repetitions),
@@ -308,7 +331,15 @@ export function traceWorkout(
 ): StandardWorkout {
   const zones = ZONES.filter((zone) => draft.segments.some((segment) => segment.zone === zone));
   const ranges = zones.flatMap((zone) =>
-    pace && zone !== 'test' ? [{ zone, pace: paceFor(pace, zone) }] : [],
+    pace && zone !== 'test'
+      ? [
+          {
+            zone,
+            pace: paceFor(pace, zone),
+            source: zone === 'HM' ? ('daniels-gilbert-1979' as const) : pace.paces.source,
+          },
+        ]
+      : [],
   );
   const hrRanges = zones.flatMap((zone) => {
     const range = hrFor(hr, zone);
@@ -347,7 +378,7 @@ export function traceWorkout(
                 timeS: pace.benchmark.timeS,
               },
               vdot: pace.paces.vdot,
-              source: pace.paces.source,
+              vdotSource: 'daniels-gilbert-1979',
               ranges,
             }
           : null,
@@ -368,7 +399,15 @@ export function traceWorkout(
         previousLegGymHours: priorGym === null ? null : priorGym * 24,
         nextLegGymHours: followingGym === null ? null : followingGym * 24,
       },
-      rules: ['V05', 'V06', 'V07', 'V08', 'V10', 'V11', 'V14'],
+      rules: [
+        'V05',
+        'V06',
+        ...(draft.hard || adjustments.includes('HEAVY_SPACING') ? ['V07'] : []),
+        ...(draft.hard || adjustments.includes('LEG_GYM') ? ['V08'] : []),
+        'V10',
+        'V11',
+        ...(zones.includes('T') || zones.includes('I') ? ['V14'] : []),
+      ],
       adjustments,
     },
   };

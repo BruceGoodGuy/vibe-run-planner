@@ -112,9 +112,94 @@ describe('sinh plan thường', () => {
     expect(easyS * 4).toBeGreaterThanOrEqual(
       segments.reduce((total, segment) => total + segment.durationS, 0) * 3,
     );
-    expect(generateStandardPlan({ ...snapshot, legGymWeekdays: [7] })).toEqual({
+    const moved = generated({ ...snapshot, legGymWeekdays: [7] });
+    expect(moved.weeks[0]?.workouts.find(({ purpose }) => purpose === 'benchmark_test')?.date).toBe(
+      addDays(today, 1),
+    );
+    expect(generateStandardPlan({ ...snapshot, legGymWeekdays: [1, 2, 3, 4, 5, 6, 7] })).toEqual({
       ok: false,
       error: { code: 'BENCHMARK_TEST_UNSCHEDULABLE', date: today },
+    });
+    expect(
+      generateStandardPlan({
+        ...snapshot,
+        availability: availability.map(({ weekday }) => ({ weekday, maxMinutes: 1 })),
+      }),
+    ).toMatchObject({ ok: false, error: { code: 'BENCHMARK_TEST_UNSCHEDULABLE' } });
+  });
+
+  it('mốc test 3K dùng được cho pace marathon khi chưa đủ mốc tính mục tiêu', () => {
+    const snapshot = input(MARATHON_M, 84, { benchmark: null, weeklyKm: Array(12).fill(19) });
+    expect(generated(snapshot).status).toBe('benchmark_pending');
+    const plan = generated({
+      ...snapshot,
+      benchmark: { ...benchmark, date: today, distanceM: 3000, timeS: 900 },
+    });
+    expect(plan).toMatchObject({
+      status: 'standard',
+      goal: null,
+      goalUnavailableReason: 'MARATHON_BENCHMARK_DISTANCE',
+    });
+    expect(plan.weeks[0]?.workouts[0]?.trace.pace_source?.benchmark.distanceM).toBe(3000);
+  });
+
+  it('trả lý do khi lịch HM chỉ có slot ở bậc taper giảm 40%', () => {
+    expect(
+      generateStandardPlan(
+        input(HALF_MARATHON_M, 56, {
+          availability: [{ weekday: 1, maxMinutes: 240 }],
+        }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: 'TAPER_VOLUME_UNSCHEDULABLE' } });
+  });
+
+  it('phân bổ lại km cùng bậc taper khi slot ngắn rơi ở tuần trước', () => {
+    const plan = generated(
+      input(10000, 70, {
+        today: '2026-12-20',
+        race: { distanceM: 10000, date: '2027-02-28' },
+        weeklyKm: Array(12).fill(40),
+        availability: Array.from({ length: 7 }, (_, i) => ({
+          weekday: i + 1,
+          maxMinutes: i === 6 ? 10 : 120,
+        })),
+      }),
+    );
+    const taper = plan.weeks
+      .flatMap(({ workouts }) => workouts)
+      .filter(({ phase }) => phase === 'taper');
+    expect(taper).toHaveLength(7);
+    expect(taper[0]?.durationS).toBeLessThanOrEqual(600);
+    expect(taper.reduce((sum, workout) => sum + workout.distanceM, 0)).toBe(
+      Math.floor(plan.taper.referenceWeekM * 0.5),
+    );
+  });
+
+  it('không đặt tuần hồi phục chồng lên 14 ngày trước khi taper bắt đầu giữa tuần', () => {
+    const plan = generated(
+      input(10000, 42, {
+        today: '2026-12-17',
+        race: { distanceM: 10000, date: '2027-01-28' },
+      }),
+    );
+    expect(plan.weeks.some(({ recovery }) => recovery)).toBe(false);
+  });
+
+  it('giữ slot chạy dài duy nhất trước taper trong tuần trộn dưới dạng E', () => {
+    const plan = generated(
+      input(10000, 71, {
+        longRunWeekday: 1,
+        availability: [1, 4, 6].map((weekday) => ({ weekday, maxMinutes: 120 })),
+      }),
+    );
+    const beforeTaper = addDays(plan.taper.startDate, -1);
+    const session = plan.weeks
+      .flatMap(({ workouts }) => workouts)
+      .find(({ date }) => date === beforeTaper);
+    expect(session).toMatchObject({
+      purpose: 'aerobic_endurance',
+      hard: false,
+      trace: { adjustments: ['LONG_RUN_VOLUME_LIMIT'] },
     });
   });
 
@@ -174,10 +259,11 @@ describe('sinh plan thường', () => {
         (distance, days, km, weekdays) => {
           const slots = weekdays.map((weekday) => ({ weekday, maxMinutes: 180 }));
           const fields = { weeklyKm: Array(12).fill(km), availability: slots };
-          const plan = generated(input(distance, days, fields));
+          const snapshot = input(distance, days, fields);
+          const plan = generated(snapshot);
           expect(JSON.stringify(plan)).toBe(
             JSON.stringify(
-              generated(input(distance, days, { ...fields, availability: [...slots].reverse() })),
+              generated({ ...snapshot, availability: [...snapshot.availability].reverse() }),
             ),
           );
           let lastHard = null;

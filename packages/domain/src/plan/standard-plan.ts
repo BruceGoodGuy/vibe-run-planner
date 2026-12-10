@@ -84,12 +84,14 @@ export function trainingWeek(
     startDate: addDays(today, startOffset),
     endDate: addDays(today, endOffset - 1),
     partial: endOffset - startOffset < DAYS_PER_WEEK,
-    slots: availability.flatMap(({ weekday, maxMinutes }) => {
-      const offset = mondayOffset + weekday - 1;
-      return offset >= startOffset && offset < endOffset
-        ? [{ date: addDays(today, offset), maxMinutes }]
-        : [];
-    }),
+    slots: [...availability]
+      .sort((a, b) => a.weekday - b.weekday)
+      .flatMap(({ weekday, maxMinutes }) => {
+        const offset = mondayOffset + weekday - 1;
+        return offset >= startOffset && offset < endOffset
+          ? [{ date: addDays(today, offset), maxMinutes }]
+          : [];
+      }),
   };
 }
 
