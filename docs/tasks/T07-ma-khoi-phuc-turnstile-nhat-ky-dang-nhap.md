@@ -18,6 +18,8 @@ Mất điện thoại vẫn vào lại được, và không ai dò được mã.
 - Gửi email báo khi dùng mã (adapter `Mailer`; dùng Cloudflare Email Routing hoặc nhà cung cấp Penn chọn, hỏi trước)
 - Nhật ký đăng nhập: thời gian, thiết bị, kết quả; hiện trong `MSecurity`
 
+Đổi phạm vi (Penn duyệt ngày 2026-12-10): nhà cung cấp email là Resend, gọi bằng `fetch`, không cài SDK (xem Ghi chú).
+
 ## Ngoài phạm vi
 - Không có
 
@@ -41,3 +43,13 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - **security-reviewer T06 (Medium):** thêm passkey, xoá passkey, thu hồi phiên chỉ cần một phiên còn hạn (tới 30 ngày). Kẻ cướp phiên có thể cài passkey của mình. Nên đòi xác minh lại gần đây (ceremony `get` với purpose `reauth`, hoặc `authenticated_at` trên phiên, hạn khoảng 5 phút) trước khi thêm hay xoá passkey và tạo mã khôi phục; ghi `login_log` khi có passkey mới.
 - security-reviewer T06 (Low): RP ID và origin đang lấy từ Host của request. Cân nhắc cố định bằng biến môi trường (Zod) và tắt `workers_dev` khi có tên miền riêng.
 - Turnstile cần nới CSP (`script-src`/`frame-src` đã có `challenges.cloudflare.com`); có thể phải trả `style-src 'unsafe-inline'` (SECURITY §2).
+
+### Penn duyệt lượt 1 ngày 2026-12-10
+
+- Plan: `docs/tasks/T07/plan.md` (Codex lập 2026-12-09). Penn: "Tôi đồng ý hết các đề xuất".
+- Email: **Resend**. App chạy trên `vibe-run-planner.khoauth.workers.dev`, không có tên miền trên Cloudflare nên không dùng được Cloudflare Email Routing. Giai đoạn cá nhân: gửi từ địa chỉ thử của Resend tới email tài khoản Resend của Penn, chưa cần xác minh tên miền. Khi public và có tên miền riêng thì xác minh tên miền gửi (việc sau, ngoài T07).
+- `Mailer` là port. Adapter Resend gọi HTTP bằng `fetch`, không cài SDK. Địa chỉ nhận lấy từ cấu hình, không ghi cứng trong code.
+- Khoá chống dò mã: thao tác nguyên tử trên D1.
+- Sau khi dùng mã khôi phục: bắt buộc tạo passkey mới ngay trong phiên khôi phục.
+- Email lỗi: vẫn cho khôi phục, ghi `email_failed` vào nhật ký MSecurity và hiện cảnh báo ở MSecurity.
+- Luật 3: Penn cho phép migration cho mã khôi phục, khoá và nhật ký theo plan; trình schema cho Penn xem trước khi tạo migration. Secret `RESEND_API_KEY` và secret Turnstile do Penn tự đặt, agent không đọc hay đặt secret. Không thêm binding ngoài plan.
