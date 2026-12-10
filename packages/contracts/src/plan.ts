@@ -49,4 +49,5 @@ export const PlanPreparationSnapshotSchema = PlanPreparationInputSchema.extend({
   today: LocalDateSchema,
 });
 
+export type PlanPreparationInput = z.input<typeof PlanPreparationInputSchema>;
 export type PlanPreparationSnapshot = z.infer<typeof PlanPreparationSnapshotSchema>;
