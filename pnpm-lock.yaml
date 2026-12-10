@@ -223,6 +223,9 @@ importers:
       '@run-planner/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@run-planner/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@run-planner/ui':
         specifier: workspace:*
         version: link:../../packages/ui
