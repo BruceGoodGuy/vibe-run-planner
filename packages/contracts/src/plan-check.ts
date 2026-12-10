@@ -47,7 +47,7 @@ export const RuleSourceSchema = z.enum([
   'app-rule',
   'nielsen-2014',
   'stoggl-sperlich-2015',
-  'seiler-2010',
+  'friel-2009',
   'bosquet-2007',
   'wang-2023',
   'daniels-running-formula',
@@ -125,14 +125,20 @@ export const RuleResultSchema = z.strictObject({
 });
 export type RuleResult = z.infer<typeof RuleResultSchema>;
 
-export const PlanCheckSchema = z.strictObject({
-  engineVersion: z.int().positive(),
-  /** Đúng 15 kết quả theo thứ tự V01–V15. */
-  results: z
-    .array(RuleResultSchema)
-    .length(RULE_CODES.length)
-    .refine((results) => results.every((result, index) => result.code === RULE_CODES[index])),
-  /** Mọi quy tắc Chặn đều không `fail`. */
-  approvable: z.boolean(),
-});
+export const PlanCheckSchema = z
+  .strictObject({
+    engineVersion: z.int().positive(),
+    /** Đúng 15 kết quả theo thứ tự V01–V15. */
+    results: z
+      .array(RuleResultSchema)
+      .length(RULE_CODES.length)
+      .refine((results) => results.every((result, index) => result.code === RULE_CODES[index])),
+    /** Mọi quy tắc Chặn đều không `fail`. */
+    approvable: z.boolean(),
+  })
+  .refine(
+    ({ results, approvable }) =>
+      approvable ===
+      results.every(({ severity, status }) => severity !== 'block' || status !== 'fail'),
+  );
 export type PlanCheck = z.infer<typeof PlanCheckSchema>;

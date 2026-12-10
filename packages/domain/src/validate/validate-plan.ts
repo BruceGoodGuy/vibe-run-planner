@@ -1,8 +1,10 @@
 import {
+  RequiredDataCodeSchema,
   RULE_CODES,
   type LocalDate,
   type PlanCheck,
   type PlanPreparationSnapshot,
+  type RequiredDataCode,
   type RequiredDataItem,
   type RuleCode,
   type RuleResult,
@@ -11,6 +13,7 @@ import {
 import { checkBenchmarkValidity } from '../benchmark/validity';
 import { ENGINE_VERSION } from '../engine-version';
 import { progressCapFraction } from '../goal/goal';
+import { HALF_MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
 import {
   generateStandardPlan,
@@ -19,17 +22,11 @@ import {
 } from '../plan/generate-standard-plan';
 import { distanceRules, STANDARD_PLAN_RULES as rules } from '../plan/plan-calendar';
 import { averageWeeklyKm, weekdayIndex } from '../plan/standard-plan';
-import {
-  hrFor,
-  paceFor,
-  type PaceContext,
-  type Purpose,
-  type StandardWorkout,
-  type Zone,
-} from '../plan/workouts';
-import { trainingPaces } from '../vdot/training-paces';
-import { vdotFromPerformance } from '../vdot/vdot';
-import { hrZones } from '../zones/hr-zones';
+import type { Purpose, StandardWorkout, Zone } from '../plan/workouts';
+import { trainingPaces, type PaceRange, type TrainingPaces } from '../vdot/training-paces';
+import { timeAtVdot, vdotFromPerformance } from '../vdot/vdot';
+import { VDOT_MIN } from '../vdot/vdot-table';
+import { hrZones, type HrZone, type HrZones } from '../zones/hr-zones';
 import { deepEqual } from './deep-equal';
 import { VALIDATOR_RULES } from './rule-meta';
 
@@ -102,8 +99,9 @@ function availableSlots(snapshot: PlanPreparationSnapshot, start: LocalDate, end
 }
 
 /**
- * Bài nặng tính lại theo spec §4 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
- * chạy dài trên 90 phút. Strides không tính. Cờ `hard` của bộ sinh chỉ có thể thêm, không bớt.
+ * Bài nặng tính lại theo spec §4, §7 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
+ * chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. Cờ `hard`
+ * của bộ sinh chỉ có thể thêm, không bớt.
  */
 export function isHardWorkout(
   workout: Pick<StandardWorkout, 'hard' | 'date' | 'durationS' | 'segments' | 'purpose'>,
@@ -129,7 +127,8 @@ function context(
   const weekDistanceM = plan.weeks.map((week) =>
     week.workouts.reduce((sum, workout) => sum + workout.distanceM, 0),
   );
-  // Km quy đổi đủ tuần (spec §4.1). Tuần không có slot rảnh giữ số bộ sinh ghi.
+  // Km quy đổi đủ tuần (spec §4.1). Tuần không có slot rảnh chưa có quy tắc quy đổi trong spec:
+  // tạm dùng số bộ sinh ghi (km mục tiêu), CHỜ PENN chốt (Ghi chú T16).
   const fullWeekM = plan.weeks.map((week, index) => {
     const slots = availableSlots(snapshot, week.startDate, week.endDate);
     return slots === 0
@@ -143,28 +142,39 @@ function context(
   return { plan, snapshot, readiness, workouts, weekDistanceM, fullWeekM, hardDates };
 }
 
+/**
+ * Nhóm bắt buộc của V01 (spec §1.1). Thiếu dự báo nhiệt vẫn sinh được plan (§1.1, mục tiêu ghi
+ * `RACE_FORECAST_UNKNOWN`), nên dự báo nhiệt chỉ chặn khi được báo là quá hạn.
+ */
+const REQUIRED_DATA: readonly RequiredDataCode[] = RequiredDataCodeSchema.options.filter(
+  (code) => code !== 'race_forecast',
+);
+
 function v01({ readiness }: Context): Outcome {
   const items = readiness.requiredData;
-  if (items === null || items.length === 0) {
-    return { actual: null, threshold: min(1), violations: [violation('REQUIRED_DATA_UNCHECKED')] };
+  const threshold = min(REQUIRED_DATA.length);
+  if (items === null) {
+    return { actual: null, threshold, violations: [violation('REQUIRED_DATA_UNCHECKED')] };
   }
-  const violations = items
-    .filter(({ status }) => status !== 'ok')
-    .map(({ code, status }) =>
-      violation(status === 'missing' ? 'DATA_MISSING' : 'DATA_EXPIRED', {}, { item: code }),
-    );
-  return {
-    actual: items.length - violations.length,
-    threshold: min(items.length),
-    violations,
-  };
+  const status = new Map(items.map(({ code, status }) => [code, status]));
+  const violations: RuleViolation[] = [];
+  for (const code of RequiredDataCodeSchema.options) {
+    const value = status.get(code) ?? (REQUIRED_DATA.includes(code) ? 'missing' : 'ok');
+    if (value === 'expired') violations.push(violation('DATA_EXPIRED', {}, { item: code }));
+    else if (value === 'missing' && REQUIRED_DATA.includes(code))
+      violations.push(violation('DATA_MISSING', {}, { item: code }));
+  }
+  const missingRequired = violations.filter(({ item }) => item !== 'race_forecast').length;
+  return { actual: REQUIRED_DATA.length - missingRequired, threshold, violations };
 }
 
 function v02({ plan, snapshot, workouts }: Context): Outcome {
   const { benchmark, parQPositive, today } = snapshot;
   if (parQPositive) {
-    // PAR-Q+ dương: chỉ chạy E, không test hết sức (spec §1.1).
-    const hard = workouts.filter(({ workout }) => isHardWorkout(workout, snapshot.longRunWeekday));
+    // PAR-Q+ dương: chỉ chạy E, không test hết sức (spec §1.1). Chạy dài E vẫn là E.
+    const hard = workouts.filter(({ workout }) =>
+      workout.segments.some(({ zone }) => HARD_ZONES.includes(zone)),
+    );
     return {
       actual: hard.length,
       threshold: max(0),
@@ -198,7 +208,7 @@ function v03({ plan, snapshot }: Context): Outcome {
 }
 
 function v04({ snapshot, fullWeekM, plan }: Context): Outcome {
-  // Cửa sổ đầu lấy mốc V03 (spec §4.1); so bằng nhân 10 và 13 để tránh lỗi làm tròn của 1,3.
+  // Cửa sổ đầu lấy mốc V03 (spec §4.1); so bằng nhân 100 và 130 để tránh lỗi làm tròn của 1,3.
   const baselineM = Math.floor(averageWeeklyKm(snapshot.weeklyKm) * 1000);
   const history = [baselineM, baselineM, baselineM, ...fullWeekM];
   const ratioLimit = rules.twoWeekGrowthPercent / 100;
@@ -254,9 +264,6 @@ function v05({ plan }: Context): Outcome {
   return { actual: worst, threshold: min(rules.easyTimePercent), violations };
 }
 
-/** Spec §4: mặc định 2, tối đa 3 bài nặng mỗi tuần lịch. */
-const MAX_HARD_PER_WEEK = 3;
-
 function v06({ plan, snapshot }: Context): Outcome {
   let worst = 0;
   const violations: RuleViolation[] = [];
@@ -265,17 +272,17 @@ function v06({ plan, snapshot }: Context): Outcome {
       isHardWorkout(workout, snapshot.longRunWeekday),
     ).length;
     worst = Math.max(worst, hard);
-    if (hard > MAX_HARD_PER_WEEK) {
+    if (hard > rules.maxHardPerWeek) {
       violations.push(
         violation(
           'TOO_MANY_HARD',
           { weekIndex, date: week.startDate },
-          { actual: hard, threshold: max(MAX_HARD_PER_WEEK) },
+          { actual: hard, threshold: max(rules.maxHardPerWeek) },
         ),
       );
     }
   });
-  return { actual: worst, threshold: max(MAX_HARD_PER_WEEK), violations };
+  return { actual: worst, threshold: max(rules.maxHardPerWeek), violations };
 }
 
 function weekOf(plan: StandardPlan, date: LocalDate): number | undefined {
@@ -336,7 +343,10 @@ function v08({ plan, snapshot, hardDates }: Context): Outcome {
         violation(
           'LEG_GYM_BEFORE_HARD',
           { weekIndex: weekOf(plan, hard), date: hard },
-          { actual: daysBetween(gym, hard) * HOURS_PER_DAY, threshold: min(48) },
+          {
+            actual: daysBetween(gym, hard) * HOURS_PER_DAY,
+            threshold: min(rules.heavyGapDays * HOURS_PER_DAY),
+          },
         ),
       );
     }
@@ -439,13 +449,53 @@ function v10({ snapshot, workouts }: Context): Outcome {
   return { actual: violations.length, threshold: max(0), violations };
 }
 
-function paceContext(snapshot: PlanPreparationSnapshot): PaceContext | null {
+function expectedPaces(snapshot: PlanPreparationSnapshot): TrainingPaces | null {
   const { benchmark, today } = snapshot;
   if (!benchmark || !checkBenchmarkValidity(benchmark, today).usable) return null;
   const vdot = vdotFromPerformance(benchmark);
   if (!vdot.ok) return null;
   const paces = trainingPaces(vdot.value.vdot);
-  return paces.ok ? { benchmark, paces: paces.value } : null;
+  return paces.ok ? paces.value : null;
+}
+
+/**
+ * Dải pace theo vùng, tính lại độc lập với bộ sinh (spec §2.1, §4.1). HM: đầu nhanh từ bảng
+ * thời gian HM tại VDOT hiện tại, đầu chậm tại VDOT thấp hơn một điểm, trong miền bảng.
+ */
+function zonePace(paces: TrainingPaces, zone: Zone): PaceRange | null {
+  const perKm = (vdot: number) =>
+    Math.ceil(timeAtVdot(HALF_MARATHON_M, vdot) / (HALF_MARATHON_M / 1000));
+  switch (zone) {
+    case 'E':
+      return paces.easy;
+    case 'M':
+      return paces.marathon;
+    case 'T':
+      return paces.threshold;
+    case 'I':
+      return paces.interval;
+    case 'R':
+      return paces.repetition;
+    case 'HM':
+      return { fastS: perKm(paces.vdot), slowS: perKm(Math.max(VDOT_MIN, paces.vdot - 1)) };
+    case 'test':
+      return null;
+  }
+}
+
+/**
+ * Vùng nhịp tim theo vùng tập (spec §4.1): HRmax dùng Daniels E/M/T; LTHR dùng Friel với
+ * E = Z1–Z2, M = Z3, T = Z4. I, R, HM và test không có dải nhịp tim.
+ */
+function zoneHr(hr: HrZones | null, zone: Zone): HrZone | null {
+  if (!hr || (zone !== 'E' && zone !== 'M' && zone !== 'T')) return null;
+  const named = (name: string) => hr.zones.find((z) => z.name === name) ?? null;
+  if (hr.basis === 'hrmax') return named(zone);
+  if (zone === 'M') return named('Z3');
+  if (zone === 'T') return named('Z4');
+  const z1 = named('Z1');
+  const z2 = named('Z2');
+  return z1 && z2 ? { ...z1, name: 'Z1–Z2', pctMax: z2.pctMax, maxBpm: z2.maxBpm } : null;
 }
 
 /** Spec §1.1/§4.1: E chưa có pace chấm RPE 2–3, test hết sức RPE 9–10. */
@@ -453,7 +503,7 @@ const EASY_RPE = { min: 2, max: 3 };
 const TEST_RPE = { min: 9, max: 10 };
 
 function v11({ snapshot, workouts }: Context): Outcome {
-  const pace = paceContext(snapshot);
+  const paces = expectedPaces(snapshot);
   const zones = hrZones(snapshot.heartRate);
   const hr = zones.ok ? zones.value : null;
   const violations: RuleViolation[] = [];
@@ -461,16 +511,18 @@ function v11({ snapshot, workouts }: Context): Outcome {
     const at = { weekIndex, date: workout.date };
     for (const { zone, target } of workout.segments) {
       if (target.method === 'pace') {
-        const expected = pace && zone !== 'test' ? paceFor(pace, zone) : null;
+        // PAR-Q+ dương: E chấm theo nhịp tim hoặc RPE, không theo pace (spec §1.1).
+        const expected =
+          paces && !(snapshot.parQPositive && zone === 'E') ? zonePace(paces, zone) : null;
         if (!expected) violations.push(violation('TARGET_WITHOUT_SOURCE', at));
         else if (!deepEqual(expected, target.pace)) violations.push(violation('PACE_MISMATCH', at));
       } else if (target.method === 'heart_rate') {
-        const expected = hrFor(hr, zone);
+        const expected = zoneHr(hr, zone);
         if (!expected) violations.push(violation('TARGET_WITHOUT_SOURCE', at));
         else if (!deepEqual(expected, target.zone)) violations.push(violation('HR_MISMATCH', at));
       } else {
         const expected =
-          zone === 'test' ? TEST_RPE : zone === 'E' && !hrFor(hr, 'E') ? EASY_RPE : null;
+          zone === 'test' ? TEST_RPE : zone === 'E' && !zoneHr(hr, 'E') ? EASY_RPE : null;
         // E có vùng nhịp tim thì phải chấm theo nhịp tim, không dùng RPE.
         if (!expected) {
           violations.push(violation(zone === 'E' ? 'HR_MISMATCH' : 'TARGET_WITHOUT_SOURCE', at));
@@ -535,10 +587,10 @@ function v14({ workouts, weekDistanceM }: Context): Outcome {
       ['T', rules.thresholdPercent, 'THRESHOLD_OVER'],
       ['I', rules.intervalPercent, 'INTERVAL_OVER'],
     ] as const) {
-      const meters = workout.segments
-        .filter((segment) => segment.zone === zone)
-        .reduce((sum, segment) => sum + (segment.distanceM ?? 0), 0);
-      if (meters * 100 > weekM * percent) {
+      const segments = workout.segments.filter((segment) => segment.zone === zone);
+      const meters = segments.reduce((sum, segment) => sum + (segment.distanceM ?? 0), 0);
+      const unmeasured = segments.some((segment) => segment.distanceM === null);
+      if (unmeasured || meters * 100 > weekM * percent) {
         violations.push(
           violation(
             reason,

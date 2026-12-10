@@ -20,12 +20,12 @@ export const VALIDATOR_RULES: Record<
   V05: {
     severity: 'block',
     evidence: 'research',
-    sources: ['stoggl-sperlich-2015', 'seiler-2010'],
+    sources: ['stoggl-sperlich-2015'],
     unit: 'percent',
   },
   V06: {
     severity: 'block',
-    evidence: 'research',
+    evidence: 'app_rule',
     sources: ['stoggl-sperlich-2015'],
     unit: 'count',
   },
@@ -41,7 +41,7 @@ export const VALIDATOR_RULES: Record<
   V11: {
     severity: 'block',
     evidence: 'app_rule',
-    sources: ['daniels-gilbert-1979', 'daniels-running-formula'],
+    sources: ['daniels-gilbert-1979', 'daniels-running-formula', 'friel-2009'],
     unit: 'count',
   },
   V12: { severity: 'block', evidence: 'app_rule', sources: ['app-rule'], unit: 'seconds' },

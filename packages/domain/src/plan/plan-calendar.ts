@@ -24,6 +24,8 @@ export const STANDARD_PLAN_RULES = {
   legGymStopDays: 7,
   heavyGapDays: 2,
   heavyLongMinutes: 90,
+  /** Spec §4: mặc định 2, tối đa 3 bài nặng mỗi tuần (V06). */
+  maxHardPerWeek: 3,
   unpacedEasyMaxMinutes: 60,
   easyTimePercent: 75,
   taperMinVolumePercent: 40,

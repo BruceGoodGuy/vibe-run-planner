@@ -122,7 +122,17 @@ describe('validatePlan', () => {
       ),
     });
     expect(r.violations[0]?.item).toBe('training_history');
-    expect(r.actual).toBe(ALL_DATA.length - 1);
+    expect(r.actual).toBe(7);
+    const missing = expectFail('V01', 'DATA_MISSING', basePlan, base, {
+      requiredData: [{ code: 'race', status: 'ok' }],
+    });
+    expect(missing.violations).toHaveLength(7);
+    // Thiếu dự báo nhiệt vẫn sinh được plan (§1.1); dự báo quá hạn thì Chặn.
+    const noForecast = ALL_DATA.filter(({ code }) => code !== 'race_forecast');
+    expect(result('V01', basePlan, base, { requiredData: noForecast }).status).toBe('pass');
+    expectFail('V01', 'DATA_EXPIRED', basePlan, base, {
+      requiredData: [...noForecast, { code: 'race_forecast', status: 'expired' }],
+    });
     expect(validatePlan(basePlan, base, { requiredData: null }).approvable).toBe(false);
   });
 
@@ -140,7 +150,7 @@ describe('validatePlan', () => {
     const easy = planOf(parQ);
     expect(result('V02', easy, parQ).status).toBe('pass');
     const withHard = draft(easy);
-    withHard.weeks[1]!.workouts[0]!.hard = true;
+    withHard.weeks[1]!.workouts[0]!.segments[0]!.zone = 'T';
     expectFail('V02', 'EASY_ONLY_HAS_HARD', withHard, parQ);
   });
 
@@ -182,6 +192,26 @@ describe('validatePlan', () => {
     workout.segments.find((s) => s.zone === 'T')!.durationS = 10 * 3600;
     const r = expectFail('V05', 'EASY_TIME_LOW', plan);
     expect(r.violations[0]?.weekIndex).toBe(weekIndex);
+  });
+
+  it('bài nặng: chạy dài trên 90 phút ở ngày chạy dài là bài nặng dù bộ sinh không đánh dấu', () => {
+    const plan = draft();
+    const all = plan.weeks.flatMap(({ workouts }) => workouts);
+    const index = all.findIndex(
+      (x, i) => weekdayIndex(x.date) === 6 && weekdayIndex(all[i + 1]?.date ?? x.date) === 0,
+    );
+    const sunday = all[index]!;
+    const monday = all[index + 1]!;
+    expect(daysBetween(sunday.date, monday.date)).toBe(1);
+    for (const w of [sunday, monday]) {
+      w.hard = false;
+      w.segments = w.segments.map((s) => ({ ...s, zone: 'E' }));
+    }
+    monday.hard = true;
+    sunday.durationS = 91 * 60;
+    expectFail('V07', 'HARD_TOO_CLOSE', plan);
+    sunday.durationS = 90 * 60;
+    expect(result('V07', plan).violations.filter((v) => v.date === monday.date)).toEqual([]);
   });
 
   it('V06: hơn 3 bài nặng trong tuần thì Chặn', () => {
@@ -278,6 +308,36 @@ describe('validatePlan', () => {
     expectFail('V11', 'TARGET_WITHOUT_SOURCE', noSource);
   });
 
+  it('V11: LTHR dùng Friel Z1–Z2 cho E, Z3 cho M, Z4 cho T', () => {
+    const lthr = snapshotOf({ heartRate: { lthr: 170 }, benchmark: null }, HALF_MARATHON_M, 84);
+    const plan = draft(planOf(lthr));
+    expect(result('V11', plan, lthr).status).toBe('pass');
+    const zones = plan.weeks
+      .flatMap(({ workouts }) => workouts)
+      .flatMap(({ segments }) => segments)
+      .flatMap(({ zone, target }) => (target.method === 'heart_rate' ? [[zone, target.zone]] : []));
+    expect(new Set(zones.map(([, z]) => (z as { name: string }).name))).toContain('Z1–Z2');
+    const hrSegment = plan.weeks
+      .flatMap(({ workouts }) => workouts)
+      .flatMap(({ segments }) => segments)
+      .find(({ target }) => target.method === 'heart_rate')!;
+    if (hrSegment.target.method !== 'heart_rate') throw new Error('cần đoạn nhịp tim');
+    hrSegment.target.zone.name = 'Z3';
+    expectFail('V11', 'HR_MISMATCH', plan, lthr);
+  });
+
+  it('V11: PAR-Q+ dương thì E không được chấm theo pace', () => {
+    const parQ = snapshotOf({ parQPositive: true });
+    const plan = draft(planOf(parQ));
+    expect(result('V11', plan, parQ).status).toBe('pass');
+    const first = plan.weeks[1]!.workouts[0]!;
+    first.segments[0] = {
+      ...first.segments[0]!,
+      target: { method: 'pace', pace: { fastS: 330, slowS: 360 } },
+    };
+    expectFail('V11', 'TARGET_WITHOUT_SOURCE', plan, parQ);
+  });
+
   it('V12: phần tiến bộ vượt trần §3.4 thì Chặn; plan chưa có mục tiêu thì không áp dụng', () => {
     const plan = draft();
     const progress = plan.goal!.steps.find((s) => s.code === 'PROGRESS')!;
@@ -312,6 +372,10 @@ describe('validatePlan', () => {
     const iWeekM = i.week.workouts.reduce((sum, w) => sum + w.distanceM, 0);
     i.workout.segments.find((s) => s.zone === 'I')!.distanceM = Math.ceil(iWeekM * 0.08) + 1;
     expectFail('V14', 'INTERVAL_OVER', iPlan);
+
+    const unmeasured = draft();
+    findWorkout(unmeasured, 'T').workout.segments.find((s) => s.zone === 'T')!.distanceM = null;
+    expectFail('V14', 'THRESHOLD_OVER', unmeasured);
   });
 
   it('V15: thiếu nguồn pace, sai mục đích hoặc rules rỗng thì Chặn', () => {
@@ -367,7 +431,8 @@ describe('mọi plan T14 qua mọi quy tắc Chặn', () => {
         ),
         fc.uniqueArray(fc.integer({ min: 1, max: 7 }), { maxLength: 2 }),
         fc.integer({ min: 0, max: 6 }),
-        ({ distance, days }, weeklyKm, availability, legGymWeekdays, shift) => {
+        fc.constantFrom({ measuredHrMax: 190 }, { lthr: 172 }, { measuredHrMax: 185, lthr: 168 }),
+        ({ distance, days }, weeklyKm, availability, legGymWeekdays, shift, heartRate) => {
           const start = addDays(today, shift);
           const snapshot = snapshotOf(
             {
@@ -376,6 +441,7 @@ describe('mọi plan T14 qua mọi quy tắc Chặn', () => {
               weeklyKm,
               availability,
               legGymWeekdays,
+              heartRate,
               parQPositive,
               benchmark:
                 state === 'fresh'
