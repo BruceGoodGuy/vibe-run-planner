@@ -1,5 +1,5 @@
 import type { BenchmarkFlagCode, LocalDate } from '@run-planner/contracts';
-import { addDays } from '../local-date';
+import { addDays, daysBetween } from '../local-date';
 
 /** Một buổi race hoặc test được xét làm mốc thành tích (spec §1.1, §2.2). */
 export interface BenchmarkCandidate {
@@ -103,8 +103,9 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
 
   // Ngày: LocalDate YYYY-MM-DD so sánh được theo thứ tự chuỗi.
   if (c.date > today) block('IN_FUTURE', c.date, today);
-  const oldest = addDays(today, -r.maxAgeDays);
-  if (c.date < oldest) block('STALE', c.date, oldest);
+  if (daysBetween(c.date, today) > r.maxAgeDays) {
+    block('STALE', c.date, addDays(today, -r.maxAgeDays));
+  }
 
   if (c.distanceM < r.minDistanceM) block('TOO_SHORT', c.distanceM, r.minDistanceM);
 
