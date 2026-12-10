@@ -7,6 +7,9 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Thiếu phần tử #root trong index.html');
 const container = root;
 
+// Một số trình duyệt có thể thu hồi cache khi ứng dụng ít được mở.
+if (import.meta.env.PROD) void navigator.storage?.persist?.().catch(() => undefined);
+
 async function pickRoot(): Promise<ComponentType> {
   // Trang soát component chỉ có khi dev: Vite thay import.meta.env.DEV bằng false khi build,
   // nên nhánh này và chunk của nó bị loại (scripts/assert-no-dev-ui.cjs kiểm lại bản build).
