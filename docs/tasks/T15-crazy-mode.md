@@ -47,3 +47,16 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Điểm cần soát khi áp spec. V09 dùng độ dài taper còn lại tính từ ngày tạo và giữ ngưỡng giảm 41–60%. Buổi dài taper của ca HM vào Chủ nhật 03/01 theo ngày chạy dài cố định. Nếu kết quả test về sau ngày chạy, nguồn snapshot truyền `completedTestDate` trùng ngày mốc để goal dùng đúng mốc thời gian. Trường này thuộc snapshot nội bộ, lựa chọn người dùng vẫn là `benchmarkChoice`.
 - Bàn giao Claude áp nguyên văn §4.2 và đổi §8 theo [spec-patch.md](T15/spec-patch.md), chạy security-reviewer và science-checker rồi báo Penn duyệt lượt 1. Worker, web và e2e riêng của Crazy thuộc lượt 2.
 
+
+### Penn duyệt sau soát khoa học lượt 1 (2026-12-10)
+
+Science-checker: LỆCH SPEC nhẹ (một chỗ). Penn "đồng ý cả 4", Codex chạy effort medium:
+
+1. Bỏ trần 90 phút cho chạy dài taper Crazy (`allocateTaper(..., !crazy)`): Crazy dùng cùng trần HM 150 / marathon 180 phút như plan thường.
+2. Thêm mã lý do khi tiến bộ = 0 vì chỉ còn taper hoặc mốc gắn cờ thiếu ngủ/gym chân (đổi contract, không đổi schema DB); ghi vào §4.2.
+3. Giữ nguyên: còn 1–2 ngày tăng tải trước taper vẫn được +0,5% (§3.4 chỉ giới hạn theo ngày).
+4. Sửa lời §4.2 cho khớp code: bỏ cả tuần kết thúc trước hoặc trong khối test và hồi phục.
+
+Claude tự làm thêm: test PROGRESS = 0 cho cờ thiếu ngủ, gym chân, nhánh chỉ taper.
+
+Việc phát sinh (ngoài T15, có từ T14): `allocate` áp trần chạy dài 30% cả ở tuần taper, chặt hơn §4 ("trừ tuần taper"); ví dụ golden crazy-22 ngày 03/01 chạy dài 4.514 m. Cần task riêng.
