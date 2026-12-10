@@ -53,7 +53,13 @@ type Notice = { readonly kind: 'ok' | 'error'; readonly text: string };
  * Hai khối PASSKEY và PHIÊN ĐĂNG NHẬP của `MSecurity`, cùng nút Đăng xuất. Mã khôi phục, nhật ký
  * đăng nhập (T07) và kết nối (T29) thêm vào màn này ở task sau.
  */
-export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
+export function SecurityScreen({
+  onSignedOut,
+  children,
+}: {
+  onSignedOut: () => void;
+  children: ReactNode;
+}) {
   const [passkeys, setPasskeys] = useState<PasskeyDto[] | null>(null);
   const [sessions, setSessions] = useState<SessionDto[] | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -106,7 +112,7 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
   }
 
   return (
-    <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-5 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
+    <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-5 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-6">
       {/* Hai vùng thông báo luôn có sẵn (để trình đọc màn hình bắt được thay đổi) và không chiếm
           chỗ khi rỗng, vì nằm trong khối không có gap. */}
       <div>
@@ -122,6 +128,8 @@ export function SecurityScreen({ onSignedOut }: { onSignedOut: () => void }) {
           )}
         </div>
       </div>
+
+      {children}
 
       <Block id="security-passkeys" title="Passkey">
         {passkeys === null ? (

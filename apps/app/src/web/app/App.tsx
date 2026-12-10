@@ -1,5 +1,15 @@
-import { Button } from '@run-planner/ui';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  Button,
+  Card,
+  IconCalendar,
+  IconChart,
+  IconHome,
+  IconInbox,
+  IconShield,
+  TabBar,
+  type TabItem,
+} from '@run-planner/ui';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import {
   LoginScreen,
   SecurityScreen,
@@ -7,13 +17,23 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
+import { PwaNotices, useInstall, useOnline } from '../pwa';
+
+const SECURITY_PATH = '/settings/security';
+const tabs: ReadonlyArray<TabItem> = [
+  { href: '/', label: 'Hôm nay', icon: <IconHome /> },
+  { href: '/plans', label: 'Plan', icon: <IconCalendar />, disabled: true },
+  { href: '/insights', label: 'Chỉ số', icon: <IconChart />, disabled: true },
+  { href: '/proposals', label: 'Đề xuất', icon: <IconInbox />, disabled: true },
+  { href: SECURITY_PATH, label: 'Cài đặt', icon: <IconShield /> },
+];
 
 type View =
   | { readonly kind: 'loading' }
   | { readonly kind: 'signed-out' }
   | { readonly kind: 'signed-in'; readonly me: MeResponse };
 
-/** Đường dẫn hiện tại, đổi bằng `navigate` (chưa có router: T03). */
+/** Đường dẫn hiện tại, đổi bằng `navigate` cho luồng đăng nhập và đăng xuất. */
 function usePath() {
   const [path, setPath] = useState(() => window.location.pathname);
   useEffect(() => {
@@ -37,6 +57,8 @@ async function loadView(): Promise<View> {
 export function App() {
   const { path, navigate } = usePath();
   const [view, setView] = useState<View>({ kind: 'loading' });
+  const online = useOnline();
+  const install = useInstall();
 
   const refresh = useCallback(async () => {
     setView(await loadView());
@@ -62,30 +84,56 @@ export function App() {
     setView({ kind: 'signed-out' });
   }, [navigate]);
 
+  function onNavigationClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    const to = event.currentTarget.pathname;
+    if (to !== path) navigate(to);
+  }
+
   if (view.kind === 'loading') return <main aria-busy="true" />;
+  const notices = <PwaNotices online={online} {...install} />;
   if (view.kind === 'signed-out') {
     return path === '/setup' ? (
       <SetupScreen onSignedIn={signedIn} />
     ) : (
-      <LoginScreen onSignedIn={signedIn} />
+      <LoginScreen onSignedIn={signedIn}>{notices}</LoginScreen>
     );
   }
-  if (path === '/settings/security') return <SecurityScreen onSignedOut={signedOut} />;
+  const inSettings = path === SECURITY_PATH;
 
   return (
-    <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))]">
-      <h1 className="m-0 text-[28px] font-bold">Run Planner</h1>
-      <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
-      <Button
-        href="/settings/security"
-        variant="secondary"
-        onClick={(e) => {
-          e.preventDefault();
-          navigate('/settings/security');
-        }}
-      >
-        Cài đặt bảo mật
-      </Button>
-    </main>
+    <div className="app-shell flex min-h-[100dvh] flex-col">
+      <div className="flex min-w-0 grow flex-col">
+        {inSettings ? (
+          <SecurityScreen onSignedOut={signedOut}>{notices}</SecurityScreen>
+        ) : (
+          <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-6">
+            <h1 className="m-0 text-[28px] font-bold">Hôm nay</h1>
+            {notices}
+            <Card as="div">
+              <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
+              <Button href={SECURITY_PATH} variant="secondary" onClick={onNavigationClick}>
+                Cài đặt bảo mật
+              </Button>
+            </Card>
+          </main>
+        )}
+      </div>
+      <TabBar
+        items={tabs}
+        currentHref={inSettings ? SECURITY_PATH : '/'}
+        onTabClick={onNavigationClick}
+        className="app-tabs"
+      />
+    </div>
   );
 }

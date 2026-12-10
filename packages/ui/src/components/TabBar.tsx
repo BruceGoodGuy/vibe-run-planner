@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 export type TabItem = {
@@ -6,6 +6,8 @@ export type TabItem = {
   label: string;
   /** Icon trong `packages/ui/icons` (vẽ theo màu chữ). */
   icon: ReactNode;
+  /** Tab đã có vị trí trong thanh điều hướng nhưng màn tương ứng chưa khả dụng. */
+  disabled?: boolean;
   /** Số mục mới; hiện thành badge. */
   badge?: number;
   /** Chữ cho trình đọc màn hình thay vì số trơn, ví dụ `2 đề xuất mới`. */
@@ -19,6 +21,7 @@ export type TabBarProps = {
   /** Tên vùng điều hướng. */
   label?: string;
   className?: string;
+  onTabClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
 export const MAX_TABS = 5;
@@ -32,7 +35,13 @@ const gridCols: Record<number, string> = {
 };
 
 /** Thanh tab dính đáy, tối đa 5 tab, chừa vùng an toàn của iPhone. */
-export function TabBar({ items, currentHref, label = 'Điều hướng chính', className }: TabBarProps) {
+export function TabBar({
+  items,
+  currentHref,
+  label = 'Điều hướng chính',
+  className,
+  onTabClick,
+}: TabBarProps) {
   if (items.length === 0 || items.length > MAX_TABS) {
     throw new Error(`TabBar cần từ 1 đến ${MAX_TABS} tab, nhận ${items.length}`);
   }
@@ -40,27 +49,36 @@ export function TabBar({ items, currentHref, label = 'Điều hướng chính', 
     <nav
       aria-label={label}
       className={cn(
-        'sticky bottom-0 grid border-t border-hairline bg-white px-0.5 pt-1.5 pb-[max(22px,env(safe-area-inset-bottom))]',
+        'sticky bottom-0 grid border-t border-hairline bg-white px-0.5 pt-1.5 pb-[max(22px,var(--app-safe-area-bottom,env(safe-area-inset-bottom)))]',
         gridCols[items.length],
         className,
       )}
     >
       {items.map((item) => {
-        const current = item.href === currentHref;
+        const current = !item.disabled && item.href === currentHref;
         return (
           <a
             key={item.href}
-            href={item.href}
+            href={item.disabled ? undefined : item.href}
+            role={item.disabled ? 'link' : undefined}
+            aria-disabled={item.disabled ? true : undefined}
             aria-current={current ? 'page' : undefined}
+            onClick={item.disabled ? undefined : onTabClick}
             className={cn(
               'relative flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-xs no-underline',
               current
                 ? 'font-bold text-cobalt before:absolute before:top-0 before:left-1/2 before:-ml-3.5 before:h-[3px] before:w-7 before:rounded-b-[3px] before:bg-cobalt'
-                : 'text-ink-2 hover:text-cobalt',
+                : 'text-ink-2',
+              !current && !item.disabled && 'hover:text-cobalt',
             )}
           >
             {item.icon}
             {item.label}
+            {item.disabled && (
+              <span aria-hidden="true" className="text-center leading-tight">
+                Chưa khả dụng
+              </span>
+            )}
             {item.badge !== undefined && item.badge > 0 && (
               <>
                 <span
