@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Chặn file nhị phân lớn mới vào repo (T36). Lịch sử git giữ file mãi mãi, gỡ ra phải force push (bị cấm).
+// Chặn file nhị phân lớn mới vào repo (T36, chạy cả trên CI từ T37). Lịch sử git giữ file mãi mãi, gỡ ra phải force push (bị cấm).
 // Xét file nhị phân mới hoặc đã đổi so với merge-base với origin/main, gồm cả file chưa commit.
 // Thiếu merge-base thì báo lỗi trên CI và cảnh báo khi chạy local.
 import { execFileSync } from 'node:child_process';
@@ -25,6 +25,15 @@ function looksBinary(path) {
   }
 }
 
+/** Tên file do PR đặt được in ra log CI: escape ký tự điều khiển để không chèn được lệnh `::…::`. */
+export const safePath = (p) =>
+  [...p]
+    .map((c) => {
+      const code = c.charCodeAt(0);
+      return code < 0x20 || code === 0x7f ? `\\x${code.toString(16).padStart(2, '0')}` : c;
+    })
+    .join('');
+
 /** `{ base, files: [{ path, bytes }], errors: string[], warning?: string }` */
 export function checkBinarySize(root, limits = BINARY_LIMITS) {
   let base;
@@ -39,14 +48,20 @@ export function checkBinarySize(root, limits = BINARY_LIMITS) {
     };
   }
   const paths = new Set();
-  // numstat ghi "-\t-" cho file git coi là nhị phân; thêm file có đuôi nhị phân (phòng `.gitattributes`
-  // đổi kiểu, hoặc 8 KB đầu không có byte 0). -z để tên file có ký tự lạ không bị bọc nháy.
+  const isFile = (p) => existsSync(join(root, p)) && lstatSync(join(root, p)).isFile();
+  // numstat ghi "-\t-" cho file git coi là nhị phân. Thêm file có đuôi nhị phân và file có byte 0
+  // trong 8 KB đầu, vì `.gitattributes` (ví dụ `*.dat diff`) làm git coi file nhị phân là văn bản.
+  // -z để tên file có ký tự lạ (kể cả xuống dòng) không bị bọc nháy; tách theo hai tab đầu tiên.
   const numstat = git(root, ['diff', '--numstat', '-z', '--no-renames', base]).split('\0');
   for (const entry of numstat) {
-    const m = /^(\S+)\t(\S+)\t(.+)$/.exec(entry);
-    if (m && ((m[1] === '-' && m[2] === '-') || BINARY_EXT.test(m[3]))) paths.add(m[3]);
+    const t1 = entry.indexOf('\t');
+    const t2 = entry.indexOf('\t', t1 + 1);
+    if (t1 < 0 || t2 < 0) continue;
+    const [added, deleted, p] = [entry.slice(0, t1), entry.slice(t1 + 1, t2), entry.slice(t2 + 1)];
+    if (!p) continue;
+    if ((added === '-' && deleted === '-') || BINARY_EXT.test(p)) paths.add(p);
+    else if (isFile(p) && looksBinary(join(root, p))) paths.add(p);
   }
-  const isFile = (p) => existsSync(join(root, p)) && lstatSync(join(root, p)).isFile();
   for (const p of git(root, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0')) {
     if (p && isFile(p) && (BINARY_EXT.test(p) || looksBinary(join(root, p)))) paths.add(p);
   }
@@ -54,14 +69,20 @@ export function checkBinarySize(root, limits = BINARY_LIMITS) {
     .filter(isFile)
     .map((p) => ({ path: p, bytes: lstatSync(join(root, p)).size }))
     .sort((a, b) => b.bytes - a.bytes);
-  const size = (bytes) => `${Math.round(bytes / 1024)} KB (${bytes.toLocaleString('vi-VN')} byte)`;
+  // So bằng byte cho khỏi lẫn khi làm tròn (512.001 byte trông như "500 KB"); KB chỉ để dễ đọc giới hạn.
+  const bytesText = (bytes) => `${bytes.toLocaleString('vi-VN')} byte`;
+  const limitText = (bytes) =>
+    `${bytesText(bytes)} (${Math.round(bytes / 1024).toLocaleString('vi-VN')} KB)`;
   const errors = files
     .filter((f) => f.bytes > limits.perFileBytes)
-    .map((f) => `${f.path}: ${size(f.bytes)} > ${size(limits.perFileBytes)} mỗi file`);
+    .map(
+      (f) =>
+        `${safePath(f.path)}: ${bytesText(f.bytes)} > ${limitText(limits.perFileBytes)} mỗi file`,
+    );
   const total = files.reduce((s, f) => s + f.bytes, 0);
   if (total > limits.totalBytes) {
     errors.push(
-      `Tổng ${files.length} file nhị phân mới: ${size(total)} > ${size(limits.totalBytes)} mỗi nhánh`,
+      `Tổng ${files.length} file nhị phân mới: ${bytesText(total)} > ${limitText(limits.totalBytes)} mỗi nhánh`,
     );
   }
   return { base, files, errors };

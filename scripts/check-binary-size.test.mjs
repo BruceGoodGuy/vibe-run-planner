@@ -1,11 +1,11 @@
-// T36: kiểm dung lượng file nhị phân mới so với origin/main, chạy trên repo git tạm.
+// T36, T37: kiểm dung lượng file nhị phân mới so với origin/main, chạy trên repo git tạm.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkBinarySize } from './check-binary-size.mjs';
+import { checkBinarySize, safePath } from './check-binary-size.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'check-binary-size.mjs');
 const dirs = [];
@@ -82,10 +82,10 @@ describe('checkBinarySize', () => {
     const r = runCli(root, 'true');
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('Cách xử lý');
-    expect(r.stderr).toContain('big.png: 500 KB (512.001 byte) > 500 KB (512.000 byte)');
+    expect(r.stderr).toContain('big.png: 512.001 byte > 512.000 byte (500 KB) mỗi file');
   });
 
-  it('không có origin/main thì cảnh báo và cho qua', () => {
+  it('không có origin/main thì hàm trả warning, không có lỗi', () => {
     const { root } = repo({ withOrigin: false });
     writeFileSync(join(root, 'big.png'), bin(600 * 1024));
     const r = checkBinarySize(root);
@@ -102,6 +102,35 @@ describe('checkBinarySize', () => {
     expect(r.status).toBe(0);
     expect(r.stderr).toBe('');
     expect(r.stdout).toContain('OK: 7 file nhị phân mới');
+  });
+
+  it('.gitattributes coi file nhị phân là văn bản thì vẫn bị tính (dò byte 0)', () => {
+    const { root, git } = repo();
+    writeFileSync(join(root, '.gitattributes'), '*.dat diff\n');
+    writeFileSync(join(root, 'x.dat'), Buffer.alloc(600 * 1024));
+    commit(git);
+    const r = checkBinarySize(root);
+    expect(r.files.map((f) => f.path)).toEqual(['x.dat']);
+    expect(r.errors).toEqual([expect.stringContaining('x.dat')]);
+  });
+
+  // Windows không cho tạo tên file có ký tự xuống dòng; CI (Linux) chạy ca này.
+  it.skipIf(process.platform === 'win32')(
+    'tên file có xuống dòng vẫn được tính và in đã escape',
+    () => {
+      const { root, git } = repo();
+      writeFileSync(join(root, 'a\n::warning::x.png'), bin(600 * 1024));
+      commit(git);
+      const r = runCli(root, 'true');
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('a\\x0a::warning::x.png');
+      expect(r.stderr).not.toContain('\n::warning::');
+    },
+  );
+
+  it('safePath escape ký tự điều khiển', () => {
+    expect(safePath('a\nb\rc\u001b.png')).toBe('a\\x0ab\\x0dc\\x1b.png');
+    expect(safePath('ảnh bình thường.png')).toBe('ảnh bình thường.png');
   });
 
   it.each(['thiếu origin/main', 'origin/main không có tổ tiên chung'])('CLI khi %s', (scenario) => {
