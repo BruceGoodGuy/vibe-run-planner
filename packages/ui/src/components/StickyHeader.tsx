@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import { IconChevronLeft } from '../icons/Icon';
 import { cn } from '../lib/cn';
 
@@ -7,6 +7,7 @@ export type StickyHeaderProps = {
   backHref: string;
   /** Tên trang quay về, ví dụ `Plan`. */
   backLabel: string;
+  onBackClick?: MouseEventHandler<HTMLAnchorElement>;
   /** Nội dung bên phải, ví dụ nút phụ. */
   aside?: ReactNode;
   className?: string;
@@ -16,7 +17,13 @@ export type StickyHeaderProps = {
  * Thanh "Quay lại" dính đầu. Đã chừa vùng an toàn phía trên,
  * nên nội dung bên dưới không cộng thêm (DESIGN.md §2).
  */
-export function StickyHeader({ backHref, backLabel, aside, className }: StickyHeaderProps) {
+export function StickyHeader({
+  backHref,
+  backLabel,
+  onBackClick,
+  aside,
+  className,
+}: StickyHeaderProps) {
   return (
     <header
       className={cn(
@@ -26,6 +33,7 @@ export function StickyHeader({ backHref, backLabel, aside, className }: StickyHe
     >
       <a
         href={backHref}
+        onClick={onBackClick}
         className="inline-flex min-h-11 items-center gap-1 px-2 text-base font-semibold no-underline"
       >
         <IconChevronLeft size={20} />
