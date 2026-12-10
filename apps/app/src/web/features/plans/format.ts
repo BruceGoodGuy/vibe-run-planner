@@ -12,4 +12,10 @@ function minutesAndSeconds(seconds: number): string {
 }
 
 export const formatPlanPace = (secondsPerKm: number) => `${minutesAndSeconds(secondsPerKm)}/km`;
-export const formatPlanTime = minutesAndSeconds;
+
+export function formatPlanTime(seconds: number): string {
+  if (seconds < 3600) return minutesAndSeconds(seconds);
+  const hours = Math.floor(seconds / 3600);
+  const remainder = minutesAndSeconds(seconds % 3600);
+  return `${hours}:${remainder.padStart(5, '0')}`;
+}

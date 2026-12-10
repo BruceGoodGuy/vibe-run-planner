@@ -49,6 +49,7 @@ async function loadDraft(signal: AbortSignal): Promise<LoadingState> {
 
 function PlanCheckResult({ check }: { readonly check: PlanCheckDraft['check'] }) {
   const blockedReasonId = useId();
+  const [approvalAttempted, setApprovalAttempted] = useState(false);
   const passed = check.results.filter(({ status }) => status === 'pass').length;
   const blocked = check.results.filter(
     ({ severity, status }) => severity === 'block' && status === 'fail',
@@ -86,14 +87,28 @@ function PlanCheckResult({ check }: { readonly check: PlanCheckDraft['check'] })
         </Card>
       ))}
       <StickyActionBar className="z-[1] -mx-5 mt-auto">
-        <Button
-          disabled={!check.approvable}
-          aria-describedby={check.approvable ? undefined : blockedReasonId}
-          fullWidth
-          className="min-h-[52px]"
-        >
-          Duyệt plan
-        </Button>
+        <div>
+          <Button
+            aria-disabled={!check.approvable || undefined}
+            aria-describedby={check.approvable ? undefined : blockedReasonId}
+            onClick={() => {
+              if (check.approvable) setApprovalAttempted(true);
+            }}
+            fullWidth
+            className="min-h-[52px] aria-disabled:cursor-not-allowed aria-disabled:bg-subtle aria-disabled:text-ink-2"
+          >
+            Duyệt plan
+          </Button>
+          {check.approvable && (
+            <p
+              role="status"
+              aria-label="Lưu plan"
+              className="m-0 text-center text-sm text-ink-2 [&:not(:empty)]:mt-2"
+            >
+              {approvalAttempted && 'Chưa lưu được plan ở bản này'}
+            </p>
+          )}
+        </div>
         {!check.approvable && (
           <p id={blockedReasonId} className="m-0 text-center text-sm text-err">
             {formatNumberVi(blocked.length)} quy tắc Chặn không đạt (
@@ -127,7 +142,7 @@ export function PlanCheckScreen({ children }: { readonly children?: ReactNode })
               {state.draft.check.engineVersion}
             </p>
           )}
-          <h1 className="m-0 text-[30px] leading-tight font-bold tracking-tight uppercase">
+          <h1 className="m-0 mt-1 text-[30px] leading-tight font-bold tracking-tight uppercase">
             Kiểm tra plan
           </h1>
         </div>

@@ -50,7 +50,10 @@ test.describe('Kiểm tra plan', () => {
       const { pathname } = new URL(request.url());
       if (pathname.startsWith('/api/')) requests.push(`${request.method()} ${pathname}`);
     });
+    const saveStatus = page.getByRole('status', { name: 'Lưu plan' });
+    await expect(saveStatus).toBeEmpty();
     await approve.click();
+    await expect(saveStatus).toHaveText('Chưa lưu được plan ở bản này');
     await expect(page).toHaveURL(/\/plans\/check$/);
     await expect(approve).toBeEnabled();
     await expectNoSeriousA11yViolations(page);
@@ -106,9 +109,16 @@ test.describe('Kiểm tra plan', () => {
     await expect(page.getByText('14/15', { exact: true })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Không đạt', exact: true })).toBeVisible();
     await expect(approve).toBeDisabled();
+    await expect(approve).toHaveAttribute('aria-disabled', 'true');
     await expect(approve).toHaveAccessibleDescription(reason);
     await expect(page.getByText(reason)).toBeVisible();
     await expectTouchTarget(approve);
+    await page.getByRole('link', { name: 'Plan', exact: true }).focus();
+    await page.keyboard.press('Tab');
+    await expect(approve).toBeFocused();
+    await approve.press('Enter');
+    await expect(page.getByText('Chưa lưu được plan ở bản này')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/plans\/check$/);
     await expectNoSeriousA11yViolations(page);
 
     await expectNarrowLayout(page);
