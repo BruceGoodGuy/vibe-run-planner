@@ -22,10 +22,10 @@ Luật dung lượng file nhị phân của T36 chặn được cả trên CI, k
 - Đổi ngưỡng 500 KB và 3 MB.
 
 ## Tiêu chí nghiệm thu
-- [ ] Trên PR, log CI có dòng `OK: … file nhị phân mới` (không còn "Cảnh báo: Không có origin/main").
-- [ ] PR thử có file nhị phân quá ngưỡng thì job `check` đỏ (thử trên nhánh nháp, xoá sau).
+- [x] Trên PR, log CI có dòng `OK: … file nhị phân mới` (không còn "Cảnh báo: Không có origin/main").
+- [x] PR thử có file nhị phân quá ngưỡng thì job `check` đỏ (thử trên nhánh nháp, xoá sau).
 - [x] `CI=true` mà không có `origin/main` thì script thoát mã 1 (unit test).
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [x] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer`
 
 ## Test bắt buộc
@@ -57,3 +57,6 @@ _Agent điền khi làm._
 - `ci.yml`: chỉ job `check` thêm `fetch-depth: 0`; giữ `persist-credentials: false`, `pull_request`, `contents: read`, action ghim SHA. `AGENTS.md`: CI nay chặn như ở máy.
 - Script (Low từ security-reviewer): dò byte 0 cả file đã track (`.gitattributes` như `*.dat diff` từng lách được), tách numstat theo hai tab đầu (tên file có xuống dòng), escape ký tự điều khiển khi in tên file (chặn chèn lệnh `::…::` vào log CI), thông báo so bằng byte. Ca tên file có xuống dòng chỉ chạy trên Linux (Windows không tạo được tên đó).
 - Giới hạn đã biết, chấp nhận: script so cây cuối với merge-base, nên file lớn thêm rồi xoá giữa các commit vẫn qua (squash merge nên không vào `main`); người viết PR có thể sửa workflow hoặc script để tắt cổng, đây là cổng chống sơ suất, không phải ranh giới bảo mật.
+- CI sau khi sửa: run 48463552008, job `check` in `OK: 0 file nhị phân mới, trong ngưỡng.`
+- Thử đỏ: commit `14931c7` thêm `docs/tasks/T37/thu-do.bin` (512.001 byte 0). Run 48464170407, job `check` đỏ với `docs/tasks/T37/thu-do.bin: 512.001 byte > 512.000 byte (500 KB) mỗi file`, e2e bị bỏ qua. Đã revert bằng commit mới, không force-push. Merge squash nên file không vào `main`.
+- Máy local: `pnpm check` 663 test đạt (1 ca chỉ chạy Linux), `pnpm test:e2e` 125 đạt.
