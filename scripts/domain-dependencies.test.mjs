@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { expect, it } from 'vitest';
 import { spawnClean } from './harness/git-env.mjs';
 
@@ -33,7 +34,7 @@ it('depcruise chặn test domain import db và cho phép import domain', () => {
       cwd: root,
       encoding: 'utf8',
     });
-    const report = result.stdout + result.stderr;
+    const report = stripVTControlCharacters(result.stdout + result.stderr);
     expect(result.error).toBeUndefined();
     expect(result.status, report).toBe(1);
     expect(report).toContain(`domain-tests-restricted: ${domainTest} → ${db}`);
