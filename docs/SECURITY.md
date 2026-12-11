@@ -17,6 +17,7 @@ App chỉ có một người dùng, nhưng chứa dữ liệu sức khoẻ và t
 | Tấn công qua file FIT | Giới hạn 10 MB, parse trong try/catch, timeout | Unit test file hỏng |
 | Thư viện có lỗ hổng | `osv-scanner` trong CI; Dependabot hằng tuần | CI `security.yml` |
 | Lộ secret vào git | `gitleaks` ở pre-commit và CI; `.dev.vars` trong `.gitignore`; hook chặn Claude đọc file secret | CI `security.yml` |
+| Lộ secret qua bản build | Plugin Cloudflare chép `.dev.vars` vào bundle Worker để `vite preview` đọc. Plugin `apps/app/build/strip-dev-vars.ts` xoá bản chép ở mọi bản build trừ `CLOUDFLARE_ENV=test` (e2e cần giá trị test). Máy có `.dev.vars` thì phải có `.dev.vars.test`: thiếu thì wrangler lấy `.dev.vars` thật, và bản build e2e để secret thật trong `dist/` (chưa chặn, ghi ở T49). `scripts/assert-build-security.cjs` (chạy trong `check:build`, trước deploy) đỏ khi `dist/` có `.dev.vars*` hoặc `.env*`, hoặc `dist/client/.assetsignore` thiếu dòng `.dev.vars`. **Không chia sẻ, nén hay deploy tay thư mục `dist/` từ máy local**: chỉ CI deploy, từ runner sạch | `scripts/assert-build-security.test.mjs`, `apps/app/build/strip-dev-vars.test.ts` |
 | Ai cũng tạo được passkey đầu tiên | Không có trang đăng ký. Passkey đầu tiên chỉ tạo được bằng `SETUP_TOKEN` dùng một lần; thêm thiết bị phải từ thiết bị đã đăng nhập | E2E đăng ký |
 
 **Đã cài ở T06** (`apps/app/src/worker/modules/auth`):
