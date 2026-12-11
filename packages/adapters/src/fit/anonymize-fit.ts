@@ -12,7 +12,9 @@ import { Decoder, Encoder, Profile, Stream, type Mesg } from '@garmin/fitsdk';
  * File này chỉ import fitsdk để `node` chạy thẳng được từ CLI.
  */
 const KEEP = new Set(['FILE_ID', 'EVENT', 'RECORD', 'LAP', 'SESSION', 'ACTIVITY']);
-const DROP_FIELD = /position|lat$|long$|serial|name|gps|local|manufacturer|product/i;
+// Độ cao theo thời gian cùng quãng đường có thể giúp dò lại tuyến chạy; lap/km/rep không cần.
+const DROP_FIELD =
+  /position|lat$|long$|serial|name|gps|local|manufacturer|product|altitude|ascent|descent|grade/i;
 
 export interface AnonymizeResult {
   readonly bytes: Uint8Array;

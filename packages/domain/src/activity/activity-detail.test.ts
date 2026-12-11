@@ -1,4 +1,5 @@
 import type { FitActivity, FitLap, FitRecord } from '@run-planner/contracts';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildActivityDetail } from './activity-detail';
 
@@ -203,6 +204,99 @@ describe('buildActivityDetail · split km', () => {
     const kms = buildActivityDetail(activity({ records })).kmSplits;
     expect(kms.map((k) => k.km)).toEqual([1, 2]);
     expect(kms.every((k) => !k.partial)).toBe(true);
+  });
+
+  it('mọi record đều không có quãng đường thì không có split', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: null, hr: 150, cadenceSpm: 170 },
+      { t: 60, distanceM: null, hr: 150, cadenceSpm: 170 },
+    ];
+    expect(buildActivityDetail(activity({ records })).kmSplits).toEqual([]);
+  });
+
+  it('record đầu đã có quãng đường: tính từ mốc 0', () => {
+    const records: FitRecord[] = [
+      { t: 10, distanceM: 40, hr: 150, cadenceSpm: 170 },
+      { t: 250, distanceM: 1000, hr: 150, cadenceSpm: 170 },
+    ];
+    const [km1] = buildActivityDetail(activity({ records })).kmSplits;
+    expect(km1).toMatchObject({ km: 1, distanceM: 1000, durationS: 250, partial: false });
+  });
+
+  it('nhiều pause, có stop kép: chỉ tính từ stop đầu tới start kế', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: 140, cadenceSpm: 170 },
+      { t: 100, distanceM: 400, hr: 160, cadenceSpm: 170 },
+      { t: 160, distanceM: 400, hr: 160, cadenceSpm: 170 },
+      { t: 210, distanceM: 600, hr: 160, cadenceSpm: 170 },
+      { t: 300, distanceM: 600, hr: 160, cadenceSpm: 170 },
+      { t: 400, distanceM: 1000, hr: 160, cadenceSpm: 170 },
+    ];
+    const timerEvents = [
+      { t: 0, type: 'start' as const },
+      { t: 100, type: 'stop' as const },
+      { t: 130, type: 'stop' as const },
+      { t: 160, type: 'start' as const },
+      { t: 210, type: 'stop' as const },
+      { t: 300, type: 'start' as const },
+    ];
+    const [km1] = buildActivityDetail(activity({ records, timerEvents })).kmSplits;
+    // Bỏ 60 s + 90 s pause: 400 − 150 = 250 s.
+    expect(km1?.durationS).toBeCloseTo(250, 9);
+    // 140 bpm giữ 100 s, 160 bpm giữ 150 s (sau pause).
+    expect(km1?.avgHr).toBeCloseTo((140 * 100 + 160 * 150) / 250, 9);
+  });
+
+  it('pause nằm giữa hai mốc km, HR đổi sau pause', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: 150, cadenceSpm: 170 },
+      { t: 375, distanceM: 1500, hr: 150, cadenceSpm: 170 },
+      { t: 435, distanceM: 1500, hr: 170, cadenceSpm: 180 },
+      { t: 560, distanceM: 2000, hr: 170, cadenceSpm: 180 },
+    ];
+    const timerEvents = [
+      { t: 375, type: 'stop' as const },
+      { t: 435, type: 'start' as const },
+    ];
+    const kms = buildActivityDetail(activity({ records, timerEvents })).kmSplits;
+    expect(kms).toHaveLength(2);
+    expect(kms[0]?.durationS).toBeCloseTo(250, 9);
+    // Km 2: 125 s trước pause (150 bpm) + 125 s sau pause (170 bpm), không tính 60 s đứng.
+    expect(kms[1]?.durationS).toBeCloseTo(250, 9);
+    expect(kms[1]?.avgHr).toBeCloseTo(160, 9);
+    expect(kms[1]?.avgCadenceSpm).toBeCloseTo(175, 9);
+  });
+
+  it('bất biến: tổng split bằng quãng đường và thời gian, km liên tục, chỉ split cuối lẻ', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(fc.integer({ min: 1, max: 10 }), fc.integer({ min: 0, max: 60 })), {
+          minLength: 1,
+          maxLength: 200,
+        }),
+        (steps) => {
+          let t = 0;
+          let d = 0;
+          const records: FitRecord[] = [{ t: 0, distanceM: 0, hr: 150, cadenceSpm: 170 }];
+          for (const [dt, dd] of steps) {
+            t += dt;
+            d += dd;
+            records.push({ t, distanceM: d, hr: 150, cadenceSpm: 170 });
+          }
+          const kms = buildActivityDetail(activity({ records })).kmSplits;
+          const sumD = kms.reduce((s, k) => s + k.distanceM, 0);
+          const sumT = kms.reduce((s, k) => s + k.durationS, 0);
+          expect(sumD).toBeCloseTo(d, 6);
+          // Đoạn lẻ cuối kéo tới record cuối (đứng yên cuối buổi vẫn tính, như timer đồng hồ).
+          if (d > 0) expect(sumT).toBeCloseTo(t, 6);
+          expect(kms.map((k) => k.km)).toEqual(kms.map((_, i) => i + 1));
+          for (const k of kms.slice(0, -1)) {
+            expect(k.partial).toBe(false);
+            expect(k.distanceM).toBeCloseTo(1000, 6);
+          }
+        },
+      ),
+    );
   });
 
   it('record không theo thứ tự thời gian vẫn ra cùng kết quả', () => {

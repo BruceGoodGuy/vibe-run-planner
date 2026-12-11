@@ -100,6 +100,57 @@ describe('decodeFit · file hợp lệ', () => {
     ]);
   });
 
+  it('record thiếu nhịp tim hoặc cadence thì để null', () => {
+    const bytes = encode({
+      seconds: 10,
+      record: (s) => (s === 5 ? { heartRate: undefined, cadence: undefined } : {}),
+    });
+    const result = decodeFit(bytes);
+    expect(result.ok && result.value.records[5]).toEqual({
+      t: 5,
+      distanceM: 20,
+      hr: null,
+      cadenceSpm: null,
+    });
+  });
+
+  it('session thiếu tổng thời gian: khung giờ lấy theo mốc ghi session', () => {
+    const result = decodeFit(
+      encode({ seconds: 300, sessionFields: { totalElapsedTime: undefined } }),
+    );
+    expect(result.ok && result.value.session.elapsedS).toBe(300);
+    expect(result.ok && result.value.records).toHaveLength(301);
+  });
+
+  it('file nhiều session: chỉ giữ dữ liệu trong khung giờ của session chạy', () => {
+    // Sau buổi chạy 300 s là 100 s đạp xe; record, lap, event của phần đạp xe phải bị bỏ.
+    const extra = [
+      { name: 'EVENT', fields: { timestamp: at(350), event: 'timer', eventType: 'stopAll' } },
+      { name: 'RECORD', fields: { timestamp: at(360), distance: 5000, heartRate: 120 } },
+      {
+        name: 'LAP',
+        fields: { timestamp: at(400), startTime: at(310), totalTimerTime: 90, intensity: 'active' },
+      },
+      {
+        name: 'SESSION',
+        fields: {
+          timestamp: at(400),
+          startTime: at(310),
+          sport: 'cycling',
+          totalTimerTime: 90,
+          totalElapsedTime: 90,
+        },
+      },
+    ];
+    const result = decodeFit(encode({ seconds: 300, extra }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.records).toHaveLength(301);
+    expect(result.value.records.at(-1)?.t).toBe(300);
+    expect(result.value.laps).toEqual([]);
+    expect(result.value.timerEvents).toEqual([{ t: 0, type: 'start' }]);
+  });
+
   it('fitsdkDecoder bọc cùng hàm', () => {
     const bytes = encode();
     expect(fitsdkDecoder().decode(bytes)).toEqual(decodeFit(bytes));

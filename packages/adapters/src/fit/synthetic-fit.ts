@@ -22,6 +22,16 @@ export interface SyntheticFitOptions {
   readonly laps?: readonly Record<string, unknown>[];
   readonly events?: readonly Record<string, unknown>[];
   readonly session?: boolean;
+  /** Sửa trường của record giây thứ `s`; giá trị `undefined` thì bỏ trường. */
+  readonly record?: (s: number) => Record<string, unknown>;
+  /** Sửa trường của session; giá trị `undefined` thì bỏ trường. */
+  readonly sessionFields?: Record<string, unknown>;
+  /** Message thêm vào cuối file, ví dụ session môn khác. */
+  readonly extra?: readonly { readonly name: string; readonly fields: Record<string, unknown> }[];
+}
+
+function defined(fields: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
 }
 
 export function encodeSyntheticRun({
@@ -30,6 +40,9 @@ export function encodeSyntheticRun({
   laps = [],
   events = [],
   session = true,
+  record = () => ({}),
+  sessionFields = {},
+  extra = [],
 }: SyntheticFitOptions = {}): Uint8Array {
   const encoder = new Encoder();
   // Kiểu `Mesg` của fitsdk không liệt kê trường; ghi trường theo tên trong profile FIT.
@@ -51,32 +64,41 @@ export function encodeSyntheticRun({
   put('EVENT', { timestamp: start, event: 'timer', eventType: 'start' });
   for (const e of events) put('EVENT', e);
   for (let s = 0; s <= seconds; s++) {
-    put('RECORD', {
-      timestamp: syntheticAt(s),
-      distance: distance(s),
-      heartRate: 150,
-      cadence: 86,
-      fractionalCadence: 0.5,
-      positionLat: 123_456_789,
-      positionLong: 987_654_321,
-    });
+    put(
+      'RECORD',
+      defined({
+        timestamp: syntheticAt(s),
+        distance: distance(s),
+        heartRate: 150,
+        cadence: 86,
+        fractionalCadence: 0.5,
+        positionLat: 123_456_789,
+        positionLong: 987_654_321,
+        ...record(s),
+      }),
+    );
   }
   for (const l of laps) put('LAP', l);
   if (session) {
-    put('SESSION', {
-      timestamp: syntheticAt(seconds),
-      startTime: start,
-      sport,
-      totalTimerTime: seconds,
-      totalElapsedTime: seconds,
-      totalDistance: distance(seconds),
-      avgHeartRate: 150,
-      maxHeartRate: 162,
-      avgCadence: 86,
-      avgFractionalCadence: 0.5,
-      startPositionLat: 123_456_789,
-      startPositionLong: 987_654_321,
-    });
+    put(
+      'SESSION',
+      defined({
+        timestamp: syntheticAt(seconds),
+        startTime: start,
+        sport,
+        totalTimerTime: seconds,
+        totalElapsedTime: seconds,
+        totalDistance: distance(seconds),
+        avgHeartRate: 150,
+        maxHeartRate: 162,
+        avgCadence: 86,
+        avgFractionalCadence: 0.5,
+        startPositionLat: 123_456_789,
+        startPositionLong: 987_654_321,
+        ...sessionFields,
+      }),
+    );
   }
+  for (const m of extra) put(m.name, m.fields);
   return encoder.close();
 }

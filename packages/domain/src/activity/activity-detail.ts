@@ -86,48 +86,58 @@ function lapKind(l: FitLap): LapKind {
   }
 }
 
-/** Đổi giây đồng hồ thật (kể từ lúc bắt đầu) sang giây timer, bỏ các khoảng pause. */
-function timerClock(events: readonly FitTimerEvent[]): (t: number) => number {
+/** Các khoảng pause (giây đồng hồ thật), xếp theo thời gian, không chồng nhau. */
+function pauses(events: readonly FitTimerEvent[]): { from: number; to: number }[] {
   const sorted = [...events].sort((a, b) => a.t - b.t);
-  const pauses: { from: number; to: number }[] = [];
+  const result: { from: number; to: number }[] = [];
   let stoppedAt: number | null = null;
   for (const e of sorted) {
     if (e.type === 'stop' && stoppedAt === null) stoppedAt = e.t;
     if (e.type === 'start' && stoppedAt !== null) {
-      pauses.push({ from: stoppedAt, to: e.t });
+      result.push({ from: stoppedAt, to: e.t });
       stoppedAt = null;
     }
   }
-  if (stoppedAt !== null) pauses.push({ from: stoppedAt, to: Number.POSITIVE_INFINITY });
-  return (t) => {
-    let paused = 0;
-    for (const p of pauses) {
-      if (t <= p.from) break;
-      paused += Math.min(t, p.to) - p.from;
+  if (stoppedAt !== null) result.push({ from: stoppedAt, to: Number.POSITIVE_INFINITY });
+  return result;
+}
+
+function inTimeOrder(records: readonly FitRecord[]): readonly FitRecord[] {
+  for (let i = 1; i < records.length; i++) {
+    if ((records[i] as FitRecord).t < (records[i - 1] as FitRecord).t) {
+      return [...records].sort((a, b) => a.t - b.t);
     }
-    return t - paused;
-  };
+  }
+  return records;
 }
 
 function kmSplits(records: readonly FitRecord[], events: readonly FitTimerEvent[]): KmSplit[] {
-  const toTimer = timerClock(events);
-  const sorted = [...records].sort((a, b) => a.t - b.t);
-  const timed = sorted.map((r) => ({ ...r, timerS: toTimer(r.t) }));
+  const ordered = inTimeOrder(records);
+  const gaps = pauses(events);
 
-  const spans: Span[] = timed.map((r, i) => ({
-    fromS: r.timerS,
-    toS: timed[i + 1]?.timerS ?? r.timerS,
-    hr: r.hr,
-    cadenceSpm: r.cadenceSpm,
-  }));
-
+  // Một lượt: đổi giờ thật sang giờ timer (bỏ pause), dựng mẫu HR/cadence và điểm quãng đường.
   // Quãng đường không giảm: nhiễu làm số lùi thì giữ mức cao nhất đã đạt.
+  const spans: Span[] = [];
   const points: Point[] = [];
+  let gap = 0;
+  let pausedBefore = 0; // tổng các pause đã qua hẳn
   let maxDistance = 0;
-  for (const r of timed) {
-    if (r.distanceM === null) continue;
-    maxDistance = Math.max(maxDistance, r.distanceM);
-    points.push({ timerS: r.timerS, distanceM: maxDistance });
+  for (const r of ordered) {
+    let current = gaps[gap];
+    while (current !== undefined && r.t >= current.to) {
+      pausedBefore += current.to - current.from;
+      gap += 1;
+      current = gaps[gap];
+    }
+    const inPause = current !== undefined && r.t > current.from ? r.t - current.from : 0;
+    const timerS = r.t - pausedBefore - inPause;
+    const previous = spans[spans.length - 1];
+    if (previous !== undefined) spans[spans.length - 1] = { ...previous, toS: timerS };
+    spans.push({ fromS: timerS, toS: timerS, hr: r.hr, cadenceSpm: r.cadenceSpm });
+    if (r.distanceM !== null) {
+      maxDistance = Math.max(maxDistance, r.distanceM);
+      points.push({ timerS, distanceM: maxDistance });
+    }
   }
   const first = points[0];
   if (first === undefined) return [];

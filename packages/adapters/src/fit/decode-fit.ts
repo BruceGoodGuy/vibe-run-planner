@@ -57,6 +57,11 @@ export function decodeFit(bytes: Uint8Array): Result<FitActivity, FitDecodeError
         count += 1;
         if (count > FIT_LIMITS.maxMessages) throw new MessageBudgetExceeded();
       },
+      // Chỉ đọc trường gốc (distance, heart_rate, cadence, avg_cadence...). Tắt phần mở rộng
+      // không dùng tới để bớt CPU và bộ nhớ (trần CPU gói Free, T10).
+      expandSubFields: false,
+      expandComponents: false,
+      mergeHeartRates: false,
       includeUnknownData: false,
       decodeMemoGlobs: false,
     });
@@ -90,8 +95,13 @@ function toActivity(messages: Messages): Result<FitActivity, FitDecodeError> {
 
   const startMs = toMs(session.startTime);
   if (startMs === null) return err('fit_no_session');
-  const elapsedS = finite(session.totalElapsedTime) ?? 0;
-  const endMs = startMs + elapsedS * 1000;
+  // Thiếu tổng thời gian thì lấy mốc ghi session; không có cả hai thì không biết khung giờ.
+  const declaredS = nonNegative(session.totalElapsedTime);
+  const sessionEndMs = toMs(session.timestamp);
+  const endMs =
+    declaredS !== null ? startMs + declaredS * 1000 : sessionEndMs !== null ? sessionEndMs : null;
+  if (endMs === null || endMs < startMs) return err('fit_decode_failed');
+  const elapsedS = (endMs - startMs) / 1000;
   const within = (ms: number | null): ms is number => ms !== null && ms >= startMs && ms <= endMs;
 
   const laps = (messages.lapMesgs ?? []).flatMap((l) => {
@@ -185,8 +195,9 @@ function cadenceSpm(whole: unknown, fraction: unknown): number | null {
   return 2 * (w + (finite(fraction) ?? 0));
 }
 
+/** `avg_running_cadence` chỉ là tên khác (subfield) của `avg_cadence` khi môn là chạy bộ. */
 function avgCadence(m: SessionMesg | LapMesg): number | null {
-  return cadenceSpm(m.avgRunningCadence ?? m.avgCadence, m.avgFractionalCadence);
+  return cadenceSpm(m.avgCadence, m.avgFractionalCadence);
 }
 
 function heartRate(value: unknown): number | null {
