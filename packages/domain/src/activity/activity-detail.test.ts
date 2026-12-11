@@ -1,0 +1,284 @@
+import type { FitActivity, FitLap, FitRecord } from '@run-planner/contracts';
+import { describe, expect, it } from 'vitest';
+import { buildActivityDetail } from './activity-detail';
+
+const START = '2030-01-01T00:00:00.000Z';
+
+function session(over: Partial<FitActivity['session']> = {}): FitActivity['session'] {
+  return {
+    startAt: START,
+    timerS: 0,
+    elapsedS: 0,
+    distanceM: 0,
+    avgHr: null,
+    maxHr: null,
+    avgCadenceSpm: null,
+    ...over,
+  };
+}
+
+function lap(over: Partial<FitLap> = {}): FitLap {
+  return {
+    startAt: START,
+    timerS: 300,
+    elapsedS: 300,
+    distanceM: 1000,
+    avgHr: 150,
+    maxHr: 160,
+    avgCadenceSpm: 170,
+    intensity: 'active',
+    wktStepIndex: null,
+    ...over,
+  };
+}
+
+/** Mỗi giây một record, tốc độ không đổi. */
+function steadyRecords(seconds: number, mps: number, hr: number, cad: number): FitRecord[] {
+  return Array.from({ length: seconds + 1 }, (_, t) => ({
+    t,
+    distanceM: t * mps,
+    hr,
+    cadenceSpm: cad,
+  }));
+}
+
+function activity(over: Partial<FitActivity> = {}): FitActivity {
+  return { session: session(), laps: [], records: [], timerEvents: [], ...over };
+}
+
+describe('buildActivityDetail · tóm tắt', () => {
+  it('lấy số của session, pace = thời gian timer / km', () => {
+    const detail = buildActivityDetail(
+      activity({
+        session: session({
+          timerS: 1500,
+          elapsedS: 1560,
+          distanceM: 5000,
+          avgHr: 152,
+          maxHr: 171,
+          avgCadenceSpm: 176,
+        }),
+      }),
+    );
+    // 1500 s / 5 km = 300 s/km (5:00/km).
+    expect(detail.summary).toEqual({
+      startAt: START,
+      distanceM: 5000,
+      timerS: 1500,
+      elapsedS: 1560,
+      paceSPerKm: 300,
+      avgHr: 152,
+      maxHr: 171,
+      avgCadenceSpm: 176,
+    });
+  });
+
+  it('quãng đường 0 thì pace null', () => {
+    const detail = buildActivityDetail(activity({ session: session({ timerS: 600 }) }));
+    expect(detail.summary.paceSPerKm).toBeNull();
+    expect(detail.kmSplits).toEqual([]);
+  });
+});
+
+describe('buildActivityDetail · split km', () => {
+  it('chạy đều 4 m/s trong 1100 s: 4 km tròn và đoạn lẻ 400 m', () => {
+    const detail = buildActivityDetail(activity({ records: steadyRecords(1100, 4, 150, 172) }));
+    // 1000 m / 4 m/s = 250 s/km. Tổng 4400 m: 4 km tròn + 400 m lẻ trong 100 s.
+    expect(detail.kmSplits).toHaveLength(5);
+    for (const [i, split] of detail.kmSplits.slice(0, 4).entries()) {
+      expect(split).toEqual({
+        km: i + 1,
+        distanceM: 1000,
+        durationS: 250,
+        paceSPerKm: 250,
+        avgHr: 150,
+        avgCadenceSpm: 172,
+        partial: false,
+      });
+    }
+    expect(detail.kmSplits[4]).toEqual({
+      km: 5,
+      distanceM: 400,
+      durationS: 100,
+      paceSPerKm: 250,
+      avgHr: 150,
+      avgCadenceSpm: 172,
+      partial: true,
+    });
+  });
+
+  it('nội suy mốc 1000 m nằm giữa hai record', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: 140, cadenceSpm: 170 },
+      { t: 300, distanceM: 900, hr: 150, cadenceSpm: 170 },
+      { t: 340, distanceM: 1100, hr: 160, cadenceSpm: 170 },
+    ];
+    const [km1, rest] = buildActivityDetail(activity({ records })).kmSplits;
+    // 1000 m nằm 100/200 quãng giữa t = 300 và 340 → t = 320 s.
+    expect(km1?.durationS).toBeCloseTo(320, 9);
+    // HR giữ giá trị mẫu tới mẫu kế: 140 trong 300 s, 150 trong 20 s → (140·300 + 150·20) / 320.
+    expect(km1?.avgHr).toBeCloseTo((140 * 300 + 150 * 20) / 320, 9);
+    expect(rest).toMatchObject({ km: 2, distanceM: 100, partial: true });
+    expect(rest?.durationS).toBeCloseTo(20, 9);
+    // Mẫu cuối không có khoảng thời gian sau nó, nên 20 s còn lại vẫn là 150 bpm.
+    expect(rest?.avgHr).toBeCloseTo(150, 9);
+  });
+
+  it('không tính khoảng pause vào thời gian split', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: 150, cadenceSpm: 170 },
+      { t: 200, distanceM: 800, hr: 150, cadenceSpm: 170 },
+      // Pause 120 s ở 800 m; nhịp tim đo lúc đứng không tính.
+      { t: 320, distanceM: 800, hr: 100, cadenceSpm: 0 },
+      { t: 370, distanceM: 1000, hr: 150, cadenceSpm: 170 },
+    ];
+    const detail = buildActivityDetail(
+      activity({
+        records,
+        timerEvents: [
+          { t: 0, type: 'start' },
+          { t: 200, type: 'stop' },
+          { t: 320, type: 'start' },
+        ],
+      }),
+    );
+    expect(detail.kmSplits).toHaveLength(1);
+    // 200 s trước pause + 50 s sau pause.
+    expect(detail.kmSplits[0]?.durationS).toBeCloseTo(250, 9);
+    // Mẫu t = 200 rơi vào lúc pause (0 s timer); mẫu t = 320 (100 bpm) giữ 50 s sau pause.
+    expect(detail.kmSplits[0]?.avgHr).toBeCloseTo((150 * 200 + 100 * 50) / 250, 9);
+  });
+
+  it('stop không có start sau đó: phần sau không tính', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: 150, cadenceSpm: 170 },
+      { t: 250, distanceM: 1000, hr: 150, cadenceSpm: 170 },
+      { t: 900, distanceM: 1000, hr: 90, cadenceSpm: 0 },
+    ];
+    const detail = buildActivityDetail(
+      activity({ records, timerEvents: [{ t: 250, type: 'stop' }] }),
+    );
+    expect(detail.kmSplits).toEqual([
+      {
+        km: 1,
+        distanceM: 1000,
+        durationS: 250,
+        paceSPerKm: 250,
+        avgHr: 150,
+        avgCadenceSpm: 170,
+        partial: false,
+      },
+    ]);
+  });
+
+  it('thiếu HR hoặc cadence: trung bình chỉ trên mẫu có số, không có mẫu nào thì null', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: null, cadenceSpm: null },
+      { t: 100, distanceM: 400, hr: 150, cadenceSpm: null },
+      { t: 250, distanceM: 1000, hr: null, cadenceSpm: null },
+    ];
+    const [km1] = buildActivityDetail(activity({ records })).kmSplits;
+    expect(km1?.avgHr).toBe(150);
+    expect(km1?.avgCadenceSpm).toBeNull();
+  });
+
+  it('record không có quãng đường vẫn góp nhịp tim', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: 140, cadenceSpm: 170 },
+      { t: 125, distanceM: null, hr: 160, cadenceSpm: 170 },
+      { t: 250, distanceM: 1000, hr: 160, cadenceSpm: 170 },
+    ];
+    const [km1] = buildActivityDetail(activity({ records })).kmSplits;
+    expect(km1?.durationS).toBeCloseTo(250, 9);
+    expect(km1?.avgHr).toBeCloseTo(150, 9);
+  });
+
+  it('quãng đường lùi (nhiễu GPS) không tạo split lặp', () => {
+    const records: FitRecord[] = [
+      { t: 0, distanceM: 0, hr: 150, cadenceSpm: 170 },
+      { t: 240, distanceM: 1010, hr: 150, cadenceSpm: 170 },
+      { t: 250, distanceM: 990, hr: 150, cadenceSpm: 170 },
+      { t: 500, distanceM: 2000, hr: 150, cadenceSpm: 170 },
+    ];
+    const kms = buildActivityDetail(activity({ records })).kmSplits;
+    expect(kms.map((k) => k.km)).toEqual([1, 2]);
+    expect(kms.every((k) => !k.partial)).toBe(true);
+  });
+
+  it('record không theo thứ tự thời gian vẫn ra cùng kết quả', () => {
+    const records = steadyRecords(600, 4, 150, 172);
+    const shuffled = [...records].reverse();
+    expect(buildActivityDetail(activity({ records: shuffled }))).toEqual(
+      buildActivityDetail(activity({ records })),
+    );
+  });
+});
+
+describe('buildActivityDetail · lap và rep', () => {
+  it('lap giữ số đo của FIT, pace từ thời gian timer', () => {
+    const detail = buildActivityDetail(
+      activity({ laps: [lap({ timerS: 290, distanceM: 1000, avgHr: 155, maxHr: 166 })] }),
+    );
+    expect(detail.laps).toEqual([
+      {
+        index: 0,
+        kind: 'other',
+        distanceM: 1000,
+        durationS: 290,
+        paceSPerKm: 290,
+        avgHr: 155,
+        maxHr: 166,
+        avgCadenceSpm: 170,
+      },
+    ]);
+    expect(detail.reps).toEqual([]);
+  });
+
+  it('bài workout: lap active hoặc interval có bước bài là rep', () => {
+    const laps = [
+      lap({ intensity: 'warmup', wktStepIndex: 0 }),
+      lap({ intensity: 'active', wktStepIndex: 1, distanceM: 800, timerS: 200 }),
+      lap({ intensity: 'recovery', wktStepIndex: 2, distanceM: 200, timerS: 90 }),
+      lap({ intensity: 'interval', wktStepIndex: 1, distanceM: 800, timerS: 198 }),
+      lap({ intensity: 'rest', wktStepIndex: 2, distanceM: 0, timerS: 60 }),
+      lap({ intensity: 'cooldown', wktStepIndex: 3 }),
+      lap({ intensity: null, wktStepIndex: null }),
+    ];
+    const detail = buildActivityDetail(activity({ laps }));
+    expect(detail.laps.map((l) => l.kind)).toEqual([
+      'warmup',
+      'rep',
+      'recovery',
+      'rep',
+      'recovery',
+      'cooldown',
+      'other',
+    ]);
+    expect(detail.reps).toEqual([1, 3]);
+    // 200 s / 0,8 km = 250 s/km; lap nghỉ đứng yên không có pace.
+    expect(detail.laps[1]?.paceSPerKm).toBeCloseTo(250, 9);
+    expect(detail.laps[4]?.paceSPerKm).toBeNull();
+  });
+
+  it('lap tự động (không thuộc bài workout) không phải rep', () => {
+    const detail = buildActivityDetail(
+      activity({ laps: [lap({ intensity: 'active' }), lap({ intensity: 'active' })] }),
+    );
+    expect(detail.laps.map((l) => l.kind)).toEqual(['other', 'other']);
+    expect(detail.reps).toEqual([]);
+  });
+});
+
+describe('buildActivityDetail · tất định', () => {
+  it('gọi hai lần ra cùng kết quả, không sửa đầu vào', () => {
+    const input = activity({
+      session: session({ timerS: 1100, distanceM: 4400 }),
+      laps: [lap({ wktStepIndex: 1 })],
+      records: steadyRecords(1100, 4, 150, 172),
+      timerEvents: [{ t: 0, type: 'start' }],
+    });
+    const frozen = structuredClone(input);
+    expect(buildActivityDetail(input)).toEqual(buildActivityDetail(input));
+    expect(input).toEqual(frozen);
+  });
+});

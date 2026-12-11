@@ -41,9 +41,11 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Ngày giờ trong file mẫu? **Dịch sang ngày giả.**
 - Lưu DB? **Chưa.** T10 chỉ trả `ActivityDetail`, không đổi schema; việc lưu để sang T20.
 - Gói Workers? **Free** (trần CPU thấp, phải đo thời gian giải mã trong workerd).
-- Quy tắc app (split km nội suy theo khoảng cách và timer, HR/cadence trung bình theo thời gian; rep từ `lap.intensity`; trần 200 000 message thay timeout): _chờ Penn xác nhận._
+- Quy tắc app (split km nội suy theo khoảng cách và timer, HR/cadence trung bình theo thời gian; rep từ `lap.intensity`; trần 200 000 message thay timeout): **Duyệt.**
+- Trần CPU gói Free: **hướng A**, làm như plan, đo bằng file thật trong workerd; vượt thì lên gói Paid.
+- File mẫu chứa HR, pace thật trên repo public: **Đồng ý.**
 
 ### Kiểm fitsdk (2026-12-11)
 - `@garmin/fitsdk` 21.223.0, ghim đúng bản: ESM thuần JS, có `Encoder`, không dùng Node API (trừ `Stream.fromBuffer`, không dùng).
 - Licence: FIT Protocol License riêng của Garmin, không phải OSI. Được dùng trong phần mềm của mình; cấm phân phối lại SDK (§2c), SDK coi là thông tin mật (§4). Repo public nên: chỉ để trong `node_modules`, không chép source vào repo, không để lọt vào bundle client.
-- Spike Node: file giả 1 giờ (3 600 record, 6 trường) giải mã 8–19 ms. Gói Free trần CPU 10 ms/lần chạy: có nguy cơ vượt. _Chờ Penn chọn hướng._
+- Spike Node: file giả 1 giờ (3 600 record, 6 trường) giải mã 8–19 ms. Gói Free trần CPU 10 ms/lần chạy: có nguy cơ vượt. Penn chọn hướng A.
