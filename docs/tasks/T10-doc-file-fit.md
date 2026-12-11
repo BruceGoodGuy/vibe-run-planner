@@ -62,7 +62,7 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - Luật depcruise mới: `fitsdk-only-in-adapters`, `adapters-testing-only-in-tests`.
 - File thật của Penn: `interval.fit` (khởi động, 9 bước bài, thả lỏng) và `km-steps.fit` (bài 10 bước × 1 km), đã ẩn danh, dịch sang ngày 2030-01-07, giữ giờ UTC.
 - Đo trên Node, máy Penn, đã JIT: giải mã file thật mất 23–36 ms. Vượt trần 10 ms CPU của gói Free; theo hướng A thì cần lên gói Paid. Workerd không đo được vì đồng hồ đứng yên khi CPU chạy.
-- Bài của Penn ghi mọi bước là `active`, kể cả bước chạy hồi theo thời gian. Quy tắc rep theo `intensity` vì thế nhận nhầm bước hồi là rep. Ngoài ra auto-lap 1 km cắt một bước dài thành nhiều lap. _Chờ Penn chọn hướng._
+- Bài của Penn ghi mọi bước là `active`, kể cả bước chạy hồi theo thời gian. Quy tắc rep theo `intensity` vì thế nhận nhầm bước hồi là rep. Ngoài ra auto-lap 1 km cắt một bước dài thành nhiều lap.
 - Security review lần 2: **ĐẠT**. Còn các điểm Low:
   - File 10 MiB dựng ác ý vẫn giữ khoảng 54 MB heap và mất khoảng 330 ms CPU. Khi nối vào cron (T20), đánh dấu file lỗi để không thử lại mãi.
   - Giờ UTC trong ngày được giữ nguyên trong file mẫu (Penn đã chấp nhận).
@@ -74,3 +74,6 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
   - pace tính từ thời gian đã làm tròn;
   - HR lệch tối đa 1 bpm.
   Giao diện sau này nên hiện theo cùng cách này để khớp số Penn quen xem.
+- **Quyết định (Penn, 2026-12-11, trả lời "ok" cho đề xuất):**
+  - Rep theo hướng (a): T10 không gắn nhãn rep. `lap.kind` lấy thẳng theo `intensity` (`active` gồm cả rep và bước chạy hồi). `steps` gộp các lap liền nhau cùng `wktStepIndex`. Nhận rep là việc của T21, bằng cách so với kế hoạch.
+  - Chấp nhận đối chiếu với Strava thay cho Garmin Connect cho tiêu chí nghiệm thu đầu tiên.
