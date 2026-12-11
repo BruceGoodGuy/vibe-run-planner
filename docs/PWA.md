@@ -28,7 +28,7 @@ Worker đặt `Cache-Control` cho response từ ASSETS theo pathname, bỏ qua q
 | File 2xx trong `/fonts/` và `/pwa/`, trừ HTML | `public, max-age=2592000` |
 | HTML (gồm SPA fallback), `/sw.js`, `/manifest.webmanifest` và file tĩnh khác | `no-cache` |
 | File tĩnh trả mã ngoài 2xx, trừ 304 | `no-cache` |
-| ASSETS trả 304 | Giữ nguyên header ASSETS |
+| ASSETS trả 304 | Bỏ `Cache-Control`: trình duyệt chép header của 304 đè lên bản đã cache (RFC 9111 §4.3.4), nên bỏ đi để giữ chính sách cũ |
 | API | `no-store` theo middleware bảo mật |
 
 Service worker tiếp tục dùng chiến lược Cache Storage ở bảng yêu cầu.

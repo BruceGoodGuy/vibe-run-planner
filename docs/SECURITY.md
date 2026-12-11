@@ -58,7 +58,7 @@ Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` 
 | ASSETS trả file 2xx trong `/assets/`, trừ HTML | `public, max-age=31536000, immutable` |
 | ASSETS trả file 2xx trong `/fonts/` hoặc `/pwa/`, trừ HTML | `public, max-age=2592000` |
 | ASSETS trả HTML (gồm SPA fallback), `/sw.js`, `/manifest.webmanifest`, file tĩnh khác hoặc mã ngoài 2xx trừ 304 | `no-cache` |
-| ASSETS trả 304 | Giữ nguyên `Cache-Control` từ ASSETS |
+| ASSETS trả 304 | Bỏ `Cache-Control` (trình duyệt giữ chính sách của bản đã cache) |
 
 ## 3. Checklist cho subagent `security-reviewer`
 

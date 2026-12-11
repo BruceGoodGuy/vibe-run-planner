@@ -17,7 +17,7 @@ Hiện mọi request đi qua Worker (`run_worker_first: true`) rồi `ASSETS.fet
   - `/assets/*` (Vite đã gắn hash vào tên), response 2xx và **không phải** `text/html`: `public, max-age=31536000, immutable`.
   - `/fonts/*`, `/pwa/*` (font, icon, ảnh splash), 2xx: `public, max-age=2592000` (30 ngày).
   - HTML (mọi response `text/html`, kể cả SPA fallback cho đường dẫn `/assets/...` không tồn tại), `/sw.js`, `/manifest.webmanifest`: `no-cache`.
-  - Response không phải 2xx: `no-cache` (riêng 304 giữ nguyên header của ASSETS).
+  - Response không phải 2xx: `no-cache` (riêng 304: bỏ `Cache-Control`, Penn đổi 2026-12-11).
 - `/api/*` giữ nguyên `no-store` mặc định; không đổi gì ở nhánh API.
 - `docs/PWA.md` (bảng chiến lược) và `docs/SECURITY.md` (mục header): ghi bảng cache mới.
 
@@ -43,8 +43,8 @@ Hiện mọi request đi qua Worker (`run_worker_first: true`) rồi `ASSETS.fet
 ## Ghi chú
 - Quyết định khi tạo task (Penn duyệt 2026-12-11): xét `Content-Type` chứ không chỉ đường dẫn, vì SPA fallback trả `index.html` mã 200 cho `/assets/...` không tồn tại; `sw.js` dùng `no-cache` (trình duyệt đã bỏ qua HTTP cache khi kiểm cập nhật service worker). Giao Codex (gpt-6.2-sol, effort medium).
 - Đường dẫn tĩnh ngoài các nhóm có TTL riêng (ví dụ `/favicon.ico`, `/robots.txt`) dùng `no-cache` để trình duyệt kiểm lại khi tên file có thể giữ nguyên qua các bản phát hành.
-- Quy tắc chạy tại nhánh gọi `ASSETS.fetch`, dùng pathname để query string không ảnh hưởng. Với 304, nhánh này giữ `Cache-Control` từ ASSETS, kể cả khi header vắng mặt. Middleware bảo mật vẫn gắn header như trên các response khác.
+- Quy tắc chạy tại nhánh gọi `ASSETS.fetch`, dùng pathname để query string không ảnh hưởng. Với 304, nhánh này bỏ `Cache-Control` (đổi sau review, xem dưới). Middleware bảo mật vẫn gắn header như trên các response khác.
 - `pnpm check` xanh với 1.057 ca đạt, 1 skip có sẵn và 13 golden đạt. E2E iPhone đạt 106 ca với 3 skip có sẵn, desktop đạt 108 ca với 1 skip có sẵn. Mỗi lượt gồm 2 ca thiết lập đăng nhập. Rà soát bảo mật không có phát hiện.
 - `scripts/security-scan.sh` sạch, gồm 58 ca E2E bảo mật đạt.
 - Claude review (2026-12-11): security-reviewer ĐẠT, code-reviewer không có mục phải sửa. Sửa theo gợi ý: dùng `c.req.path`; `staticCacheControl` trả `null` cho `/api/*` (phòng thủ thêm, nếu thứ tự route đổi). Chạy lại `pnpm check` xanh, `pnpm check:quick` 104 ca, e2e `headers.spec.ts` 26/26 cả hai profile.
-- Câu hỏi mở cho Penn: với 304, RFC 9111 §4.3.4 cho trình duyệt chép header của 304 đè lên bản đã cache, nên giữ `max-age=0, must-revalidate` của ASSETS sẽ hạ TTL 30 ngày (font, icon) và có thể cả `immutable` sau lần kiểm lại đầu. Đề xuất: bỏ `Cache-Control` khỏi response 304 để trình duyệt giữ chính sách cũ. Chưa làm vì khác phạm vi đã duyệt.
+- Câu hỏi mở cho Penn: với 304, RFC 9111 §4.3.4 cho trình duyệt chép header của 304 đè lên bản đã cache, nên giữ `max-age=0, must-revalidate` của ASSETS sẽ hạ TTL 30 ngày (font, icon) và có thể cả `immutable` sau lần kiểm lại đầu. Đề xuất: bỏ `Cache-Control` khỏi response 304 để trình duyệt giữ chính sách cũ. **Penn duyệt 2026-12-11: bỏ `Cache-Control` khỏi 304** (thay dòng "304 giữ nguyên header" trong Phạm vi). `staticCacheControl` trả `null` = xoá header; `/api/*` trả `no-store`.

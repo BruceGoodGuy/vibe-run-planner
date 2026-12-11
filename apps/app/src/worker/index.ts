@@ -137,7 +137,11 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
       res.status,
       res.headers.get('Content-Type'),
     );
-    return cacheControl === null ? res : withHeaders(res, { 'Cache-Control': cacheControl });
+    if (cacheControl !== null) return withHeaders(res, { 'Cache-Control': cacheControl });
+    // 304: bỏ header để trình duyệt giữ chính sách cache của bản đã lưu.
+    const copy = new Response(res.body, res);
+    copy.headers.delete('Cache-Control');
+    return copy;
   });
 
   app.onError((error, c) => {

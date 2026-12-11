@@ -133,14 +133,14 @@ describe('composition: header và lỗi', () => {
   });
 
   it.each(['max-age=0, must-revalidate', null])(
-    'giữ Cache-Control của ASSETS trên 304 (%s)',
+    'bỏ Cache-Control của ASSETS trên 304 (%s)',
     async (cacheControl) => {
       const headers = new Headers({ ETag: '"abc"' });
       if (cacheControl !== null) headers.set('Cache-Control', cacheControl);
       const fetch = () => Promise.resolve(new Response(null, { status: 304, headers }));
       const res = await call('/assets/app-abc.js', {}, fakeEnv({ ASSETS: { fetch } }));
       expect(res.status).toBe(304);
-      expect(res.headers.get('Cache-Control')).toBe(cacheControl);
+      expect(res.headers.has('Cache-Control')).toBe(false);
       expect(res.headers.get('ETag')).toBe('"abc"');
       expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
       expect(res.body).toBeNull();
