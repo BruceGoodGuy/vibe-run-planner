@@ -79,7 +79,7 @@ const basePlan = planOf(base);
 const draft = (plan: StandardPlan = basePlan) => JSON.parse(JSON.stringify(plan)) as Draft;
 
 function result(code: RuleCode, plan: StandardPlan | Draft, snapshot = base, readiness = ready) {
-  const check = validatePlan(plan as StandardPlan, snapshot, readiness);
+  const check = validatePlan({ kind: 'standard', plan: plan as StandardPlan, snapshot }, readiness);
   return check.results.find((r) => r.code === code)!;
 }
 
@@ -107,11 +107,13 @@ function findWorkout(plan: Draft, zone: string) {
 
 describe('validatePlan', () => {
   it('plan T14 đủ dữ liệu qua cả 15 quy tắc, DTO đúng contract và tất định', () => {
-    const check = validatePlan(basePlan, base, ready);
+    const check = validatePlan({ kind: 'standard', plan: basePlan, snapshot: base }, ready);
     expect(PlanCheckSchema.parse(check)).toEqual(check);
     expect(check.results.filter(({ status }) => status !== 'pass')).toEqual([]);
     expect(check.approvable).toBe(true);
-    expect(JSON.stringify(validatePlan(basePlan, base, ready))).toBe(JSON.stringify(check));
+    expect(
+      JSON.stringify(validatePlan({ kind: 'standard', plan: basePlan, snapshot: base }, ready)),
+    ).toBe(JSON.stringify(check));
   });
 
   it('V01: chưa kiểm được dữ liệu, thiếu hoặc quá hạn thì Chặn', () => {
@@ -133,7 +135,10 @@ describe('validatePlan', () => {
     expectFail('V01', 'DATA_EXPIRED', basePlan, base, {
       requiredData: [...noForecast, { code: 'race_forecast', status: 'expired' }],
     });
-    expect(validatePlan(basePlan, base, { requiredData: null }).approvable).toBe(false);
+    expect(
+      validatePlan({ kind: 'standard', plan: basePlan, snapshot: base }, { requiredData: null })
+        .approvable,
+    ).toBe(false);
   });
 
   it('V02: chưa có mốc thì tuần 1 phải có buổi test; PAR-Q+ dương thì không có bài nặng', () => {
@@ -211,7 +216,10 @@ describe('validatePlan', () => {
     const r = expectFail('V04', 'TWO_WEEK_GROWTH', plan, zero);
     expect(r.actual).toBeNull();
     expect(r.violations[0]).toMatchObject({ weekIndex: 1, actual: null });
-    expect(PlanCheckSchema.safeParse(validatePlan(plan, zero, ready)).success).toBe(true);
+    expect(
+      PlanCheckSchema.safeParse(validatePlan({ kind: 'standard', plan, snapshot: zero }, ready))
+        .success,
+    ).toBe(true);
   });
 
   it('V05: dưới 75% thời gian ở E trong một tuần thì Chặn', () => {
@@ -453,7 +461,10 @@ describe('validatePlan', () => {
   });
 
   it('isApprovable chỉ xét quy tắc Chặn không đạt', () => {
-    const results = validatePlan(basePlan, base, ready).results;
+    const results = validatePlan(
+      { kind: 'standard', plan: basePlan, snapshot: base },
+      ready,
+    ).results;
     expect(isApprovable(results)).toBe(true);
     expect(isApprovable(results.map((r) => ({ ...r, status: 'fail', severity: 'warn' })))).toBe(
       true,
@@ -516,7 +527,9 @@ describe('mọi plan T14 qua mọi quy tắc Chặn', () => {
           const generated = generateStandardPlan(snapshot);
           if (!generated.ok) return;
           checked += 1;
-          const check = validatePlan(generated.value, snapshot, ready);
+          const planUnderCheck = { kind: 'standard', plan: generated.value, snapshot } as const;
+          const check = validatePlan(planUnderCheck, ready);
+          expect(JSON.stringify(validatePlan(planUnderCheck, ready))).toBe(JSON.stringify(check));
           expect(check.results.filter(({ status }) => status === 'fail')).toEqual([]);
           expect(check.approvable).toBe(true);
         },

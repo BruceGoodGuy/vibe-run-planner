@@ -135,7 +135,7 @@ describe('Crazy mode · T15', () => {
     expect(plan.weeks[0]!.endDate).toBe('2026-12-20');
     expect(plan.weeks[0]!.fullWeekDistanceM).not.toBe(plan.weeks[1]!.fullWeekDistanceM);
     expect(plan.taper.referenceWeekM).toBe(plan.weeks[1]!.fullWeekDistanceM);
-    expect(validatePlan(plan, snapshot, ready).approvable).toBe(true);
+    expect(validatePlan({ kind: 'crazy', plan, snapshot }, ready).approvable).toBe(true);
   });
 
   it('xếp test từ ngày mai, dời sang tuần sau nếu gym chân chặn, dùng 3K dưới 20 km/tuần', () => {
@@ -150,7 +150,7 @@ describe('Crazy mode · T15', () => {
       status: 'test_scheduled',
       test: { date: '2026-12-21', distanceM: 3000 },
     });
-    expect(validatePlan(plan, snapshot, ready).approvable).toBe(true);
+    expect(validatePlan({ kind: 'crazy', plan, snapshot }, ready).approvable).toBe(true);
   });
 
   it('giữ 10 ngày taper nếu không đủ chỗ cho test và hồi phục, rồi dùng lại mốc khi có thể', () => {
@@ -167,7 +167,9 @@ describe('Crazy mode · T15', () => {
         .flatMap(({ workouts }) => workouts.flatMap(({ segments }) => segments))
         .every(({ zone, target }) => zone === 'E' && target.method === 'rpe'),
     ).toBe(true);
-    expect(validatePlan(easy, missing, ready).approvable).toBe(true);
+    expect(validatePlan({ kind: 'crazy', plan: easy, snapshot: missing }, ready).approvable).toBe(
+      true,
+    );
   });
 
   it('còn 6 ngày: giữ phần taper còn lại và kiểm hạn mốc 42 ngày', () => {
@@ -211,7 +213,9 @@ describe('Crazy mode · T15', () => {
       });
       expect(CrazyPlanPreviewSchema.parse(plan)).toEqual(plan);
       expect(
-        validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V12'),
+        validatePlan({ kind: 'crazy', plan, snapshot }, ready).results.find(
+          ({ code }) => code === 'V12',
+        ),
       ).toMatchObject({
         status: 'pass',
       });
@@ -227,7 +231,9 @@ describe('Crazy mode · T15', () => {
     });
     expect(CrazyPlanPreviewSchema.parse(plan)).toEqual(plan);
     expect(
-      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V12'),
+      validatePlan({ kind: 'crazy', plan, snapshot }, ready).results.find(
+        ({ code }) => code === 'V12',
+      ),
     ).toMatchObject({
       status: 'pass',
     });
@@ -257,7 +263,7 @@ describe('Crazy mode · T15', () => {
         .find(({ phase, purpose }) => phase === 'taper' && purpose === 'long_endurance');
       expect(longRun?.durationS).toBeGreaterThan(90 * 60);
       expect(longRun?.durationS).toBeLessThanOrEqual(capMinutes * 60);
-      expect(validatePlan(plan, snapshot, ready).approvable).toBe(true);
+      expect(validatePlan({ kind: 'crazy', plan, snapshot }, ready).approvable).toBe(true);
     },
   );
 
@@ -291,17 +297,18 @@ describe('Crazy mode · T15', () => {
         .flatMap(({ workouts }) => workouts.flatMap(({ segments }) => segments))
         .every(({ target, zone }) => target.method === 'rpe' && zone === 'E'),
     ).toBe(true);
-    expect(validatePlan(plan, snapshot, ready).approvable).toBe(true);
+    expect(validatePlan({ kind: 'crazy', plan, snapshot }, ready).approvable).toBe(true);
   });
 
   it('V13 tái sinh theo lựa chọn mốc của snapshot và phát hiện plan đã sửa', () => {
     const snapshot = input(24, HALF_MARATHON_M, { benchmarkChoice: 'retest' });
     const plan = generated(snapshot);
-    expect(validatePlan(plan, snapshot, ready).approvable).toBe(true);
+    expect(validatePlan({ kind: 'crazy', plan, snapshot }, ready).approvable).toBe(true);
     expect(
-      validatePlan(plan, { ...snapshot, benchmarkChoice: 'reuse' }, ready).results.find(
-        ({ code }) => code === 'V13',
-      ),
+      validatePlan(
+        { kind: 'crazy', plan, snapshot: { ...snapshot, benchmarkChoice: 'reuse' } },
+        ready,
+      ).results.find(({ code }) => code === 'V13'),
     ).toMatchObject({
       status: 'fail',
       violations: [expect.objectContaining({ reason: 'NOT_REPRODUCIBLE' })],
@@ -319,7 +326,9 @@ describe('Crazy mode · T15', () => {
       })),
     };
     expect(
-      validatePlan(changed, snapshot, ready).results.find(({ code }) => code === 'V02'),
+      validatePlan({ kind: 'crazy', plan: changed, snapshot }, ready).results.find(
+        ({ code }) => code === 'V02',
+      ),
     ).toMatchObject({
       status: 'fail',
       violations: [expect.objectContaining({ reason: 'BENCHMARK_TEST_MISSING' })],
@@ -331,7 +340,9 @@ describe('Crazy mode · T15', () => {
     const plan = generated(snapshot);
     const changed = { ...plan, taper: { ...plan.taper, startDate: addDays(today, 1) }, weeks: [] };
     expect(
-      validatePlan(changed, snapshot, ready).results.find(({ code }) => code === 'V09'),
+      validatePlan({ kind: 'crazy', plan: changed, snapshot }, ready).results.find(
+        ({ code }) => code === 'V09',
+      ),
     ).toMatchObject({
       status: 'fail',
       violations: [
@@ -354,7 +365,9 @@ describe('Crazy mode · T15', () => {
     });
     const plan = generated(snapshot);
     expect(
-      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V09'),
+      validatePlan({ kind: 'crazy', plan, snapshot }, ready).results.find(
+        ({ code }) => code === 'V09',
+      ),
     ).toMatchObject({ status: 'pass', actual: 40 });
     expect(plan.benchmark).toMatchObject({
       status: 'test_scheduled',
@@ -381,7 +394,9 @@ describe('Crazy mode · T15', () => {
     });
     expect(plan.taper).toMatchObject({ startDate: '2027-01-23', referenceWeekM: 2100 });
     expect(
-      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V09'),
+      validatePlan({ kind: 'crazy', plan, snapshot }, ready).results.find(
+        ({ code }) => code === 'V09',
+      ),
     ).toMatchObject({ status: 'pass' });
   });
 
@@ -403,7 +418,9 @@ describe('Crazy mode · T15', () => {
     const plan = generated(snapshot);
     expect(plan.benchmark.status).toBe('reuse');
     expect(
-      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V09'),
+      validatePlan({ kind: 'crazy', plan, snapshot }, ready).results.find(
+        ({ code }) => code === 'V09',
+      ),
     ).toMatchObject({ status: 'pass', actual: 50 });
   });
 
@@ -423,7 +440,9 @@ describe('Crazy mode · T15', () => {
     const plan = generated(snapshot);
     expect(plan.benchmark.status).toBe('test_scheduled');
     expect(
-      validatePlan(plan, snapshot, ready).results.find(({ code }) => code === 'V05')?.status,
+      validatePlan({ kind: 'crazy', plan, snapshot }, ready).results.find(
+        ({ code }) => code === 'V05',
+      )?.status,
     ).toBe('pass');
   });
 });
@@ -464,6 +483,7 @@ describe('mọi plan Crazy sinh ra qua V01–V15', () => {
                   : benchmark,
           });
           const result = generateCrazyPlan(snapshot);
+          expect(JSON.stringify(generateCrazyPlan(snapshot))).toBe(JSON.stringify(result));
           if (!result.ok) {
             expect(['TAPER_VOLUME_UNSCHEDULABLE', 'NO_TRAINING_VOLUME']).toContain(
               result.error.code,
@@ -471,7 +491,9 @@ describe('mọi plan Crazy sinh ra qua V01–V15', () => {
             return;
           }
           branches.add(result.value.branch);
-          const check = validatePlan(result.value, snapshot, ready);
+          const planUnderCheck = { kind: 'crazy', plan: result.value, snapshot } as const;
+          const check = validatePlan(planUnderCheck, ready);
+          expect(JSON.stringify(validatePlan(planUnderCheck, ready))).toBe(JSON.stringify(check));
           expect(check.results.filter(({ status }) => status === 'fail')).toEqual([]);
           expect(check.approvable).toBe(true);
           expect(result.value.weeks.every(({ recovery }) => !recovery)).toBe(true);

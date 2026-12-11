@@ -61,6 +61,7 @@ export {
   isHardWorkout,
   validatePlan,
   type PlanReadiness,
+  type PlanUnderCheck,
 } from './validate/validate-plan';
 export {
   timeAtVdot,

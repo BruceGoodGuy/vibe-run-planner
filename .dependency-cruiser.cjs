@@ -5,10 +5,23 @@ module.exports = {
       name: 'domain-is-pure',
       comment: 'packages/domain chỉ được phụ thuộc packages/contracts và thư viện thuần (zod).',
       severity: 'error',
-      // File test được import vitest; luật tất định cho test do ESLint lo.
-      from: { path: '^packages/domain/', pathNot: '\\.(test|spec)\\.ts$' },
+      // File test có danh sách phụ thuộc riêng trong domain-tests-restricted.
+      from: { path: '^packages/domain/', pathNot: '\\.(test|spec)\\.tsx?$' },
       // pnpm resolve symlink ra node_modules/.pnpm/zod@x/node_modules/zod/ nên không neo ^.
       to: { pathNot: ['^packages/domain/', '^packages/contracts/', '(^|/)node_modules/zod/'] },
+    },
+    {
+      name: 'domain-tests-restricted',
+      severity: 'error',
+      from: { path: '^packages/domain/.*\\.(test|spec)\\.tsx?$' },
+      to: {
+        pathNot: [
+          '^packages/domain/',
+          '^packages/contracts/',
+          '^packages/test-fixtures/',
+          '(^|/)node_modules/(vitest|fast-check)/',
+        ],
+      },
     },
     {
       name: 'contracts-are-leaf',

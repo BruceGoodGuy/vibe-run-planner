@@ -41,6 +41,17 @@ interface ScheduleLayout {
   };
 }
 
+interface ScheduleWeeksParams {
+  readonly snapshot: PlanPreparationSnapshot;
+  readonly layout: ScheduleLayout;
+  readonly rules: ScheduleRules;
+  readonly pace: PaceContext | null;
+  readonly hr: HrZones | null;
+  readonly baselineM: number;
+  readonly longMaxMinutes: number | null;
+  readonly testDistanceM: 0 | 3000 | 5000;
+}
+
 export interface ScheduleError {
   readonly code: 'BENCHMARK_TEST_UNSCHEDULABLE' | 'TAPER_VOLUME_UNSCHEDULABLE';
   readonly date: LocalDate;
@@ -388,16 +399,16 @@ function allocateTaper(
   return ok(runs.filter(({ distanceM }) => distanceM > 0));
 }
 
-export function scheduleWeeks(
-  snapshot: PlanPreparationSnapshot,
-  { weeks: layout, taper, crazy }: ScheduleLayout,
-  rules: ScheduleRules,
-  pace: PaceContext | null,
-  hr: HrZones | null,
-  baselineM: number,
-  longMaxMinutes: number | null,
-  testDistanceM: 0 | 3000 | 5000,
-): Result<{ weeks: WeekDraft[]; referenceWeekM: number }, ScheduleError> {
+export function scheduleWeeks({
+  snapshot,
+  layout: { weeks: layout, taper, crazy },
+  rules,
+  pace,
+  hr,
+  baselineM,
+  longMaxMinutes,
+  testDistanceM,
+}: ScheduleWeeksParams): Result<{ weeks: WeekDraft[]; referenceWeekM: number }, ScheduleError> {
   const weeks: WeekDraft[] = [];
   const history: [number, number, number] = [baselineM, baselineM, baselineM];
   const recentNormalM: number[] = [];

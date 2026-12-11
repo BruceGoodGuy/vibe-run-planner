@@ -1,0 +1,3532 @@
+{
+  "engineVersion": 8,
+  "id": "c5",
+  "plan": {
+    "engineVersion": 8,
+    "branch": "crazy",
+    "daysToRace": 35,
+    "avgWeeklyKm": 50,
+    "status": "crazy",
+    "advisory": null,
+    "benchmark": {
+      "status": "reuse",
+      "flags": [],
+      "recommendedChoice": "reuse"
+    },
+    "qualityWeeks": 3,
+    "goal": null,
+    "goalUnavailableReason": "CRAZY_MARATHON_FINISH_ONLY",
+    "suggestedRaceDistanceM": 21097.5,
+    "blocks": [
+      {
+        "kind": "build",
+        "startDate": "2026-12-14",
+        "endDate": "2027-01-03"
+      },
+      {
+        "kind": "taper",
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-17"
+      },
+      {
+        "kind": "race",
+        "startDate": "2027-01-18",
+        "endDate": "2027-01-18"
+      }
+    ],
+    "weeks": [
+      {
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-20",
+        "partial": false,
+        "periods": [
+          {
+            "phase": "peak",
+            "startDate": "2026-12-14",
+            "endDate": "2026-12-20",
+            "volumeFraction": 1
+          }
+        ],
+        "recovery": false,
+        "fullWeekTargetM": 50000,
+        "fullWeekDistanceM": 50000,
+        "distanceM": 50000,
+        "qualityWeek": true,
+        "gym": [
+          {
+            "date": "2026-12-15",
+            "kind": "legs"
+          },
+          {
+            "date": "2026-12-17",
+            "kind": "upper"
+          }
+        ],
+        "trace": {
+          "rules": [
+            "V04"
+          ]
+        },
+        "workouts": [
+          {
+            "date": "2026-12-14",
+            "phase": "peak",
+            "purpose": "lactate_threshold",
+            "distanceM": 8750,
+            "hard": true,
+            "durationS": 2974,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 3054,
+                "durationS": 1115,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "T",
+                "distanceM": 2641,
+                "durationS": 743,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 277,
+                    "slowS": 281
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 3055,
+                "durationS": 1116,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "lactate_threshold",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "T",
+                    "pace": {
+                      "fastS": 277,
+                      "slowS": 281
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "T",
+                    "hr": {
+                      "name": "T",
+                      "pctMin": 88,
+                      "pctMax": 92,
+                      "minBpm": 166,
+                      "maxBpm": 172,
+                      "condition": "WELL_TRAINED_ONLY"
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 50000,
+                "quality": [
+                  {
+                    "zone": "T",
+                    "distanceM": 2641,
+                    "weekPercent": 5.282,
+                    "maxPercent": 10,
+                    "source": "daniels-running-formula",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": null,
+                "nextHardHours": 144,
+                "previousLegGymHours": 144,
+                "nextLegGymHours": 24
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V10",
+                "V11",
+                "V14"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-16",
+            "phase": "peak",
+            "purpose": "running_economy",
+            "distanceM": 8750,
+            "hard": false,
+            "durationS": 3160,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 2406,
+                "durationS": 879,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1203,
+                "durationS": 440,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1203,
+                "durationS": 440,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1203,
+                "durationS": 440,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 2411,
+                "durationS": 881,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "running_economy",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "R",
+                    "pace": {
+                      "fastS": 240,
+                      "slowS": 245
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 50000,
+                "quality": [
+                  {
+                    "zone": "R",
+                    "distanceM": 324,
+                    "weekPercent": 0.648,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 48,
+                "nextHardHours": 96,
+                "previousLegGymHours": 24,
+                "nextLegGymHours": 144
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-18",
+            "phase": "peak",
+            "purpose": "aerobic_endurance",
+            "distanceM": 8750,
+            "hard": false,
+            "durationS": 3194,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 8750,
+                "durationS": 3194,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 50000,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 96,
+                "nextHardHours": 48,
+                "previousLegGymHours": 72,
+                "nextLegGymHours": 96
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-19",
+            "phase": "peak",
+            "purpose": "aerobic_endurance",
+            "distanceM": 8750,
+            "hard": false,
+            "durationS": 3194,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 8750,
+                "durationS": 3194,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 50000,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 120,
+                "nextHardHours": 24,
+                "previousLegGymHours": 96,
+                "nextLegGymHours": 72
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-20",
+            "phase": "peak",
+            "purpose": "long_endurance",
+            "distanceM": 15000,
+            "hard": true,
+            "durationS": 5195,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 5336,
+                "durationS": 1948,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "M",
+                "distanceM": 4325,
+                "durationS": 1298,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 295,
+                    "slowS": 300
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 5339,
+                "durationS": 1949,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "long_endurance",
+              "secondary_purpose": "race_specific",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "M",
+                    "pace": {
+                      "fastS": 295,
+                      "slowS": 300
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "M",
+                    "hr": {
+                      "name": "M",
+                      "pctMin": 80,
+                      "pctMax": 89,
+                      "minBpm": 151,
+                      "maxBpm": 167,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 50000,
+                "quality": [
+                  {
+                    "zone": "M",
+                    "distanceM": 4325,
+                    "weekPercent": 8.65,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 144,
+                "nextHardHours": 120,
+                "previousLegGymHours": 120,
+                "nextLegGymHours": 48
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          }
+        ]
+      },
+      {
+        "startDate": "2026-12-21",
+        "endDate": "2026-12-27",
+        "partial": false,
+        "periods": [
+          {
+            "phase": "peak",
+            "startDate": "2026-12-21",
+            "endDate": "2026-12-27",
+            "volumeFraction": 1
+          }
+        ],
+        "recovery": false,
+        "fullWeekTargetM": 55000,
+        "fullWeekDistanceM": 55000,
+        "distanceM": 55000,
+        "qualityWeek": true,
+        "gym": [
+          {
+            "date": "2026-12-22",
+            "kind": "legs"
+          },
+          {
+            "date": "2026-12-24",
+            "kind": "upper"
+          }
+        ],
+        "trace": {
+          "rules": [
+            "V04"
+          ]
+        },
+        "workouts": [
+          {
+            "date": "2026-12-21",
+            "phase": "peak",
+            "purpose": "running_economy",
+            "distanceM": 9625,
+            "hard": false,
+            "durationS": 3477,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 2656,
+                "durationS": 970,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1328,
+                "durationS": 485,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1328,
+                "durationS": 485,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1328,
+                "durationS": 485,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 2661,
+                "durationS": 972,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "running_economy",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "R",
+                    "pace": {
+                      "fastS": 240,
+                      "slowS": 245
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 55000,
+                "quality": [
+                  {
+                    "zone": "R",
+                    "distanceM": 324,
+                    "weekPercent": 0.5890909090909091,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 24,
+                "nextHardHours": 96,
+                "previousLegGymHours": 144,
+                "nextLegGymHours": 24
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-23",
+            "phase": "peak",
+            "purpose": "aerobic_endurance",
+            "distanceM": 9625,
+            "hard": false,
+            "durationS": 3514,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 9625,
+                "durationS": 3514,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 55000,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 72,
+                "nextHardHours": 48,
+                "previousLegGymHours": 24,
+                "nextLegGymHours": 144
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-25",
+            "phase": "peak",
+            "purpose": "lactate_threshold",
+            "distanceM": 9625,
+            "hard": true,
+            "durationS": 3271,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 3360,
+                "durationS": 1227,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "T",
+                "distanceM": 2905,
+                "durationS": 817,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 277,
+                    "slowS": 281
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 3360,
+                "durationS": 1227,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "lactate_threshold",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "T",
+                    "pace": {
+                      "fastS": 277,
+                      "slowS": 281
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "T",
+                    "hr": {
+                      "name": "T",
+                      "pctMin": 88,
+                      "pctMax": 92,
+                      "minBpm": 166,
+                      "maxBpm": 172,
+                      "condition": "WELL_TRAINED_ONLY"
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 55000,
+                "quality": [
+                  {
+                    "zone": "T",
+                    "distanceM": 2905,
+                    "weekPercent": 5.281818181818182,
+                    "maxPercent": 10,
+                    "source": "daniels-running-formula",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 120,
+                "nextHardHours": 48,
+                "previousLegGymHours": 72,
+                "nextLegGymHours": 96
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V10",
+                "V11",
+                "V14"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-26",
+            "phase": "peak",
+            "purpose": "aerobic_endurance",
+            "distanceM": 9625,
+            "hard": false,
+            "durationS": 3514,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 9625,
+                "durationS": 3514,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 55000,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 24,
+                "nextHardHours": 24,
+                "previousLegGymHours": 96,
+                "nextLegGymHours": 72
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-27",
+            "phase": "peak",
+            "purpose": "long_endurance",
+            "distanceM": 16500,
+            "hard": true,
+            "durationS": 5715,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 5870,
+                "durationS": 2143,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "M",
+                "distanceM": 4758,
+                "durationS": 1428,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 295,
+                    "slowS": 300
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 5872,
+                "durationS": 2144,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "long_endurance",
+              "secondary_purpose": "race_specific",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "M",
+                    "pace": {
+                      "fastS": 295,
+                      "slowS": 300
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "M",
+                    "hr": {
+                      "name": "M",
+                      "pctMin": 80,
+                      "pctMax": 89,
+                      "minBpm": 151,
+                      "maxBpm": 167,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 55000,
+                "quality": [
+                  {
+                    "zone": "M",
+                    "distanceM": 4758,
+                    "weekPercent": 8.65090909090909,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 48,
+                "nextHardHours": 120,
+                "previousLegGymHours": 120,
+                "nextLegGymHours": 48
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          }
+        ]
+      },
+      {
+        "startDate": "2026-12-28",
+        "endDate": "2027-01-03",
+        "partial": false,
+        "periods": [
+          {
+            "phase": "peak",
+            "startDate": "2026-12-28",
+            "endDate": "2027-01-03",
+            "volumeFraction": 1
+          }
+        ],
+        "recovery": false,
+        "fullWeekTargetM": 60500,
+        "fullWeekDistanceM": 60500,
+        "distanceM": 60500,
+        "qualityWeek": true,
+        "gym": [
+          {
+            "date": "2026-12-29",
+            "kind": "legs"
+          },
+          {
+            "date": "2026-12-31",
+            "kind": "upper"
+          }
+        ],
+        "trace": {
+          "rules": [
+            "V04"
+          ]
+        },
+        "workouts": [
+          {
+            "date": "2026-12-28",
+            "phase": "peak",
+            "purpose": "running_economy",
+            "distanceM": 10588,
+            "hard": false,
+            "durationS": 3830,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 2932,
+                "durationS": 1071,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1466,
+                "durationS": 536,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1466,
+                "durationS": 536,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1466,
+                "durationS": 536,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 2934,
+                "durationS": 1071,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "running_economy",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "R",
+                    "pace": {
+                      "fastS": 240,
+                      "slowS": 245
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 60500,
+                "quality": [
+                  {
+                    "zone": "R",
+                    "distanceM": 324,
+                    "weekPercent": 0.5355371900826447,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 24,
+                "nextHardHours": 96,
+                "previousLegGymHours": 144,
+                "nextLegGymHours": 24
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-30",
+            "phase": "peak",
+            "purpose": "aerobic_endurance",
+            "distanceM": 10588,
+            "hard": false,
+            "durationS": 3865,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 10588,
+                "durationS": 3865,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 60500,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 72,
+                "nextHardHours": 48,
+                "previousLegGymHours": 24,
+                "nextLegGymHours": 144
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-01",
+            "phase": "peak",
+            "purpose": "lactate_threshold",
+            "distanceM": 10588,
+            "hard": true,
+            "durationS": 3599,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 3696,
+                "durationS": 1350,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "T",
+                "distanceM": 3196,
+                "durationS": 899,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 277,
+                    "slowS": 281
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 3696,
+                "durationS": 1350,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "lactate_threshold",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "T",
+                    "pace": {
+                      "fastS": 277,
+                      "slowS": 281
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "T",
+                    "hr": {
+                      "name": "T",
+                      "pctMin": 88,
+                      "pctMax": 92,
+                      "minBpm": 166,
+                      "maxBpm": 172,
+                      "condition": "WELL_TRAINED_ONLY"
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 60500,
+                "quality": [
+                  {
+                    "zone": "T",
+                    "distanceM": 3196,
+                    "weekPercent": 5.282644628099174,
+                    "maxPercent": 10,
+                    "source": "daniels-running-formula",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 120,
+                "nextHardHours": 48,
+                "previousLegGymHours": 72,
+                "nextLegGymHours": 96
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V10",
+                "V11",
+                "V14"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-02",
+            "phase": "peak",
+            "purpose": "aerobic_endurance",
+            "distanceM": 10586,
+            "hard": false,
+            "durationS": 3864,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 10586,
+                "durationS": 3864,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 60500,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 24,
+                "nextHardHours": 24,
+                "previousLegGymHours": 96,
+                "nextLegGymHours": 72
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-03",
+            "phase": "peak",
+            "purpose": "long_endurance",
+            "distanceM": 18150,
+            "hard": true,
+            "durationS": 6287,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 6458,
+                "durationS": 2358,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "M",
+                "distanceM": 5234,
+                "durationS": 1571,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 295,
+                    "slowS": 300
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 6458,
+                "durationS": 2358,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "long_endurance",
+              "secondary_purpose": "race_specific",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "M",
+                    "pace": {
+                      "fastS": 295,
+                      "slowS": 300
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "M",
+                    "hr": {
+                      "name": "M",
+                      "pctMin": 80,
+                      "pctMax": 89,
+                      "minBpm": 151,
+                      "maxBpm": 167,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 60500,
+                "quality": [
+                  {
+                    "zone": "M",
+                    "distanceM": 5234,
+                    "weekPercent": 8.651239669421487,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 48,
+                "nextHardHours": 120,
+                "previousLegGymHours": 120,
+                "nextLegGymHours": 48
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          }
+        ]
+      },
+      {
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-10",
+        "partial": false,
+        "periods": [
+          {
+            "phase": "taper",
+            "startDate": "2027-01-04",
+            "endDate": "2027-01-10",
+            "volumeFraction": 0.6
+          }
+        ],
+        "recovery": false,
+        "fullWeekTargetM": 66550,
+        "fullWeekDistanceM": 34650,
+        "distanceM": 34650,
+        "qualityWeek": false,
+        "gym": [
+          {
+            "date": "2027-01-05",
+            "kind": "legs"
+          },
+          {
+            "date": "2027-01-07",
+            "kind": "upper"
+          }
+        ],
+        "trace": {
+          "rules": [
+            "V04"
+          ]
+        },
+        "workouts": [
+          {
+            "date": "2027-01-04",
+            "phase": "taper",
+            "purpose": "running_economy",
+            "distanceM": 6064,
+            "hard": false,
+            "durationS": 2178,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 1640,
+                "durationS": 599,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 820,
+                "durationS": 300,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 820,
+                "durationS": 300,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 820,
+                "durationS": 300,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1640,
+                "durationS": 599,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "running_economy",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "R",
+                    "pace": {
+                      "fastS": 240,
+                      "slowS": 245
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 34650,
+                "quality": [
+                  {
+                    "zone": "R",
+                    "distanceM": 324,
+                    "weekPercent": 0.935064935064935,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 24,
+                "nextHardHours": 96,
+                "previousLegGymHours": 144,
+                "nextLegGymHours": 24
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-06",
+            "phase": "taper",
+            "purpose": "aerobic_endurance",
+            "distanceM": 6064,
+            "hard": false,
+            "durationS": 2214,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 6064,
+                "durationS": 2214,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 34650,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 72,
+                "nextHardHours": 48,
+                "previousLegGymHours": 24,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-08",
+            "phase": "taper",
+            "purpose": "lactate_threshold",
+            "distanceM": 6064,
+            "hard": true,
+            "durationS": 2061,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 2116,
+                "durationS": 773,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "T",
+                "distanceM": 1829,
+                "durationS": 514,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 277,
+                    "slowS": 281
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 2119,
+                "durationS": 774,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "lactate_threshold",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "T",
+                    "pace": {
+                      "fastS": 277,
+                      "slowS": 281
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "T",
+                    "hr": {
+                      "name": "T",
+                      "pctMin": 88,
+                      "pctMax": 92,
+                      "minBpm": 166,
+                      "maxBpm": 172,
+                      "condition": "WELL_TRAINED_ONLY"
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 34650,
+                "quality": [
+                  {
+                    "zone": "T",
+                    "distanceM": 1829,
+                    "weekPercent": 5.278499278499279,
+                    "maxPercent": 10,
+                    "source": "daniels-running-formula",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 120,
+                "nextHardHours": 48,
+                "previousLegGymHours": 72,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V09",
+                "V10",
+                "V11",
+                "V14"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-09",
+            "phase": "taper",
+            "purpose": "aerobic_endurance",
+            "distanceM": 6063,
+            "hard": false,
+            "durationS": 2213,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 6063,
+                "durationS": 2213,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 34650,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 24,
+                "nextHardHours": 24,
+                "previousLegGymHours": 96,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-10",
+            "phase": "taper",
+            "purpose": "long_endurance",
+            "distanceM": 10395,
+            "hard": true,
+            "durationS": 3600,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 3698,
+                "durationS": 1350,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "M",
+                "distanceM": 2996,
+                "durationS": 899,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 295,
+                    "slowS": 300
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 3701,
+                "durationS": 1351,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "long_endurance",
+              "secondary_purpose": "race_specific",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "M",
+                    "pace": {
+                      "fastS": 295,
+                      "slowS": 300
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "M",
+                    "hr": {
+                      "name": "M",
+                      "pctMin": 80,
+                      "pctMax": 89,
+                      "minBpm": 151,
+                      "maxBpm": 167,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 34650,
+                "quality": [
+                  {
+                    "zone": "M",
+                    "distanceM": 2996,
+                    "weekPercent": 8.646464646464647,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 48,
+                "nextHardHours": 72,
+                "previousLegGymHours": 120,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          }
+        ]
+      },
+      {
+        "startDate": "2027-01-11",
+        "endDate": "2027-01-17",
+        "partial": false,
+        "periods": [
+          {
+            "phase": "taper",
+            "startDate": "2027-01-11",
+            "endDate": "2027-01-17",
+            "volumeFraction": 0.4
+          }
+        ],
+        "recovery": false,
+        "fullWeekTargetM": 66550,
+        "fullWeekDistanceM": 23100,
+        "distanceM": 23100,
+        "qualityWeek": false,
+        "gym": [
+          {
+            "date": "2027-01-14",
+            "kind": "upper"
+          }
+        ],
+        "trace": {
+          "rules": [
+            "V04"
+          ]
+        },
+        "workouts": [
+          {
+            "date": "2027-01-11",
+            "phase": "taper",
+            "purpose": "running_economy",
+            "distanceM": 4043,
+            "hard": false,
+            "durationS": 1439,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 1062,
+                "durationS": 388,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 531,
+                "durationS": 194,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 531,
+                "durationS": 194,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 531,
+                "durationS": 194,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "R",
+                "distanceM": 81,
+                "durationS": 20,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 240,
+                    "slowS": 245
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1064,
+                "durationS": 389,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "running_economy",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "R",
+                    "pace": {
+                      "fastS": 240,
+                      "slowS": 245
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 23100,
+                "quality": [
+                  {
+                    "zone": "R",
+                    "distanceM": 324,
+                    "weekPercent": 1.4025974025974026,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 24,
+                "nextHardHours": 48,
+                "previousLegGymHours": 144,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-13",
+            "phase": "taper",
+            "purpose": "race_specific",
+            "distanceM": 4043,
+            "hard": true,
+            "durationS": 1401,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 1438,
+                "durationS": 525,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              },
+              {
+                "zone": "M",
+                "distanceM": 1164,
+                "durationS": 350,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 295,
+                    "slowS": 300
+                  }
+                }
+              },
+              {
+                "zone": "E",
+                "distanceM": 1441,
+                "durationS": 526,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "race_specific",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  },
+                  {
+                    "zone": "M",
+                    "pace": {
+                      "fastS": 295,
+                      "slowS": 300
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  },
+                  {
+                    "zone": "M",
+                    "hr": {
+                      "name": "M",
+                      "pctMin": 80,
+                      "pctMax": 89,
+                      "minBpm": 151,
+                      "maxBpm": 167,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 23100,
+                "quality": [
+                  {
+                    "zone": "M",
+                    "distanceM": 1164,
+                    "weekPercent": 5.038961038961039,
+                    "maxPercent": null,
+                    "source": "app-rule",
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "placement": {
+                "previousHardHours": 72,
+                "nextHardHours": 120,
+                "previousLegGymHours": 192,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V08",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-15",
+            "phase": "taper",
+            "purpose": "aerobic_endurance",
+            "distanceM": 4043,
+            "hard": false,
+            "durationS": 1476,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 4043,
+                "durationS": 1476,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 23100,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 48,
+                "nextHardHours": 72,
+                "previousLegGymHours": 240,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-16",
+            "phase": "taper",
+            "purpose": "aerobic_endurance",
+            "distanceM": 4041,
+            "hard": false,
+            "durationS": 1475,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 4041,
+                "durationS": 1475,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 23100,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 72,
+                "nextHardHours": 48,
+                "previousLegGymHours": 264,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2027-01-17",
+            "phase": "taper",
+            "purpose": "long_endurance",
+            "distanceM": 6930,
+            "hard": false,
+            "durationS": 2530,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 6930,
+                "durationS": 2530,
+                "target": {
+                  "method": "pace",
+                  "pace": {
+                    "fastS": 332,
+                    "slowS": 365
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "long_endurance",
+              "pace_source": {
+                "benchmark": {
+                  "date": "2026-12-12",
+                  "distanceM": 10000,
+                  "timeS": 2700
+                },
+                "vdot": 45.3,
+                "vdotSource": "daniels-gilbert-1979",
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "pace": {
+                      "fastS": 332,
+                      "slowS": 365
+                    },
+                    "source": "vdot-o2-2026-12-07"
+                  }
+                ]
+              },
+              "hr_source": {
+                "basis": "hrmax",
+                "source": "daniels-hrmax",
+                "referenceBpm": 188,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "E",
+                      "pctMin": 65,
+                      "pctMax": 79,
+                      "minBpm": 123,
+                      "maxBpm": 148,
+                      "condition": null
+                    }
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 23100,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": 96,
+                "nextHardHours": 24,
+                "previousLegGymHours": 288,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V07",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": [
+                "HEAVY_SPACING"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "taper": {
+      "startDate": "2027-01-04",
+      "referenceWeekM": 57750,
+      "stages": [
+        {
+          "phase": "taper",
+          "startDate": "2027-01-04",
+          "endDate": "2027-01-10",
+          "volumeFraction": 0.6
+        },
+        {
+          "phase": "taper",
+          "startDate": "2027-01-11",
+          "endDate": "2027-01-17",
+          "volumeFraction": 0.4
+        }
+      ]
+    },
+    "race": {
+      "date": "2027-01-18",
+      "distanceM": 42195,
+      "notes": [
+        "STOP_HEAVY_LEG_GYM"
+      ]
+    }
+  },
+  "check": {
+    "engineVersion": 8,
+    "results": [
+      {
+        "code": "V01",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "items",
+        "actual": 8,
+        "threshold": {
+          "min": 8,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V02",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": 1,
+        "threshold": {
+          "min": 1,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V03",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "meters",
+        "actual": 50000,
+        "threshold": {
+          "min": 50000,
+          "max": 50000
+        },
+        "violations": []
+      },
+      {
+        "code": "V04",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "research",
+        "sources": [
+          "nielsen-2014"
+        ],
+        "unit": "ratio",
+        "actual": 1.155,
+        "threshold": {
+          "min": null,
+          "max": 1.3
+        },
+        "violations": []
+      },
+      {
+        "code": "V05",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "research",
+        "sources": [
+          "stoggl-sperlich-2015"
+        ],
+        "unit": "percent",
+        "actual": 87.82814283384967,
+        "threshold": {
+          "min": 75,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V06",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "stoggl-sperlich-2015"
+        ],
+        "unit": "count",
+        "actual": 2,
+        "threshold": {
+          "min": null,
+          "max": 3
+        },
+        "violations": []
+      },
+      {
+        "code": "V07",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "hours",
+        "actual": 48,
+        "threshold": {
+          "min": 48,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V08",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V09",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "research",
+        "sources": [
+          "bosquet-2007",
+          "wang-2023"
+        ],
+        "unit": "percent",
+        "actual": 50,
+        "threshold": {
+          "min": 40,
+          "max": 59
+        },
+        "violations": []
+      },
+      {
+        "code": "V10",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V11",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "daniels-gilbert-1979",
+          "daniels-running-formula",
+          "friel-2009"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V12",
+        "status": "not_applicable",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "seconds",
+        "actual": null,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V13",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "version",
+        "actual": 8,
+        "threshold": {
+          "min": 8,
+          "max": 8
+        },
+        "violations": []
+      },
+      {
+        "code": "V14",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "daniels-running-formula"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V15",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      }
+    ],
+    "approvable": true
+  }
+}
