@@ -56,7 +56,7 @@ export {
   type StandardPlanPreparation,
   type TrainingWeek,
 } from './plan/standard-plan';
-export { evaluatePlanReadiness, type ReadinessClock } from './profile/readiness';
+export { evaluatePlanReadiness, selectHrReference, type ReadinessClock } from './profile/readiness';
 export {
   isApprovable,
   isHardWorkout,
@@ -87,3 +87,4 @@ export {
   type HrZones,
 } from './zones/hr-zones';
 export { ACTIVITY_SPLIT_RULES, buildActivityDetail } from './activity/activity-detail';
+export { analyzeActivity, paceHistoryFrom } from './activity/analysis';

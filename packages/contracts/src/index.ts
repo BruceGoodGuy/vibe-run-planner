@@ -1,6 +1,19 @@
 import './zod-config';
 
 export {
+  ACTIVITY_METRICS_VERSION,
+  ActivityAnalysisContextSchema,
+  ActivityAnalysisHistoryEntrySchema,
+  ActivityAnalysisInputSchema,
+  ActivityMetricsV1Schema,
+  ActivityRpeSchema,
+  type ActivityAnalysisContext,
+  type ActivityAnalysisHistoryEntry,
+  type ActivityAnalysisInput,
+  type ActivityMetricsV1,
+  type AnalysisKmSplit,
+} from './activity-analysis';
+export {
   ActivityDetailSchema,
   FIT_LAP_INTENSITIES,
   FIT_MAX_MESSAGES,

@@ -77,7 +77,7 @@ function forAttempt(
     : evidence;
 }
 
-function confirmedActivities(facts: ProfileFacts, today: LocalDate) {
+function confirmedActivities(facts: Pick<ProfileFacts, 'effortConfirmations'>, today: LocalDate) {
   const confirmed = new Map<string, LocalDate>();
   for (const { activityId, confirmedOn } of facts.effortConfirmations ?? []) {
     const previous = confirmed.get(activityId);
@@ -88,10 +88,10 @@ function confirmedActivities(facts: ProfileFacts, today: LocalDate) {
   return confirmed;
 }
 
-function hrReference(
-  facts: ProfileFacts,
+export function selectHrReference(
+  facts: Pick<ProfileFacts, 'lthr' | 'hrMaxMeasurements' | 'effortConfirmations'>,
   today: LocalDate,
-  confirmations: ReadonlyMap<string, LocalDate>,
+  confirmations = confirmedActivities(facts, today),
 ) {
   const { lthr } = facts;
   const threshold = lthr
@@ -215,7 +215,7 @@ export function evaluatePlanReadiness(
   const { now, today } = clock;
   const { race, history, restingHr, availability, gym, pain, injuries, parQ } = facts;
   const confirmations = confirmedActivities(facts, today);
-  const hr = hrReference(facts, today, confirmations);
+  const hr = selectHrReference(facts, today, confirmations);
   const benchmark = currentBenchmark(
     facts.benchmark,
     today,

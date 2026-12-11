@@ -9,6 +9,7 @@ import type {
   LapKind,
   WorkoutStepDetail,
 } from '@run-planner/contracts';
+import { timerPauses, timerRecords } from './fit-timer';
 
 /**
  * Pace, nhịp tim, cadence từng km, từng lap và từng bước bài từ file FIT đã giải mã (spec §11.2, mức
@@ -34,7 +35,10 @@ interface Span {
   readonly cadenceSpm: number | null;
 }
 
-export function buildActivityDetail(fit: FitActivity): ActivityDetail {
+export function buildActivityDetail(
+  fit: FitActivity,
+  { sampleLimitS }: { sampleLimitS?: number } = {},
+): ActivityDetail {
   const laps: LapDetail[] = fit.laps.map((l, index) => ({
     index,
     kind: lapKind(l),
@@ -58,7 +62,7 @@ export function buildActivityDetail(fit: FitActivity): ActivityDetail {
       avgCadenceSpm: session.avgCadenceSpm,
     },
     laps,
-    kmSplits: kmSplits(fit.records, fit.timerEvents),
+    kmSplits: kmSplits(fit.records, fit.timerEvents, sampleLimitS),
     steps: workoutSteps(fit.laps, laps),
   };
 }
@@ -108,7 +112,10 @@ function workoutSteps(fitLaps: readonly FitLap[], laps: readonly LapDetail[]): W
   return groups.map(({ stepIndex, laps: members }) => {
     const distanceM = members.reduce((s, l) => s + l.distanceM, 0);
     const durationS = members.reduce((s, l) => s + l.durationS, 0);
-    const maxHrs = members.flatMap((l) => (l.maxHr === null ? [] : [l.maxHr]));
+    let maxHr: number | null = null;
+    for (const lap of members) {
+      if (lap.maxHr !== null && (maxHr === null || lap.maxHr > maxHr)) maxHr = lap.maxHr;
+    }
     return {
       stepIndex,
       kind: (members[0] as LapDetail).kind,
@@ -117,7 +124,7 @@ function workoutSteps(fitLaps: readonly FitLap[], laps: readonly LapDetail[]): W
       durationS,
       paceSPerKm: pace(durationS, distanceM),
       avgHr: weightedByDuration(members, (l) => l.avgHr),
-      maxHr: maxHrs.length > 0 ? Math.max(...maxHrs) : null,
+      maxHr,
       avgCadenceSpm: weightedByDuration(members, (l) => l.avgCadenceSpm),
     };
   });
@@ -138,57 +145,43 @@ function weightedByDuration(
   return total > 0 ? weighted / total : null;
 }
 
-/** Các khoảng pause (giây đồng hồ thật), xếp theo thời gian, không chồng nhau. */
-function pauses(events: readonly FitTimerEvent[]): { from: number; to: number }[] {
-  const sorted = [...events].sort((a, b) => a.t - b.t);
-  const result: { from: number; to: number }[] = [];
-  let stoppedAt: number | null = null;
-  for (const e of sorted) {
-    if (e.type === 'stop' && stoppedAt === null) stoppedAt = e.t;
-    if (e.type === 'start' && stoppedAt !== null) {
-      result.push({ from: stoppedAt, to: e.t });
-      stoppedAt = null;
-    }
-  }
-  if (stoppedAt !== null) result.push({ from: stoppedAt, to: Number.POSITIVE_INFINITY });
-  return result;
-}
-
-function inTimeOrder(records: readonly FitRecord[]): readonly FitRecord[] {
-  for (let i = 1; i < records.length; i++) {
-    if ((records[i] as FitRecord).t < (records[i - 1] as FitRecord).t) {
-      return [...records].sort((a, b) => a.t - b.t);
-    }
-  }
-  return records;
-}
-
-function kmSplits(records: readonly FitRecord[], events: readonly FitTimerEvent[]): KmSplit[] {
-  const ordered = inTimeOrder(records);
-  const gaps = pauses(events);
-
+function kmSplits(
+  records: readonly FitRecord[],
+  events: readonly FitTimerEvent[],
+  sampleLimitS = Number.POSITIVE_INFINITY,
+): KmSplit[] {
   // Một lượt: đổi giờ thật sang giờ timer (bỏ pause), dựng mẫu HR/cadence và điểm quãng đường.
   // Quãng đường không giảm: nhiễu làm số lùi thì giữ mức cao nhất đã đạt.
   const spans: Span[] = [];
   const points: Point[] = [];
-  let gap = 0;
-  let pausedBefore = 0; // tổng các pause đã qua hẳn
   let maxDistance = 0;
-  for (const r of ordered) {
-    let current = gaps[gap];
-    while (current !== undefined && r.t >= current.to) {
-      pausedBefore += current.to - current.from;
-      gap += 1;
-      current = gaps[gap];
-    }
-    const inPause = current !== undefined && r.t > current.from ? r.t - current.from : 0;
-    const timerS = r.t - pausedBefore - inPause;
+  let sampleEndsAt = Number.POSITIVE_INFINITY;
+  const strictTimer = Number.isFinite(sampleLimitS);
+  for (const { record: r, timerS, activeUntilS, paused } of timerRecords(
+    records,
+    timerPauses(events),
+    sampleLimitS,
+  )) {
     const previous = spans[spans.length - 1];
-    if (previous !== undefined) spans[spans.length - 1] = { ...previous, toS: timerS };
-    spans.push({ fromS: timerS, toS: timerS, hr: r.hr, cadenceSpm: r.cadenceSpm });
+    if (previous !== undefined)
+      spans[spans.length - 1] = {
+        ...previous,
+        toS: Math.min(timerS, sampleEndsAt, sampleLimitS),
+      };
+    if (timerS > sampleLimitS) break;
+    if (strictTimer && paused) continue;
+    spans.push({
+      fromS: timerS,
+      toS: timerS,
+      hr: r.hr,
+      cadenceSpm: r.cadenceSpm,
+    });
+    if (strictTimer) sampleEndsAt = activeUntilS;
     if (r.distanceM !== null) {
       maxDistance = Math.max(maxDistance, r.distanceM);
-      points.push({ timerS, distanceM: maxDistance });
+      const point = { timerS, distanceM: maxDistance };
+      if (strictTimer && points.at(-1)?.timerS === timerS) points[points.length - 1] = point;
+      else points.push(point);
     }
   }
   const first = points[0];
