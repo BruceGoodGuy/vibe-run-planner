@@ -23,8 +23,8 @@ Tính đủ bộ chỉ số có công thức cho mỗi buổi chạy.
 Đổi phạm vi (Claude duyệt thay Penn ngày 2026-12-12): Ví dụ Test 5K dùng thời gian đo 21:18 và cờ `HOT` theo spec §2.2, §3.3 thay cho 20:53 trên canvas.
 
 - [ ] Ví dụ Test 5K 15/12 trên canvas ra đúng 405, 20:53, 172 so với 176
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Unit test từng công thức
@@ -51,7 +51,8 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 
 - Split, vùng HR và drift dùng cùng trục timer. Timestamp record có độ phân giải một giây nên giữ quãng đường đo ở cùng giây cuối của timer lẻ, đồng thời cắt HR và cadence tại timer. Nếu FIT có timer đo nhưng thời gian pause không giải thích được chênh lệch với elapsed, trả `unreliable_timer` sau khi tính dung sai theo số khoảng pause. Đây là kiểm tra trục thời gian.
 - Khi refresh thiếu FIT, giữ chỉ số đã đo nếu thời lượng, loại buổi và tham chiếu còn phù hợp. Khi dùng thời lượng nguồn đồng bộ đã thay đổi, tính lại theo thời lượng mới.
-- `pnpm check` xanh (1.199 test đạt, 1 skip có sẵn, 13 golden khớp). Security review đạt. Science review khớp spec theo các quyết định T20. Claude chạy e2e sau bàn giao.
+- `pnpm check` xanh (1.199 test đạt, 1 skip có sẵn, 13 golden khớp). Security review đạt. Science review khớp spec theo các quyết định T20. Claude review diff và chạy e2e: lần đầu 1 ca PWA chập chờn (banner cập nhật, chạy lặp 8/8 đạt), chạy lại toàn bộ 226 đạt, 4 skip có sẵn.
+- Tiêu chí ví dụ canvas để mở: 405 và 172/176 đạt, 20:53 bỏ theo dòng Đổi phạm vi, chờ Penn xác nhận.
 
 #### Việc để lại
 
