@@ -38,3 +38,18 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 ### Việc chuyển từ T12 (2026-12-08)
 - Hồ sơ cần `measuredHrMax` và `lthr` (tuỳ chọn, đo được, không dùng 220 − tuổi) cho `hrZones`; có LTHR thì dùng Friel.
 - Zod schema cho `BenchmarkCandidate`/`Performance` ở tầng route; domain throw `RangeError` với dữ liệu hỏng.
+
+### Plan đã duyệt (Penn duyệt 2026-12-11)
+Codex lập plan và code, Claude review. Chia 3 lượt, mỗi lượt Claude review trước khi sang lượt sau:
+1. **contracts + domain**: `packages/contracts/src/profile.ts` (Zod hồ sơ, form, nguồn, trạng thái mục), `PerformanceSchema`; `packages/domain/src/profile/readiness.ts`: hàm thuần `evaluatePlanReadiness(facts, { now, today })` trả trạng thái từng mục `ok | missing | expired` kèm nguồn, ngày đo, hạn, cách bổ sung, và quyết định `blocked | ready | benchmark_pending | easy_only`. Đồng bộ V01 (`packages/domain/src/validate/`) xét theo nhánh. Chạy lại golden fixtures.
+2. **repo + API**: `training-repo` đọc/ghi `profile_items` theo khoá có kiểu (Zod khi đọc); module worker `profile` (ports, service, routes): `GET /api/profile/plan-data`, `PATCH /api/profile` (Zod, giới hạn body). Route sinh nháp thường và Crazy áp cổng, thiếu thì `409` kèm mục thiếu. Integration test D1 local + đồng hồ giả, cô lập chủ dữ liệu.
+3. **UI + e2e**: `MPlanData`, form (race, lịch rảnh, gym, đau, chấn thương, PAR-Q+), `MOnboarding`; e2e iPhone + desktop + axe.
+
+12 mục bắt buộc (spec §1.1): race (cự ly, ngày, giờ, leo dốc); km/tuần 12 tuần; số buổi/tuần; dài nhất 4 tuần (ba mục Garmin: sync trong 48 giờ); mốc ≥ 3 km hợp lệ §2.2, ≤ 6 tuần; HRmax đo được (12 tháng, bài hết sức) hoặc LTHR; nhịp tim nghỉ (7 ngày); lịch rảnh; gym; đau hiện tại (hỏi lại mỗi lượt); chấn thương 6 tháng (hỏi lại mỗi lượt); PAR-Q+ (12 tháng). Nhiệt xuất phát nằm ngoài bộ đếm. Không bắt buộc theo §1.2. Không migration, không thư viện mới.
+
+### Câu hỏi và trả lời (2026-12-11, Penn duyệt theo đề xuất)
+1. Cổng theo nhánh: mốc thiếu/quá hạn thì khoá "Lập plan đầy đủ", vẫn cho "Xếp buổi test" (§4.1–4.2) khi các mục khác đủ. PAR-Q+ có "Có" thì chỉ "Lập plan chạy nhẹ" (E), miễn mốc và HRmax/LTHR, khuyên hỏi bác sĩ, chấm E bằng HR đo được hoặc RPE 2–3/10. **Duyệt.**
+2. HRmax/mốc khi dữ liệu T09/T22 thiếu bằng chứng: cho Penn tự xác nhận một activity đã lưu là bài hết sức (ghi nguồn "Penn xác nhận"). LTHR dùng hạn 12 tháng như HRmax. **Duyệt.**
+3. PAR-Q+ bản 2023, hiện 7 câu chung. Đau nhập đủ thang 0–10 theo vị trí, hỏi lại mỗi lượt; T11 chỉ ghi nhận, quy tắc bỏ bài nặng từ 3/10 để luồng điều chỉnh §5. **Duyệt.**
+4. `MOnboarding` giữ bố cục mẫu, bước kết nối hiện trạng thái intervals.icu thật; chưa có nguồn dự báo/khí hậu thì hiện cách bổ sung. **Duyệt.**
+5. Dự báo nhiệt quá hạn hiện "Cần cập nhật" nhưng **không chặn**, xử lý như chưa có dự báo (`RACE_FORECAST_UNKNOWN`, `HEAT_NOT_APPLIED`, §1.1 và §3.5). **Duyệt.**
