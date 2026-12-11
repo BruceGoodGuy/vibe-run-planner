@@ -1,4 +1,6 @@
 import type {
+  FitActivity,
+  FitDecodeError,
   Result,
   SourceActivity,
   SyncedActivity,
@@ -42,6 +44,11 @@ export interface HealthSource {
     window: SyncWindow,
     cursor: string | null,
   ): Promise<Result<SyncPage<SyncedHealthDay>, SourceError>>;
+}
+
+/** Giải mã file FIT (T10). Cài đặt: `fitsdkDecoder()` trong `@run-planner/adapters`. */
+export interface FitDecoder {
+  decode(bytes: Uint8Array): Result<FitActivity, FitDecodeError>;
 }
 
 export interface BlobStore {

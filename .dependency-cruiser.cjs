@@ -130,6 +130,19 @@ module.exports = {
       to: { path: '^packages/db/(src|dist)/testing\\.' },
     },
     {
+      name: 'adapters-testing-only-in-tests',
+      comment:
+        'File FIT tổng hợp (`@run-planner/adapters/testing`) chỉ cho test; kéo theo Encoder của fitsdk.',
+      severity: 'error',
+      from: {
+        pathNot: [
+          '\\.(test|spec)\\.tsx?$',
+          '^packages/adapters/src/(testing|fit/synthetic-fit)\\.ts$',
+        ],
+      },
+      to: { path: '^packages/adapters/src/(testing|fit/synthetic-fit)\\.ts$' },
+    },
+    {
       name: 'vdot-formula-only-for-generator',
       comment:
         'Code chạy thật tra bảng hằng số; công thức (Math.exp/sqrt) và số liệu VDOT O2 chỉ cho script sinh bảng và test.',

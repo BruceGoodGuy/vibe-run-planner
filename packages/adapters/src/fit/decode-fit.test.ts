@@ -1,87 +1,10 @@
-import { Encoder, Profile } from '@garmin/fitsdk';
 import { describe, expect, it } from 'vitest';
 import { decodeFit, FIT_LIMITS, fitsdkDecoder } from './decode-fit';
-
-const START = new Date('2030-01-01T06:00:00.000Z');
-const at = (s: number) => new Date(START.getTime() + s * 1000);
-function mesgNum(name: string): number {
-  const n = Profile.MesgNum[name];
-  if (n === undefined) throw new Error(`fitsdk không có message ${name}`);
-  return n;
-}
-const MesgNum = {
-  FILE_ID: mesgNum('FILE_ID'),
-  USER_PROFILE: mesgNum('USER_PROFILE'),
-  DEVICE_INFO: mesgNum('DEVICE_INFO'),
-  EVENT: mesgNum('EVENT'),
-  RECORD: mesgNum('RECORD'),
-  LAP: mesgNum('LAP'),
-  SESSION: mesgNum('SESSION'),
-};
-
-interface Options {
-  readonly sport?: string;
-  readonly seconds?: number;
-  readonly laps?: readonly Record<string, unknown>[];
-  readonly events?: readonly Record<string, unknown>[];
-  readonly session?: boolean;
-}
-
-/** File FIT tổng hợp: 4 m/s, có GPS, hồ sơ người dùng và thiết bị (phải bị bỏ khi giải mã). */
-function encode({
-  sport = 'running',
-  seconds = 600,
-  laps = [],
-  events = [],
-  session = true,
-}: Options = {}): Uint8Array {
-  const encoder = new Encoder();
-  // Kiểu `Mesg` của fitsdk không liệt kê trường; test ghi trường theo tên trong profile FIT.
-  const enc = {
-    onMesg: (num: number, fields: Record<string, unknown>) => encoder.onMesg(num, fields),
-    close: () => encoder.close(),
-  };
-  enc.onMesg(MesgNum.FILE_ID, {
-    type: 'activity',
-    manufacturer: 'garmin',
-    product: 1,
-    serialNumber: 3_456_789_012,
-    timeCreated: START,
-  });
-  enc.onMesg(MesgNum.USER_PROFILE, { friendlyName: 'Penn', age: 30, weight: 60, gender: 'male' });
-  enc.onMesg(MesgNum.DEVICE_INFO, { timestamp: START, serialNumber: 3_456_789_012 });
-  enc.onMesg(MesgNum.EVENT, { timestamp: START, event: 'timer', eventType: 'start' });
-  for (const e of events) enc.onMesg(MesgNum.EVENT, e);
-  for (let s = 0; s <= seconds; s++) {
-    enc.onMesg(MesgNum.RECORD, {
-      timestamp: at(s),
-      distance: s * 4,
-      heartRate: 150,
-      cadence: 86,
-      fractionalCadence: 0.5,
-      positionLat: 123_456_789,
-      positionLong: 987_654_321,
-    });
-  }
-  for (const l of laps) enc.onMesg(MesgNum.LAP, l);
-  if (session) {
-    enc.onMesg(MesgNum.SESSION, {
-      timestamp: at(seconds),
-      startTime: START,
-      sport,
-      totalTimerTime: seconds,
-      totalElapsedTime: seconds,
-      totalDistance: seconds * 4,
-      avgHeartRate: 150,
-      maxHeartRate: 162,
-      avgCadence: 86,
-      avgFractionalCadence: 0.5,
-      startPositionLat: 123_456_789,
-      startPositionLong: 987_654_321,
-    });
-  }
-  return enc.close();
-}
+import {
+  encodeSyntheticRun as encode,
+  SYNTHETIC_FIT_START as START,
+  syntheticAt as at,
+} from './synthetic-fit';
 
 describe('decodeFit · file hợp lệ', () => {
   it('đổi session và record sang mét, giây, bước/phút', () => {

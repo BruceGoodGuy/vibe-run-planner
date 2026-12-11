@@ -61,7 +61,8 @@ export function buildActivityDetail(fit: FitActivity): ActivityDetail {
 }
 
 function pace(durationS: number, distanceM: number): number | null {
-  return distanceM > 0 && durationS > 0 ? durationS / (distanceM / 1000) : null;
+  // Nhân trước rồi chia một lần: 1100 s / 4,4 km ra đúng 250 thay vì 249,999….
+  return distanceM > 0 && durationS > 0 ? (durationS * 1000) / distanceM : null;
 }
 
 /**
