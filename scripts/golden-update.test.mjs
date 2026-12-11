@@ -43,9 +43,9 @@ describe('cập nhật golden', () => {
       },
     });
 
-  it('không có thay đổi thì thoát thành công không cần xác nhận', async () => {
+  it('không có thay đổi thì thoát thành công với --yes', async () => {
     save('s1', golden(8));
-    await expect(run({ s1: golden(8) })).resolves.toBe(0);
+    await expect(run({ s1: golden(8) }, ['--yes'])).resolves.toBe(0);
     expect(stored('s1')).toBe(golden(8));
   });
 
@@ -59,9 +59,9 @@ describe('cập nhật golden', () => {
     expect(stored('s2')).toBe(golden(8));
   });
 
-  it('ngoài TTY phải truyền --yes', async () => {
+  it.each([8, 9])('ngoài TTY phải truyền --yes khi engine ở v%i', async (version) => {
     save('s1', golden(8));
-    await expect(run({ s1: golden(9) })).resolves.toBe(1);
+    await expect(run({ s1: golden(version) })).resolves.toBe(1);
     expect(printed).toContain('--yes');
     expect(stored('s1')).toBe(golden(8));
   });

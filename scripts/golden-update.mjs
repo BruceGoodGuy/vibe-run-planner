@@ -54,15 +54,16 @@ export async function updateGolden({ args, expectedDir, render, input, output })
       output.write(`Cần tăng ENGINE_VERSION trước khi cập nhật: ${blocked.join(', ')}\n`);
       return 1;
     }
+    const confirmed = args.includes('--yes');
+    if (!confirmed && !input.isTTY) {
+      output.write('Ngoài TTY cần truyền --yes để xác nhận cập nhật.\n');
+      return 1;
+    }
     if (changes.length === 0) {
       output.write('Golden đã khớp với engine.\n');
       return 0;
     }
-    if (!args.includes('--yes')) {
-      if (!input.isTTY) {
-        output.write('Ngoài TTY cần truyền --yes để xác nhận cập nhật.\n');
-        return 1;
-      }
+    if (!confirmed) {
       const terminal = createInterface({ input, output });
       try {
         const answer = await terminal.question('Cập nhật golden? [y/N] ');
