@@ -49,3 +49,17 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - `@garmin/fitsdk` 21.223.0, ghim đúng bản: ESM thuần JS, có `Encoder`, không dùng Node API (trừ `Stream.fromBuffer`, không dùng).
 - Licence: FIT Protocol License riêng của Garmin, không phải OSI. Được dùng trong phần mềm của mình; cấm phân phối lại SDK (§2c), SDK coi là thông tin mật (§4). Repo public nên: chỉ để trong `node_modules`, không chép source vào repo, không để lọt vào bundle client.
 - Spike Node: file giả 1 giờ (3 600 record, 6 trường) giải mã 8–19 ms. Gói Free trần CPU 10 ms/lần chạy: có nguy cơ vượt. Penn chọn hướng A.
+
+### Việc phát sinh khi làm (2026-12-11)
+- File domain là `packages/domain/src/activity/activity-detail.ts` (plan ghi `splits.ts`).
+- `TASKS.md`: đổi T49, T50 sang `done` trong nhánh này vì cả hai đã merge (#31, #32) mà bảng trên main chưa cập nhật.
+- Rep: chỉ tính lap `active`/`interval` **có** `wktStepIndex`; lap tự động hay bấm tay là `other`.
+- Đoạn lẻ cuối kéo tới record cuối cùng (đứng yên cuối buổi vẫn tính, như timer đồng hồ).
+- Security review lần 1 KHÔNG ĐẠT, đã sửa:
+  - `mergeHeartRates` của fitsdk làm bộ nhớ phình khoảng 360 lần (PoC: file 735 KiB → heap 244 MB). Đã tắt cả `mergeHeartRates`, `expandSubFields`, `expandComponents`.
+  - Trần message trước chỉ đếm message có tên. Nay đếm bằng cách duyệt cấu trúc file trước khi giải mã, gồm cả message lạ.
+  - Công cụ ẩn danh đổi từ danh sách chặn sang danh sách cho phép theo từng message (trước đó sót HRV, SpO2, nhiệt độ, độ cao, calo).
+- Luật depcruise mới: `fitsdk-only-in-adapters`, `adapters-testing-only-in-tests`.
+- File thật của Penn: `interval.fit` (khởi động, 9 bước bài, thả lỏng) và `km-steps.fit` (bài 10 bước × 1 km), đã ẩn danh, dịch sang ngày 2030-01-07, giữ giờ UTC.
+- Đo trên Node, máy Penn, đã JIT: giải mã file thật mất 23–36 ms. Vượt trần 10 ms CPU của gói Free; theo hướng A thì cần lên gói Paid. Workerd không đo được vì đồng hồ đứng yên khi CPU chạy.
+- Bài của Penn ghi mọi bước là `active`, kể cả bước chạy hồi theo thời gian. Quy tắc rep theo `intensity` vì thế nhận nhầm bước hồi là rep. Ngoài ra auto-lap 1 km cắt một bước dài thành nhiều lap. _Chờ Penn chọn hướng._
