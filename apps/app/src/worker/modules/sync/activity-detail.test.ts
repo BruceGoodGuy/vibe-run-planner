@@ -34,7 +34,7 @@ describe('createActivityDetailReader (workerd, fitsdk thật)', () => {
     expect(lines).toEqual([]);
   });
 
-  it('bài interval: rep là các lap active thuộc bước bài', () => {
+  it('bài interval: lap theo intensity, gộp thành bước bài', () => {
     const lap = (from: number, to: number, intensity: string, step: number) => ({
       timestamp: syntheticAt(to),
       startTime: syntheticAt(from),
@@ -53,9 +53,15 @@ describe('createActivityDetailReader (workerd, fitsdk thật)', () => {
     ];
     const reader = createActivityDetailReader({ fit: fitsdkDecoder(), log: capture().log });
     const result = reader.read(encodeSyntheticRun({ seconds: 1000, laps }));
-    expect(result.ok && result.value.reps).toEqual([1, 3]);
+    expect(result.ok && result.value.steps.map((s) => [s.stepIndex, s.kind])).toEqual([
+      [0, 'warmup'],
+      [1, 'active'],
+      [2, 'recovery'],
+      [1, 'active'],
+      [3, 'cooldown'],
+    ]);
     expect(result.ok && result.value.laps[1]).toMatchObject({
-      kind: 'rep',
+      kind: 'active',
       distanceM: 800,
       durationS: 200,
       paceSPerKm: 250,

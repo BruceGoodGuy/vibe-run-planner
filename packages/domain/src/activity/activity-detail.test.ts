@@ -308,7 +308,7 @@ describe('buildActivityDetail · split km', () => {
   });
 });
 
-describe('buildActivityDetail · lap và rep', () => {
+describe('buildActivityDetail · lap và bước bài', () => {
   it('lap giữ số đo của FIT, pace từ thời gian timer', () => {
     const detail = buildActivityDetail(
       activity({ laps: [lap({ timerS: 290, distanceM: 1000, avgHr: 155, maxHr: 166 })] }),
@@ -316,7 +316,7 @@ describe('buildActivityDetail · lap và rep', () => {
     expect(detail.laps).toEqual([
       {
         index: 0,
-        kind: 'other',
+        kind: 'active',
         distanceM: 1000,
         durationS: 290,
         paceSPerKm: 290,
@@ -325,10 +325,11 @@ describe('buildActivityDetail · lap và rep', () => {
         avgCadenceSpm: 170,
       },
     ]);
-    expect(detail.reps).toEqual([]);
+    // Lap không thuộc bài workout thì không có bước.
+    expect(detail.steps).toEqual([]);
   });
 
-  it('bài workout: lap active hoặc interval có bước bài là rep', () => {
+  it('loại lap lấy theo intensity, không gắn nhãn rep', () => {
     const laps = [
       lap({ intensity: 'warmup', wktStepIndex: 0 }),
       lap({ intensity: 'active', wktStepIndex: 1, distanceM: 800, timerS: 200 }),
@@ -341,25 +342,73 @@ describe('buildActivityDetail · lap và rep', () => {
     const detail = buildActivityDetail(activity({ laps }));
     expect(detail.laps.map((l) => l.kind)).toEqual([
       'warmup',
-      'rep',
+      'active',
       'recovery',
-      'rep',
+      'active',
       'recovery',
       'cooldown',
       'other',
     ]);
-    expect(detail.reps).toEqual([1, 3]);
+    expect(detail.steps.map((s) => [s.stepIndex, s.kind, s.lapIndices])).toEqual([
+      [0, 'warmup', [0]],
+      [1, 'active', [1]],
+      [2, 'recovery', [2]],
+      [1, 'active', [3]],
+      [2, 'recovery', [4]],
+      [3, 'cooldown', [5]],
+    ]);
     // 200 s / 0,8 km = 250 s/km; lap nghỉ đứng yên không có pace.
     expect(detail.laps[1]?.paceSPerKm).toBeCloseTo(250, 9);
     expect(detail.laps[4]?.paceSPerKm).toBeNull();
   });
 
-  it('lap tự động (không thuộc bài workout) không phải rep', () => {
-    const detail = buildActivityDetail(
-      activity({ laps: [lap({ intensity: 'active' }), lap({ intensity: 'active' })] }),
-    );
-    expect(detail.laps.map((l) => l.kind)).toEqual(['other', 'other']);
-    expect(detail.reps).toEqual([]);
+  it('auto-lap cắt một bước thành nhiều lap: gộp lại, HR và cadence trung bình theo thời gian', () => {
+    // Bước 1,5 km: auto-lap 1 km ra lap 1 000 m + 500 m (như bài interval thật của Penn).
+    const laps = [
+      lap({
+        wktStepIndex: 3,
+        distanceM: 1000,
+        timerS: 270,
+        avgHr: 170,
+        maxHr: 175,
+        avgCadenceSpm: 178,
+      }),
+      lap({
+        wktStepIndex: 3,
+        distanceM: 500,
+        timerS: 135,
+        avgHr: 176,
+        maxHr: 180,
+        avgCadenceSpm: 181,
+      }),
+      lap({
+        wktStepIndex: 4,
+        distanceM: 450,
+        timerS: 180,
+        avgHr: 161,
+        maxHr: 170,
+        avgCadenceSpm: null,
+      }),
+    ];
+    const [step, next] = buildActivityDetail(activity({ laps })).steps;
+    expect(step).toMatchObject({
+      stepIndex: 3,
+      kind: 'active',
+      lapIndices: [0, 1],
+      distanceM: 1500,
+      durationS: 405,
+      paceSPerKm: 270,
+      maxHr: 180,
+    });
+    expect(step?.avgHr).toBeCloseTo((170 * 270 + 176 * 135) / 405, 9);
+    expect(step?.avgCadenceSpm).toBeCloseTo((178 * 270 + 181 * 135) / 405, 9);
+    expect(next).toMatchObject({ stepIndex: 4, lapIndices: [2], avgCadenceSpm: null });
+  });
+
+  it('lap không thuộc bài xen giữa thì tách bước', () => {
+    const laps = [lap({ wktStepIndex: 1 }), lap({ wktStepIndex: null }), lap({ wktStepIndex: 1 })];
+    const { steps } = buildActivityDetail(activity({ laps }));
+    expect(steps.map((s) => s.lapIndices)).toEqual([[0], [2]]);
   });
 });
 

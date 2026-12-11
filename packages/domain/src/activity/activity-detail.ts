@@ -5,12 +5,15 @@ import type {
   FitRecord,
   FitTimerEvent,
   KmSplit,
+  LapDetail,
   LapKind,
+  WorkoutStepDetail,
 } from '@run-planner/contracts';
 
 /**
- * Pace, nhịp tim, cadence từng km và từng rep từ file FIT đã giải mã (spec §11.2, mức "dữ liệu đo").
- * Số đo lấy thẳng từ FIT; cách tách km và cách nhận rep là quy tắc app (Penn duyệt 2026-12-11, T10).
+ * Pace, nhịp tim, cadence từng km, từng lap và từng bước bài từ file FIT đã giải mã (spec §11.2, mức
+ * "dữ liệu đo"). Số đo lấy thẳng từ FIT; cách tách km và gộp lap theo bước là quy tắc app (Penn duyệt
+ * 2026-12-11, T10). Không gắn nhãn rep: file không phân biệt rep với bước chạy hồi (T21 làm).
  */
 export const ACTIVITY_SPLIT_RULES = {
   /** Spec §11.2: "từng km". */
@@ -32,7 +35,7 @@ interface Span {
 }
 
 export function buildActivityDetail(fit: FitActivity): ActivityDetail {
-  const laps = fit.laps.map((l, index) => ({
+  const laps: LapDetail[] = fit.laps.map((l, index) => ({
     index,
     kind: lapKind(l),
     distanceM: l.distanceM,
@@ -56,7 +59,7 @@ export function buildActivityDetail(fit: FitActivity): ActivityDetail {
     },
     laps,
     kmSplits: kmSplits(fit.records, fit.timerEvents),
-    reps: laps.filter((l) => l.kind === 'rep').map((l) => l.index),
+    steps: workoutSteps(fit.laps, laps),
   };
 }
 
@@ -65,10 +68,7 @@ function pace(durationS: number, distanceM: number): number | null {
   return distanceM > 0 && durationS > 0 ? (durationS * 1000) / distanceM : null;
 }
 
-/**
- * Rep là lap thuộc một bước của bài workout và đang chạy (active/interval). Lap tự động hay bấm
- * tay không có bước bài nên không đoán là rep.
- */
+/** Loại lap theo `intensity` của FIT; không có thì `other`. */
 function lapKind(l: FitLap): LapKind {
   switch (l.intensity) {
     case 'warmup':
@@ -80,10 +80,62 @@ function lapKind(l: FitLap): LapKind {
       return 'recovery';
     case 'active':
     case 'interval':
-      return l.wktStepIndex === null ? 'other' : 'rep';
+      return 'active';
     default:
       return 'other';
   }
+}
+
+/**
+ * Gộp các lap liền nhau cùng `wktStepIndex` thành một bước bài. Lap không thuộc bài nào bị bỏ qua.
+ * Hai lần lặp của cùng một bước mà không có bước khác xen giữa sẽ bị gộp làm một (bài thường có
+ * bước nghỉ xen giữa).
+ */
+function workoutSteps(fitLaps: readonly FitLap[], laps: readonly LapDetail[]): WorkoutStepDetail[] {
+  const groups: { stepIndex: number; laps: LapDetail[] }[] = [];
+  for (const [i, fitLap] of fitLaps.entries()) {
+    const stepIndex = fitLap.wktStepIndex;
+    const lap = laps[i];
+    if (stepIndex === null || lap === undefined) continue;
+    const last = groups[groups.length - 1];
+    const previousLap = last?.laps[last.laps.length - 1];
+    if (last !== undefined && last.stepIndex === stepIndex && previousLap?.index === i - 1) {
+      last.laps.push(lap);
+    } else {
+      groups.push({ stepIndex, laps: [lap] });
+    }
+  }
+  return groups.map(({ stepIndex, laps: members }) => {
+    const distanceM = members.reduce((s, l) => s + l.distanceM, 0);
+    const durationS = members.reduce((s, l) => s + l.durationS, 0);
+    const maxHrs = members.flatMap((l) => (l.maxHr === null ? [] : [l.maxHr]));
+    return {
+      stepIndex,
+      kind: (members[0] as LapDetail).kind,
+      lapIndices: members.map((l) => l.index),
+      distanceM,
+      durationS,
+      paceSPerKm: pace(durationS, distanceM),
+      avgHr: weightedByDuration(members, (l) => l.avgHr),
+      maxHr: maxHrs.length > 0 ? Math.max(...maxHrs) : null,
+      avgCadenceSpm: weightedByDuration(members, (l) => l.avgCadenceSpm),
+    };
+  });
+}
+
+function weightedByDuration(
+  laps: readonly LapDetail[],
+  value: (l: LapDetail) => number | null,
+): number | null {
+  let weighted = 0;
+  let total = 0;
+  for (const l of laps) {
+    const v = value(l);
+    if (v === null || l.durationS <= 0) continue;
+    weighted += v * l.durationS;
+    total += l.durationS;
+  }
+  return total > 0 ? weighted / total : null;
 }
 
 /** Các khoảng pause (giây đồng hồ thật), xếp theo thời gian, không chồng nhau. */

@@ -11,6 +11,7 @@ export {
   KmSplitSchema,
   LAP_KINDS,
   LapDetailSchema,
+  WorkoutStepDetailSchema,
   type ActivityDetail,
   type FitActivity,
   type FitDecodeError,
@@ -21,6 +22,7 @@ export {
   type KmSplit,
   type LapDetail,
   type LapKind,
+  type WorkoutStepDetail,
 } from './activity-detail';
 export { ApiErrorSchema, type ApiError } from './api-error';
 export {

@@ -92,7 +92,12 @@ export type FitDecodeError =
  */
 const paceSPerKm = z.number().finite().positive().nullable();
 
-export const LAP_KINDS = ['warmup', 'rep', 'recovery', 'cooldown', 'other'] as const;
+/**
+ * Loại lap theo `intensity` của FIT. `active` gồm cả rep lẫn bước chạy hồi nếu bài trên đồng hồ không
+ * đặt loại Recovery cho bước đó: file không phân biệt được, nên T10 không gắn nhãn rep. Nhận rep là
+ * việc của bước so với kế hoạch (T21; Penn duyệt 2026-12-11).
+ */
+export const LAP_KINDS = ['warmup', 'active', 'recovery', 'cooldown', 'other'] as const;
 
 export const LapDetailSchema = z.object({
   index: z.number().int().nonnegative(),
@@ -118,6 +123,24 @@ export const KmSplitSchema = z.object({
   partial: z.boolean(),
 });
 
+/**
+ * Một bước của bài workout chạy trên đồng hồ: gộp các lap liền nhau cùng `wktStepIndex`
+ * (auto-lap 1 km cắt một bước 1,5 km thành 2 lap). Số tổng hợp từ lap: HR và cadence trung bình theo
+ * thời gian lap.
+ */
+export const WorkoutStepDetailSchema = z.object({
+  stepIndex: z.number().int().nonnegative(),
+  kind: z.enum(LAP_KINDS),
+  /** Chỉ số (`index`) các lap thuộc bước, liền nhau. */
+  lapIndices: z.array(z.number().int().nonnegative()).min(1).max(FIT_MAX_MESSAGES),
+  distanceM: meters,
+  durationS: seconds,
+  paceSPerKm,
+  avgHr: z.number().finite().positive().nullable(),
+  maxHr: heartRate,
+  avgCadenceSpm: z.number().finite().nonnegative().nullable(),
+});
+
 export const ActivityDetailSchema = z.object({
   summary: z.object({
     startAt: isoTimestamp,
@@ -131,11 +154,11 @@ export const ActivityDetailSchema = z.object({
   }),
   laps: z.array(LapDetailSchema).max(FIT_MAX_MESSAGES),
   kmSplits: z.array(KmSplitSchema).max(FIT_MAX_MESSAGES),
-  /** Chỉ số (`index`) của các lap là rep. */
-  reps: z.array(z.number().int().nonnegative()).max(FIT_MAX_MESSAGES),
+  steps: z.array(WorkoutStepDetailSchema).max(FIT_MAX_MESSAGES),
 });
 
 export type LapKind = (typeof LAP_KINDS)[number];
 export type LapDetail = z.infer<typeof LapDetailSchema>;
+export type WorkoutStepDetail = z.infer<typeof WorkoutStepDetailSchema>;
 export type KmSplit = z.infer<typeof KmSplitSchema>;
 export type ActivityDetail = z.infer<typeof ActivityDetailSchema>;

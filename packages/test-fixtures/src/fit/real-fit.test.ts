@@ -59,6 +59,30 @@ describe('file FIT thật so với Strava', () => {
     }
   });
 
+  it('bài interval: gộp lap theo bước, bước dài bị auto-lap cắt thì cộng lại', () => {
+    const { steps } = detailOf('interval.fit');
+    // 11 bước bài; lap cuối (5,93 m sau khi bấm dừng) không thuộc bước nào.
+    expect(steps.map((s) => [s.stepIndex, s.lapIndices])).toEqual([
+      [0, [0, 1, 2, 3]],
+      [1, [4]],
+      [2, [5]],
+      [3, [6, 7]],
+      [4, [8]],
+      [5, [9, 10]],
+      [6, [11]],
+      [7, [12, 13]],
+      [8, [14]],
+      [9, [15]],
+      [10, [16, 17]],
+    ]);
+    // Garmin tự ghi split "intervalActive" cho bước 3 là 1 500 m trong 405,274 s.
+    const step3 = steps[3];
+    expect(step3?.distanceM).toBeCloseTo(1500, 6);
+    expect(step3?.durationS).toBeCloseTo(405.275, 2);
+    // Bước hồi theo thời gian trong bài của Penn vẫn ghi "active": không phân biệt được với rep.
+    expect(steps[2]).toMatchObject({ kind: 'active', durationS: 120 });
+  });
+
   it('tóm tắt buổi lấy thẳng số của session', () => {
     const { summary } = detailOf('km-steps.fit');
     expect(Math.floor(summary.distanceM / 10) / 100).toBe(10.29);
