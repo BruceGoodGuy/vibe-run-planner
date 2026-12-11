@@ -174,6 +174,45 @@ export const ProfileFactsSchema = z.strictObject({
 
 export type ProfileFacts = z.infer<typeof ProfileFactsSchema>;
 
+/** Các khoá hồ sơ có giá trị JSON riêng. Lịch sử và số đo Garmin được đọc từ bảng nguồn. */
+export const PlanProfileItemsSchema = ProfileFactsSchema.pick({
+  race: true,
+  benchmark: true,
+  lthr: true,
+  availability: true,
+  gym: true,
+  pain: true,
+  injuries: true,
+  parQ: true,
+  raceTemperature: true,
+  shoeDistance: true,
+  personalBest: true,
+});
+export type PlanProfileItems = z.infer<typeof PlanProfileItemsSchema>;
+export type ProfileEffortConfirmation = z.infer<typeof ProfileEffortConfirmationSchema>;
+
+export const ProfileAttemptIdSchema = z.uuid({ version: 'v4' });
+export const ProfilePatchSchema = z
+  .strictObject({
+    race: ProfileRaceSchema.omit({ confirmedOn: true }).optional(),
+    availability: z
+      .strictObject({ days: availability, longRunWeekday })
+      .refine(
+        ({ days, longRunWeekday }) => days.some(({ weekday }) => weekday === longRunWeekday),
+        {
+          path: ['longRunWeekday'],
+        },
+      )
+      .optional(),
+    gym: ProfileGymSchema.omit({ confirmedOn: true, source: true }).optional(),
+    pain: ProfilePainSchema.omit({ confirmedOn: true, attemptId: true }).optional(),
+    injuries: ProfileInjuriesSchema.omit({ confirmedOn: true, attemptId: true }).optional(),
+    parQ: ProfileParQSchema.omit({ confirmedOn: true }).optional(),
+    effortActivityId: id.optional(),
+  })
+  .refine((form) => Object.keys(form).length > 0);
+export type ProfilePatch = z.infer<typeof ProfilePatchSchema>;
+
 export const ProfileRequiredCodeSchema = z.enum([
   'race',
   'weekly_km',
@@ -241,6 +280,12 @@ export const ProfileTemperatureItemSchema = z.strictObject({
 export type ProfileRequiredItem = z.infer<typeof ProfileRequiredItemSchema>;
 export type ProfileOptionalItem = z.infer<typeof ProfileOptionalItemSchema>;
 export type ProfileTemperatureItem = z.infer<typeof ProfileTemperatureItemSchema>;
+
+export const PlanReadinessBlockedSchema = z.strictObject({
+  error: z.strictObject({ code: z.literal('plan_inputs_unavailable'), message: z.string() }),
+  requiredItems: z.array(ProfileRequiredItemSchema),
+});
+export type PlanReadinessBlocked = z.infer<typeof PlanReadinessBlockedSchema>;
 
 export const PlanReadinessResultSchema = z.strictObject({
   decision: ProfileDecisionSchema,
