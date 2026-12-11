@@ -315,6 +315,9 @@ importers:
 
   packages/test-fixtures:
     dependencies:
+      '@run-planner/adapters':
+        specifier: workspace:*
+        version: link:../adapters
       '@run-planner/contracts':
         specifier: workspace:*
         version: link:../contracts
