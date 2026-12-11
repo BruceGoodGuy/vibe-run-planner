@@ -132,15 +132,16 @@ module.exports = {
     {
       name: 'adapters-testing-only-in-tests',
       comment:
-        'File FIT tổng hợp (`@run-planner/adapters/testing`) chỉ cho test; kéo theo Encoder của fitsdk.',
+        'File FIT tổng hợp (`@run-planner/adapters/testing`) và công cụ ẩn danh FIT chỉ cho test và script chạy trên máy; kéo theo Encoder của fitsdk.',
       severity: 'error',
       from: {
         pathNot: [
           '\\.(test|spec)\\.tsx?$',
-          '^packages/adapters/src/(testing|fit/synthetic-fit)\\.ts$',
+          '^packages/adapters/src/(testing|fit/synthetic-fit|fit/anonymize-fit)\\.ts$',
+          '^packages/adapters/scripts/',
         ],
       },
-      to: { path: '^packages/adapters/src/(testing|fit/synthetic-fit)\\.ts$' },
+      to: { path: '^packages/adapters/src/(testing|fit/synthetic-fit|fit/anonymize-fit)\\.ts$' },
     },
     {
       name: 'vdot-formula-only-for-generator',
