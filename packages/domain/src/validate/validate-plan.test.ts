@@ -2,6 +2,7 @@ import {
   LocalDateSchema,
   PlanCheckSchema,
   PlanPreparationSnapshotSchema,
+  ProfileRequiredCodeSchema,
   type PlanPreparationSnapshot,
   type RequiredDataItem,
   type RuleCode,
@@ -129,16 +130,47 @@ describe('validatePlan', () => {
       requiredData: [{ code: 'race', status: 'ok' }],
     });
     expect(missing.violations).toHaveLength(7);
-    // Thiếu dự báo nhiệt vẫn sinh được plan (§1.1); dự báo quá hạn thì Chặn.
+    // T11, câu trả lời 5: thiếu hoặc quá hạn dự báo nhiệt vẫn sinh được plan.
     const noForecast = ALL_DATA.filter(({ code }) => code !== 'race_forecast');
     expect(result('V01', basePlan, base, { requiredData: noForecast }).status).toBe('pass');
-    expectFail('V01', 'DATA_EXPIRED', basePlan, base, {
-      requiredData: [...noForecast, { code: 'race_forecast', status: 'expired' }],
-    });
+    expect(
+      result('V01', basePlan, base, {
+        requiredData: [...noForecast, { code: 'race_forecast', status: 'expired' }],
+      }).status,
+    ).toBe('pass');
     expect(
       validatePlan({ kind: 'standard', plan: basePlan, snapshot: base }, { requiredData: null })
         .approvable,
     ).toBe(false);
+  });
+
+  it.each(['missing', 'expired'] as const)('V01: xét trạng thái %s theo nhánh', (status) => {
+    const pending = snapshotOf({ benchmark: null });
+    const pendingPlan = planOf(pending);
+    const parQ = snapshotOf({ parQPositive: true, benchmark: null, heartRate: {} });
+    const easy = planOf(parQ);
+    const detailed = (
+      ...unavailable: (typeof ProfileRequiredCodeSchema.options)[number][]
+    ): PlanReadiness => ({
+      requiredItems: ProfileRequiredCodeSchema.options.map((code) => ({
+        code,
+        status: unavailable.includes(code) ? status : 'ok',
+      })),
+    });
+    const reason = status === 'missing' ? 'DATA_MISSING' : 'DATA_EXPIRED';
+    expectFail('V01', reason, basePlan, base, detailed('benchmark'));
+    expect(result('V01', pendingPlan, pending, detailed('benchmark')).status).toBe('pass');
+    expectFail('V01', reason, pendingPlan, pending, detailed('benchmark', 'heart_rate'));
+    expect(result('V01', easy, parQ, detailed('benchmark', 'heart_rate')).status).toBe('pass');
+    expectFail('V01', reason, easy, parQ, detailed('benchmark', 'heart_rate', 'resting_hr'));
+    expectFail('V01', 'DATA_MISSING', easy, parQ, { requiredItems: [] });
+    expect(
+      result('V01', easy, parQ, {
+        requiredData: ALL_DATA.map((entry) =>
+          entry.code === 'benchmark' || entry.code === 'heart_rate' ? { ...entry, status } : entry,
+        ),
+      }).status,
+    ).toBe('pass');
   });
 
   it('V02: chưa có mốc thì tuần 1 phải có buổi test; PAR-Q+ dương thì không có bài nặng', () => {

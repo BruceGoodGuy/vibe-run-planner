@@ -53,3 +53,8 @@ Codex lập plan và code, Claude review. Chia 3 lượt, mỗi lượt Claude r
 3. PAR-Q+ bản 2023, hiện 7 câu chung. Đau nhập đủ thang 0–10 theo vị trí, hỏi lại mỗi lượt; T11 chỉ ghi nhận, quy tắc bỏ bài nặng từ 3/10 để luồng điều chỉnh §5. **Duyệt.**
 4. `MOnboarding` giữ bố cục mẫu, bước kết nối hiện trạng thái intervals.icu thật; chưa có nguồn dự báo/khí hậu thì hiện cách bổ sung. **Duyệt.**
 5. Dự báo nhiệt quá hạn hiện "Cần cập nhật" nhưng **không chặn**, xử lý như chưa có dự báo (`RACE_FORECAST_UNKNOWN`, `HEAT_NOT_APPLIED`, §1.1 và §3.5). **Duyệt.**
+
+### Lượt 1 (Codex)
+- Hạn tính đến hết ngày mốc với dữ liệu theo ngày lịch. Hạn 12 tháng theo ngày kỷ niệm, ghim 29/2 vào ngày cuối tháng 2 năm sau. Garmin dùng đúng 48 giờ kể từ lần đồng bộ. Dự báo trong 10 ngày cuối dùng đúng 24 giờ kể từ lần cập nhật. Nhiệt phải khớp ngày và giờ xuất phát, khi thiếu/quá hạn thì DTO trả `raceTemperatureC: null` để tầng API bỏ nhiệt khỏi snapshot.
+- HRmax lấy peak cao nhất còn hạn trong bài có RPE đạt ngưỡng hoặc Penn xác nhận đúng activity, không dùng peak đang xét để tự chứng minh hết sức. Mốc xét thêm khả năng tra VDOT với thời gian thật. Khi cần đối chiếu nhịp tim nửa sau, chỉ dùng HRmax đã qua cổng hồ sơ. LTHR còn hạn được ưu tiên khi chọn vùng HR.
+- DTO hồ sơ trả riêng 12 mục. V01 nhận `requiredItems` từ DTO và xuất mã nhóm cũ trong `PlanCheck` để các bên đang dùng tiếp tục đọc được. Lượt 2 phải truyền danh sách chi tiết để V01 kiểm nhịp tim nghỉ riêng với HRmax/LTHR. Đau và chấn thương gắn với `attemptId` của lượt lập plan.
