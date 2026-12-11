@@ -277,7 +277,7 @@ describe('buildActivityDetail · tất định', () => {
       records: steadyRecords(1100, 4, 150, 172),
       timerEvents: [{ t: 0, type: 'start' }],
     });
-    const frozen = structuredClone(input);
+    const frozen = JSON.parse(JSON.stringify(input)) as unknown;
     expect(buildActivityDetail(input)).toEqual(buildActivityDetail(input));
     expect(input).toEqual(frozen);
   });
