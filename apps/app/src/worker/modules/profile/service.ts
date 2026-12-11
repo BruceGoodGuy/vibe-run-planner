@@ -124,7 +124,10 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
         injuries?.entries.some(({ date }) => date > confirmedOn)
       )
         return err('invalid_body' as const);
-      if (effortActivityId && !(await repo.hasActivity(effortActivityId, time.now))) {
+      const resolvedActivityId = effortActivityId
+        ? await repo.resolveEffortActivityId(effortActivityId, time.now)
+        : undefined;
+      if (effortActivityId && !resolvedActivityId) {
         return err('activity_not_found' as const);
       }
       await repo.saveItems(
@@ -137,7 +140,7 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
           parQ: parQ && { ...parQ, confirmedOn },
         },
         'user',
-        effortActivityId ? { activityId: effortActivityId, confirmedOn } : undefined,
+        resolvedActivityId ? { activityId: resolvedActivityId, confirmedOn } : undefined,
       );
       return ok((await inspect(attemptId, time)).readiness);
     },

@@ -114,12 +114,23 @@ export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
       ]);
     },
 
-    async hasActivity(id: string, now: IsoTimestamp): Promise<boolean> {
-      const row = await db.query.activities.findFirst({
-        columns: { id: true },
-        where: and(ownedRun, eq(activities.id, id), lte(activities.startAt, now)),
-      });
-      return row !== undefined;
+    async resolveEffortActivityId(id: string, now: IsoTimestamp): Promise<string | undefined> {
+      const [row] = await db
+        .select({ id: activities.id })
+        .from(activities)
+        .where(
+          and(
+            ownedRun,
+            lte(activities.startAt, now),
+            or(
+              eq(activities.id, id),
+              and(eq(activities.source, 'garmin'), eq(activities.sourceActivityId, id)),
+            ),
+          ),
+        )
+        .orderBy(desc(eq(activities.id, id)))
+        .limit(1);
+      return row?.id;
     },
 
     async readTraining(

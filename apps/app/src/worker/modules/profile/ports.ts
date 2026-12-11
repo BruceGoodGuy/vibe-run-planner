@@ -17,7 +17,7 @@ export interface ProfileRepo {
     source: 'user' | 'garmin',
     effort?: ProfileEffortConfirmation,
   ): Promise<void>;
-  hasActivity(id: string, now: IsoTimestamp): Promise<boolean>;
+  resolveEffortActivityId(id: string, now: IsoTimestamp): Promise<string | undefined>;
   readTraining(
     hrFrom: LocalDate,
     historyFrom: LocalDate,

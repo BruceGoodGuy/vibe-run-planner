@@ -268,7 +268,11 @@ describe('API dữ liệu lập plan trên D1', () => {
   it('đọc lịch sử, nhịp tim và mốc theo chủ; mở nhánh thường và chạy nhẹ Crazy', async () => {
     const [a, b] = await Promise.all([user(), user()]);
     await readiness(await patch(a.cookie, form));
-    const benchmarkId = await activity(a.repo, '2026-12-18', { maxHr: 190 });
+    const benchmarkSourceId = 'i12345678';
+    const benchmarkId = await activity(a.repo, '2026-12-18', {
+      maxHr: 190,
+      sourceActivityId: benchmarkSourceId,
+    });
     await activity(a.repo, '2026-12-20', { distanceM: 15000 });
     await activity(a.repo, '2026-11-24', { distanceM: 16000 });
     await activity(a.repo, '2026-11-23', { distanceM: 30000 });
@@ -314,6 +318,10 @@ describe('API dữ liệu lập plan trên D1', () => {
     ).toBe('expired');
     await a.repo.syncState.advance('intervals_icu', now);
     expect((await patch(a.cookie, { effortActivityId: otherId })).status).toBe(404);
+    expect((await patch(b.cookie, { effortActivityId: benchmarkSourceId })).status).toBe(404);
+    expect(
+      await readiness(await patch(a.cookie, { effortActivityId: benchmarkSourceId })),
+    ).toMatchObject({ decision: 'benchmark_pending', heartRate: { measuredHrMax: 190 } });
     expect(await readiness(await patch(a.cookie, { effortActivityId: benchmarkId }))).toMatchObject(
       {
         decision: 'benchmark_pending',
