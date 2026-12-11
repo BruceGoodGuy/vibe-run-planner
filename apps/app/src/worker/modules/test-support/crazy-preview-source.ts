@@ -3,7 +3,7 @@ import {
   RequiredDataCodeSchema,
   type PlanPreparationInput,
 } from '@run-planner/contracts';
-import type { PlanCheckSources } from '../engine';
+import type { PlanCheckSources, PlanReadinessSource } from '../engine';
 
 // Hồ sơ tổng hợp cho race HM trên canvas. Kết quả của buổi test tương lai chưa tồn tại.
 const inputs = {
@@ -33,7 +33,7 @@ const inputs = {
 } satisfies PlanPreparationInput;
 
 const today = LocalDateSchema.parse('2026-12-17');
-export const testCrazyPreviewSources: PlanCheckSources = {
+export const testCrazyPreviewSources: Extract<PlanCheckSources, PlanReadinessSource> = {
   today: () => today,
   loadInputs: () => Promise.resolve(inputs),
   loadReadiness: () =>
