@@ -25,9 +25,9 @@ Khoá hành vi engine bằng 12 hồ sơ mẫu và test property.
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Đổi engine mà không tăng `ENGINE_VERSION` thì test đỏ
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] Đổi engine mà không tăng `ENGINE_VERSION` thì test đỏ
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Như phạm vi
@@ -66,3 +66,10 @@ Penn duyệt plan và cả 6 gợi ý; Codex code, Claude review PR. Không thư
 - `pnpm check` đạt 1.032 ca unit/integration/scripts và 12 golden, 1 skip có sẵn. Kiểm harness, lint, phụ thuộc và build đều xanh.
 - `./scripts/security-scan.sh` xanh. Gitleaks và Semgrep không báo phát hiện, OSV không báo vấn đề ngoài mục loại trừ T08 có sẵn. E2E bảo mật desktop đạt 53 ca gồm thiết lập đăng nhập.
 - Bàn giao các commit local cho Claude soát, push và mở PR nháp. T17 giữ `doing` theo phạm vi Penn giao.
+
+### Review của Claude (2026-12-11)
+- `science-checker` ĐẠT: 12 golden trùng byte qua hai refactor; c1/c3/c4 trùng byte với `.snap` cũ (`.snap` chỉ có 3 mục, c2 vẫn được kiểm qua ca HM 10/01/2027); 12 hồ sơ nằm đúng hai phía ngưỡng spec. `ENGINE_VERSION` giữ 8.
+- `security-reviewer` ĐẠT, 2 mục Low. Đã sửa: `golden:update` chỉ nhận file `^[a-z0-9-]+\.json$`. Bỏ qua: `GOLDEN_OUT` từ env (công cụ dev, ghi với cờ `wx`).
+- Thêm test: thư mục `expected/` không được có JSON mồ côi (hồ sơ bị bỏ thì phải xoá JSON).
+- Giữ thư mục `.golden-update` cố định làm khoá chống hai lượt cập nhật song song; bị ngắt giữa chừng thì xoá tay.
+- `pnpm check`: 1.033 ca + 13 golden. E2E theo kết quả Codex (101 ca mỗi profile).
