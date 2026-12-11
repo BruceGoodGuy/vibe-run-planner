@@ -15,6 +15,7 @@ import { cleanGitEnv, spawnClean } from './harness/git-env.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const expectedDir = join(root, 'packages/test-fixtures/src/golden/expected');
+const GOLDEN_FILE = /^[a-z0-9-]+\.json$/;
 
 function render(dir) {
   const vitest = fileURLToPath(new URL('vitest.mjs', import.meta.resolve('vitest/package.json')));
@@ -46,6 +47,7 @@ function readStored(target) {
 
 function replaceChangedFiles(expectedDir, changes) {
   // Chỉ một lượt được ghi. Dựng đủ file tạm trên cùng ổ trước khi thay từng JSON.
+  // Lượt trước bị ngắt (Ctrl+C) để lại thư mục này thì xoá tay rồi chạy lại.
   const staging = join(expectedDir, '.golden-update');
   mkdirSync(staging);
   try {
@@ -76,7 +78,7 @@ export async function updateGolden({ args, expectedDir, render, input, output })
     render(dir);
     const changes = [];
     const blocked = [];
-    for (const filename of readdirSync(dir)) {
+    for (const filename of readdirSync(dir).filter((name) => GOLDEN_FILE.test(name))) {
       const target = join(expectedDir, filename);
       const fresh = readFileSync(join(dir, filename), 'utf8');
       const stored = readStored(target);

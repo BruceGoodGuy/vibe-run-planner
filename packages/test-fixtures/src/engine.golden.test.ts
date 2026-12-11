@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CrazyPlanPreviewSchema, PlanCheckSchema } from '@run-planner/contracts';
 import { ENGINE_VERSION } from '@run-planner/domain';
@@ -23,6 +23,13 @@ const previousCrazyDays = new Map<string, number>([
 ]);
 
 describe('golden engine', () => {
+  it('mỗi file JSON kỳ vọng ứng với một hồ sơ', () => {
+    const files = readdirSync(new URL('./golden/expected/', import.meta.url))
+      .filter((name) => name.endsWith('.json'))
+      .sort();
+    expect(files).toEqual(GOLDEN_PROFILES.map(({ id }) => `${id}.json`).sort());
+  });
+
   it.each(GOLDEN_PROFILES)('$id', (profile) => {
     const { id, plan, check, text } = renderGolden(profile);
     expect(renderGolden(profile).text).toBe(text);

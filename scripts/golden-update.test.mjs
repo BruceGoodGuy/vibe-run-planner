@@ -43,6 +43,14 @@ describe('cập nhật golden', () => {
       },
     });
 
+  it('bỏ qua file không phải tên golden hợp lệ', async () => {
+    save('s1', golden(8));
+    const update = run({ s1: golden(9), 'ghi-chu.txt': golden(9) }, ['--yes']);
+    await expect(update).resolves.toBe(0);
+    expect(stored('s1')).toBe(golden(9));
+    expect(printed).not.toContain('ghi-chu');
+  });
+
   it('không có thay đổi thì thoát thành công với --yes', async () => {
     save('s1', golden(8));
     await expect(run({ s1: golden(8) }, ['--yes'])).resolves.toBe(0);
