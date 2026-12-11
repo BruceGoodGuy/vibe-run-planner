@@ -35,6 +35,10 @@ test('thiết lập lần đầu bằng SETUP_TOKEN, đăng xuất rồi đăng 
 
   await tokenField.fill(E2E_SETUP_TOKEN);
   await page.getByRole('button', { name: 'Tạo passkey' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Thiết lập Run Planner' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Để sau, vào app' }).click();
   await expect(page.getByText('Xin chào, Penn.')).toBeVisible();
 
   // SETUP_TOKEN chỉ dùng được một lần: đã có người dùng thì thiết lập đóng.
