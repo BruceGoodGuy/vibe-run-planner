@@ -1,5 +1,5 @@
 import { ApiErrorSchema, type WorkerMode } from '@run-planner/contracts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import app from './index';
 import { ASSET_BODY, ORIGIN, fakeEnv, fakeRateLimit, url } from './testing/fake-env';
 
@@ -102,7 +102,60 @@ describe('composition: header và lỗi', () => {
     expect(res.status).toBe(200);
     expect(await res.text()).toBe(ASSET_BODY);
     expect(res.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(res.headers.get('Cache-Control')).toBe('no-cache');
     expect(res.headers.get('X-Request-Id')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('thêm cache cho asset theo pathname và giữ header bảo mật', async () => {
+    const path = '/assets/app-abc.js?v=2';
+    const fetch = vi.fn((request: Request) => {
+      expect(request.url).toBe(url(path));
+      return Promise.resolve(
+        new Response('export {};', {
+          headers: {
+            'Content-Type': 'text/javascript',
+            'Cache-Control': 'max-age=0, must-revalidate',
+            ETag: '"abc"',
+          },
+        }),
+      );
+    });
+    const res = await call(path, {}, fakeEnv({ ASSETS: { fetch } }));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('export {};');
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+    expect(res.headers.get('ETag')).toBe('"abc"');
+    expect(res.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(res.headers.get('Strict-Transport-Security')).toBe(
+      'max-age=63072000; includeSubDomains',
+    );
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it.each(['max-age=0, must-revalidate', null])(
+    'giữ Cache-Control của ASSETS trên 304 (%s)',
+    async (cacheControl) => {
+      const headers = new Headers({ ETag: '"abc"' });
+      if (cacheControl !== null) headers.set('Cache-Control', cacheControl);
+      const fetch = () => Promise.resolve(new Response(null, { status: 304, headers }));
+      const res = await call('/assets/app-abc.js', {}, fakeEnv({ ASSETS: { fetch } }));
+      expect(res.status).toBe(304);
+      expect(res.headers.get('Cache-Control')).toBe(cacheControl);
+      expect(res.headers.get('ETag')).toBe('"abc"');
+      expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(res.body).toBeNull();
+    },
+  );
+
+  it.each([
+    ['/api/health?path=/assets/app.js', 200],
+    ['/api/khong-co.js', 401],
+  ])('không gọi ASSETS cho %s (%i)', async (path, status) => {
+    const fetch = vi.fn();
+    const res = await call(path, {}, fakeEnv({ ASSETS: { fetch } }));
+    expect(res.status).toBe(status);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('mỗi request một requestId khác nhau', async () => {
@@ -128,11 +181,19 @@ describe('composition: header và lỗi', () => {
     expect(res.headers.get('Strict-Transport-Security')).toContain('max-age=63072000');
   });
 
+  it('API lỗi 500 vẫn có no-store', async () => {
+    const res = await call('/api/health', {}, fakeEnv({ ENV: 'staging' }));
+    expect(res.status).toBe(500);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+  });
+
   it('rate limit chạy trước kiểm phiên', async () => {
     const env = fakeEnv({
       RATE_LIMIT_API: { limit: () => Promise.resolve({ success: false }) },
     });
-    expect((await call('/api/plans', {}, env)).status).toBe(429);
+    const res = await call('/api/plans', {}, env);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 });
 

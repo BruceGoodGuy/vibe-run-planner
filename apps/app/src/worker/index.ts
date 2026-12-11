@@ -6,6 +6,8 @@ import { Hono, type Context } from 'hono';
 import { version } from '../../package.json';
 import type { AppEnv } from './lib/app-env';
 import { apiError } from './lib/errors';
+import { withHeaders } from './lib/http';
+import { staticCacheControl } from './lib/static-cache';
 import { originCheck } from './middleware/origin-check';
 import { rateLimit } from './middleware/rate-limit';
 import { requestContext } from './middleware/request-context';
@@ -128,7 +130,15 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
 
   app.all('/api/*', (c) => apiError(c, 404, 'not_found', 'Không tìm thấy'));
   // Mọi thứ khác là file tĩnh hoặc SPA (run_worker_first: true).
-  app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw));
+  app.all('*', async (c) => {
+    const res = await c.env.ASSETS.fetch(c.req.raw);
+    const cacheControl = staticCacheControl(
+      new URL(c.req.url).pathname,
+      res.status,
+      res.headers.get('Content-Type'),
+    );
+    return cacheControl === null ? res : withHeaders(res, { 'Cache-Control': cacheControl });
+  });
 
   app.onError((error, c) => {
     // Chỉ log tên lỗi; không log message/stack vì có thể chứa dữ liệu người dùng.

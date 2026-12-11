@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { PREVIEW_URL } from '../helpers/urls';
 import { expectNoSeriousA11yViolations } from '../helpers/a11y';
+import { signInForTest } from '../helpers/auth';
 
 /*
  * Header bảo mật (SECURITY §2) trên bản build production. Chạy trên `vite preview` vì
@@ -73,22 +74,27 @@ test.describe('Header bảo mật (SECURITY §2)', () => {
     expect(res.status()).toBe(200);
     expect(res.headers()['content-type']).toContain('text/html');
     expectSecurityHeaders(res);
+    expect(res.headers()['cache-control']).toBe('no-cache');
   });
 
   test('file JS và CSS của bản build', async ({ request }) => {
     const { script, style } = await assetsFromHome(request);
     expect(script, 'HTML trang chủ phải có <script src="...js">').toBeTruthy();
     expect(style, 'HTML trang chủ phải có <link rel="stylesheet" href="...css">').toBeTruthy();
+    expect(script).toMatch(/^\/assets\//);
+    expect(style).toMatch(/^\/assets\//);
 
     const js = await request.get(script!);
     expect(js.status()).toBe(200);
     expect(js.headers()['content-type']).toContain('javascript');
     expectSecurityHeaders(js);
+    expect(js.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
 
     const css = await request.get(style!);
     expect(css.status()).toBe(200);
     expect(css.headers()['content-type']).toContain('text/css');
     expectSecurityHeaders(css);
+    expect(css.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
   });
 
   test('file font tự host', async ({ request }) => {
@@ -96,6 +102,15 @@ test.describe('Header bảo mật (SECURITY §2)', () => {
     expect(res.status()).toBe(200);
     expect(res.headers()['content-type']).toContain('font/woff2');
     expectSecurityHeaders(res);
+    expect(res.headers()['cache-control']).toBe('public, max-age=2592000');
+  });
+
+  test('icon PWA có cache 30 ngày', async ({ request }) => {
+    const res = await request.get('/pwa/pwa-192x192.png');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toBe('image/png');
+    expectSecurityHeaders(res);
+    expect(res.headers()['cache-control']).toBe('public, max-age=2592000');
   });
 
   test('route SPA sâu', async ({ request }) => {
@@ -103,7 +118,22 @@ test.describe('Header bảo mật (SECURITY §2)', () => {
     expect(res.status()).toBe(200);
     expect(res.headers()['content-type']).toContain('text/html');
     expectSecurityHeaders(res);
+    expect(res.headers()['cache-control']).toBe('no-cache');
   });
+
+  for (const [path, contentType] of [
+    ['/sw.js', 'javascript'],
+    ['/manifest.webmanifest', 'application/manifest+json'],
+    ['/assets/khong-ton-tai.js', 'text/html'],
+  ] as const) {
+    test(`${path} có no-cache`, async ({ request }) => {
+      const res = await request.get(path);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toContain(contentType);
+      expectSecurityHeaders(res);
+      expect(res.headers()['cache-control']).toBe('no-cache');
+    });
+  }
 
   test('/api/health có header và no-store', async ({ request }) => {
     const res = await request.get('/api/health');
@@ -116,6 +146,20 @@ test.describe('Header bảo mật (SECURITY §2)', () => {
     const res = await request.get('/api/plans');
     expect(res.status()).toBe(401);
     expect(await res.json()).toMatchObject({ error: { code: 'unauthorized' } });
+    expectSecurityHeaders(res);
+    expect(res.headers()['cache-control']).toBe('no-store');
+  });
+
+  test('API không tồn tại trả 404 có header và no-store khi đã đăng nhập', async ({
+    context,
+    request,
+  }) => {
+    const { sessionId } = await signInForTest(context, PREVIEW_URL);
+    const res = await request.get('/api/khong-ton-tai', {
+      headers: { Cookie: `__Host-session=${sessionId}` },
+    });
+    expect(res.status()).toBe(404);
+    expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
     expectSecurityHeaders(res);
     expect(res.headers()['cache-control']).toBe('no-store');
   });
