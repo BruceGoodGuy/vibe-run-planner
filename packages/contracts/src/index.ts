@@ -3,6 +3,7 @@ import './zod-config';
 export {
   ActivityDetailSchema,
   FIT_LAP_INTENSITIES,
+  FIT_MAX_MESSAGES,
   FitActivitySchema,
   FitLapSchema,
   FitRecordSchema,

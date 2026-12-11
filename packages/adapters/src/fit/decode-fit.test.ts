@@ -1,3 +1,4 @@
+import { CrcCalculator } from '@garmin/fitsdk';
 import { describe, expect, it } from 'vitest';
 import { decodeFit, FIT_LIMITS, fitsdkDecoder } from './decode-fit';
 import {
@@ -201,6 +202,36 @@ describe('decodeFit · file hỏng hoặc không đúng loại', () => {
       ok: false,
       error: 'fit_not_running',
     });
+  });
+
+  it('cấu trúc sai nhưng CRC đúng: dùng kiểu message chưa định nghĩa', () => {
+    const bad = good.slice();
+    const headerSize = bad[0] ?? 14;
+    const dataEnd = headerSize + new DataView(bad.buffer).getUint32(4, true);
+    // Record đầu tiên vốn là định nghĩa; đổi thành dữ liệu của kiểu local 15 chưa từng định nghĩa.
+    bad[headerSize] = 0x0f;
+    const crc = CrcCalculator.calculateCRC(bad, 0, dataEnd);
+    bad[dataEnd] = crc & 0xff;
+    bad[dataEnd + 1] = crc >> 8;
+    expect(decodeFit(bad)).toEqual({ ok: false, error: 'fit_decode_failed' });
+  });
+
+  it('nhiều message hr kèm mảng: không gộp nhịp tim nên không phình bộ nhớ', () => {
+    // PoC review T10: với mergeHeartRates, 3 000 message như vầy làm heap lên ~244 MB.
+    const extra = Array.from({ length: 3_000 }, (_, i) => ({
+      name: 'HR',
+      fields: {
+        timestamp: at(i % 60),
+        filteredBpm: Array.from({ length: 8 }, () => 150),
+        eventTimestamp: Array.from({ length: 8 }, (_, k) => i * 10 + k * 5),
+      },
+    }));
+    const bytes = encode({ seconds: 60, extra });
+    // Không gộp thì chỉ vài chục ms; gộp sinh hàng triệu object, chậm hơn nhiều giây.
+    const started = Date.now();
+    const result = decodeFit(bytes);
+    expect(result.ok).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1_000);
   });
 
   it('quá trần số message thì dừng giải mã', () => {

@@ -20,8 +20,10 @@ if (!(start instanceof Date)) {
 }
 const startAt = new Date(`${day}T${start.toISOString().slice(11)}`);
 
-const { bytes, kept, droppedFields } = anonymizeFit(original, startAt);
+const { bytes, kept, keptFields } = anonymizeFit(original, startAt);
 writeFileSync(output, bytes);
 console.log(`Đã ghi ${output}: ${String(bytes.byteLength)} byte, bắt đầu ${startAt.toISOString()}`);
 console.log('Message giữ lại:', kept);
-console.log('Trường đã bỏ:', droppedFields.join(', '));
+console.log('Trường còn lại trong file ra:');
+for (const [name, fields] of Object.entries(keptFields))
+  console.log(`  ${name}: ${fields.join(', ')}`);

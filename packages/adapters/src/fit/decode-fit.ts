@@ -2,6 +2,7 @@ import { Decoder, Stream, type EventMesg, type LapMesg, type SessionMesg } from 
 import {
   err,
   FitActivitySchema,
+  FIT_MAX_MESSAGES,
   ok,
   type FitActivity,
   type FitDecodeError,
@@ -15,7 +16,9 @@ import {
  * Bảo mật (SECURITY §1): file do nguồn ngoài gửi, coi là không tin cậy.
  * - Trần 10 MiB, kiểm lại dù bộ đọc stream (T09) đã kiểm.
  * - Kiểm header và CRC trước khi giải mã; mọi lỗi của thư viện trả về `Result`, không throw.
- * - Giải mã là code đồng bộ nên không ngắt bằng đồng hồ được; thay "timeout" bằng trần số message.
+ * - Giải mã là code đồng bộ nên không ngắt bằng đồng hồ được; thay "timeout" bằng trần số message,
+ *   đếm bằng cách duyệt cấu trúc file trước khi giải mã.
+ * - Tắt `mergeHeartRates` và phần mở rộng trường: chúng nhân bộ nhớ lên hàng trăm lần (PoC review T10).
  * - Không giữ GPS, thiết bị hay hồ sơ người dùng: chỉ lấy các trường liệt kê dưới đây.
  *
  * Licence FIT cấm phân phối lại SDK: adapter này chỉ chạy phía Worker, không vào bundle web.
@@ -23,11 +26,8 @@ import {
 export const FIT_LIMITS = {
   /** Task T10, SECURITY §1, cùng trần với `readFit` (T09). */
   maxBytes: 10 * 1024 * 1024,
-  /**
-   * Quy tắc app (Penn duyệt 2026-12-11): 24 giờ × 1 record/giây = 86 400 record, cộng các message
-   * khác, nhân khoảng 2 để dư.
-   */
-  maxMessages: 200_000,
+  /** Đếm cả định nghĩa và message lạ (`scanMessages`). */
+  maxMessages: FIT_MAX_MESSAGES,
 } as const;
 
 const HEADER_MIN_BYTES = 12;
@@ -50,6 +50,10 @@ export function decodeFit(bytes: Uint8Array): Result<FitActivity, FitDecodeError
     if (!decoder.isFIT()) return err('fit_invalid_header');
     if (isTruncated(bytes)) return err('fit_truncated');
     if (!decoder.checkIntegrity()) return err('fit_crc_mismatch');
+    // Đếm trước bằng cấu trúc file, gồm cả message lạ mà fitsdk giải mã nhưng không báo qua listener.
+    const scan = scanMessages(bytes, FIT_LIMITS.maxMessages);
+    if (scan === 'too_many') return err('fit_too_many_messages');
+    if (scan === 'malformed') return err('fit_decode_failed');
 
     let count = 0;
     const { messages, errors } = decoder.read({
@@ -82,6 +86,66 @@ function isTruncated(bytes: Uint8Array): boolean {
   const headerSize = view.getUint8(0);
   const dataSize = view.getUint32(4, true);
   return bytes.byteLength < headerSize + dataSize + CRC_BYTES;
+}
+
+/**
+ * Duyệt cấu trúc record của file FIT (header 1 byte, định nghĩa, dữ liệu; theo FIT protocol) mà không
+ * giải mã trường, để đếm mọi message và định nghĩa. Chạy tuyến tính theo số byte, không cấp phát
+ * theo nội dung. File nối nhiều FIT liền nhau cũng được đếm hết.
+ */
+function scanMessages(bytes: Uint8Array, limit: number): 'ok' | 'too_many' | 'malformed' {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let count = 0;
+  let pos = 0;
+  while (pos < bytes.byteLength) {
+    if (pos + HEADER_MIN_BYTES > bytes.byteLength) return 'malformed';
+    const headerSize = view.getUint8(pos);
+    const end = pos + headerSize + view.getUint32(pos + 4, true);
+    if (headerSize < HEADER_MIN_BYTES || end + CRC_BYTES > bytes.byteLength) return 'malformed';
+    const sizes = new Map<number, number>();
+    let p = pos + headerSize;
+    while (p < end) {
+      const header = view.getUint8(p);
+      p += 1;
+      if ((header & 0x80) !== 0) {
+        // Header nén mốc thời gian: kiểu local ở bit 5–6.
+        const size = sizes.get((header >> 5) & 0x03);
+        if (size === undefined) return 'malformed';
+        p += size;
+      } else if ((header & 0x40) !== 0) {
+        // Định nghĩa: 1 byte dự phòng, 1 byte kiến trúc, 2 byte số message, 1 byte số trường.
+        if (p + 5 > end) return 'malformed';
+        const fields = view.getUint8(p + 4);
+        p += 5;
+        let size = 0;
+        for (let i = 0; i < fields; i++) {
+          if (p + 3 > end) return 'malformed';
+          size += view.getUint8(p + 1);
+          p += 3;
+        }
+        if ((header & 0x20) !== 0) {
+          if (p + 1 > end) return 'malformed';
+          const devFields = view.getUint8(p);
+          p += 1;
+          for (let i = 0; i < devFields; i++) {
+            if (p + 3 > end) return 'malformed';
+            size += view.getUint8(p + 1);
+            p += 3;
+          }
+        }
+        sizes.set(header & 0x0f, size);
+      } else {
+        const size = sizes.get(header & 0x0f);
+        if (size === undefined) return 'malformed';
+        p += size;
+      }
+      count += 1;
+      if (count > limit) return 'too_many';
+    }
+    if (p !== end) return 'malformed';
+    pos = end + CRC_BYTES;
+  }
+  return 'ok';
 }
 
 type Messages = ReturnType<Decoder['read']>['messages'];

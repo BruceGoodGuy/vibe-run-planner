@@ -5,6 +5,12 @@ import { z } from 'zod';
  * mét, giây, bpm, bước/phút. Không có trường vị trí: adapter bỏ GPS ngay lúc giải mã (SECURITY §1).
  */
 
+/**
+ * Trần số message của một file FIT. Quy tắc app (Penn duyệt 2026-12-11): 24 giờ × 1 record/giây
+ * = 86 400 record, cộng các message khác, nhân khoảng 2 để dư.
+ */
+export const FIT_MAX_MESSAGES = 200_000;
+
 const isoTimestamp = z.iso.datetime({ precision: 3 });
 const seconds = z.number().finite().nonnegative();
 const meters = z.number().finite().nonnegative();
@@ -58,9 +64,9 @@ export const FitActivitySchema = z.object({
     maxHr: heartRate,
     avgCadenceSpm: cadenceSpm,
   }),
-  laps: z.array(FitLapSchema),
-  records: z.array(FitRecordSchema),
-  timerEvents: z.array(FitTimerEventSchema),
+  laps: z.array(FitLapSchema).max(FIT_MAX_MESSAGES),
+  records: z.array(FitRecordSchema).max(FIT_MAX_MESSAGES),
+  timerEvents: z.array(FitTimerEventSchema).max(FIT_MAX_MESSAGES),
 });
 
 export type FitLapIntensity = (typeof FIT_LAP_INTENSITIES)[number];
@@ -123,10 +129,10 @@ export const ActivityDetailSchema = z.object({
     maxHr: heartRate,
     avgCadenceSpm: cadenceSpm,
   }),
-  laps: z.array(LapDetailSchema),
-  kmSplits: z.array(KmSplitSchema),
+  laps: z.array(LapDetailSchema).max(FIT_MAX_MESSAGES),
+  kmSplits: z.array(KmSplitSchema).max(FIT_MAX_MESSAGES),
   /** Chỉ số (`index`) của các lap là rep. */
-  reps: z.array(z.number().int().nonnegative()),
+  reps: z.array(z.number().int().nonnegative()).max(FIT_MAX_MESSAGES),
 });
 
 export type LapKind = (typeof LAP_KINDS)[number];

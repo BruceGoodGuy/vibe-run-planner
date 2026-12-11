@@ -4,23 +4,42 @@ import { Decoder, Encoder, Profile, Stream, type Mesg } from '@garmin/fitsdk';
  * Ẩn danh file FIT thật trước khi đưa vào `packages/test-fixtures` (T10, repo public).
  * Công cụ chạy trên máy Penn, không phải code chạy thật (luật `adapters-testing-only-in-tests`).
  *
- * - Chỉ giữ message cần để tính lap, km, rep: file_id, event, record, lap, session, activity.
- *   Bỏ hồ sơ người dùng, thiết bị, vị trí, tên bài, HRV, developer field và mọi message khác.
- * - Trong message giữ lại, bỏ mọi trường vị trí, serial, tên và giờ địa phương.
- * - Dịch mọi mốc thời gian để buổi chạy bắt đầu đúng `startAt` (ngày giả).
+ * Danh sách cho phép (không phải danh sách chặn): chỉ giữ các message và trường cần để tính lap,
+ * km, rep. Mọi thứ khác bị bỏ: vị trí, độ cao, thiết bị, hồ sơ người dùng, HRV, SpO2, stress,
+ * nhiệt độ, nhịp thở, calo, training effect, tên bài, developer field...
+ * Mọi mốc thời gian được dịch để buổi chạy bắt đầu đúng `startAt` (ngày giả).
  *
+ * Tên trường là dạng thô (không mở subfield/component), khớp với cách `decodeFit` đọc.
  * File này chỉ import fitsdk để `node` chạy thẳng được từ CLI.
  */
-const KEEP = new Set(['FILE_ID', 'EVENT', 'RECORD', 'LAP', 'SESSION', 'ACTIVITY']);
-// Độ cao theo thời gian cùng quãng đường có thể giúp dò lại tuyến chạy; lap/km/rep không cần.
-const DROP_FIELD =
-  /position|lat$|long$|serial|name|gps|local|manufacturer|product|altitude|ascent|descent|grade/i;
+const COMMON = ['timestamp', 'messageIndex', 'event', 'eventType'];
+const TOTALS = [
+  'startTime',
+  'totalElapsedTime',
+  'totalTimerTime',
+  'totalDistance',
+  'avgHeartRate',
+  'maxHeartRate',
+  'avgCadence',
+  'avgFractionalCadence',
+];
+const ALLOWED: Readonly<Record<string, ReadonlySet<string>>> = {
+  FILE_ID: new Set(['type', 'timeCreated']),
+  EVENT: new Set(COMMON),
+  RECORD: new Set(['timestamp', 'distance', 'heartRate', 'cadence', 'fractionalCadence']),
+  LAP: new Set([...COMMON, ...TOTALS, 'intensity', 'wktStepIndex', 'lapTrigger', 'sport']),
+  SESSION: new Set([...COMMON, ...TOTALS, 'sport', 'subSport', 'firstLapIndex', 'numLaps']),
+  ACTIVITY: new Set([...COMMON, 'totalTimerTime', 'numSessions', 'type']),
+  // Loại bước bài (để nhận rep); bỏ tên, ghi chú và mục tiêu pace.
+  WORKOUT_STEP: new Set(['messageIndex', 'intensity', 'durationType', 'durationValue']),
+};
 
 export interface AnonymizeResult {
   readonly bytes: Uint8Array;
   /** Số message theo loại đã giữ, để Penn soát. */
   readonly kept: Readonly<Record<string, number>>;
-  readonly droppedFields: readonly string[];
+  /** Các trường còn lại trong file ra, theo message, để Penn soát. */
+  readonly keptFields: Readonly<Record<string, readonly string[]>>;
 }
 
 export function anonymizeFit(input: Uint8Array, startAt: Date): AnonymizeResult {
@@ -40,7 +59,7 @@ export function anonymizeFit(input: Uint8Array, startAt: Date): AnonymizeResult 
     mesgListener: (num: number, mesg: Mesg) => {
       const name = names.get(num);
       // `Mesg` của fitsdk không liệt kê trường; đọc trường theo tên trong profile FIT.
-      if (name !== undefined && KEEP.has(name)) ordered.push({ name, num, mesg: { ...mesg } });
+      if (name !== undefined && name in ALLOWED) ordered.push({ name, num, mesg: { ...mesg } });
     },
   });
   if (errors.length > 0) throw new Error('Không giải mã được file FIT');
@@ -52,19 +71,25 @@ export function anonymizeFit(input: Uint8Array, startAt: Date): AnonymizeResult 
 
   const encoder = new Encoder();
   const kept: Record<string, number> = {};
-  const dropped = new Set<string>();
+  const keptFields: Record<string, Set<string>> = {};
   for (const { name, num, mesg } of ordered) {
+    const allowed = ALLOWED[name] ?? new Set<string>();
+    const fields = (keptFields[name] ??= new Set<string>());
     const clean: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(mesg)) {
-      if (field === 'developerFields' || DROP_FIELD.test(field)) {
-        dropped.add(field);
-        continue;
-      }
+      if (!allowed.has(field) || value === undefined || value === null) continue;
+      if (typeof value === 'object' && !(value instanceof Date)) continue;
       clean[field] = value instanceof Date ? new Date(value.getTime() + shiftMs) : value;
+      fields.add(field);
     }
-    if (name === 'FILE_ID') clean['manufacturer'] = 'development';
     encoder.onMesg(num, clean);
     kept[name] = (kept[name] ?? 0) + 1;
   }
-  return { bytes: encoder.close(), kept, droppedFields: [...dropped].sort() };
+  return {
+    bytes: encoder.close(),
+    kept,
+    keptFields: Object.fromEntries(
+      Object.entries(keptFields).map(([name, set]) => [name, [...set].sort()]),
+    ),
+  };
 }

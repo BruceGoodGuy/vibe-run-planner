@@ -9,6 +9,14 @@ const FAKE_START = new Date('2031-05-05T06:00:00.000Z');
 function original() {
   return encodeSyntheticRun({
     seconds: 300,
+    // Dữ liệu sức khoẻ và gần-vị-trí không được công khai.
+    record: () => ({ altitude: 120, temperature: 28 }),
+    sessionFields: {
+      totalCalories: 500,
+      totalTrainingEffect: 3.2,
+      avgTemperature: 28,
+      totalAscent: 40,
+    },
     laps: [
       {
         timestamp: syntheticAt(300),
@@ -25,19 +33,37 @@ function original() {
 }
 
 describe('anonymizeFit', () => {
-  it('bỏ hồ sơ người dùng, thiết bị, mọi trường vị trí và serial', () => {
-    const { bytes, kept, droppedFields } = anonymizeFit(original(), FAKE_START);
+  it('chỉ giữ trường trong danh sách cho phép', () => {
+    const { bytes, kept, keptFields } = anonymizeFit(original(), FAKE_START);
     const { messages } = new Decoder(Stream.fromByteArray(bytes)).read();
     expect(messages.userProfileMesgs).toBeUndefined();
     expect(messages.deviceInfoMesgs).toBeUndefined();
     const text = JSON.stringify(messages);
-    for (const leaked of ['position', 'serial', 'Penn', 'weight', '123456789', '987654321']) {
+    for (const leaked of [
+      'position',
+      'serial',
+      'Penn',
+      'weight',
+      '123456789',
+      '987654321',
+      'altitude',
+      'temperature',
+      'Calories',
+      'TrainingEffect',
+      'Ascent',
+      'manufacturer',
+    ]) {
       expect(text).not.toContain(leaked);
     }
     expect(kept).toEqual({ FILE_ID: 1, EVENT: 1, RECORD: 301, LAP: 1, SESSION: 1 });
-    expect(droppedFields).toEqual(
-      expect.arrayContaining(['positionLat', 'positionLong', 'serialNumber', 'startPositionLat']),
-    );
+    expect(keptFields['RECORD']).toEqual([
+      'cadence',
+      'distance',
+      'fractionalCadence',
+      'heartRate',
+      'timestamp',
+    ]);
+    expect(keptFields['FILE_ID']).toEqual(['timeCreated', 'type']);
   });
 
   it('dịch ngày nhưng giữ nguyên số đo', () => {
