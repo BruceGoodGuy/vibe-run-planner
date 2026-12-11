@@ -14,7 +14,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T08 | [Schema D1 và repository](T08-schema-d1-va-repository.md) | M2 · Dữ liệu | T01 | — | done |
 | T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | done |
 | T10 | [Đọc file FIT](T10-doc-file-fit.md) | M2 · Dữ liệu | T09 | security | done |
-| T11 | [Dữ liệu lập plan và cổng chặn](T11-du-lieu-lap-plan-va-cong-chan.md) | M2 · Dữ liệu | T08, T09 | science | doing |
+| T11 | [Dữ liệu lập plan và cổng chặn](T11-du-lieu-lap-plan-va-cong-chan.md) | M2 · Dữ liệu | T08, T09 | science | review |
 | T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | done |
 | T13 | [Đặt mục tiêu ba mức](T13-dat-muc-tieu-ba-muc.md) | M3 · Engine | T12 | science | done |
 | T14 | [Sinh plan thường](T14-sinh-plan-thuong.md) | M3 · Engine | T12, T13 | science | done |

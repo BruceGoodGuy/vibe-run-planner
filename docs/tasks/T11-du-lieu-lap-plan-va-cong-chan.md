@@ -23,9 +23,9 @@ App biết đủ hay thiếu dữ liệu cá nhân để lập plan, và chặn 
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Thiếu 1 mục bắt buộc thì nút lập plan bị khoá và ghi rõ mục thiếu
-- [ ] Mục quá hạn hiện "Cần cập nhật"
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Thiếu 1 mục bắt buộc thì nút lập plan bị khoá và ghi rõ mục thiếu
+- [x] Mục quá hạn hiện "Cần cập nhật"
+- [x] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
@@ -77,3 +77,9 @@ Codex lập plan và code, Claude review. Chia 3 lượt, mỗi lượt Claude r
 - Trong `ENV=test`, route nháp dùng nguồn fixture. Integration test D1 là nơi kiểm cổng 409 thật.
 - Đồng bộ lần đầu T09 chỉ lùi 84 ngày. Tuần cũ nhất có thể thiếu ngày, và phép tìm HRmax 12 tháng chỉ xét dữ liệu đã đồng bộ. Hai giới hạn này để task sau xử lý.
 - Số đêm HRV hiện được đếm trên toàn bộ dữ liệu đã đồng bộ. HRV là mục không bắt buộc.
+
+### Kết quả review (Claude, 2026-12-11)
+- `security-reviewer`: ĐẠT, không có mục phải sửa. Đã thêm giới hạn 20 mục cho vị trí đau và chấn thương.
+- `code-reviewer`: 4 mục phải sửa về hiển thị (PAR-Q+ viết thường, ngày năm 2 chữ số, mục không bắt buộc hiện đỏ, cự ly 21,098 km) đã sửa. Đã làm thêm: điền sẵn form đã lưu, import qua `index.ts` của feature, gộp vi phạm V01 trùng nhóm.
+- `science-checker`: lỗi code (xác nhận của Penn đè bằng chứng ngược chiều) đã sửa. Xác nhận chỉ dùng khi không có RPE và không tính được tỉ lệ HR nửa sau. Golden 13/13.
+- **Chờ Penn:** spec chưa ghi các quyết định đã duyệt. Đề xuất sửa `docs/plan-engine-spec.md`: (1) §2.2 thêm "Penn xác nhận activity đã lưu là bài hết sức khi thiếu RPE và HR" làm bằng chứng (Quy tắc app), cân nhắc tăng `ENGINE_VERSION`; (2) §1.1 ghi LTHR hạn 12 tháng; (3) §7 V01: dự báo nhiệt thiếu hoặc quá hạn đều không chặn, V01 miễn mốc ở nhánh `benchmark_pending`/`easy_only` và miễn HRmax/LTHR khi PAR-Q+ dương; (4) §1.1 "cập nhật mỗi ngày" nghĩa là hạn 24 giờ. Tiêu chí `science-checker` chỉ tick sau khi spec được sửa.
