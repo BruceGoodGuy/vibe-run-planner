@@ -7,7 +7,8 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['packages/*/src/**/*.test.{ts,tsx}'],
+          // apps/app/build: plugin Vite chạy trên Node lúc build (T49).
+          include: ['packages/*/src/**/*.test.{ts,tsx}', 'apps/app/build/**/*.test.ts'],
           // packages/ui chạy trong project `ui` (jsdom).
           exclude: ['**/*.golden.test.ts', '**/node_modules/**', 'packages/ui/**'],
         },
