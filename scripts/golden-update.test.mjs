@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough, Writable } from 'node:stream';
@@ -73,6 +73,29 @@ describe('cập nhật golden', () => {
     expect(printed).toContain('c1');
     expect(stored('s1')).toBe(golden(9));
     expect(stored('c1')).toBe(golden(9, 2));
+  });
+
+  it('hủy cả lượt ghi nếu fixture đã đổi trong lúc chờ xác nhận', async () => {
+    input.isTTY = true;
+    save('s1', golden(8));
+    save('s2', golden(8));
+    const update = run({ s1: golden(9), s2: golden(9) });
+    save('s2', golden(10));
+    input.end('y\n');
+    await expect(update).rejects.toThrow('s2.json đã đổi');
+    expect(stored('s1')).toBe(golden(8));
+    expect(stored('s2')).toBe(golden(10));
+  });
+
+  it('từ chối ghi khi một lượt khác đang thay fixture', async () => {
+    save('s1', golden(8));
+    const staging = join(expectedDir, '.golden-update');
+    mkdirSync(staging);
+    const otherUpdate = join(staging, 's1.json.tmp');
+    writeFileSync(otherUpdate, golden(9));
+    await expect(run({ s1: golden(10) }, ['--yes'])).rejects.toMatchObject({ code: 'EEXIST' });
+    expect(stored('s1')).toBe(golden(8));
+    expect(readFileSync(otherUpdate, 'utf8')).toBe(golden(9));
   });
 
   it.each([

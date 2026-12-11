@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -27,6 +35,36 @@ function version(text) {
   return engineVersion;
 }
 
+function readStored(target) {
+  try {
+    return readFileSync(target, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+function replaceChangedFiles(expectedDir, changes) {
+  // Chỉ một lượt được ghi. Dựng đủ file tạm trên cùng ổ trước khi thay từng JSON.
+  const staging = join(expectedDir, '.golden-update');
+  mkdirSync(staging);
+  try {
+    const pending = changes.map((change) => ({
+      ...change,
+      temporary: join(staging, `${change.filename}.tmp`),
+    }));
+    for (const { fresh, temporary } of pending) writeFileSync(temporary, fresh);
+    for (const { filename, target, stored } of pending) {
+      if (readStored(target) !== stored) {
+        throw new Error(`${filename} đã đổi trong lúc chờ. Chạy lại pnpm golden:update.`);
+      }
+    }
+    for (const { temporary, target } of pending) renameSync(temporary, target);
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
 export async function updateGolden({ args, expectedDir, render, input, output }) {
   if (args.some((arg) => arg !== '--yes')) {
     output.write('Cách dùng: pnpm golden:update [--yes]\n');
@@ -41,9 +79,9 @@ export async function updateGolden({ args, expectedDir, render, input, output })
     for (const filename of readdirSync(dir)) {
       const target = join(expectedDir, filename);
       const fresh = readFileSync(join(dir, filename), 'utf8');
-      const stored = existsSync(target) ? readFileSync(target, 'utf8') : null;
+      const stored = readStored(target);
       if (fresh === stored) continue;
-      changes.push({ target, fresh });
+      changes.push({ filename, target, fresh, stored });
       const nextVersion = version(fresh);
       const currentVersion = stored === null ? null : version(stored);
       output.write(`${filename}: ${currentVersion ?? 'mới'} → ${nextVersion}\n`);
@@ -73,7 +111,7 @@ export async function updateGolden({ args, expectedDir, render, input, output })
       }
     }
 
-    for (const { target, fresh } of changes) writeFileSync(target, fresh);
+    replaceChangedFiles(expectedDir, changes);
     return 0;
   } finally {
     rmSync(dir, { recursive: true, force: true });
