@@ -50,6 +50,16 @@ Font: Be Vietnam Pro và JetBrains Mono tự host trong `apps/app/public/fonts` 
 - Chỉ khi chạy `vite dev` **và** `ENV` khác `production`, `script-src` và `style-src` có thêm `'unsafe-inline'` (react-refresh và `<style>` của Vite). Cờ dev là `import.meta.env.DEV`, Vite thay bằng hằng `false` lúc build. `e2e/security/headers.spec.ts` kiểm CSP thật trên bản build.
 - Endpoint test-only có ba lớp chặn: chỉ công khai khi `ENV=test` (`require-session`), route trả 404 ngoài `ENV=test` (`test-support`), và khi `ENV=test` Worker từ chối mọi host không phải `localhost`/`*.test` (`request-context`). Thêm vào đó `env.test` tắt `workers_dev`/`preview_urls`, và `scripts/assert-build-security.cjs` (trong `check:build`, chạy ngay trước bước đưa lên) chặn bản build có `ENV` khác `production`.
 
+**Cache HTTP ở T50.** Header bảo mật vẫn áp cho các response tĩnh, kể cả lỗi và 304.
+
+| Response | `Cache-Control` |
+|---|---|
+| `/api` và `/api/*`, kể cả 401/404/429 và lỗi | `no-store` mặc định |
+| ASSETS trả file 2xx trong `/assets/`, trừ HTML | `public, max-age=31536000, immutable` |
+| ASSETS trả file 2xx trong `/fonts/` hoặc `/pwa/`, trừ HTML | `public, max-age=2592000` |
+| ASSETS trả HTML (gồm SPA fallback), `/sw.js`, `/manifest.webmanifest`, file tĩnh khác hoặc mã ngoài 2xx trừ 304 | `no-cache` |
+| ASSETS trả 304 | Bỏ `Cache-Control` (trình duyệt giữ chính sách của bản đã cache) |
+
 ## 3. Checklist cho subagent `security-reviewer`
 
 Với mỗi diff, trả lời có hoặc không, kèm dòng code làm bằng chứng:

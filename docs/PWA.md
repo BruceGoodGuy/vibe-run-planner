@@ -18,6 +18,21 @@ Thiết bị chính là iPhone 14 Pro Max (viewport 430 × 932), mở app từ m
 | Web Push | VAPID. Trên iPhone chỉ hoạt động khi đã thêm app vào màn hình chính (iOS 16.4 trở lên). Chỉ xin quyền khi người dùng bấm nút, không xin ngay khi mở app | T30 |
 | Badge | `navigator.setAppBadge(n)` cho số đề xuất chờ duyệt, nếu trình duyệt hỗ trợ | T30 |
 
+## Chiến lược cache HTTP (T50)
+
+Worker đặt `Cache-Control` cho response từ ASSETS theo pathname, bỏ qua query string.
+
+| Response | `Cache-Control` |
+|---|---|
+| File 2xx trong `/assets/` có hash của Vite, trừ HTML | `public, max-age=31536000, immutable` |
+| File 2xx trong `/fonts/` và `/pwa/`, trừ HTML | `public, max-age=2592000` |
+| HTML (gồm SPA fallback), `/sw.js`, `/manifest.webmanifest` và file tĩnh khác | `no-cache` |
+| File tĩnh trả mã ngoài 2xx, trừ 304 | `no-cache` |
+| ASSETS trả 304 | Bỏ `Cache-Control`: trình duyệt chép header của 304 đè lên bản đã cache (RFC 9111 §4.3.4), nên bỏ đi để giữ chính sách cũ |
+| API | `no-store` theo middleware bảo mật |
+
+Service worker tiếp tục dùng chiến lược Cache Storage ở bảng yêu cầu.
+
 ## Giới hạn của iOS cần thiết kế quanh
 
 - **Không có Background Sync:** hàng đợi offline gửi khi app mở hoặc khi có sự kiện `online`, không gửi ngầm.
