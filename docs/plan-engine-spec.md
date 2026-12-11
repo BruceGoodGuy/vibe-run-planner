@@ -24,10 +24,10 @@ Mỗi plan lưu kèm:
 | Nhóm | Dữ liệu | Nguồn | Hạn dùng |
 |---|---|---|---|
 | Race | Cự ly, ngày, tổng leo dốc của đường chạy, giờ xuất phát | Người dùng nhập | — |
-| Race | Nhiệt độ dự kiến lúc xuất phát | Dự báo thời tiết; nếu race còn hơn 10 ngày thì lấy trung bình khí hậu của tháng đó | Cập nhật mỗi ngày trong 10 ngày cuối |
+| Race | Nhiệt độ dự kiến lúc xuất phát | Dự báo thời tiết; nếu race còn hơn 10 ngày thì lấy trung bình khí hậu của tháng đó | Cập nhật mỗi ngày trong 10 ngày cuối (hạn 24 giờ kể từ lần cập nhật) |
 | Lịch sử tập | Km mỗi tuần trong 12 tuần, số buổi chạy mỗi tuần, chạy dài nhất trong 4 tuần | Garmin | Đồng bộ trong 48 giờ gần nhất |
 | Mốc thành tích | Một race hoặc test hết sức từ 3 km trở lên, hợp lệ theo mục 2.2 | Garmin + check-in | Không cũ hơn 6 tuần; quá hạn thì xếp buổi test |
-| Nhịp tim | HRmax đo được (cao nhất trong 12 tháng ở bài hết sức) hoặc LTHR; nhịp tim nghỉ | Garmin | 12 tháng (HRmax), 7 ngày (nghỉ) |
+| Nhịp tim | HRmax đo được (cao nhất trong 12 tháng ở bài hết sức) hoặc LTHR; nhịp tim nghỉ | Garmin | 12 tháng (HRmax và LTHR, theo ngày đo), 7 ngày (nghỉ) |
 | Lịch sống | Ngày chạy được, thời gian tối đa mỗi ngày, ngày chạy dài | Người dùng nhập | — |
 | Gym | Ngày tập chân, ngày tập phần trên | Người dùng nhập + Garmin | — |
 | Chấn thương | Đau hiện tại (0–10, theo vị trí), chấn thương trong 6 tháng | Người dùng nhập | Hỏi lại mỗi lần tạo plan |
@@ -65,7 +65,7 @@ Khi chưa có dự báo nhiệt, plan vẫn có thể sinh từ các đầu vào
 - Thiếu dữ liệu để xét mốc (Penn xác nhận 2026-12-07): điều kiện bắt buộc (hết sức, leo dốc, GPS) thiếu số liệu thì không dùng mốc; điều kiện gắn cờ (nhiệt, giấc ngủ, gym chân) thiếu số liệu thì vẫn dùng nhưng gắn cờ.
 
 ### 2.2 Điều kiện để một buổi test hoặc race được dùng làm mốc
-- Là buổi hết sức: RPE từ 9/10, hoặc nhịp tim trung bình nửa sau bài từ 90% HRmax.
+- Là buổi hết sức: RPE từ 9/10, hoặc nhịp tim trung bình nửa sau bài từ 90% HRmax. **Quy tắc app** (T11, Penn duyệt 2026-12-11): khi buổi chạy đã lưu không có RPE và không tính được tỉ lệ nhịp tim nửa sau, Penn xác nhận đó là bài hết sức cũng được tính là bằng chứng. Có RPE dưới 9/10 hoặc tỉ lệ nhịp tim dưới 90% thì xác nhận không thay được bằng chứng đó.
 - Nhiệt độ không quá 28°C. Nóng hơn thì vẫn dùng được (thời gian thật, không hiệu chỉnh, mục 3.3) nhưng bị gắn cờ `HOT`. Trên 32°C thì không dùng làm mốc (`TOO_HOT`): mốc chạy trong nóng như vậy kém đại diện cho sức thật. Cả hai ngưỡng là **quy tắc app** (28°C theo spec ban đầu; 32°C Penn duyệt 2026-12-07, giữ lại 2026-12-08), không có nghiên cứu làm nguồn.
 - Tổng leo dốc dưới 30 m cho mỗi 5 km.
 - GPS ổn định, hoặc quãng đường đã được đo chuẩn.
@@ -252,7 +252,7 @@ Chạy sau mỗi lần tạo plan, sửa plan, nhận đề xuất từ AI và �
 
 - Bộ kiểm tra tính lại mọi con số từ plan và snapshot, không tin các cờ bộ sinh tự ghi.
 - **Bài nặng** (V06, V07): buổi có đoạn T, I, test hết sức, M hoặc HM, hoặc chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. **Race** cũng tính là mốc nặng cho V07.
-- **V01** kiểm từng nhóm dòng ở mục 1.1 (race, lịch sử tập, mốc, nhịp tim, lịch sống, gym, chấn thương, PAR-Q+) với trạng thái có / thiếu / quá hạn; nhóm không được báo coi là thiếu. Thiếu dự báo nhiệt vẫn đạt (mục 1.1, mục tiêu ghi `RACE_FORECAST_UNKNOWN`), dự báo báo quá hạn thì không đạt. Khi chưa kiểm được dữ liệu thì V01 không đạt.
+- **V01** kiểm từng nhóm dòng ở mục 1.1 (race, lịch sử tập, mốc, nhịp tim, lịch sống, gym, chấn thương, PAR-Q+) với trạng thái có / thiếu / quá hạn; nhóm không được báo coi là thiếu. Dự báo nhiệt thiếu hoặc quá hạn đều không chặn: giao diện hiện "Cần cập nhật", mục tiêu ghi `RACE_FORECAST_UNKNOWN` và `HEAT_NOT_APPLIED` (mục 1.1, 3.5; T11, Penn duyệt 2026-12-11). V01 xét theo nhánh: nhánh chờ mốc (`benchmark_pending`) và chỉ chạy E (`easy_only`) không đòi mốc; PAR-Q+ có câu "Có" thì không đòi HRmax hoặc LTHR, vẫn đòi nhịp tim nghỉ. Khi chưa kiểm được dữ liệu thì V01 không đạt.
 - **V13:** plan lưu bằng phiên bản engine khác bản hiện tại thì không đạt (`ENGINE_VERSION_CHANGED`), giao diện gợi ý tạo lại plan.
 - **V04** dùng km quy đổi đủ tuần, cửa sổ đầu lấy mốc V03 làm tròn xuống tới mét (mục 4.1). Tuần không có ngày rảnh nào dùng km mục tiêu quy đổi đủ tuần do bộ sinh ghi. **V09** giữ 40–59% khối lượng so với mốc taper của mục 4.1; chưa có tuần thường nào trước taper thì mốc taper là mốc V03. **V14:** đoạn T hoặc I không có số mét thì không đạt. **V12** dùng trần của mục 3.4 với số tuần chất lượng không vượt số tuần thường của plan.
 - Hai mục Cảnh báo của mục 4 (tuần hồi phục; chạy dài) chưa có mã V.

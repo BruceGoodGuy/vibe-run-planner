@@ -1,8 +1,8 @@
 {
-  "engineVersion": 8,
+  "engineVersion": 9,
   "id": "s1",
   "plan": {
-    "engineVersion": 8,
+    "engineVersion": 9,
     "status": "benchmark_pending",
     "advisory": "REGENERATE_AFTER_TEST",
     "avgWeeklyKm": 12,
@@ -2359,7 +2359,7 @@
     }
   },
   "check": {
-    "engineVersion": 8,
+    "engineVersion": 9,
     "results": [
       {
         "code": "V01",
@@ -2565,10 +2565,10 @@
           "app-rule"
         ],
         "unit": "version",
-        "actual": 8,
+        "actual": 9,
         "threshold": {
-          "min": 8,
-          "max": 8
+          "min": 9,
+          "max": 9
         },
         "violations": []
       },
