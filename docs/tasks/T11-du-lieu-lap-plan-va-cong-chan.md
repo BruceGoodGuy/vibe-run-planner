@@ -71,3 +71,9 @@ Codex lập plan và code, Claude review. Chia 3 lượt, mỗi lượt Claude r
 - Màn dữ liệu hiển thị trạng thái, nguồn, hạn và cách bổ sung theo DTO. Một UUID v4 trong bộ nhớ dùng chung cho đọc, lưu và xem nháp. Từ Hôm nay, mở lại màn dữ liệu tạo lượt mới. Crazy dùng lại lượt đó khi nhận yêu cầu bổ sung hồ sơ và đọc race đã lưu trước khi thử lại nháp.
 - Sửa chặn UI xác nhận buổi chạy hết sức. Repo tra mã nội bộ hoặc mã hoạt động intervals.icu đã đồng bộ, giới hạn theo chủ và hoạt động chạy đã diễn ra. Xác nhận vẫn lưu theo mã nội bộ để khớp dữ liệu đo. Test D1 kiểm cả hai mã và cô lập chủ.
 - So với mẫu, trạng thái intervals.icu thay ô nhập khoá Garmin. Màn dữ liệu hiện số liệu thật có trong DTO và xác nhận đau theo từng vị trí trên thang 0–10. Bảy câu PAR-Q+ được diễn giải theo [biểu mẫu 2023](https://eparmedx.com/wp-content/uploads/2022/12/ParQ-Plus-Jan-2023-Image-File.pdf).
+
+### Sửa sau review
+
+- Trong `ENV=test`, route nháp dùng nguồn fixture. Integration test D1 là nơi kiểm cổng 409 thật.
+- Đồng bộ lần đầu T09 chỉ lùi 84 ngày. Tuần cũ nhất có thể thiếu ngày, và phép tìm HRmax 12 tháng chỉ xét dữ liệu đã đồng bộ. Hai giới hạn này để task sau xử lý.
+- Số đêm HRV hiện được đếm trên toàn bộ dữ liệu đã đồng bộ. HRV là mục không bắt buộc.
