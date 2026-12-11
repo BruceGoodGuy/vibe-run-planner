@@ -15,6 +15,7 @@
     "test": "vitest run --project unit --project ui --project worker --project scripts",
     "test:golden": "vitest run --project golden",
     "golden:update": "node scripts/golden-update.mjs",
+    "fit:anonymize": "node packages/adapters/scripts/anonymize-fit.mjs",
     "test:e2e": "playwright test",
     "check": "pnpm -s harness:check && pnpm -s check:binary && pnpm -s typecheck && pnpm -s lint && pnpm -s deps:check && pnpm -s test && pnpm -s test:golden && pnpm -s check:build",
     "check:binary": "node scripts/check-binary-size.mjs",

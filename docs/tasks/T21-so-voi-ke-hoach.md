@@ -30,3 +30,8 @@ Mỗi buổi chạy được chấm theo tiêu chí đo được của bài kế
 
 ## Ghi chú
 _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Ghi từ T10 (2026-12-11)
+- `ActivityDetail` (T10) không gắn nhãn rep. Bài workout của Penn trên Garmin ghi mọi bước là `active`, kể cả bước chạy hồi theo thời gian, nên chỉ từ file thì không phân biệt được. T21 nhận rep bằng cách ghép `steps` (lap đã gộp theo `wktStepIndex`) với các bước của buổi trong kế hoạch.
+- File mẫu thật: `packages/test-fixtures/fit/interval.fit` (khởi động, 9 bước xen kẽ nhanh/hồi, thả lỏng), `km-steps.fit` (10 bước × 1 km).
+- Giới hạn của `steps`: khối "Repeat N × bước" không có bước nghỉ xen giữa bị gộp thành một bước, vì cùng `wktStepIndex`.

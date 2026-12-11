@@ -8,5 +8,5 @@
     "outDir": "dist"
   },
   "include": ["src"],
-  "references": [{ "path": "../contracts" }, { "path": "../domain" }]
+  "references": [{ "path": "../adapters" }, { "path": "../contracts" }, { "path": "../domain" }]
 }

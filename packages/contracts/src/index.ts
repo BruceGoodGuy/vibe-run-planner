@@ -1,5 +1,29 @@
 import './zod-config';
 
+export {
+  ActivityDetailSchema,
+  FIT_LAP_INTENSITIES,
+  FIT_MAX_MESSAGES,
+  FitActivitySchema,
+  FitLapSchema,
+  FitRecordSchema,
+  FitTimerEventSchema,
+  KmSplitSchema,
+  LAP_KINDS,
+  LapDetailSchema,
+  WorkoutStepDetailSchema,
+  type ActivityDetail,
+  type FitActivity,
+  type FitDecodeError,
+  type FitLap,
+  type FitLapIntensity,
+  type FitRecord,
+  type FitTimerEvent,
+  type KmSplit,
+  type LapDetail,
+  type LapKind,
+  type WorkoutStepDetail,
+} from './activity-detail';
 export { ApiErrorSchema, type ApiError } from './api-error';
 export {
   BenchmarkCandidateSchema,

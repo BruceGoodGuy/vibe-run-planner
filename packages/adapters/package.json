@@ -4,9 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "dependencies": {
+    "@garmin/fitsdk": "21.223.0",
     "@run-planner/contracts": "workspace:*",
     "@simplewebauthn/server": "^14.1.0"
   }

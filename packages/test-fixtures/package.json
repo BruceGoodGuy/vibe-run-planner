@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@run-planner/adapters": "workspace:*",
     "@run-planner/contracts": "workspace:*",
     "@run-planner/domain": "workspace:*"
   }

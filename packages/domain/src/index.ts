@@ -85,3 +85,4 @@ export {
   type HrZoneError,
   type HrZones,
 } from './zones/hr-zones';
+export { ACTIVITY_SPLIT_RULES, buildActivityDetail } from './activity/activity-detail';

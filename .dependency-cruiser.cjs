@@ -130,6 +130,28 @@ module.exports = {
       to: { path: '^packages/db/(src|dist)/testing\\.' },
     },
     {
+      name: 'fitsdk-only-in-adapters',
+      comment:
+        'Licence FIT cấm phân phối lại SDK: chỉ packages/adapters (chạy phía Worker) được import, không lọt vào bundle web.',
+      severity: 'error',
+      from: { pathNot: '^packages/adapters/' },
+      to: { path: '(^|/)node_modules/@garmin/fitsdk/' },
+    },
+    {
+      name: 'adapters-testing-only-in-tests',
+      comment:
+        'File FIT tổng hợp (`@run-planner/adapters/testing`) và công cụ ẩn danh FIT chỉ cho test và script chạy trên máy; kéo theo Encoder của fitsdk.',
+      severity: 'error',
+      from: {
+        pathNot: [
+          '\\.(test|spec)\\.tsx?$',
+          '^packages/adapters/src/(testing|fit/synthetic-fit|fit/anonymize-fit)\\.ts$',
+          '^packages/adapters/scripts/',
+        ],
+      },
+      to: { path: '^packages/adapters/src/(testing|fit/synthetic-fit|fit/anonymize-fit)\\.ts$' },
+    },
+    {
       name: 'vdot-formula-only-for-generator',
       comment:
         'Code chạy thật tra bảng hằng số; công thức (Math.exp/sqrt) và số liệu VDOT O2 chỉ cho script sinh bảng và test.',
