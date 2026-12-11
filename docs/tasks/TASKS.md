@@ -43,7 +43,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T37 | [CI kiểm dung lượng file nhị phân](T37-ci-kiem-dung-luong-nhi-phan.md) | M0 · Nền tảng | T36 | security | done |
 | T47 | [Harness để Codex làm trọn task](T47-harness-codex-lam-tron-task.md) | M0 · Nền tảng | T35, T36 | security | done |
 | T48 | [Test harness không ghi vào repo thật khi chạy trong git hook](T48-test-git-tach-repo-that.md) | M0 · Nền tảng | T34, T35 | security | done |
-| T49 | [Chặn `.dev.vars` lọt vào bản build](T49-chan-dev-vars-trong-ban-build.md) | M0 · Nền tảng | T05 | security | todo |
+| T49 | [Chặn `.dev.vars` lọt vào bản build](T49-chan-dev-vars-trong-ban-build.md) | M0 · Nền tảng | T05 | security | doing |
 | T50 | [Cache trình duyệt cho file tĩnh](T50-cache-trinh-duyet-file-tinh.md) | M7 · Hoàn thiện | T03, T05 | pwa security | review |
 
 ## Việc còn mở cần xác nhận trước khi code

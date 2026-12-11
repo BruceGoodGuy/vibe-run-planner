@@ -30,4 +30,8 @@ Phát sinh từ review bảo mật T15 (Penn duyệt tạo task 2026-12-10): plu
 - Unit test cho script kiểm build với thư mục `dist` giả
 
 ## Ghi chú
-_Agent điền khi làm._
+Plan duyệt 2026-12-11. Câu trả lời của Penn:
+1. Assert đỏ cả khi `dist/vibe_run_planner/` có `.dev.vars*` hoặc `.env*` (không chỉ `dist/client`): có.
+2. Phương án A: plugin Vite `apps/app/build/strip-dev-vars.ts` xoá bản chép khi build không phải `CLOUDFLARE_ENV=test` (e2e chạy `vite preview` cần bản chép giá trị test). Thêm `apps/app/build/**/*.test.ts` vào project `unit`.
+3. Kiểm tay: Penn cho tạo `.dev.vars` giả. Thực tế worktree chính đã có `apps/app/.dev.vars` thật nên không tạo file giả (sẽ ghi đè); chạy `pnpm check:build` rồi chỉ liệt kê tên file trong `dist/`, không đọc nội dung. File giả chỉ dùng trong unit test, ở thư mục tạm.
+4. Cảnh báo khi build `CLOUDFLARE_ENV=test` mà thiếu `.dev.vars.test`: để sau, ngoài phạm vi.
