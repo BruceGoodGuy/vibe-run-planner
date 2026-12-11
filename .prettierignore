@@ -9,6 +9,8 @@ README.md
 AGENTS.md
 .github/
 pnpm-lock.yaml
+# Golden JSON được sinh bằng engine và so từng byte.
+packages/test-fixtures/src/golden/expected/*.json
 **/worker-configuration.d.ts
 **/dist/
 **/.wrangler/

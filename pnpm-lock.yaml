@@ -310,7 +310,14 @@ importers:
         specifier: workspace:*
         version: link:../contracts
 
-  packages/test-fixtures: {}
+  packages/test-fixtures:
+    dependencies:
+      '@run-planner/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@run-planner/domain':
+        specifier: workspace:*
+        version: link:../domain
 
   packages/ui:
     dependencies:

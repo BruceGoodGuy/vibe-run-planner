@@ -1,5 +1,5 @@
 import { CrazyPlanSnapshotSchema } from '@run-planner/contracts';
-import { HALF_MARATHON_M } from '../../distances';
+import { HALF_MARATHON_M } from '@run-planner/domain';
 
 const benchmark = {
   date: '2026-12-19',

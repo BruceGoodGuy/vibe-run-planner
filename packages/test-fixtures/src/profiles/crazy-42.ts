@@ -1,5 +1,5 @@
 import { CrazyPlanSnapshotSchema } from '@run-planner/contracts';
-import { MARATHON_M } from '../../distances';
+import { MARATHON_M } from '@run-planner/domain';
 
 /** Full còn sáu tuần, đủ mốc hợp lệ nhưng chưa có chạy dài 24 km trong bốn tuần. */
 export const crazy42 = CrazyPlanSnapshotSchema.parse({

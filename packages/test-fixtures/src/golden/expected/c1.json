@@ -1,0 +1,550 @@
+{
+  "engineVersion": 8,
+  "id": "c1",
+  "plan": {
+    "engineVersion": 8,
+    "branch": "crazy",
+    "daysToRace": 7,
+    "avgWeeklyKm": 19,
+    "status": "easy_only",
+    "advisory": null,
+    "benchmark": {
+      "status": "none",
+      "flags": [
+        {
+          "code": "STALE",
+          "severity": "block",
+          "actual": "2026-11-01",
+          "threshold": "2026-11-02"
+        }
+      ],
+      "recommendedChoice": "retest"
+    },
+    "qualityWeeks": 0,
+    "goal": null,
+    "goalUnavailableReason": null,
+    "suggestedRaceDistanceM": null,
+    "blocks": [
+      {
+        "kind": "taper",
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-20"
+      },
+      {
+        "kind": "race",
+        "startDate": "2026-12-21",
+        "endDate": "2026-12-21"
+      }
+    ],
+    "weeks": [
+      {
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-20",
+        "partial": false,
+        "periods": [
+          {
+            "phase": "taper",
+            "startDate": "2026-12-14",
+            "endDate": "2026-12-20",
+            "volumeFraction": 0.5
+          }
+        ],
+        "recovery": false,
+        "fullWeekTargetM": 19000,
+        "fullWeekDistanceM": 9500,
+        "distanceM": 9500,
+        "qualityWeek": false,
+        "gym": [
+          {
+            "date": "2026-12-16",
+            "kind": "upper"
+          }
+        ],
+        "trace": {
+          "rules": [
+            "V04"
+          ]
+        },
+        "workouts": [
+          {
+            "date": "2026-12-15",
+            "phase": "taper",
+            "purpose": "aerobic_endurance",
+            "distanceM": 3325,
+            "hard": false,
+            "durationS": 2100,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 3325,
+                "durationS": 2100,
+                "target": {
+                  "method": "heart_rate",
+                  "zone": {
+                    "name": "Z1–Z2",
+                    "pctMin": null,
+                    "pctMax": 90,
+                    "minBpm": null,
+                    "maxBpm": 151,
+                    "condition": null
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "unpaced_easy_limit": {
+                "maxDurationS": 2100,
+                "evidence": "app_rule"
+              },
+              "pace_source": null,
+              "hr_source": {
+                "basis": "lthr",
+                "source": "friel-lthr",
+                "referenceBpm": 168,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "Z1–Z2",
+                      "pctMin": null,
+                      "pctMax": 90,
+                      "minBpm": null,
+                      "maxBpm": 151,
+                      "condition": null
+                    },
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 9500,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": null,
+                "nextHardHours": 144,
+                "previousLegGymHours": 192,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-17",
+            "phase": "taper",
+            "purpose": "aerobic_endurance",
+            "distanceM": 3325,
+            "hard": false,
+            "durationS": 2100,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 3325,
+                "durationS": 2100,
+                "target": {
+                  "method": "heart_rate",
+                  "zone": {
+                    "name": "Z1–Z2",
+                    "pctMin": null,
+                    "pctMax": 90,
+                    "minBpm": null,
+                    "maxBpm": 151,
+                    "condition": null
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "aerobic_endurance",
+              "unpaced_easy_limit": {
+                "maxDurationS": 2100,
+                "evidence": "app_rule"
+              },
+              "pace_source": null,
+              "hr_source": {
+                "basis": "lthr",
+                "source": "friel-lthr",
+                "referenceBpm": 168,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "Z1–Z2",
+                      "pctMin": null,
+                      "pctMax": 90,
+                      "minBpm": null,
+                      "maxBpm": 151,
+                      "condition": null
+                    },
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 9500,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": null,
+                "nextHardHours": 96,
+                "previousLegGymHours": 240,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          },
+          {
+            "date": "2026-12-20",
+            "phase": "taper",
+            "purpose": "long_endurance",
+            "distanceM": 2850,
+            "hard": false,
+            "durationS": 2100,
+            "segments": [
+              {
+                "zone": "E",
+                "distanceM": 2850,
+                "durationS": 2100,
+                "target": {
+                  "method": "heart_rate",
+                  "zone": {
+                    "name": "Z1–Z2",
+                    "pctMin": null,
+                    "pctMax": 90,
+                    "minBpm": null,
+                    "maxBpm": 151,
+                    "condition": null
+                  }
+                }
+              }
+            ],
+            "trace": {
+              "purpose": "long_endurance",
+              "pace_source": null,
+              "hr_source": {
+                "basis": "lthr",
+                "source": "friel-lthr",
+                "referenceBpm": 168,
+                "ranges": [
+                  {
+                    "zone": "E",
+                    "hr": {
+                      "name": "Z1–Z2",
+                      "pctMin": null,
+                      "pctMax": 90,
+                      "minBpm": null,
+                      "maxBpm": 151,
+                      "condition": null
+                    },
+                    "evidence": "app_rule"
+                  }
+                ]
+              },
+              "volume_rule": {
+                "weekDistanceM": 9500,
+                "quality": []
+              },
+              "placement": {
+                "previousHardHours": null,
+                "nextHardHours": 24,
+                "previousLegGymHours": 312,
+                "nextLegGymHours": null
+              },
+              "rules": [
+                "V05",
+                "V06",
+                "V09",
+                "V10",
+                "V11"
+              ],
+              "adjustments": []
+            }
+          }
+        ]
+      }
+    ],
+    "taper": {
+      "startDate": "2026-12-14",
+      "referenceWeekM": 19000,
+      "stages": [
+        {
+          "phase": "taper",
+          "startDate": "2026-12-14",
+          "endDate": "2026-12-20",
+          "volumeFraction": 0.5
+        }
+      ]
+    },
+    "race": {
+      "date": "2026-12-21",
+      "distanceM": 10000,
+      "notes": [
+        "STOP_HEAVY_LEG_GYM"
+      ]
+    }
+  },
+  "check": {
+    "engineVersion": 8,
+    "results": [
+      {
+        "code": "V01",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "items",
+        "actual": 8,
+        "threshold": {
+          "min": 8,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V02",
+        "status": "not_applicable",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": null,
+        "threshold": {
+          "min": 1,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V03",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "meters",
+        "actual": 19000,
+        "threshold": {
+          "min": 19000,
+          "max": 19000
+        },
+        "violations": []
+      },
+      {
+        "code": "V04",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "research",
+        "sources": [
+          "nielsen-2014"
+        ],
+        "unit": "ratio",
+        "actual": 0.75,
+        "threshold": {
+          "min": null,
+          "max": 1.3
+        },
+        "violations": []
+      },
+      {
+        "code": "V05",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "research",
+        "sources": [
+          "stoggl-sperlich-2015"
+        ],
+        "unit": "percent",
+        "actual": 100,
+        "threshold": {
+          "min": 75,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V06",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "stoggl-sperlich-2015"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 3
+        },
+        "violations": []
+      },
+      {
+        "code": "V07",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "hours",
+        "actual": null,
+        "threshold": {
+          "min": 48,
+          "max": null
+        },
+        "violations": []
+      },
+      {
+        "code": "V08",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V09",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "research",
+        "sources": [
+          "bosquet-2007",
+          "wang-2023"
+        ],
+        "unit": "percent",
+        "actual": 50,
+        "threshold": {
+          "min": 40,
+          "max": 59
+        },
+        "violations": []
+      },
+      {
+        "code": "V10",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V11",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "daniels-gilbert-1979",
+          "daniels-running-formula",
+          "friel-2009"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V12",
+        "status": "not_applicable",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "seconds",
+        "actual": null,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V13",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "version",
+        "actual": 8,
+        "threshold": {
+          "min": 8,
+          "max": 8
+        },
+        "violations": []
+      },
+      {
+        "code": "V14",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "daniels-running-formula"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      },
+      {
+        "code": "V15",
+        "status": "pass",
+        "severity": "block",
+        "evidence": "app_rule",
+        "sources": [
+          "app-rule"
+        ],
+        "unit": "count",
+        "actual": 0,
+        "threshold": {
+          "min": null,
+          "max": 0
+        },
+        "violations": []
+      }
+    ],
+    "approvable": true
+  }
+}

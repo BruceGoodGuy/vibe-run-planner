@@ -1,18 +1,7 @@
-import {
-  CrazyPlanPreviewSchema,
-  RequiredDataCodeSchema,
-  type CrazyPlanSnapshot,
-} from '@run-planner/contracts';
+import type { CrazyPlanSnapshot } from '@run-planner/contracts';
+import { generateCrazyPlan } from '@run-planner/domain';
 import { describe, expect, it } from 'vitest';
-import { validatePlan } from '../validate/validate-plan';
-import { crazy7 } from './fixtures/crazy-7';
-import { crazy22, crazy22BeforeTest } from './fixtures/crazy-22';
-import { crazy42 } from './fixtures/crazy-42';
-import { generateCrazyPlan } from './generate-crazy-plan';
-
-const ready = {
-  requiredData: RequiredDataCodeSchema.options.map((code) => ({ code, status: 'ok' as const })),
-};
+import { crazy22, crazy22BeforeTest } from './profiles/crazy-22';
 
 function generated(snapshot: CrazyPlanSnapshot) {
   const result = generateCrazyPlan(snapshot);
@@ -20,23 +9,7 @@ function generated(snapshot: CrazyPlanSnapshot) {
   return result.value;
 }
 
-describe('golden Crazy mode', () => {
-  it.each([
-    ['7 ngày · 10K chỉ taper E', crazy7, 7],
-    ['22 ngày · HM sau test', crazy22, 22],
-    ['42 ngày · Full về đích', crazy42, 42],
-  ] as const)('%s', (_label, snapshot, days) => {
-    const first = generated(snapshot);
-    const second = generated(snapshot);
-    expect(first.daysToRace).toBe(days);
-    expect(CrazyPlanPreviewSchema.parse(first)).toEqual(first);
-    expect(
-      validatePlan(first, snapshot, ready).results.filter(({ status }) => status === 'fail'),
-    ).toEqual([]);
-    expect(JSON.stringify(second)).toBe(JSON.stringify(first));
-    expect(JSON.stringify(first, null, 2)).toMatchSnapshot();
-  });
-
+describe('lịch Crazy mode', () => {
   it('HM 10/01/2027 giữ khối test, hồi phục, tăng tải, taper và bài chính theo §4.1', () => {
     const before = generated(crazy22BeforeTest);
     const after = generated(crazy22);

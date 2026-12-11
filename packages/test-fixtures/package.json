@@ -5,5 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@run-planner/contracts": "workspace:*",
+    "@run-planner/domain": "workspace:*"
   }
 }
