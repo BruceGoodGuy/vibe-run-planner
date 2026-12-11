@@ -10,17 +10,17 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T04 | [CI/CD trên GitHub Actions](T04-ci-cd-tren-github-actions.md) | M0 · Nền tảng | T01 | security | done |
 | T05 | [Nền bảo mật cho Worker](T05-nen-bao-mat-cho-worker.md) | M0 · Nền tảng | T01 | security | done |
 | T06 | [Đăng nhập bằng passkey](T06-dang-nhap-bang-passkey.md) | M1 · Đăng nhập | T05, T08 | security | done |
-| T07 | [Mã khôi phục, Turnstile, nhật ký đăng nhập](T07-ma-khoi-phuc-turnstile-nhat-ky-dang-nhap.md) | M1 · Đăng nhập | T06 | security | review |
+| T07 | [Mã khôi phục, Turnstile, nhật ký đăng nhập](T07-ma-khoi-phuc-turnstile-nhat-ky-dang-nhap.md) | M1 · Đăng nhập | T06 | security | done |
 | T08 | [Schema D1 và repository](T08-schema-d1-va-repository.md) | M2 · Dữ liệu | T01 | — | done |
-| T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | doing |
+| T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | done |
 | T10 | [Đọc file FIT](T10-doc-file-fit.md) | M2 · Dữ liệu | T09 | security | todo |
 | T11 | [Dữ liệu lập plan và cổng chặn](T11-du-lieu-lap-plan-va-cong-chan.md) | M2 · Dữ liệu | T08, T09 | science | todo |
 | T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | done |
 | T13 | [Đặt mục tiêu ba mức](T13-dat-muc-tieu-ba-muc.md) | M3 · Engine | T12 | science | done |
 | T14 | [Sinh plan thường](T14-sinh-plan-thuong.md) | M3 · Engine | T12, T13 | science | done |
-| T15 | [Crazy mode](T15-crazy-mode.md) | M3 · Engine | T14 | science | review |
-| T16 | [Bộ kiểm tra V01–V15 và màn Kiểm tra plan](T16-bo-kiem-tra-v01-v15-va-man-kiem-tra-plan.md) | M3 · Engine | T14 | science | review |
-| T17 | [Golden fixtures và test tất định](T17-golden-fixtures-va-test-tat-dinh.md) | M3 · Engine | T15, T16 | science | todo |
+| T15 | [Crazy mode](T15-crazy-mode.md) | M3 · Engine | T14 | science | done |
+| T16 | [Bộ kiểm tra V01–V15 và màn Kiểm tra plan](T16-bo-kiem-tra-v01-v15-va-man-kiem-tra-plan.md) | M3 · Engine | T14 | science | done |
+| T17 | [Golden fixtures và test tất định](T17-golden-fixtures-va-test-tat-dinh.md) | M3 · Engine | T15, T16 | science | doing |
 | T18 | [Đẩy bài lên intervals.icu](T18-day-bai-len-intervals-icu.md) | M4 · Đồng bộ | T14, T09 | security | todo |
 | T19 | [Đổi lịch tuần](T19-doi-lich-tuan.md) | M4 · Đồng bộ | T18, T16 | — | todo |
 | T20 | [Chỉ số sau buổi chạy](T20-chi-so-sau-buoi-chay.md) | M5 · Phân tích | T10, T12 | science | todo |
@@ -41,8 +41,8 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T35 | [Guard và quyền cho Codex](T35-guard-va-quyen-cho-codex.md) | M0 · Nền tảng | T34 | security | done |
 | T36 | [Siết harness sau review T33](T36-siet-harness-sau-t33.md) | M0 · Nền tảng | T35 | — | done |
 | T37 | [CI kiểm dung lượng file nhị phân](T37-ci-kiem-dung-luong-nhi-phan.md) | M0 · Nền tảng | T36 | security | done |
-| T47 | [Harness để Codex làm trọn task](T47-harness-codex-lam-tron-task.md) | M0 · Nền tảng | T35, T36 | security | todo |
-| T48 | [Test harness không ghi vào repo thật khi chạy trong git hook](T48-test-git-tach-repo-that.md) | M0 · Nền tảng | T34, T35 | security | review |
+| T47 | [Harness để Codex làm trọn task](T47-harness-codex-lam-tron-task.md) | M0 · Nền tảng | T35, T36 | security | done |
+| T48 | [Test harness không ghi vào repo thật khi chạy trong git hook](T48-test-git-tach-repo-that.md) | M0 · Nền tảng | T34, T35 | security | done |
 | T49 | [Chặn `.dev.vars` lọt vào bản build](T49-chan-dev-vars-trong-ban-build.md) | M0 · Nền tảng | T05 | security | todo |
 
 ## Việc còn mở cần xác nhận trước khi code

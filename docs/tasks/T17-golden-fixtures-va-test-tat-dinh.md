@@ -35,5 +35,21 @@ Khoá hành vi engine bằng 12 hồ sơ mẫu và test property.
 ## Ghi chú
 _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
 
+### Plan đã duyệt (Penn, 2026-12-11)
+Penn duyệt plan và cả 6 gợi ý; Codex code, Claude review PR. Không thư viện mới; cho phép thêm `@run-planner/domain`, `@run-planner/contracts` (`workspace:*`) vào `packages/test-fixtures` (đổi lockfile).
+
+- **12 hồ sơ** ở `packages/test-fixtures/src/profiles/*.ts` (có kiểu, parse bằng `PlanPreparationSnapshotSchema`/`CrazyPlanSnapshotSchema`), danh sách `GOLDEN_PROFILES: { id, kind: 'standard' | 'crazy', snapshot }[]`:
+  - S1 người mới (10K, ~12 km/tuần, không mốc → test 3K, §4.1); S2 30 km/tuần (10K, 70 ngày, mốc còn hạn, HRmax); S3 60 km/tuần (HM 12 tuần, LTHR, gym chân); S4 chấn thương = PAR-Q+ dương → `easy_only`; S5 marathon chạy dài nhất ≥ 24 km (§3.2), 16 tuần; S6 marathon thiếu chạy dài (< 24 km); S7 5K mốc quá hạn (43 ngày, §1.1) → test 5K.
+  - C1–C4: chuyển nguyên `packages/domain/src/plan/fixtures/crazy-{7,22,42}.ts` (crazy7, crazy22BeforeTest, crazy22, crazy42); C5 Crazy marathon finish-only (`CRAZY_MARATHON_FINISH_ONLY`, §4.2).
+  - Số đầu vào là dữ liệu test neo vào ngưỡng spec; plan kỳ vọng do engine v8 sinh ra trước khi refactor, không gõ tay.
+- **Golden JSON có version** (thay vitest snapshot, xoá `.snap` và `generate-crazy-plan.golden.test.ts`; bài kiểm HM 10/01/2027 chuyển sang test mới): `src/golden/render.ts` → `JSON.stringify({ engineVersion, id, plan, check }, null, 2) + '\n'`; `src/golden/expected/<id>.json`; `src/golden/compare.ts` hàm thuần `goldenVerdict({ storedVersion, engineVersion, storedText, freshText })` → `'match' | 'needs_version_bump' | 'needs_update'` (stored > engine cũng đỏ). `src/engine.golden.test.ts`: render 2 lần so byte, so file, `check.approvable`, không quy tắc Chặn nào fail, parse contracts. Đổi output giữ v8 → đỏ "Engine đổi output mà chưa tăng ENGINE_VERSION". `compare.test.ts` chứng minh tiêu chí nghiệm thu.
+- **`pnpm golden:update`** (`scripts/golden-update.mjs` + test project `scripts`, dùng `scripts/harness/git-env.mjs` nếu gọi tiến trình con): chạy project golden với `GOLDEN_OUT=<thư mục tạm>`, liệt kê hồ sơ đổi, từ chối (exit ≠ 0) khi đổi mà version chưa tăng, hỏi `y/N`; không TTY thì bắt buộc `--yes`, thiếu thì exit 1.
+- Bỏ `--passWithNoTests` khỏi `test:golden`.
+- **Refactor không đổi output** (golden trùng từng byte, `ENGINE_VERSION` giữ 8): `scheduleWeeks(params: ScheduleWeeksParams)`; `validatePlan(input: PlanUnderCheck, readiness)` với union `{ kind: 'standard', plan: StandardPlan, snapshot: PlanPreparationSnapshot } | { kind: 'crazy', plan: CrazyPlan, snapshot: CrazyPlanSnapshot }`, bỏ các chỗ `'branch' in plan` / `'benchmarkChoice' in snapshot`; sửa `apps/app/src/worker/modules/engine/service.ts` và `crazy-service.ts`.
+- **Property**: thêm so byte khi chạy 2 lần cho Crazy và `validatePlan` vào property test sẵn có.
+- **dependency-cruiser**: luật `domain-tests-restricted` (test domain chỉ import domain, contracts, test-fixtures, vitest, fast-check — Penn cho phép thêm contracts và fast-check), sửa comment `domain-is-pure`; test chứng minh test domain import `db` làm depcruise đỏ.
+- Docs: `docs/TESTING.md` (golden:update), `docs/ARCHITECTURE.md` (test-fixtures phụ thuộc domain/contracts).
+- Commit theo thứ tự: fixture+golden → `scheduleWeeks` → `validatePlan`+service → depcruise.
+
 ### Chuyển từ T01 (2026-12-06, Penn duyệt)
 - Siết `.dependency-cruiser.cjs`: hiện luật `domain-is-pure` bỏ qua mọi file test, nên `packages/domain/**/*.test.ts` import `db`/`adapters` vẫn qua. Thêm luật riêng cho test của domain: chỉ được import chính `domain`, `vitest` và `@run-planner/test-fixtures`. Sửa luôn comment "luật tất định cho test do ESLint lo" (sai: ESLint bỏ qua `*.test.ts` của domain). Có test chứng minh: một file test domain import `db` làm `pnpm check` đỏ.
