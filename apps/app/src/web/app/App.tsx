@@ -1,3 +1,4 @@
+import type { ProfilePatch } from '@run-planner/contracts';
 import {
   Button,
   Card,
@@ -19,7 +20,16 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
-import { CrazyFlow, PLAN_CHECK_PATH, PlanCheckScreen, isCrazyPath } from '../features/plans';
+import {
+  CrazyFlow,
+  PLAN_CHECK_PATH,
+  PlanCheckScreen,
+  crazyPaths,
+  isCrazyPath,
+  raceDistances,
+} from '../features/plans';
+import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
+import { PLAN_DATA_PATH } from '../lib/plan-attempt';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 
 const SECURITY_PATH = '/settings/security';
@@ -52,6 +62,7 @@ function usePath() {
     if (replace) window.history.replaceState(null, '', to);
     else window.history.pushState(null, '', to);
     setPath(to);
+    window.scrollTo(0, 0);
   }, []);
   return { path, navigate };
 }
@@ -69,6 +80,11 @@ async function loadView(): Promise<View> {
 export function App() {
   const { path, navigate } = usePath();
   const [view, setView] = useState<View>({ kind: 'loading' });
+  const [attemptId, setAttemptId] = useState(() => crypto.randomUUID());
+  const [checkFromData, setCheckFromData] = useState(false);
+  const [savedRace, setSavedRace] = useState<ProfilePatch['race']>();
+  const [crazyRace, setCrazyRace] =
+    useState<Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>>();
   const online = useOnline();
   const install = useInstall();
   const serviceWorker = useServiceWorker();
@@ -119,11 +135,16 @@ export function App() {
   }, [offlineView, refresh]);
 
   const signedIn = useCallback(() => {
-    if (path !== PLAN_CHECK_PATH && !isCrazyPath(path)) navigate('/');
+    if (![PLAN_CHECK_PATH, PLAN_DATA_PATH, ONBOARDING_PATH].includes(path) && !isCrazyPath(path))
+      navigate('/');
     void refresh();
   }, [navigate, path, refresh]);
 
   const signedOut = useCallback(() => {
+    setAttemptId(crypto.randomUUID());
+    setCheckFromData(false);
+    setSavedRace(undefined);
+    setCrazyRace(undefined);
     navigate('/');
     setView({ kind: 'signed-out' });
     void clearOfflineData();
@@ -146,7 +167,15 @@ export function App() {
   if (view.kind === 'loading') return <main aria-busy="true" />;
   const notices = <PwaNotices online={online} {...install} {...serviceWorker} />;
   if (view.kind === 'signed-out') {
-    if (path === '/setup') return <SetupScreen onSignedIn={signedIn} />;
+    if (path === '/setup')
+      return (
+        <SetupScreen
+          onSignedIn={() => {
+            navigate(ONBOARDING_PATH, true);
+            void refresh();
+          }}
+        />
+      );
     if (path === RECOVERY_PATH) {
       return <RecoveryScreen onBack={() => navigate('/')} onSignedIn={signedIn} />;
     }
@@ -156,9 +185,46 @@ export function App() {
       </LoginScreen>
     );
   }
+  if (view.kind === 'signed-in' && path === ONBOARDING_PATH) {
+    return <OnboardingScreen attemptId={attemptId} navigate={navigate} />;
+  }
+  if (view.kind === 'signed-in' && path === PLAN_DATA_PATH) {
+    return (
+      <PlanDataScreen
+        key={attemptId}
+        attemptId={attemptId}
+        proposedRace={crazyRace}
+        onSaveRace={(race) => {
+          setSavedRace(race);
+          if (crazyRace) {
+            setCrazyRace(
+              raceDistances.some(({ value }) => Number(value) === race.distanceM)
+                ? race
+                : undefined,
+            );
+          }
+        }}
+        onContinue={(race) => {
+          if (crazyRace && race) {
+            setSavedRace(race);
+            navigate(crazyPaths.setup);
+          } else {
+            setCheckFromData(true);
+            navigate(PLAN_CHECK_PATH);
+          }
+        }}
+        backHref={crazyRace ? crazyPaths.setup : '/'}
+        backLabel={crazyRace ? 'Crazy mode' : 'Hôm nay'}
+        onBackClick={onNavigationClick}
+      />
+    );
+  }
   if (view.kind === 'signed-in' && path === PLAN_CHECK_PATH) {
     return (
-      <PlanCheckScreen>
+      <PlanCheckScreen
+        attemptId={checkFromData ? attemptId : undefined}
+        backToData={checkFromData ? () => navigate(PLAN_DATA_PATH) : undefined}
+      >
         <PwaNotices
           online={online}
           {...install}
@@ -171,7 +237,17 @@ export function App() {
   }
   if (view.kind === 'signed-in' && isCrazyPath(path)) {
     return (
-      <CrazyFlow path={path} navigate={navigate} onBackClick={onNavigationClick}>
+      <CrazyFlow
+        path={path}
+        navigate={navigate}
+        onBackClick={onNavigationClick}
+        attemptId={attemptId}
+        savedRace={savedRace}
+        onCompleteProfile={(race) => {
+          setCrazyRace(race);
+          navigate(PLAN_DATA_PATH);
+        }}
+      >
         <PwaNotices
           online={online}
           {...install}
@@ -206,6 +282,20 @@ export function App() {
             ) : (
               <Card as="div">
                 <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
+                <Button
+                  href={PLAN_DATA_PATH}
+                  variant="secondary"
+                  onClick={(event) => {
+                    onNavigationClick(event);
+                    if (event.defaultPrevented) {
+                      setAttemptId(crypto.randomUUID());
+                      setSavedRace(undefined);
+                      setCrazyRace(undefined);
+                    }
+                  }}
+                >
+                  Dữ liệu lập plan
+                </Button>
                 <Button href={SECURITY_PATH} variant="secondary" onClick={onNavigationClick}>
                   Cài đặt bảo mật
                 </Button>

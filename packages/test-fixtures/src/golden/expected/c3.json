@@ -1,8 +1,8 @@
 {
-  "engineVersion": 8,
+  "engineVersion": 9,
   "id": "c3",
   "plan": {
-    "engineVersion": 8,
+    "engineVersion": 9,
     "branch": "crazy",
     "daysToRace": 22,
     "avgWeeklyKm": 38,
@@ -15,7 +15,7 @@
     },
     "qualityWeeks": 1,
     "goal": {
-      "engineVersion": 8,
+      "engineVersion": 9,
       "raceDistanceM": 21097.5,
       "daysToRace": 22,
       "steps": [
@@ -2106,7 +2106,7 @@
     }
   },
   "check": {
-    "engineVersion": 8,
+    "engineVersion": 9,
     "results": [
       {
         "code": "V01",
@@ -2312,10 +2312,10 @@
           "app-rule"
         ],
         "unit": "version",
-        "actual": 8,
+        "actual": 9,
         "threshold": {
-          "min": 8,
-          "max": 8
+          "min": 9,
+          "max": 9
         },
         "violations": []
       },

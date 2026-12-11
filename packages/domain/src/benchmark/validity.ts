@@ -8,6 +8,8 @@ export interface BenchmarkCandidate {
   readonly timeS: number;
   /** RPE cả buổi (0–10), từ check-in. */
   readonly rpe?: number;
+  /** Penn xác nhận activity đã lưu là bài hết sức (T11, câu trả lời 2). */
+  readonly effortConfirmedByPenn?: true;
   /** Nhịp tim trung bình nửa sau bài (bpm). */
   readonly secondHalfAvgHr?: number;
   /** HRmax ĐO ĐƯỢC (cao nhất trong 12 tháng ở bài hết sức). Không bao giờ là 220 − tuổi. */
@@ -116,7 +118,9 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
       ? c.secondHalfAvgHr / c.measuredHrMax
       : undefined;
   const hrOk = hrFraction !== undefined && hrFraction >= r.minSecondHalfHrFraction;
-  if (!rpeOk && !hrOk) {
+  const confirmedWithoutEvidence =
+    c.rpe === undefined && hrFraction === undefined && c.effortConfirmedByPenn === true;
+  if (!rpeOk && !hrOk && !confirmedWithoutEvidence) {
     // Evidence cùng đơn vị (spec §11.4): có RPE thì so RPE, chỉ có HR thì so tỉ lệ HR.
     if (c.rpe === undefined && hrFraction !== undefined) {
       block('NOT_MAX_EFFORT', hrFraction, r.minSecondHalfHrFraction);

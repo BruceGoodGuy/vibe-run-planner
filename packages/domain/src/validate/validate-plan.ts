@@ -1,4 +1,5 @@
 import {
+  ProfileRequiredCodeSchema,
   RequiredDataCodeSchema,
   RULE_CODES,
   type CrazyPlanSnapshot,
@@ -6,6 +7,7 @@ import {
   type PlanCheck,
   type PlanPreparationSnapshot,
   type RequiredDataCode,
+  type ProfileRequiredItem,
   type RequiredDataItem,
   type RuleCode,
   type RuleResult,
@@ -26,6 +28,7 @@ import {
 import { distanceRules, STANDARD_PLAN_RULES as rules } from '../plan/plan-calendar';
 import { averageWeeklyKm, weekdayIndex } from '../plan/standard-plan';
 import type { Purpose, StandardWorkout, Zone } from '../plan/workouts';
+import { waivedReadinessItem } from '../profile/readiness';
 import { trainingPaces, type PaceRange, type TrainingPaces } from '../vdot/training-paces';
 import { timeAtVdot, vdotFromPerformance } from '../vdot/vdot';
 import { VDOT_MIN } from '../vdot/vdot-table';
@@ -33,11 +36,10 @@ import { hrZones, type HrZone, type HrZones } from '../zones/hr-zones';
 import { deepEqual } from './deep-equal';
 import { VALIDATOR_RULES } from './rule-meta';
 
-/** Dữ liệu bên ngoài plan mà validator cần. T11 cung cấp danh sách V01 thật. */
-export interface PlanReadiness {
-  /** `null` khi chưa kiểm được dữ liệu bắt buộc (chưa có T11): V01 không đạt. */
-  readonly requiredData: readonly RequiredDataItem[] | null;
-}
+/** Theo từng mục T11 hoặc theo nhóm từ các adapter V01 hiện có. */
+export type PlanReadiness =
+  | { readonly requiredItems: readonly Pick<ProfileRequiredItem, 'code' | 'status'>[] }
+  | { readonly requiredData: readonly RequiredDataItem[] | null };
 
 export type PlanUnderCheck =
   | {
@@ -167,30 +169,55 @@ function context(input: PlanUnderCheck, readiness: PlanReadiness): Context {
   };
 }
 
-/**
- * Nhóm bắt buộc của V01 (spec §1.1). Thiếu dự báo nhiệt vẫn sinh được plan (§1.1, mục tiêu ghi
- * `RACE_FORECAST_UNKNOWN`), nên dự báo nhiệt chỉ chặn khi được báo là quá hạn.
- */
-const REQUIRED_DATA: readonly RequiredDataCode[] = RequiredDataCodeSchema.options.filter(
+/** Spec §1.1 và T11, câu trả lời 5: nhiệt ngày race luôn nằm ngoài cổng. */
+const LEGACY_REQUIRED_DATA = RequiredDataCodeSchema.options.filter(
   (code) => code !== 'race_forecast',
 );
 
-function v01({ readiness }: Context): Outcome {
-  const items = readiness.requiredData;
-  const threshold = min(REQUIRED_DATA.length);
+/** DTO PlanCheck vẫn dùng mã nhóm. DTO hồ sơ T11 báo chi tiết đến từng mục. */
+const PROFILE_V01_GROUPS = {
+  race: 'race',
+  weekly_km: 'training_history',
+  weekly_run_count: 'training_history',
+  longest_run: 'training_history',
+  benchmark: 'benchmark',
+  heart_rate: 'heart_rate',
+  resting_hr: 'heart_rate',
+  availability: 'availability',
+  gym: 'gym',
+  pain: 'injury',
+  injury: 'injury',
+  par_q: 'par_q',
+} as const satisfies Record<ProfileRequiredItem['code'], RequiredDataCode>;
+
+function v01({ plan, snapshot, readiness }: Context): Outcome {
+  const codes =
+    'requiredItems' in readiness
+      ? ProfileRequiredCodeSchema.options.map((code) => ({ code, item: PROFILE_V01_GROUPS[code] }))
+      : LEGACY_REQUIRED_DATA.map((code) => ({ code, item: code }));
+  const items = 'requiredItems' in readiness ? readiness.requiredItems : readiness.requiredData;
+  const threshold = min(codes.length);
   if (items === null) {
     return { actual: null, threshold, violations: [violation('REQUIRED_DATA_UNCHECKED')] };
   }
   const status = new Map(items.map(({ code, status }) => [code, status]));
   const violations: RuleViolation[] = [];
-  for (const code of RequiredDataCodeSchema.options) {
-    const value = status.get(code) ?? (REQUIRED_DATA.includes(code) ? 'missing' : 'ok');
-    if (value === 'expired') violations.push(violation('DATA_EXPIRED', {}, { item: code }));
-    else if (value === 'missing' && REQUIRED_DATA.includes(code))
-      violations.push(violation('DATA_MISSING', {}, { item: code }));
+  const reported = new Set<string>();
+  let actual = codes.length;
+  const branch =
+    plan.status === 'benchmark_pending' || plan.status === 'easy_only' ? plan.status : 'full';
+  for (const { code, item } of codes) {
+    if (waivedReadinessItem(code, branch, snapshot.parQPositive)) continue;
+    const value = status.get(code) ?? 'missing';
+    if (value === 'ok') continue;
+    actual--;
+    const reason = value === 'expired' ? 'DATA_EXPIRED' : 'DATA_MISSING';
+    const key = `${reason}:${item}`;
+    if (reported.has(key)) continue;
+    reported.add(key);
+    violations.push(violation(reason, {}, { item }));
   }
-  const missingRequired = violations.filter(({ item }) => item !== 'race_forecast').length;
-  return { actual: REQUIRED_DATA.length - missingRequired, threshold, violations };
+  return { actual, threshold, violations };
 }
 
 function v02({ kind, plan, snapshot, workouts }: Context): Outcome {

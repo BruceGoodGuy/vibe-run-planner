@@ -23,7 +23,7 @@ export const RULE_CODES = [
 export const RuleCodeSchema = z.enum(RULE_CODES);
 export type RuleCode = z.infer<typeof RuleCodeSchema>;
 
-/** Nhóm dữ liệu bắt buộc theo các dòng của spec §1.1. T11 chốt nguồn và hạn dùng thật. */
+/** Nhóm dữ liệu của adapter V01 cũ. T11 trả trạng thái theo từng mục hồ sơ. */
 export const RequiredDataCodeSchema = z.enum([
   'race',
   'race_forecast',

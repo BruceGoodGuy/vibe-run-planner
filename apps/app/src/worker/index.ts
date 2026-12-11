@@ -28,6 +28,7 @@ import {
 } from './modules/auth';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
+import { createProfileService, profileRoutes, type ProfileServiceFor } from './modules/profile';
 import { syncRoutes } from './modules/sync';
 import {
   testCrazyPreviewSources,
@@ -69,6 +70,8 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
     const repos = reposFor(c);
     return { lookup: repos.authLookup, forUser: (userId) => repos.forUser(userId) };
   };
+  const profileFor: ProfileServiceFor = (c, userId) =>
+    createProfileService(reposFor(c).forUser(userId).planProfile, deps.clock);
   const serviceFor = (c: Context<AppEnv>) => {
     const { recovery, mail, mode } = c.var.config;
     return createAuthService({
@@ -114,17 +117,22 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   app.route('/api/health', healthRoutes({ version }));
   app.route('/api/auth', authRoutes({ serviceFor }));
   app.route('/api/account', accountRoutes({ serviceFor }));
+  app.route('/api/profile', profileRoutes(profileFor));
   app.route(
     '/api/sync',
     syncRoutes((c, userId) => reposFor(c).forUser(userId).syncState),
   );
   app.route(
     '/api/plan-check',
-    planCheckRoutes((c) => (c.var.config.mode === 'test' ? testPlanCheckSources : null)),
+    planCheckRoutes((c, userId) =>
+      c.var.config.mode === 'test' ? testPlanCheckSources : profileFor(c, userId),
+    ),
   );
   app.route(
     '/api/plans/crazy',
-    crazyPreviewRoutes((c) => (c.var.config.mode === 'test' ? testCrazyPreviewSources : null)),
+    crazyPreviewRoutes((c, userId) =>
+      c.var.config.mode === 'test' ? testCrazyPreviewSources : profileFor(c, userId),
+    ),
   );
   app.route('/api/__test__', testSupportRoutes({ serviceFor }));
 

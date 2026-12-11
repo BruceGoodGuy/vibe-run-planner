@@ -14,6 +14,8 @@ export const BenchmarkCandidateSchema = z.strictObject({
     .positive()
     .max(7 * 24 * 3600),
   rpe: z.number().min(0).max(10).optional(),
+  /** Chỉ gắn sau khi đối chiếu xác nhận của Penn với activity đã lưu (T11). */
+  effortConfirmedByPenn: z.literal(true).optional(),
   secondHalfAvgHr: z.number().min(1).max(300).optional(),
   measuredHrMax: z.number().min(1).max(300).optional(),
   temperatureC: z.number().min(-60).max(60).optional(),
@@ -23,6 +25,8 @@ export const BenchmarkCandidateSchema = z.strictObject({
   sleepHoursNightBefore: z.number().min(0).max(24).optional(),
   legGymWithin48h: z.boolean().optional(),
 });
+
+export const PerformanceSchema = BenchmarkCandidateSchema.pick({ distanceM: true, timeS: true });
 
 export type BenchmarkCandidateDto = z.infer<typeof BenchmarkCandidateSchema>;
 

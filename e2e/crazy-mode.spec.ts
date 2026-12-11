@@ -160,13 +160,15 @@ test.describe('Crazy mode', () => {
   });
 
   test('giữ màn nhập race khi nguồn dữ liệu lập plan chưa có', async ({ page }) => {
-    await page.route(`**${PREVIEW_API}`, (route) =>
-      route.fulfill({
-        status: 409,
-        json: {
-          error: { code: 'plan_inputs_unavailable', message: 'Chưa có dữ liệu để lập plan.' },
-        },
-      }),
+    await page.route(
+      (url) => url.pathname === PREVIEW_API,
+      (route) =>
+        route.fulfill({
+          status: 409,
+          json: {
+            error: { code: 'plan_inputs_unavailable', message: 'Chưa có dữ liệu để lập plan.' },
+          },
+        }),
     );
     await page.goto(SETUP_PAGE);
     await page.getByLabel('Ngày race').fill(RACE_DATE);

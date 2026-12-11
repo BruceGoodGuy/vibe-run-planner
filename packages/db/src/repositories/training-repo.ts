@@ -29,6 +29,7 @@ import {
   type RepoDeps,
 } from '../client';
 import { activities, healthDaily, laps, profileItems, syncState } from '../schema';
+import { userPlanProfileRepo } from './plan-profile-repo';
 
 type ActivityRow = typeof activities.$inferSelect;
 type LapRow = typeof laps.$inferSelect;
@@ -162,6 +163,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
   }
 
   return {
+    planProfile: userPlanProfileRepo(db, deps, userId),
     profile: {
       async upsert(item: Omit<ProfileItemRecord, 'recordedAt'>): Promise<ProfileItemRecord> {
         const row = {

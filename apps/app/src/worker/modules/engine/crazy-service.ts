@@ -2,7 +2,6 @@ import {
   CrazyPlanSnapshotSchema,
   CrazyPreviewResponseSchema,
   PlanPreparationInputSchema,
-  RequiredDataItemSchema,
   err,
   ok,
   type CrazyPreviewRequest,
@@ -23,6 +22,7 @@ import {
   type CrazyPlanError,
 } from '@run-planner/domain';
 import type { PlanCheckSources } from './ports';
+import { readValidationReadiness } from './service';
 
 type PreviewError =
   | 'plan_inputs_unavailable'
@@ -94,17 +94,12 @@ export async function previewCrazyPlan(
     return err(generationErrors[plan.error.code] ?? 'plan_generation_failed');
   }
 
-  const readiness = RequiredDataItemSchema.array()
-    .nullable()
-    .safeParse(await sources.loadReadiness(userId, input.today));
-  if (!readiness.success) return err('plan_inputs_unavailable');
+  const readiness = await readValidationReadiness(sources, userId, input.today);
+  if (!readiness.ok) return readiness;
   const candidate = input.benchmark;
   const preview = CrazyPreviewResponseSchema.safeParse({
     plan: plan.value,
-    check: validatePlan(
-      { kind: 'crazy', plan: plan.value, snapshot: input },
-      { requiredData: readiness.data },
-    ),
+    check: validatePlan({ kind: 'crazy', plan: plan.value, snapshot: input }, readiness.value),
     setup: {
       today: input.today,
       limits,

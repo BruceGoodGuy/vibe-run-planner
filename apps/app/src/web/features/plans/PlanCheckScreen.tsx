@@ -9,6 +9,7 @@ import {
   formatNumberVi,
 } from '@run-planner/ui';
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { PLAN_DATA_PATH, withPlanAttempt } from '../../lib/plan-attempt';
 import { RuleRow } from './RuleRow';
 import { formatPlanKm } from './format';
 
@@ -25,9 +26,12 @@ type LoadingState =
   | { readonly status: 'failed'; readonly message: string }
   | { readonly status: 'ready'; readonly draft: PlanCheckDraft };
 
-async function loadDraft(signal: AbortSignal): Promise<LoadingState> {
+async function loadDraft(signal: AbortSignal, attemptId?: string): Promise<LoadingState> {
   try {
-    const response = await fetch('/api/plan-check/draft', { signal, credentials: 'same-origin' });
+    const response = await fetch(withPlanAttempt('/api/plan-check/draft', attemptId), {
+      signal,
+      credentials: 'same-origin',
+    });
     if (response.status === 409) {
       return {
         status: 'failed',
@@ -120,19 +124,45 @@ function PlanCheckResult({ check }: { readonly check: PlanCheckDraft['check'] })
   );
 }
 
-export function PlanCheckScreen({ children }: { readonly children?: ReactNode }) {
+export function PlanCheckScreen({
+  children,
+  attemptId,
+  backToData,
+}: {
+  children?: ReactNode;
+  attemptId?: string;
+  backToData?: () => void;
+}) {
   const [state, setState] = useState<LoadingState>({ status: 'loading' });
   useEffect(() => {
     const request = new AbortController();
-    void loadDraft(request.signal).then((draft) => {
+    void loadDraft(request.signal, attemptId).then((draft) => {
       if (!request.signal.aborted) setState(draft);
     });
     return () => request.abort();
-  }, []);
+  }, [attemptId]);
 
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-[640px] flex-col">
-      <StickyHeader backHref="/plans" backLabel="Plan" />
+      <StickyHeader
+        backHref={backToData ? PLAN_DATA_PATH : '/plans'}
+        backLabel={backToData ? 'Dữ liệu lập plan' : 'Plan'}
+        onBackClick={
+          backToData &&
+          ((event) => {
+            if (
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            backToData();
+          })
+        }
+      />
       <main className="flex grow flex-col gap-4 px-5 pt-5">
         <div>
           {state.status === 'ready' && (

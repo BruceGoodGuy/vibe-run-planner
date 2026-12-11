@@ -56,6 +56,7 @@ export {
   type StandardPlanPreparation,
   type TrainingWeek,
 } from './plan/standard-plan';
+export { evaluatePlanReadiness, type ReadinessClock } from './profile/readiness';
 export {
   isApprovable,
   isHardWorkout,

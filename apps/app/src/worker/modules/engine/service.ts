@@ -7,6 +7,7 @@ import {
   RequiredDataItemSchema,
   type PlanCheckDraft,
   type PlanPreparationSnapshot,
+  type LocalDate,
   type Result,
 } from '@run-planner/contracts';
 import {
@@ -107,17 +108,15 @@ export async function checkPlanDraft(
   });
   if (!snapshot.ok) return err('plan_inputs_unavailable');
 
-  const requiredData = RequiredDataItemSchema.array()
-    .nullable()
-    .safeParse(await sources.loadReadiness(userId, snapshot.value.today));
-  if (!requiredData.success) return err('plan_inputs_unavailable');
+  const readiness = await readValidationReadiness(sources, userId, snapshot.value.today);
+  if (!readiness.ok) return readiness;
   const plan = generateStandardPlan(snapshot.value);
   if (!plan.ok) return err('plan_generation_failed');
 
   const draft = PlanCheckDraftSchema.safeParse({
     check: validatePlan(
       { kind: 'standard', plan: plan.value, snapshot: snapshot.value },
-      { requiredData: requiredData.data },
+      readiness.value,
     ),
     plan: {
       distanceM: plan.value.race.distanceM,
@@ -125,4 +124,16 @@ export async function checkPlanDraft(
     },
   });
   return draft.success ? ok(draft.data) : err('plan_generation_failed');
+}
+
+export async function readValidationReadiness(
+  sources: PlanCheckSources,
+  userId: string,
+  today: LocalDate,
+) {
+  if ('requiredItems' in sources) return ok({ requiredItems: sources.requiredItems });
+  const data = RequiredDataItemSchema.array()
+    .nullable()
+    .safeParse(await sources.loadReadiness(userId, today));
+  return data.success ? ok({ requiredData: data.data }) : err('plan_inputs_unavailable' as const);
 }
