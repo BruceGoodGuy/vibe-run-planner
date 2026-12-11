@@ -222,16 +222,16 @@ describe('decodeFit · file hỏng hoặc không đúng loại', () => {
       name: 'HR',
       fields: {
         timestamp: at(i % 60),
-        filteredBpm: Array.from({ length: 8 }, () => 150),
+        // Khác nhịp tim của record (150): nếu bị gộp thì record sẽ đổi.
+        filteredBpm: Array.from({ length: 8 }, () => 99),
         eventTimestamp: Array.from({ length: 8 }, (_, k) => i * 10 + k * 5),
       },
     }));
-    const bytes = encode({ seconds: 60, extra });
-    // Không gộp thì chỉ vài chục ms; gộp sinh hàng triệu object, chậm hơn nhiều giây.
-    const started = Date.now();
-    const result = decodeFit(bytes);
+    const result = decodeFit(encode({ seconds: 60, extra }));
     expect(result.ok).toBe(true);
-    expect(Date.now() - started).toBeLessThan(1_000);
+    if (!result.ok) return;
+    expect(result.value.records).toHaveLength(61);
+    expect(result.value.records.every((r) => r.hr === 150)).toBe(true);
   });
 
   it('quá trần số message thì dừng giải mã', () => {

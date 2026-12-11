@@ -21,7 +21,7 @@ Từ file FIT có được lap, pace, nhịp tim, cadence từng km và từng r
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] File FIT mẫu ra đúng số km, pace, nhịp tim như Garmin Connect hiển thị (sai số làm tròn)
+- [ ] File FIT mẫu ra đúng số km, pace, nhịp tim như Garmin Connect hiển thị (sai số làm tròn). Đối chiếu bằng bảng Strava, Penn chấp nhận 2026-12-11
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer`
 
@@ -77,3 +77,4 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - **Quyết định (Penn, 2026-12-11, trả lời "ok" cho đề xuất):**
   - Rep theo hướng (a): T10 không gắn nhãn rep. `lap.kind` lấy thẳng theo `intensity` (`active` gồm cả rep và bước chạy hồi). `steps` gộp các lap liền nhau cùng `wktStepIndex`. Nhận rep là việc của T21, bằng cách so với kế hoạch.
   - Chấp nhận đối chiếu với Strava thay cho Garmin Connect cho tiêu chí nghiệm thu đầu tiên.
+- Gộp bước: khối "Repeat N × bước" không có bước nghỉ xen giữa sẽ bị gộp thành một bước, vì Garmin dùng lại cùng `wktStepIndex` và `lapTrigger` không tách được. Hai bài của Penn không gặp trường hợp này (đã ghi cho T21).

@@ -49,4 +49,5 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
 - [ ] Cú pháp workout text của intervals.icu (T18)
+- [ ] Lên gói Workers Paid trước khi nối giải mã FIT vào cron (T10 đo 23–36 ms CPU, gói Free trần 10 ms; T20)
 - [x] Nhà cung cấp email cho thông báo dùng mã khôi phục (T07): Resend

@@ -83,6 +83,14 @@ describe('file FIT thật so với Strava', () => {
     expect(steps[2]).toMatchObject({ kind: 'active', durationS: 120 });
   });
 
+  it('bài km-steps: mỗi bước trùng một lap, lap cuối sau khi hết bài không thuộc bước nào', () => {
+    const { steps, laps } = detailOf('km-steps.fit');
+    expect(laps).toHaveLength(11);
+    expect(steps.map((s) => [s.stepIndex, s.lapIndices])).toEqual(
+      Array.from({ length: 10 }, (_, i) => [i, [i]]),
+    );
+  });
+
   it('tóm tắt buổi lấy thẳng số của session', () => {
     const { summary } = detailOf('km-steps.fit');
     expect(Math.floor(summary.distanceM / 10) / 100).toBe(10.29);

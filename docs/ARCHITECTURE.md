@@ -56,7 +56,7 @@ web/features ──► contracts, ui
 worker/routes ──► service ──► domain, contracts
                        └──► ports (interface) ◄── db, adapters (cài đặt)
 domain ──► contracts (CHỈ có vậy)
-test-fixtures ──► domain, contracts
+test-fixtures ──► domain, contracts (test đọc file FIT thật: thêm adapters)
 ```
 
 **Được kiểm tự động bằng `dependency-cruiser`** (`pnpm check`):
@@ -70,7 +70,7 @@ test-fixtures ──► domain, contracts
 | `adapters` không import `domain` | Adapter chỉ chuyển đổi dữ liệu, không chứa nghiệp vụ |
 | Không có vòng phụ thuộc | |
 
-`packages/test-fixtures` dùng contracts để parse hồ sơ và dùng domain để sinh plan kỳ vọng. Chỉ test dùng package này.
+`packages/test-fixtures` dùng contracts để parse hồ sơ và dùng domain để sinh plan kỳ vọng. Test đối chiếu file FIT thật (T10) dùng thêm bộ giải mã của adapters. Chỉ test dùng package này.
 
 **Ports & adapters:** service chỉ biết interface, ví dụ `ActivitySource`, `WorkoutSink`, `InsightWriter`, `WeatherSource`, `Clock`, `IdGenerator`. Phần cài đặt nằm ở `adapters/` và `db/`, gắn vào service ở `worker/index.ts` (composition root). Test dùng bản giả (fake) cho các port.
 
