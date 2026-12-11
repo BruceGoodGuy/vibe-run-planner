@@ -68,3 +68,9 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
   - Giờ UTC trong ngày được giữ nguyên trong file mẫu (Penn đã chấp nhận).
   - `durationValue` của bước bài có thể là ngưỡng HR.
 - Trong file Garmin của Penn, đọc ở chế độ thô, `timestamp` của session, lap và activity đều bằng `startTime` (file gốc vốn vậy, không phải lỗi ẩn danh). `decodeFit` lấy thời lượng từ `totalElapsedTime`; chỉ dùng `session.timestamp` khi thiếu trường này.
+- Đối chiếu số đo: Penn gửi bảng Laps chụp từ **Strava**, không phải Garmin Connect. Cả 30 lap của 2 file khớp sau khi làm tròn theo cách Strava (`packages/test-fixtures/src/fit/real-fit.test.ts`):
+  - quãng đường cắt bỏ phần lẻ;
+  - thời gian làm tròn tới giây;
+  - pace tính từ thời gian đã làm tròn;
+  - HR lệch tối đa 1 bpm.
+  Giao diện sau này nên hiện theo cùng cách này để khớp số Penn quen xem.
