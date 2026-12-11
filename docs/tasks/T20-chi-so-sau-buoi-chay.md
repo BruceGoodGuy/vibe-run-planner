@@ -20,6 +20,8 @@ Tính đủ bộ chỉ số có công thức cho mỗi buổi chạy.
 - Không có
 
 ## Tiêu chí nghiệm thu
+Đổi phạm vi (Claude duyệt thay Penn ngày 2026-12-12): Ví dụ Test 5K dùng thời gian đo 21:18 và cờ `HOT` theo spec §2.2, §3.3 thay cho 20:53 trên canvas.
+
 - [ ] Ví dụ Test 5K 15/12 trên canvas ra đúng 405, 20:53, 172 so với 176
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer` và `science-checker`
@@ -29,3 +31,23 @@ Tính đủ bộ chỉ số có công thức cho mỗi buổi chạy.
 
 ## Ghi chú
 _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+### Claude duyệt thay Penn ngày 2026-12-12 (Penn uỷ quyền)
+
+1. Tải 405 lấy từ đúng 45 phút. Test 5K giữ 21:18 và cờ `HOT`. Bỏ phép quy đổi nhiệt 2%.
+2. Dùng timer toàn buổi, giữ giây lẻ. Thiếu timer FIT thì lấy `durationS` và ghi rõ thời gian do nguồn đồng bộ cung cấp. Drift và vùng HR tính khi có dữ liệu, không đặt ngưỡng độ phủ. Trả số giây quan sát và thiếu (từng nửa với drift), gắn `HR_COVERAGE_PARTIAL` khi thiếu. Nửa nào thiếu toàn bộ HR hoặc thiếu quãng đường thì trả `insufficient_data`.
+3. Drift dùng `q = tốc độ / HRtb` và `100 × (1 − q₂/q₁)`. Số dương biểu thị hiệu suất giảm. M/T chồng lấn, ngoài vùng và thiếu HR là ba nhóm riêng. Tổng các nhóm bằng timer.
+4. Truyền pace đích, lấy cả hai biên ±5 s/km. HR của mỗi buổi là trung bình km split theo trọng số quãng đường. Cần ít nhất 4 buổi trong 56 ngày trước ngày của buổi, mỗi buổi một giá trị. Dùng độ lệch chuẩn mẫu (n−1). Nếu |Δ| < s thì chưa kết luận. Chỉ làm tròn khi hiển thị.
+5. Lịch sử lấy từ snapshot `ActivityMetricsV1` của các buổi trước, với km split tối giản gồm `distanceM`, `durationS`, `avgHr`. Không cần đọc bảng lap cho phép so sánh này. Không lưu chuỗi record thô hay GPS.
+
+#### Để Penn xem lại
+
+- 20:53 trên canvas trái spec §3.3. Test dùng thời gian đo 21:18.
+- Drift dùng tốc độ/HR. Spec §11.2 ghi “pace/nhịp tim”.
+- HR trung bình của buổi dùng trọng số quãng đường. Bốn split 1 km của canvas cho 171,5 bpm, hiển thị 172 bpm.
+- M/T chồng lấn là nhóm riêng để mỗi giây chỉ được tính một lần.
+
+#### Việc để lại
+
+- Nối giải mã FIT vào cron khi có Workers Paid.
+- Nhiệt độ buổi đã chạy chưa có nguồn đồng bộ.
