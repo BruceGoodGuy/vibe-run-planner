@@ -13,7 +13,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T07 | [Mã khôi phục, Turnstile, nhật ký đăng nhập](T07-ma-khoi-phuc-turnstile-nhat-ky-dang-nhap.md) | M1 · Đăng nhập | T06 | security | done |
 | T08 | [Schema D1 và repository](T08-schema-d1-va-repository.md) | M2 · Dữ liệu | T01 | — | done |
 | T09 | [Kéo dữ liệu Garmin theo lịch](T09-keo-du-lieu-garmin-theo-lich.md) | M2 · Dữ liệu | T08, T05 | security | done |
-| T10 | [Đọc file FIT](T10-doc-file-fit.md) | M2 · Dữ liệu | T09 | security | todo |
+| T10 | [Đọc file FIT](T10-doc-file-fit.md) | M2 · Dữ liệu | T09 | security | doing |
 | T11 | [Dữ liệu lập plan và cổng chặn](T11-du-lieu-lap-plan-va-cong-chan.md) | M2 · Dữ liệu | T08, T09 | science | todo |
 | T12 | [VDOT và vùng tập](T12-vdot-va-vung-tap.md) | M3 · Engine | T01 | science | done |
 | T13 | [Đặt mục tiêu ba mức](T13-dat-muc-tieu-ba-muc.md) | M3 · Engine | T12 | science | done |
@@ -43,8 +43,8 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T37 | [CI kiểm dung lượng file nhị phân](T37-ci-kiem-dung-luong-nhi-phan.md) | M0 · Nền tảng | T36 | security | done |
 | T47 | [Harness để Codex làm trọn task](T47-harness-codex-lam-tron-task.md) | M0 · Nền tảng | T35, T36 | security | done |
 | T48 | [Test harness không ghi vào repo thật khi chạy trong git hook](T48-test-git-tach-repo-that.md) | M0 · Nền tảng | T34, T35 | security | done |
-| T49 | [Chặn `.dev.vars` lọt vào bản build](T49-chan-dev-vars-trong-ban-build.md) | M0 · Nền tảng | T05 | security | review |
-| T50 | [Cache trình duyệt cho file tĩnh](T50-cache-trinh-duyet-file-tinh.md) | M7 · Hoàn thiện | T03, T05 | pwa security | review |
+| T49 | [Chặn `.dev.vars` lọt vào bản build](T49-chan-dev-vars-trong-ban-build.md) | M0 · Nền tảng | T05 | security | done |
+| T50 | [Cache trình duyệt cho file tĩnh](T50-cache-trinh-duyet-file-tinh.md) | M7 · Hoàn thiện | T03, T05 | pwa security | done |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
