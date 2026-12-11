@@ -63,3 +63,8 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - File thật của Penn: `interval.fit` (khởi động, 9 bước bài, thả lỏng) và `km-steps.fit` (bài 10 bước × 1 km), đã ẩn danh, dịch sang ngày 2030-01-07, giữ giờ UTC.
 - Đo trên Node, máy Penn, đã JIT: giải mã file thật mất 23–36 ms. Vượt trần 10 ms CPU của gói Free; theo hướng A thì cần lên gói Paid. Workerd không đo được vì đồng hồ đứng yên khi CPU chạy.
 - Bài của Penn ghi mọi bước là `active`, kể cả bước chạy hồi theo thời gian. Quy tắc rep theo `intensity` vì thế nhận nhầm bước hồi là rep. Ngoài ra auto-lap 1 km cắt một bước dài thành nhiều lap. _Chờ Penn chọn hướng._
+- Security review lần 2: **ĐẠT**. Còn các điểm Low:
+  - File 10 MiB dựng ác ý vẫn giữ khoảng 54 MB heap và mất khoảng 330 ms CPU. Khi nối vào cron (T20), đánh dấu file lỗi để không thử lại mãi.
+  - Giờ UTC trong ngày được giữ nguyên trong file mẫu (Penn đã chấp nhận).
+  - `durationValue` của bước bài có thể là ngưỡng HR.
+- Trong file Garmin của Penn, đọc ở chế độ thô, `timestamp` của session, lap và activity đều bằng `startTime` (file gốc vốn vậy, không phải lỗi ẩn danh). `decodeFit` lấy thời lượng từ `totalElapsedTime`; chỉ dùng `session.timestamp` khi thiếu trường này.
