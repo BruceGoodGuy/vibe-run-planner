@@ -144,6 +144,25 @@ describe('validatePlan', () => {
     ).toBe(false);
   });
 
+  it('V01: gộp vi phạm cùng mục và mã, vẫn đếm đủ 12 mục hồ sơ', () => {
+    const rule = result('V01', basePlan, base, {
+      requiredItems: ProfileRequiredCodeSchema.options.map((code) => ({
+        code,
+        status:
+          code === 'weekly_km' || code === 'weekly_run_count'
+            ? 'missing'
+            : code === 'longest_run'
+              ? 'expired'
+              : 'ok',
+      })),
+    });
+    expect(rule.actual).toBe(9);
+    expect(rule.violations.map(({ reason, item }) => ({ reason, item }))).toEqual([
+      { reason: 'DATA_MISSING', item: 'training_history' },
+      { reason: 'DATA_EXPIRED', item: 'training_history' },
+    ]);
+  });
+
   it.each(['missing', 'expired'] as const)('V01: xét trạng thái %s theo nhánh', (status) => {
     const pending = snapshotOf({ benchmark: null });
     const pendingPlan = planOf(pending);

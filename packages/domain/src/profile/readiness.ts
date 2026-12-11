@@ -52,6 +52,8 @@ function timed(now: string, source: Source, observedAt: string, hours?: number):
   const observedMs = Date.parse(observedAt);
   const nowMs = Date.parse(now);
   if (!Number.isFinite(nowMs)) throw new RangeError('evaluatePlanReadiness: now không hợp lệ');
+  if (!Number.isFinite(observedMs))
+    throw new RangeError('evaluatePlanReadiness: observedAt không hợp lệ');
   const expiry = hours === undefined ? null : observedMs + hours * HOUR_MS;
   const status =
     nowMs < observedMs ? 'missing' : expiry !== null && nowMs > expiry ? 'expired' : 'ok';
@@ -102,7 +104,7 @@ function hrReference(
     const confirmedOn = confirmations.get(activityId);
     const checkin = rpe !== undefined && rpe >= BENCHMARK_RULES.minRpe;
     // Spec §1.1, §2.2: khi tìm HRmax không lấy chính peak đang xét làm bằng chứng hết sức.
-    if (!checkin && (!confirmedOn || confirmedOn < measuredOn)) continue;
+    if (!checkin && (rpe !== undefined || !confirmedOn || confirmedOn < measuredOn)) continue;
     const evidence = dated(
       today,
       checkin ? 'garmin_checkin' : 'penn_confirmed',
@@ -145,7 +147,11 @@ function currentBenchmark(
 ): { evidence: Evidence; benchmark: PlanReadinessResult['benchmark'] } {
   if (!fact) return { evidence: missing, benchmark: null };
   const confirmedOn = confirmations.get(fact.activityId);
-  const confirmed = confirmedOn !== undefined && confirmedOn >= fact.candidate.date;
+  const confirmed =
+    confirmedOn !== undefined &&
+    confirmedOn >= fact.candidate.date &&
+    fact.candidate.rpe === undefined &&
+    (fact.candidate.secondHalfAvgHr === undefined || measuredHrMax === undefined);
   const benchmark = {
     ...fact.candidate,
     measuredHrMax,

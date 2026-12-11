@@ -118,7 +118,9 @@ export function checkBenchmarkValidity(c: BenchmarkCandidate, today: LocalDate):
       ? c.secondHalfAvgHr / c.measuredHrMax
       : undefined;
   const hrOk = hrFraction !== undefined && hrFraction >= r.minSecondHalfHrFraction;
-  if (!rpeOk && !hrOk && c.effortConfirmedByPenn !== true) {
+  const confirmedWithoutEvidence =
+    c.rpe === undefined && hrFraction === undefined && c.effortConfirmedByPenn === true;
+  if (!rpeOk && !hrOk && !confirmedWithoutEvidence) {
     // Evidence cùng đơn vị (spec §11.4): có RPE thì so RPE, chỉ có HR thì so tỉ lệ HR.
     if (c.rpe === undefined && hrFraction !== undefined) {
       block('NOT_MAX_EFFORT', hrFraction, r.minSecondHalfHrFraction);

@@ -59,6 +59,29 @@ const item = (evaluation: ReturnType<typeof evaluate>, code: string) =>
   evaluation.requiredItems.find((entry) => entry.code === code);
 
 describe('evaluatePlanReadiness', () => {
+  it('từ chối timestamp quan sát không hợp lệ, kể cả khi không có hạn dùng', () => {
+    expect(() =>
+      evaluate({
+        raceTemperature: {
+          raceDate: full.race!.date,
+          startTime: full.race!.startTime,
+          temperatureC: 25,
+          observedAt: 'invalid',
+          source: 'climate_average',
+        },
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it('không dùng peak có RPE 6 làm HRmax dù Penn xác nhận', () => {
+    const result = evaluate({
+      hrMaxMeasurements: [{ activityId: 'low-effort', measuredOn: clock.today, bpm: 200, rpe: 6 }],
+      effortConfirmations: [{ activityId: 'low-effort', confirmedOn: clock.today }],
+    });
+    expect(result.heartRate).toEqual({});
+    expect(item(result, 'heart_rate')?.status).toBe('missing');
+  });
+
   it('trả đủ 12 mục bắt buộc, 5 mục tuỳ chọn và trạng thái nhiệt riêng', () => {
     expect(ProfileFactsSchema.parse(full)).toEqual(full);
     const result = evaluate();

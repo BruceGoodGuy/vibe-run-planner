@@ -202,15 +202,22 @@ function v01({ plan, snapshot, readiness }: Context): Outcome {
   }
   const status = new Map(items.map(({ code, status }) => [code, status]));
   const violations: RuleViolation[] = [];
+  const reported = new Set<string>();
+  let actual = codes.length;
   const branch =
     plan.status === 'benchmark_pending' || plan.status === 'easy_only' ? plan.status : 'full';
   for (const { code, item } of codes) {
     if (waivedReadinessItem(code, branch, snapshot.parQPositive)) continue;
     const value = status.get(code) ?? 'missing';
-    if (value === 'expired') violations.push(violation('DATA_EXPIRED', {}, { item }));
-    if (value === 'missing') violations.push(violation('DATA_MISSING', {}, { item }));
+    if (value === 'ok') continue;
+    actual--;
+    const reason = value === 'expired' ? 'DATA_EXPIRED' : 'DATA_MISSING';
+    const key = `${reason}:${item}`;
+    if (reported.has(key)) continue;
+    reported.add(key);
+    violations.push(violation(reason, {}, { item }));
   }
-  return { actual: codes.length - violations.length, threshold, violations };
+  return { actual, threshold, violations };
 }
 
 function v02({ kind, plan, snapshot, workouts }: Context): Outcome {

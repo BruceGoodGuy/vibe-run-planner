@@ -30,6 +30,15 @@ describe('checkBenchmarkValidity', () => {
   });
 
   describe('hết sức (RPE ≥ 9 hoặc HR nửa sau ≥ 90% HRmax đo được)', () => {
+    it('chỉ dùng xác nhận của Penn khi thiếu cả RPE và tỉ lệ HR', () => {
+      const confirmed = { effortConfirmedByPenn: true } as const;
+      expect(codes({ ...confirmed, rpe: undefined })).toEqual([]);
+      expect(codes({ ...confirmed, rpe: 6 })).toEqual(['NOT_MAX_EFFORT']);
+      expect(
+        codes({ ...confirmed, rpe: undefined, secondHalfAvgHr: 170, measuredHrMax: 200 }),
+      ).toEqual(['NOT_MAX_EFFORT']);
+    });
+
     it('RPE đúng ngưỡng 9 thì đạt, 8 thì không', () => {
       expect(codes({ rpe: 9 })).toEqual([]);
       expect(check({ rpe: 8 })).toMatchObject({
