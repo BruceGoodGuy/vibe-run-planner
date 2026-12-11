@@ -133,7 +133,7 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   app.all('*', async (c) => {
     const res = await c.env.ASSETS.fetch(c.req.raw);
     const cacheControl = staticCacheControl(
-      new URL(c.req.url).pathname,
+      c.req.path,
       res.status,
       res.headers.get('Content-Type'),
     );

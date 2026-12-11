@@ -21,6 +21,8 @@ describe('staticCacheControl', () => {
     ['/fonts/font.woff2', 500, 'text/plain', 'no-cache'],
     ['/assets/app.js', 304, null, null],
     ['/sw.js', 304, 'text/javascript', null],
+    ['/api/assets/app.js', 200, 'application/json', null],
+    ['/api', 200, 'application/json', null],
   ])('%s (%i, %s) → %s', (pathname, status, contentType, expected) => {
     expect(staticCacheControl(pathname, status, contentType)).toBe(expected);
   });
