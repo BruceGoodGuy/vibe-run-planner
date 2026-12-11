@@ -41,6 +41,8 @@ Hiện mọi request đi qua Worker (`run_worker_first: true`) rồi `ASSETS.fet
 - E2E (`e2e/security/headers.spec.ts` hoặc spec mới) trên bản build, cả hai profile.
 
 ## Ghi chú
-_Agent điền khi làm._
-
 - Quyết định khi tạo task (Penn duyệt 2026-12-11): xét `Content-Type` chứ không chỉ đường dẫn, vì SPA fallback trả `index.html` mã 200 cho `/assets/...` không tồn tại; `sw.js` dùng `no-cache` (trình duyệt đã bỏ qua HTTP cache khi kiểm cập nhật service worker). Giao Codex (gpt-6.2-sol, effort medium).
+- Đường dẫn tĩnh ngoài các nhóm có TTL riêng (ví dụ `/favicon.ico`, `/robots.txt`) dùng `no-cache` để trình duyệt kiểm lại khi tên file có thể giữ nguyên qua các bản phát hành.
+- Quy tắc chạy tại nhánh gọi `ASSETS.fetch`, dùng pathname để query string không ảnh hưởng. Với 304, nhánh này giữ `Cache-Control` từ ASSETS, kể cả khi header vắng mặt. Middleware bảo mật vẫn gắn header như trên các response khác.
+- `pnpm check` xanh với 1.057 ca đạt, 1 skip có sẵn và 13 golden đạt. E2E iPhone đạt 106 ca với 3 skip có sẵn, desktop đạt 108 ca với 1 skip có sẵn. Mỗi lượt gồm 2 ca thiết lập đăng nhập. Rà soát bảo mật không có phát hiện.
+- `scripts/security-scan.sh` sạch, gồm 58 ca E2E bảo mật đạt.
