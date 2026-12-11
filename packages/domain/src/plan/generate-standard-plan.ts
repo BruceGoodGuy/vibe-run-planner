@@ -108,16 +108,16 @@ export function generateStandardPlan(
   const testDistanceM =
     parQPositive || pace ? 0 : avgWeeklyKm < rules.benchmarkShortBelowKm ? 3000 : 5000;
   const taper = taperStages(race.date, distance.taperDays);
-  const scheduled = scheduleWeeks(
+  const scheduled = scheduleWeeks({
     snapshot,
-    { weeks: planCalendar(snapshot, taper, parQPositive), taper },
+    layout: { weeks: planCalendar(snapshot, taper, parQPositive), taper },
     rules,
     pace,
     hr,
     baselineM,
-    distance.longMaxMinutes,
+    longMaxMinutes: distance.longMaxMinutes,
     testDistanceM,
-  );
+  });
   if (!scheduled.ok) return scheduled;
   const { weeks, referenceWeekM } = scheduled.value;
   if (weeks.every(({ workouts }) => workouts.length === 0))

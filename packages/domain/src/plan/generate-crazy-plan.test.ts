@@ -464,6 +464,7 @@ describe('mọi plan Crazy sinh ra qua V01–V15', () => {
                   : benchmark,
           });
           const result = generateCrazyPlan(snapshot);
+          expect(JSON.stringify(generateCrazyPlan(snapshot))).toBe(JSON.stringify(result));
           if (!result.ok) {
             expect(['TAPER_VOLUME_UNSCHEDULABLE', 'NO_TRAINING_VOLUME']).toContain(
               result.error.code,

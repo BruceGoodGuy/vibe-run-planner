@@ -169,9 +169,9 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
     scheduledTestDistanceM: 0 | 3000 | 5000,
     completedTest?: LocalDate,
   ) =>
-    scheduleWeeks(
+    scheduleWeeks({
       snapshot,
-      {
+      layout: {
         weeks: crazyCalendar(snapshot, taper),
         taper,
         crazy: { earliestTest, latestTest, ...(completedTest ? { completedTest } : {}) },
@@ -180,9 +180,9 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
       pace,
       hr,
       baselineM,
-      distance.longMaxMinutes,
-      scheduledTestDistanceM,
-    );
+      longMaxMinutes: distance.longMaxMinutes,
+      testDistanceM: scheduledTestDistanceM,
+    });
   const trial =
     !parQPositive &&
     branch === 'crazy' &&
