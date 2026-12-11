@@ -27,6 +27,7 @@ export {
 export { ApiErrorSchema, type ApiError } from './api-error';
 export {
   BenchmarkCandidateSchema,
+  PerformanceSchema,
   BenchmarkFlagCodeSchema,
   BenchmarkFlagSchema,
   type BenchmarkCandidateDto,
@@ -205,3 +206,30 @@ export {
   type SyncStateRecord,
   type UserRecord,
 } from './stored';
+export {
+  PlanReadinessResultSchema,
+  ProfileAvailabilitySchema,
+  ProfileDecisionSchema,
+  ProfileEffortConfirmationSchema,
+  ProfileFactsSchema,
+  ProfileGymSchema,
+  ProfileHrMaxMeasurementSchema,
+  ProfileInjuriesSchema,
+  ProfileItemStatusSchema,
+  ProfileLthrMeasurementSchema,
+  ProfileOptionalCodeSchema,
+  ProfileOptionalItemSchema,
+  ProfilePainSchema,
+  ProfileParQSchema,
+  ProfileRaceSchema,
+  ProfileRequiredCodeSchema,
+  ProfileRequiredItemSchema,
+  ProfileSourceSchema,
+  ProfileSupplementSchema,
+  ProfileTemperatureItemSchema,
+  type PlanReadinessResult,
+  type ProfileFacts,
+  type ProfileOptionalItem,
+  type ProfileRequiredItem,
+  type ProfileTemperatureItem,
+} from './profile';

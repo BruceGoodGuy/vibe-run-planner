@@ -1,0 +1,269 @@
+import { z } from 'zod';
+import { BenchmarkCandidateSchema, PerformanceSchema } from './benchmark';
+import { GoalInputSchema } from './goal';
+import { LocalDateSchema } from './local-date';
+import { RequiredDataItemSchema } from './plan-check';
+import { PlanPreparationInputSchema } from './plan';
+
+const {
+  availability,
+  longRunWeekday,
+  legGymWeekdays,
+  upperGymWeekdays,
+  weeklyKm,
+  longestRunKm,
+  heartRate,
+} = PlanPreparationInputSchema.shape;
+const { rpe, elevationGainM, temperatureC } = BenchmarkCandidateSchema.shape;
+const id = z.string().trim().min(1).max(128);
+const startTime = z.iso.time({ precision: -1 });
+const instant = z.iso.datetime();
+const observationDate = z.union([LocalDateSchema, instant]);
+const painScore = z.number().min(0).max(10);
+const painLocations = z.record(z.string().trim().min(1).max(80), painScore);
+
+export const ProfileSourceSchema = z.enum([
+  'penn',
+  'garmin',
+  'garmin_checkin',
+  'penn_confirmed',
+  'weather_forecast',
+  'climate_average',
+]);
+
+export const ProfileRaceSchema = GoalInputSchema.shape.race
+  .omit({ forecastTemperatureC: true })
+  .extend({
+    startTime,
+    elevationGainM: elevationGainM.unwrap(),
+    confirmedOn: LocalDateSchema,
+  });
+
+export const ProfileAvailabilitySchema = z
+  .strictObject({
+    days: availability,
+    longRunWeekday,
+    confirmedOn: LocalDateSchema,
+  })
+  .refine(({ days, longRunWeekday }) => days.some(({ weekday }) => weekday === longRunWeekday), {
+    path: ['longRunWeekday'],
+  });
+
+export const ProfileGymSchema = z.strictObject({
+  legWeekdays: legGymWeekdays,
+  upperWeekdays: upperGymWeekdays,
+  confirmedOn: LocalDateSchema,
+  source: z.enum(['penn', 'garmin']),
+});
+
+const attemptConfirmation = {
+  attemptId: id,
+  confirmedOn: LocalDateSchema,
+};
+
+export const ProfilePainSchema = z.strictObject({
+  ...attemptConfirmation,
+  /** Bảng rỗng là Penn xác nhận không đau. */
+  locations: painLocations,
+});
+
+export const ProfileInjuriesSchema = z.strictObject({
+  ...attemptConfirmation,
+  /** Danh sách Penn xác nhận cho sáu tháng gần đây. Có thể rỗng. */
+  entries: z.array(
+    z.strictObject({ date: LocalDateSchema, location: z.string().trim().min(1).max(80) }),
+  ),
+});
+
+export const ProfileParQSchema = z.strictObject({
+  version: z.literal('2023'),
+  confirmedOn: LocalDateSchema,
+  /** Bảy câu chung theo thứ tự biểu mẫu PAR-Q+ 2023; true ứng với Có. */
+  answers: z
+    .tuple([
+      z.boolean(),
+      z.boolean(),
+      z.boolean(),
+      z.boolean(),
+      z.boolean(),
+      z.boolean(),
+      z.boolean(),
+    ])
+    .readonly(),
+});
+
+export const ProfileHrMaxMeasurementSchema = z.strictObject({
+  activityId: id,
+  measuredOn: LocalDateSchema,
+  bpm: heartRate.shape.measuredHrMax.unwrap(),
+  rpe,
+});
+
+export const ProfileLthrMeasurementSchema = z.strictObject({
+  measuredOn: LocalDateSchema,
+  bpm: heartRate.shape.lthr.unwrap(),
+});
+
+export const ProfileEffortConfirmationSchema = z.strictObject({
+  activityId: id,
+  confirmedOn: LocalDateSchema,
+});
+
+export const ProfileFactsSchema = z.strictObject({
+  attemptId: id,
+  race: ProfileRaceSchema.optional(),
+  history: z
+    .strictObject({
+      syncedAt: instant,
+      weeklyKm: weeklyKm.optional(),
+      weeklyRunCount: z.array(z.int().nonnegative()).length(12).optional(),
+      longestRunKm: longestRunKm.optional(),
+    })
+    .optional(),
+  benchmark: z
+    .strictObject({
+      activityId: id,
+      candidate: BenchmarkCandidateSchema.omit({ effortConfirmedByPenn: true }),
+    })
+    .optional(),
+  hrMaxMeasurements: z.array(ProfileHrMaxMeasurementSchema).optional(),
+  lthr: ProfileLthrMeasurementSchema.optional(),
+  restingHr: z
+    .strictObject({ measuredOn: LocalDateSchema, bpm: z.int().min(1).max(300) })
+    .optional(),
+  effortConfirmations: z.array(ProfileEffortConfirmationSchema).optional(),
+  availability: ProfileAvailabilitySchema.optional(),
+  gym: ProfileGymSchema.optional(),
+  pain: ProfilePainSchema.optional(),
+  injuries: ProfileInjuriesSchema.optional(),
+  parQ: ProfileParQSchema.optional(),
+  raceTemperature: z
+    .strictObject({
+      raceDate: LocalDateSchema,
+      startTime,
+      temperatureC: temperatureC.unwrap(),
+      observedAt: instant,
+      source: z.enum(['weather_forecast', 'climate_average']),
+    })
+    .optional(),
+  nightHrv: z
+    .strictObject({ measuredOn: LocalDateSchema, nights: z.int().nonnegative() })
+    .optional(),
+  sleep: z
+    .strictObject({
+      measuredOn: LocalDateSchema,
+      durationS: z.int().nonnegative(),
+      score: z.number().min(0).max(100),
+    })
+    .optional(),
+  runCheckin: z
+    .strictObject({
+      measuredOn: LocalDateSchema,
+      rpe: rpe.unwrap(),
+      pain: painLocations,
+      legs: z.string().trim().min(1).max(80),
+    })
+    .optional(),
+  shoeDistance: z
+    .strictObject({ measuredOn: LocalDateSchema, km: z.number().nonnegative() })
+    .optional(),
+  personalBest: z
+    .strictObject({ measuredOn: LocalDateSchema, performance: PerformanceSchema })
+    .optional(),
+});
+
+export type ProfileFacts = z.infer<typeof ProfileFactsSchema>;
+
+export const ProfileRequiredCodeSchema = z.enum([
+  'race',
+  'weekly_km',
+  'weekly_run_count',
+  'longest_run',
+  'benchmark',
+  'heart_rate',
+  'resting_hr',
+  'availability',
+  'gym',
+  'pain',
+  'injury',
+  'par_q',
+]);
+
+export const ProfileOptionalCodeSchema = z.enum([
+  'night_hrv',
+  'sleep',
+  'run_checkin',
+  'shoe_distance',
+  'personal_best',
+]);
+
+export const ProfileItemStatusSchema = RequiredDataItemSchema.shape.status;
+export const ProfileDecisionSchema = z.enum(['blocked', 'ready', 'benchmark_pending', 'easy_only']);
+export const ProfileSupplementSchema = z.enum([
+  'enter_race',
+  'sync_garmin_history',
+  'record_benchmark',
+  'measure_hr_reference',
+  'sync_resting_hr',
+  'enter_availability',
+  'confirm_gym',
+  'confirm_pain',
+  'confirm_injuries',
+  'complete_par_q',
+  'sync_night_hrv',
+  'sync_sleep',
+  'add_run_checkin',
+  'enter_shoe_distance',
+  'enter_personal_best',
+  'refresh_race_temperature',
+]);
+
+const item = {
+  status: ProfileItemStatusSchema,
+  source: ProfileSourceSchema.nullable(),
+  observedAt: observationDate.nullable(),
+  /** Mốc cuối còn hạn. Ngày lịch gồm trọn ngày; timestamp so chính xác theo giờ. */
+  expiresAt: observationDate.nullable(),
+  supplement: ProfileSupplementSchema,
+};
+export const ProfileRequiredItemSchema = z.strictObject({
+  code: ProfileRequiredCodeSchema,
+  ...item,
+});
+export const ProfileOptionalItemSchema = z.strictObject({
+  code: ProfileOptionalCodeSchema,
+  ...item,
+});
+export const ProfileTemperatureItemSchema = z.strictObject({
+  code: z.literal('race_forecast'),
+  ...item,
+});
+export type ProfileRequiredItem = z.infer<typeof ProfileRequiredItemSchema>;
+export type ProfileOptionalItem = z.infer<typeof ProfileOptionalItemSchema>;
+export type ProfileTemperatureItem = z.infer<typeof ProfileTemperatureItemSchema>;
+
+export const PlanReadinessResultSchema = z.strictObject({
+  decision: ProfileDecisionSchema,
+  requiredItems: z
+    .array(ProfileRequiredItemSchema)
+    .length(ProfileRequiredCodeSchema.options.length)
+    .refine((items) => new Set(items.map(({ code }) => code)).size === items.length),
+  optionalItems: z
+    .array(ProfileOptionalItemSchema)
+    .length(ProfileOptionalCodeSchema.options.length)
+    .refine((items) => new Set(items.map(({ code }) => code)).size === items.length),
+  raceTemperature: ProfileTemperatureItemSchema,
+  /** Các giá trị còn dùng được để dựng snapshot cho engine. */
+  raceTemperatureC: temperatureC.unwrap().nullable(),
+  benchmark: BenchmarkCandidateSchema.nullable(),
+  heartRate,
+  advisory: z.literal('CONSULT_DOCTOR').nullable(),
+  easyIntensity: z
+    .discriminatedUnion('method', [
+      z.strictObject({ method: z.literal('heart_rate'), basis: z.enum(['lthr', 'hrmax']) }),
+      z.strictObject({ method: z.literal('rpe'), min: z.literal(2), max: z.literal(3) }),
+    ])
+    .nullable(),
+});
+
+export type PlanReadinessResult = z.infer<typeof PlanReadinessResultSchema>;
