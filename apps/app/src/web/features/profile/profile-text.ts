@@ -3,6 +3,7 @@ import type {
   ProfileRequiredItem,
   ProfileTemperatureItem,
 } from '@run-planner/contracts';
+import { formatPlanDate } from '../plans';
 
 type Item = ProfileRequiredItem | ProfileOptionalItem | ProfileTemperatureItem;
 
@@ -60,10 +61,13 @@ export const supplements: Record<Item['supplement'], string> = {
 };
 
 export function formatObservation(value: string) {
-  const date = new Date(value.length === 10 ? `${value}T00:00:00+07:00` : value);
+  if (value.length === 10) return formatPlanDate(value);
   return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short',
-    timeStyle: value.length === 10 ? undefined : 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
     timeZone: 'Asia/Ho_Chi_Minh',
-  }).format(date);
+  }).format(new Date(value));
 }

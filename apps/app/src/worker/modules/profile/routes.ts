@@ -22,8 +22,8 @@ export function profileRoutes(serviceFor: ProfileServiceFor) {
     const attempt = parseProfileAttempt(c);
     if (!attempt.success)
       return apiError(c, 400, 'invalid_attempt_id', 'Mã lượt lập plan không hợp lệ.');
-    const { readiness } = await serviceFor(c, session.userId).inspect(attempt.data);
-    return c.json(readiness);
+    const { readiness, saved } = await serviceFor(c, session.userId).inspect(attempt.data);
+    return c.json({ ...readiness, saved });
   });
 
   routes.patch(

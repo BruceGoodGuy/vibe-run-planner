@@ -15,6 +15,7 @@ import {
   formatNumberVi,
 } from '@run-planner/ui';
 import { useEffect, useId, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
+import { raceDistances } from '../plans';
 import { ProfileForm, type ProfileFormKind } from './ProfileForms';
 import { profileApi } from './api';
 import { formatObservation, itemNames, sources, supplements } from './profile-text';
@@ -40,6 +41,15 @@ const forms: Partial<Record<Item['code'], ProfileFormKind>> = {
   par_q: 'par_q',
 };
 
+const actionNames: Record<Item['code'], string> = {
+  ...itemNames,
+  race: 'cự ly, ngày giờ và tổng leo dốc',
+  availability: 'ngày chạy được, thời gian tối đa',
+  gym: 'lịch gym',
+  injury: 'chấn thương 6 tháng',
+  par_q: 'bảng câu hỏi sức khoẻ PAR-Q+',
+};
+
 const statuses = {
   ok: { label: 'Đủ', tone: 'good' },
   missing: { label: 'Thiếu', tone: 'err' },
@@ -53,8 +63,21 @@ const actions = {
   easy_only: 'Lập plan chạy nhẹ',
 } as const;
 
-function ItemRow({ item, value, form }: { item: Item; value?: string; form?: ReactNode }) {
-  const status = statuses[item.status];
+function ItemRow({
+  item,
+  value,
+  form,
+  optional,
+}: {
+  item: Item;
+  value?: string;
+  form?: ReactNode;
+  optional: boolean;
+}) {
+  const status =
+    optional && item.status === 'missing'
+      ? { label: 'Không bắt buộc', tone: 'neutral' as const }
+      : statuses[item.status];
   const details = [
     value,
     item.source && sources[item.source],
@@ -85,9 +108,21 @@ function ItemRow({ item, value, form }: { item: Item; value?: string; form?: Rea
   );
 }
 
+const raceKilometers = new Intl.NumberFormat('vi-VN', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+function formatRaceDistance(distanceM: number) {
+  return (
+    raceDistances.find(({ value }) => Number(value) === distanceM)?.label ??
+    `${raceKilometers.format(distanceM / 1000)} km`
+  );
+}
+
 function measurement(data: PlanReadinessResult, code: Item['code'], race?: ProfilePatch['race']) {
   if (code === 'race' && race) {
-    return `${formatNumberVi(race.distanceM / 1000, 3)} km · ${formatObservation(race.date)} · ${race.startTime} · ${formatNumberVi(race.elevationGainM)} m leo dốc`;
+    return `${formatRaceDistance(race.distanceM)} · ${formatObservation(race.date)} · ${race.startTime} · ${formatNumberVi(race.elevationGainM)} m leo dốc`;
   }
   if (code === 'race_forecast' && data.raceTemperatureC !== null) {
     return `${formatNumberVi(data.raceTemperatureC)} °C`;
@@ -98,13 +133,12 @@ function measurement(data: PlanReadinessResult, code: Item['code'], race?: Profi
     if (measuredHrMax !== undefined) return `HRmax ${formatNumberVi(measuredHrMax)} nhịp/phút`;
   }
   if (code === 'benchmark' && data.benchmark) {
-    return `${formatNumberVi(data.benchmark.distanceM / 1000, 3)} km`;
+    return formatRaceDistance(data.benchmark.distanceM);
   }
 }
 
 export function PlanDataScreen({
   attemptId,
-  race,
   proposedRace,
   onSaveRace,
   onContinue,
@@ -113,10 +147,9 @@ export function PlanDataScreen({
   onBackClick,
 }: {
   attemptId: string;
-  race?: ProfilePatch['race'];
   proposedRace?: Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>;
   onSaveRace: (race: NonNullable<ProfilePatch['race']>) => void;
-  onContinue: () => void;
+  onContinue: (race: ProfilePatch['race']) => void;
   backHref: string;
   backLabel: string;
   onBackClick: MouseEventHandler<HTMLAnchorElement>;
@@ -155,6 +188,7 @@ export function PlanDataScreen({
   }
 
   const data = result?.data;
+  const race = data?.saved.race;
   const raceNeedsSave = Boolean(
     proposedRace &&
     (proposedRace.date !== race?.date || proposedRace.distanceM !== race?.distanceM),
@@ -194,12 +228,12 @@ export function PlanDataScreen({
     return (
       <details open={raceNeedsSave && code === 'race' ? true : undefined}>
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-cobalt">
-          {items.get(code)?.status === 'ok' ? 'Cập nhật' : 'Bổ sung'}{' '}
-          {itemNames[code].toLocaleLowerCase('vi-VN')}
+          {items.get(code)?.status === 'ok' ? 'Cập nhật' : 'Bổ sung'} {actionNames[code]}
         </summary>
         <ProfileForm
           kind={kind}
-          race={raceNeedsSave ? proposedRace : race}
+          initialValues={data?.saved}
+          proposedRace={raceNeedsSave ? proposedRace : undefined}
           busy={busy}
           save={save}
         />
@@ -285,6 +319,7 @@ export function PlanDataScreen({
                         <ItemRow
                           key={code}
                           item={item}
+                          optional={data.optionalItems.some((optional) => optional.code === code)}
                           value={measurement(data, code, race)}
                           form={formFor(code)}
                         />
@@ -313,7 +348,7 @@ export function PlanDataScreen({
                 className="min-h-[52px] disabled:bg-subtle disabled:text-ink-2 disabled:opacity-100"
                 disabled={blocked || busy}
                 aria-describedby={blockerId}
-                onClick={onContinue}
+                onClick={() => onContinue(race)}
               >
                 {blocked
                   ? `Lập plan · còn thiếu ${formatNumberVi(blockers.length)} mục`

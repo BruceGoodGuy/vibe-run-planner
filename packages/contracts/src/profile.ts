@@ -20,7 +20,16 @@ const startTime = z.iso.time({ precision: -1 });
 const instant = z.iso.datetime();
 const observationDate = z.union([LocalDateSchema, instant]);
 const painScore = z.number().min(0).max(10);
-const painLocations = z.record(z.string().trim().min(1).max(80), painScore);
+const painLocations = z.preprocess(
+  (locations, context) => {
+    if (locations && typeof locations === 'object' && Object.keys(locations).length > 20) {
+      context.addIssue({ code: 'custom', message: 'Tối đa 20 vị trí đau.' });
+      return z.NEVER;
+    }
+    return locations;
+  },
+  z.record(z.string().trim().min(1).max(80), painScore),
+);
 
 export const ProfileSourceSchema = z.enum([
   'penn',
@@ -70,9 +79,9 @@ export const ProfilePainSchema = z.strictObject({
 export const ProfileInjuriesSchema = z.strictObject({
   ...attemptConfirmation,
   /** Danh sách Penn xác nhận cho sáu tháng gần đây. Có thể rỗng. */
-  entries: z.array(
-    z.strictObject({ date: LocalDateSchema, location: z.string().trim().min(1).max(80) }),
-  ),
+  entries: z
+    .array(z.strictObject({ date: LocalDateSchema, location: z.string().trim().min(1).max(80) }))
+    .max(20),
 });
 
 export const ProfileParQSchema = z.strictObject({
@@ -312,3 +321,15 @@ export const PlanReadinessResultSchema = z.strictObject({
 });
 
 export type PlanReadinessResult = z.infer<typeof PlanReadinessResultSchema>;
+
+const SavedProfileFormsSchema = PlanProfileItemsSchema.pick({
+  race: true,
+  availability: true,
+  gym: true,
+  parQ: true,
+});
+
+export const ProfilePlanDataSchema = PlanReadinessResultSchema.extend({
+  saved: SavedProfileFormsSchema,
+});
+export type ProfilePlanData = z.infer<typeof ProfilePlanDataSchema>;

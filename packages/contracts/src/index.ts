@@ -225,6 +225,7 @@ export {
   ProfilePainSchema,
   ProfileParQSchema,
   ProfilePatchSchema,
+  ProfilePlanDataSchema,
   ProfileRaceSchema,
   ProfileRequiredCodeSchema,
   ProfileRequiredItemSchema,
@@ -238,6 +239,7 @@ export {
   type ProfileFacts,
   type ProfileOptionalItem,
   type ProfilePatch,
+  type ProfilePlanData,
   type ProfileRequiredItem,
   type ProfileTemperatureItem,
 } from './profile';

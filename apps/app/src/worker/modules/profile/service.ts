@@ -7,6 +7,7 @@ import {
   type PlanPreparationInput,
   type ProfileFacts,
   type ProfilePatch,
+  type ProfilePlanData,
 } from '@run-planner/contracts';
 import { addDays, daysBetween, evaluatePlanReadiness } from '@run-planner/domain';
 import type { ProfileClock, ProfileRepo } from './ports';
@@ -82,7 +83,8 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
       nightHrv: training.nightHrv,
     };
     const readiness = evaluatePlanReadiness(facts, time);
-    const { race, availability, gym } = facts;
+    const { race, availability, gym, parQ } = facts;
+    const saved: ProfilePlanData['saved'] = { race, availability, gym, parQ };
     let inputs: PlanPreparationInput | null = null;
     if (
       readiness.decision !== 'blocked' &&
@@ -109,7 +111,7 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
         parQPositive: readiness.decision === 'easy_only',
       };
     }
-    return { readiness, inputs, today };
+    return { readiness, inputs, today, saved };
   }
 
   return {
@@ -142,7 +144,8 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
         'user',
         resolvedActivityId ? { activityId: resolvedActivityId, confirmedOn } : undefined,
       );
-      return ok((await inspect(attemptId, time)).readiness);
+      const { readiness, saved } = await inspect(attemptId, time);
+      return ok({ ...readiness, saved });
     },
   };
 }

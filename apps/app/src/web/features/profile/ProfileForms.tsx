@@ -1,10 +1,33 @@
-import { ProfilePatchSchema, type ProfilePatch } from '@run-planner/contracts';
+import {
+  ProfilePatchSchema,
+  type ProfilePatch,
+  type ProfilePlanData,
+} from '@run-planner/contracts';
 import { Button, Field, SelectField } from '@run-planner/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 export type ProfileFormKind =
   'race' | 'availability' | 'gym' | 'pain' | 'injury' | 'par_q' | 'effort';
 type SaveProfile = (patch: ProfilePatch) => Promise<string | undefined>;
+type SavedForms = ProfilePlanData['saved'];
+type ProposedRace = Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>;
+
+const raceDateError = 'Ngày race phải sau hôm nay.';
+const vietnamCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function raceDateHasPassed(date: string) {
+  if (!date) return false;
+  const parts = vietnamCalendar.formatToParts(new Date());
+  const today = ['year', 'month', 'day']
+    .map((type) => parts.find((part) => part.type === type)?.value)
+    .join('-');
+  return date <= today;
+}
 
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const dayNumbers = weekdays.map((_, index) => index + 1);
@@ -23,7 +46,13 @@ const parQQuestions = [
   'Bác sĩ từng yêu cầu bạn chỉ vận động dưới sự giám sát y tế chưa?',
 ] as const;
 
-function RaceFields({ race }: { race?: Partial<NonNullable<ProfilePatch['race']>> }) {
+function RaceFields({
+  race,
+  dateError,
+}: {
+  race?: Partial<NonNullable<ProfilePatch['race']>>;
+  dateError: boolean;
+}) {
   return (
     <>
       <Field
@@ -36,7 +65,14 @@ function RaceFields({ race }: { race?: Partial<NonNullable<ProfilePatch['race']>
         required
         defaultValue={race?.distanceM && race.distanceM / 1000}
       />
-      <Field label="Ngày race" name="date" type="date" required defaultValue={race?.date} />
+      <Field
+        label="Ngày race"
+        name="date"
+        type="date"
+        required
+        defaultValue={race?.date}
+        error={dateError && <span role="alert">{raceDateError}</span>}
+      />
       <Field
         label="Giờ xuất phát"
         name="startTime"
@@ -58,7 +94,7 @@ function RaceFields({ race }: { race?: Partial<NonNullable<ProfilePatch['race']>
   );
 }
 
-function AvailabilityFields() {
+function AvailabilityFields({ saved }: { saved?: SavedForms['availability'] }) {
   return (
     <>
       <p className="m-0 text-sm text-ink-2">Để trống những ngày bạn không thể chạy.</p>
@@ -72,10 +108,16 @@ function AvailabilityFields() {
             min="1"
             max={maxMinutes}
             inputMode="numeric"
+            defaultValue={saved?.days.find(({ weekday }) => weekday === index + 1)?.maxMinutes}
           />
         ))}
       </div>
-      <SelectField label="Ngày chạy dài" name="longRunWeekday" defaultValue="" required>
+      <SelectField
+        label="Ngày chạy dài"
+        name="longRunWeekday"
+        defaultValue={saved?.longRunWeekday ?? ''}
+        required
+      >
         <option value="" disabled>
           Chọn ngày
         </option>
@@ -89,13 +131,13 @@ function AvailabilityFields() {
   );
 }
 
-function GymFields() {
+function GymFields({ saved }: { saved?: SavedForms['gym'] }) {
   return (
     <>
       {[
-        { name: 'legs', title: 'Tập chân' },
-        { name: 'upper', title: 'Tập thân trên' },
-      ].map(({ name, title }) => (
+        { name: 'legs', title: 'Tập chân', selected: saved?.legWeekdays },
+        { name: 'upper', title: 'Tập thân trên', selected: saved?.upperWeekdays },
+      ].map(({ name, title, selected }) => (
         <fieldset className="m-0 min-w-0 rounded-xl border border-hairline p-3" key={name}>
           <legend className="px-1 text-sm font-semibold">{title}</legend>
           <div className="grid grid-cols-2 gap-x-2">
@@ -105,6 +147,7 @@ function GymFields() {
                   type="checkbox"
                   name={name}
                   value={index + 1}
+                  defaultChecked={selected?.some((weekday) => weekday === index + 1)}
                   className="size-5 accent-cobalt"
                 />
                 {day}
@@ -133,7 +176,9 @@ function HealthEntries({ kind }: { kind: 'pain' | 'injury' }) {
           key={id}
           className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-hairline p-3"
         >
-          <legend className="px-1 text-sm font-semibold">Vị trí {index + 1}</legend>
+          <legend className="px-1 text-sm font-semibold">
+            {pain ? 'Điểm đau' : 'Chấn thương'} {index + 1}
+          </legend>
           <Field label={`Vị trí ${index + 1}`} name="location" required maxLength={80} />
           {pain ? (
             <Field
@@ -176,7 +221,7 @@ function HealthEntries({ kind }: { kind: 'pain' | 'injury' }) {
   );
 }
 
-function ParQFields() {
+function ParQFields({ saved }: { saved?: SavedForms['parQ'] }) {
   return (
     <>
       <p className="m-0 text-sm text-ink-2">
@@ -194,7 +239,7 @@ function ParQFields() {
           key={question}
           label={`${index + 1}. ${question}`}
           name={`answer-${index}`}
-          defaultValue=""
+          defaultValue={saved ? (saved.answers[index] ? 'yes' : 'no') : ''}
           required
         >
           <option value="" disabled>
@@ -210,20 +255,22 @@ function ParQFields() {
 
 function fields(
   kind: ProfileFormKind,
-  race?: Partial<NonNullable<ProfilePatch['race']>>,
+  initialValues: SavedForms | undefined,
+  proposedRace: ProposedRace | undefined,
+  dateError: boolean,
 ): ReactNode {
   switch (kind) {
     case 'race':
-      return <RaceFields race={race} />;
+      return <RaceFields race={proposedRace ?? initialValues?.race} dateError={dateError} />;
     case 'availability':
-      return <AvailabilityFields />;
+      return <AvailabilityFields saved={initialValues?.availability} />;
     case 'gym':
-      return <GymFields />;
+      return <GymFields saved={initialValues?.gym} />;
     case 'pain':
     case 'injury':
       return <HealthEntries kind={kind} />;
     case 'par_q':
-      return <ParQFields />;
+      return <ParQFields saved={initialValues?.parQ} />;
     case 'effort':
       return (
         <Field
@@ -304,17 +351,20 @@ function readForm(kind: ProfileFormKind, data: FormData): unknown {
 
 export function ProfileForm({
   kind,
-  race,
+  initialValues,
+  proposedRace,
   busy,
   save,
 }: {
   kind: ProfileFormKind;
-  race?: Partial<NonNullable<ProfilePatch['race']>>;
+  initialValues?: SavedForms;
+  proposedRace?: ProposedRace;
   busy: boolean;
   save: SaveProfile;
 }) {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const dateError = error === raceDateError;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -336,6 +386,10 @@ export function ProfileForm({
       );
       return;
     }
+    if (parsed.data.race && raceDateHasPassed(parsed.data.race.date)) {
+      setError(raceDateError);
+      return;
+    }
     setError('');
     const failure = await save(parsed.data);
     if (failure) setError(failure);
@@ -346,17 +400,20 @@ export function ProfileForm({
     <form
       className="flex min-w-0 flex-col gap-3"
       onSubmit={(event) => void submit(event)}
-      onChange={() => {
+      onChange={(event) => {
         setSaved(false);
-        setError('');
+        const date = kind === 'race' && event.currentTarget.elements.namedItem('date');
+        setError(
+          date instanceof HTMLInputElement && raceDateHasPassed(date.value) ? raceDateError : '',
+        );
       }}
     >
-      {fields(kind, race)}
+      {fields(kind, initialValues, proposedRace, dateError)}
       <Button type="submit" variant="secondary" disabled={busy}>
         {kind === 'effort' ? 'Xác nhận buổi hết sức' : 'Lưu xác nhận'}
       </Button>
       <div aria-live="polite" className="-mt-3">
-        {error && <p className="mt-2 mb-0 text-sm font-semibold text-err">{error}</p>}
+        {error && !dateError && <p className="mt-2 mb-0 text-sm font-semibold text-err">{error}</p>}
         {saved && <p className="mt-2 mb-0 text-sm font-semibold text-good">Đã lưu.</p>}
       </div>
     </form>

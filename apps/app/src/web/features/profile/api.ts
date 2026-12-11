@@ -1,8 +1,4 @@
-import {
-  PlanReadinessResultSchema,
-  SyncStatusSchema,
-  type ProfilePatch,
-} from '@run-planner/contracts';
+import { ProfilePlanDataSchema, SyncStatusSchema, type ProfilePatch } from '@run-planner/contracts';
 import { withPlanAttempt } from '../../lib/plan-attempt';
 
 type ResponseSchema<T> = {
@@ -31,16 +27,12 @@ export const ONBOARDING_PATH = '/onboarding';
 
 export const profileApi = {
   get(attemptId: string, signal: AbortSignal) {
-    return request(
-      withPlanAttempt('/api/profile/plan-data', attemptId),
-      PlanReadinessResultSchema,
-      {
-        signal,
-      },
-    );
+    return request(withPlanAttempt('/api/profile/plan-data', attemptId), ProfilePlanDataSchema, {
+      signal,
+    });
   },
   save(attemptId: string, input: ProfilePatch) {
-    return request(withPlanAttempt('/api/profile', attemptId), PlanReadinessResultSchema, {
+    return request(withPlanAttempt('/api/profile', attemptId), ProfilePlanDataSchema, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),

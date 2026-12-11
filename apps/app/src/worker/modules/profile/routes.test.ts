@@ -3,7 +3,7 @@ import {
   LocalDateSchema,
   PlanCheckDraftSchema,
   PlanReadinessBlockedSchema,
-  PlanReadinessResultSchema,
+  ProfilePlanDataSchema,
   type NewActivity,
   type PlanReadinessResult,
 } from '@run-planner/contracts';
@@ -78,7 +78,7 @@ function patch(cookie: string, body: unknown, attemptId = attempt) {
 async function readiness(response: Response) {
   expect(response.status).toBe(200);
   expect(response.headers.get('Cache-Control')).toBe('no-store');
-  return PlanReadinessResultSchema.parse(await response.json());
+  return ProfilePlanDataSchema.parse(await response.json());
 }
 
 const item = (result: PlanReadinessResult, code: string) =>
@@ -148,9 +148,53 @@ describe('API dữ liệu lập plan trên D1', () => {
     expect(tooLarge.headers.get('Cache-Control')).toBe('no-store');
   });
 
+  it.each([
+    [
+      'điểm đau',
+      (count: number) => ({
+        pain: {
+          locations: Object.fromEntries(
+            Array.from({ length: count }, (_, i) => [`Vị trí ${i}`, 1]),
+          ),
+        },
+      }),
+    ],
+    [
+      'chấn thương',
+      (count: number) => ({
+        injuries: {
+          entries: Array.from({ length: count }, (_, i) => ({
+            date: '2026-12-20',
+            location: `Vị trí ${i}`,
+          })),
+        },
+      }),
+    ],
+  ] as const)('giới hạn tối đa 20 mục %s', async (_kind, body) => {
+    const { cookie } = await user();
+    expect((await patch(cookie, body(20))).status).toBe(200);
+    const excess = await patch(cookie, body(21));
+    expect(excess.status).toBe(400);
+    expect(await excess.json()).toMatchObject({ error: { code: 'invalid_body' } });
+  });
+
+  it('đếm khoá vị trí đau trước khi bỏ khoảng trắng', async () => {
+    const { cookie } = await user();
+    const locations = Object.fromEntries(
+      Array.from({ length: 21 }, (_, i) => [`Gối trái${' '.repeat(i)}`, 1]),
+    );
+    expect((await patch(cookie, { pain: { locations } })).status).toBe(400);
+  });
+
   it('ghi và đọc lại form đúng ngày địa phương, cô lập hai chủ, hết hạn theo lượt', async () => {
     const [a, b] = await Promise.all([user(), user()]);
     const saved = await readiness(await patch(a.cookie, form));
+    expect(saved.saved).toEqual({
+      race: { ...form.race, confirmedOn: '2026-12-21' },
+      availability: { ...form.availability, confirmedOn: '2026-12-21' },
+      gym: { ...form.gym, confirmedOn: '2026-12-21', source: 'penn' },
+      parQ: { ...form.parQ, confirmedOn: '2026-12-21' },
+    });
     for (const code of ['race', 'availability', 'gym', 'pain', 'injury', 'par_q']) {
       expect(item(saved, code)).toMatchObject({
         status: 'ok',
@@ -172,11 +216,13 @@ describe('API dữ liệu lập plan trên D1', () => {
       await request(planData, { cookie: b.cookie, attemptId: attempt }),
     );
     expect(otherOwner.requiredItems.every(({ status }) => status === 'missing')).toBe(true);
+    expect(otherOwner.saved).toEqual({});
     for (const attemptId of [nextAttempt, undefined]) {
       const another = await readiness(await request(planData, { cookie: a.cookie, attemptId }));
       expect(item(another, 'pain')?.status).toBe('expired');
       expect(item(another, 'injury')?.status).toBe('expired');
       expect(item(another, 'gym')?.status).toBe('ok');
+      expect(another.saved).toEqual(saved.saved);
     }
     const refreshed = await readiness(
       await patch(a.cookie, { pain: form.pain, injuries: form.injuries }, nextAttempt),

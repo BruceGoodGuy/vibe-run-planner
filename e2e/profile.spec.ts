@@ -1,10 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
-  PlanReadinessResultSchema,
+  LocalDateSchema,
   ProfileAttemptIdSchema,
   ProfilePatchSchema,
-  type PlanReadinessResult,
+  ProfilePlanDataSchema,
+  type ProfilePlanData,
   type ProfileRequiredItem,
 } from '../packages/contracts/src/index';
 import { signInForTest } from './helpers/auth';
@@ -16,14 +17,16 @@ const DATA_PAGE = '/plans/data';
 const when = '2026-12-17T00:00:00.000Z';
 
 type Scenario = {
-  decision: PlanReadinessResult['decision'];
+  decision: ProfilePlanData['decision'];
   status?: Partial<Record<ProfileRequiredItem['code'], ProfileRequiredItem['status']>>;
+  saved?: ProfilePlanData['saved'];
 };
 
-function fixture(base: PlanReadinessResult, scenario: Scenario) {
+function fixture(base: ProfilePlanData, scenario: Scenario) {
   const easy = scenario.decision === 'easy_only';
-  return PlanReadinessResultSchema.parse({
+  return ProfilePlanDataSchema.parse({
     ...base,
+    saved: scenario.saved ?? base.saved,
     decision: scenario.decision,
     requiredItems: base.requiredItems.map((item) => ({
       ...item,
@@ -39,7 +42,7 @@ async function mockReadiness(
   scenario: Scenario,
 ) {
   const attempts: string[] = [];
-  let base: PlanReadinessResult | undefined;
+  let base: ProfilePlanData | undefined;
   await page.route(
     (url) => url.pathname === DATA_API,
     async (route) => {
@@ -48,7 +51,7 @@ async function mockReadiness(
         headers: { ...route.request().headers(), cookie: `__Host-session=${sessionId}` },
       });
       expect(real.status()).toBe(200);
-      base = PlanReadinessResultSchema.parse(await real.json());
+      base = ProfilePlanDataSchema.parse(await real.json());
       await route.fulfill({ json: fixture(base, scenario) });
     },
   );
@@ -60,6 +63,32 @@ async function mockReadiness(
     },
   };
 }
+
+const savedForms: ProfilePlanData['saved'] = {
+  race: {
+    date: LocalDateSchema.parse('2027-01-06'),
+    distanceM: 21097.5,
+    startTime: '05:30',
+    elevationGainM: 42,
+    confirmedOn: LocalDateSchema.parse('2026-12-06'),
+  },
+  availability: {
+    days: [{ weekday: 2, maxMinutes: 75 }],
+    longRunWeekday: 2,
+    confirmedOn: LocalDateSchema.parse('2026-12-06'),
+  },
+  gym: {
+    legWeekdays: [3],
+    upperWeekdays: [2],
+    source: 'penn',
+    confirmedOn: LocalDateSchema.parse('2026-12-06'),
+  },
+  parQ: {
+    version: '2023',
+    answers: [true, false, false, false, false, false, false],
+    confirmedOn: LocalDateSchema.parse('2026-12-06'),
+  },
+};
 
 function attemptOf(url: string) {
   return ProfileAttemptIdSchema.parse(new URL(url).searchParams.get('attemptId'));
@@ -83,6 +112,42 @@ const profileTest = test.extend<{ sessionId: string }>({
     await use(sessionId);
   },
 });
+
+profileTest(
+  'điền sẵn hồ sơ đã lưu và báo ngay khi ngày race là hôm nay',
+  async ({ page, sessionId }) => {
+    await mockReadiness({ page, sessionId }, { decision: 'ready', saved: savedForms });
+    await page.goto(DATA_PAGE);
+    const race = readinessRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
+    await expect(race.getByText(/HM · 06\/01\/2027 · 05:30 · 42 m leo dốc/)).toBeVisible();
+    await expect(readinessRow(page, 'HRV ban đêm').getByText('Không bắt buộc')).toBeVisible();
+    await race.getByText('Cập nhật cự ly, ngày giờ và tổng leo dốc').click();
+    await expect(race.getByLabel('Cự ly race (km)')).toHaveValue('21.0975');
+    await expect(race.getByLabel('Ngày race')).toHaveValue('2027-01-06');
+    await expect(race.getByLabel('Giờ xuất phát')).toHaveValue('05:30');
+    await expect(race.getByLabel('Tổng leo dốc (m)')).toHaveValue('42');
+    await race.getByLabel('Ngày race').fill('2026-12-17');
+    await expect(race.getByText('Ngày race phải sau hôm nay.')).toBeVisible();
+    await expect(race.getByLabel('Ngày race')).toHaveAttribute('aria-invalid', 'true');
+    await race.getByLabel('Ngày race').fill('2026-12-18');
+    await expect(race.getByText('Ngày race phải sau hôm nay.')).toBeHidden();
+
+    const schedule = readinessRow(page, 'Ngày chạy được, thời gian tối đa');
+    await schedule.getByText('Cập nhật ngày chạy được, thời gian tối đa').click();
+    await expect(schedule.getByLabel('Thứ Ba (phút)')).toHaveValue('75');
+    await expect(schedule.getByLabel('Ngày chạy dài')).toHaveValue('2');
+    const gym = readinessRow(page, 'Lịch gym');
+    await gym.getByText('Cập nhật lịch gym').click();
+    await expect(gym.getByRole('group', { name: 'Tập chân' }).getByLabel('Thứ Tư')).toBeChecked();
+    await expect(
+      gym.getByRole('group', { name: 'Tập thân trên' }).getByLabel('Thứ Ba'),
+    ).toBeChecked();
+    const parQ = readinessRow(page, 'Bảng câu hỏi sức khoẻ PAR-Q+');
+    await parQ.getByText('Cập nhật bảng câu hỏi sức khoẻ PAR-Q+').click();
+    await expect(parQ.getByRole('combobox').first()).toHaveValue('yes');
+    await expect(parQ.getByRole('combobox').last()).toHaveValue('no');
+  },
+);
 
 profileTest(
   'thiết lập hiện tình trạng đồng bộ, cách bổ sung nhiệt và dẫn tới dữ liệu lập plan',
@@ -190,7 +255,7 @@ profileTest(
     );
     await page.goto(DATA_PAGE);
     const row = readinessRow(page, 'Bảng câu hỏi sức khoẻ PAR-Q+');
-    await row.getByText('Bổ sung bảng câu hỏi sức khoẻ par-q+', { exact: true }).click();
+    await row.getByText('Bổ sung bảng câu hỏi sức khoẻ PAR-Q+', { exact: true }).click();
     const answers = row.getByRole('combobox');
     await expect(answers).toHaveCount(7);
     for (let index = 0; index < 7; index += 1) {
@@ -231,7 +296,10 @@ profileTest(
 
 profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt', async ({ page, sessionId }) => {
   const path = '/api/plans/crazy/preview';
-  const api = await mockReadiness({ page, sessionId }, { decision: 'ready' });
+  const api = await mockReadiness(
+    { page, sessionId },
+    { decision: 'ready', saved: { race: savedForms.race } },
+  );
   let firstAttempt: string | undefined;
   let saved = false;
   await page.route(
@@ -275,7 +343,14 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
         elevationGainM: 42,
       });
       saved = true;
-      await route.fulfill({ json: api.response({ decision: 'ready' }) });
+      await route.fulfill({
+        json: api.response({
+          decision: 'ready',
+          saved: {
+            race: { ...savedForms.race!, date: LocalDateSchema.parse('2027-01-10') },
+          },
+        }),
+      });
     },
   );
   await page.goto('/plans/crazy/setup');
@@ -283,6 +358,8 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
   await page.getByRole('button', { name: 'Bổ sung dữ liệu lập plan' }).click();
   const race = readinessRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
   await expect(race.getByLabel('Ngày race')).toHaveValue('2027-01-10');
+  await expect(race.getByLabel('Giờ xuất phát')).toHaveValue('');
+  await expect(race.getByLabel('Tổng leo dốc (m)')).toHaveValue('');
   await race.getByLabel('Giờ xuất phát').fill('05:30');
   await race.getByLabel('Tổng leo dốc (m)').fill('42');
   await race.getByRole('button', { name: 'Lưu xác nhận' }).click();

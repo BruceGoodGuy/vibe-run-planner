@@ -20,11 +20,15 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
-import { CrazyFlow, PLAN_CHECK_PATH, PlanCheckScreen, isCrazyPath } from '../features/plans';
-import { crazyPaths, raceDistances } from '../features/plans/crazy-format';
-import { OnboardingScreen } from '../features/profile/OnboardingScreen';
-import { PlanDataScreen } from '../features/profile/PlanDataScreen';
-import { ONBOARDING_PATH } from '../features/profile/api';
+import {
+  CrazyFlow,
+  PLAN_CHECK_PATH,
+  PlanCheckScreen,
+  crazyPaths,
+  isCrazyPath,
+  raceDistances,
+} from '../features/plans';
+import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
 import { PLAN_DATA_PATH } from '../lib/plan-attempt';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 
@@ -189,7 +193,6 @@ export function App() {
       <PlanDataScreen
         key={attemptId}
         attemptId={attemptId}
-        race={savedRace}
         proposedRace={crazyRace}
         onSaveRace={(race) => {
           setSavedRace(race);
@@ -201,9 +204,11 @@ export function App() {
             );
           }
         }}
-        onContinue={() => {
-          if (crazyRace && savedRace) navigate(crazyPaths.setup);
-          else {
+        onContinue={(race) => {
+          if (crazyRace && race) {
+            setSavedRace(race);
+            navigate(crazyPaths.setup);
+          } else {
             setCheckFromData(true);
             navigate(PLAN_CHECK_PATH);
           }
