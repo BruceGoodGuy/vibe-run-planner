@@ -37,12 +37,13 @@ export const sources: Record<NonNullable<Item['source']>, string> = {
 };
 
 export const temperatureHelp =
-  'Tra nhiệt độ trung bình ở địa điểm race hoặc cập nhật từ dự báo theo đúng ngày và giờ xuất phát. Khi chưa có nguồn nhiệt, app vẫn lập plan và bỏ qua hiệu chỉnh nhiệt.';
+  'Tra nhiệt độ trung bình của tháng diễn ra race tại địa điểm thi đấu nếu còn hơn 10 ngày. Trong 10 ngày cuối, cập nhật dự báo hằng ngày theo giờ xuất phát. Khi thiếu nguồn nhiệt, app chỉ bỏ qua phần hiệu chỉnh nhiệt.';
 
 export const supplements: Record<Item['supplement'], string> = {
   enter_race: 'Nhập cự ly, ngày, giờ xuất phát và tổng leo dốc theo thông tin của ban tổ chức.',
   sync_garmin_history: 'Đồng bộ lịch sử Garmin qua intervals.icu.',
-  record_benchmark: 'Bổ sung mốc chạy hợp lệ hoặc xếp buổi test khi đủ các dữ liệu khác.',
+  record_benchmark:
+    'Bổ sung mốc chạy hợp lệ. App chỉ xếp buổi test khi đủ dữ liệu khác và PAR-Q+ cho phép.',
   measure_hr_reference: 'Dùng HRmax đo được từ buổi chạy hết sức hoặc nhịp tim ngưỡng đã đo.',
   sync_resting_hr: 'Đeo đồng hồ để đo nhịp tim nghỉ rồi đồng bộ qua intervals.icu.',
   enter_availability: 'Nhập thời gian có thể chạy và chọn ngày chạy dài.',
