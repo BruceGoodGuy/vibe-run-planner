@@ -47,6 +47,12 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
 - HR trung bình của buổi dùng trọng số quãng đường. Bốn split 1 km của canvas cho 171,5 bpm, hiển thị 172 bpm.
 - M/T chồng lấn là nhóm riêng để mỗi giây chỉ được tính một lần.
 
+#### Triển khai và kiểm tra
+
+- Split, vùng HR và drift dùng cùng trục timer. Timestamp record có độ phân giải một giây nên giữ quãng đường đo ở cùng giây cuối của timer lẻ, đồng thời cắt HR và cadence tại timer. Nếu FIT có timer đo nhưng thời gian pause không giải thích được chênh lệch với elapsed, trả `unreliable_timer` sau khi tính dung sai theo số khoảng pause. Đây là kiểm tra trục thời gian.
+- Khi refresh thiếu FIT, giữ chỉ số đã đo nếu thời lượng, loại buổi và tham chiếu còn phù hợp. Khi dùng thời lượng nguồn đồng bộ đã thay đổi, tính lại theo thời lượng mới.
+- `pnpm check` xanh (1.199 test đạt, 1 skip có sẵn, 13 golden khớp). Security review đạt. Science review khớp spec theo các quyết định T20. Claude chạy e2e sau bàn giao.
+
 #### Việc để lại
 
 - Nối giải mã FIT vào cron khi có Workers Paid.

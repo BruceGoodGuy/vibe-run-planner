@@ -23,7 +23,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T17 | [Golden fixtures và test tất định](T17-golden-fixtures-va-test-tat-dinh.md) | M3 · Engine | T15, T16 | science | done |
 | T18 | [Đẩy bài lên intervals.icu](T18-day-bai-len-intervals-icu.md) | M4 · Đồng bộ | T14, T09 | security | todo |
 | T19 | [Đổi lịch tuần](T19-doi-lich-tuan.md) | M4 · Đồng bộ | T18, T16 | — | todo |
-| T20 | [Chỉ số sau buổi chạy](T20-chi-so-sau-buoi-chay.md) | M5 · Phân tích | T10, T12 | science | doing |
+| T20 | [Chỉ số sau buổi chạy](T20-chi-so-sau-buoi-chay.md) | M5 · Phân tích | T10, T12 | science | review |
 | T21 | [So với kế hoạch](T21-so-voi-ke-hoach.md) | M5 · Phân tích | T20, T14 | science | todo |
 | T22 | [Check-in sau buổi chạy](T22-check-in-sau-buoi-chay.md) | M5 · Phân tích | T21 | — | todo |
 | T23 | [Nhận xét AI có kiểm chứng](T23-nhan-xet-ai-co-kiem-chung.md) | M5 · Phân tích | T20, T21 | science security | todo |
