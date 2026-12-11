@@ -101,7 +101,10 @@ export async function previewCrazyPlan(
   const candidate = input.benchmark;
   const preview = CrazyPreviewResponseSchema.safeParse({
     plan: plan.value,
-    check: validatePlan(plan.value, input, { requiredData: readiness.data }),
+    check: validatePlan(
+      { kind: 'crazy', plan: plan.value, snapshot: input },
+      { requiredData: readiness.data },
+    ),
     setup: {
       today: input.today,
       limits,

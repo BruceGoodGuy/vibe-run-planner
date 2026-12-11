@@ -18,12 +18,13 @@ function unwrap<T>(result: Result<T, unknown>, id: string): T {
 }
 
 export function renderGolden(profile: GoldenProfile) {
-  const { id, snapshot } = profile;
-  const plan =
+  const { id } = profile;
+  const input =
     profile.kind === 'crazy'
-      ? unwrap(generateCrazyPlan(profile.snapshot), id)
-      : unwrap(generateStandardPlan(profile.snapshot), id);
-  const check = validatePlan(plan, snapshot, ready);
+      ? { ...profile, plan: unwrap(generateCrazyPlan(profile.snapshot), id) }
+      : { ...profile, plan: unwrap(generateStandardPlan(profile.snapshot), id) };
+  const { plan } = input;
+  const check = validatePlan(input, ready);
   const text = JSON.stringify({ engineVersion: ENGINE_VERSION, id, plan, check }, null, 2) + '\n';
   return { id, plan, check, text };
 }
