@@ -53,3 +53,16 @@ Penn duyệt plan và cả 6 gợi ý; Codex code, Claude review PR. Không thư
 
 ### Chuyển từ T01 (2026-12-06, Penn duyệt)
 - Siết `.dependency-cruiser.cjs`: hiện luật `domain-is-pure` bỏ qua mọi file test, nên `packages/domain/**/*.test.ts` import `db`/`adapters` vẫn qua. Thêm luật riêng cho test của domain: chỉ được import chính `domain`, `vitest` và `@run-planner/test-fixtures`. Sửa luôn comment "luật tất định cho test do ESLint lo" (sai: ESLint bỏ qua `*.test.ts` của domain). Có test chứng minh: một file test domain import `db` làm `pnpm check` đỏ.
+
+### Bàn giao Codex ngày 2026-12-11
+
+- Chạy bộ golden Crazy cũ trước khi chuyển dữ liệu. Ba snapshot khớp và ca HM trước/sau test đạt. Trong cùng lượt chạy, so từng byte bốn đầu vào và bốn plan Crazy giữa vị trí cũ và mới, rồi chuyển toàn bộ assertion lịch HM sang `crazy-schedule.test.ts`.
+- Sinh 12 JSON ở commit `774c33b` khi engine vẫn là v8. Cả 12 khớp từng byte sau từng lượt refactor `3af3a13` và `1de527b`. File lớn nhất là `s6.json` (284.590 byte).
+- S5 và S6 dùng cùng đầu vào marathon, với chạy dài 24 km và 23,9 km ở hai phía ngưỡng. C5 dùng cửa sổ 35 ngày và chạy dài 23,9 km. Cả hai hồ sơ marathon Crazy thiếu nền đều có `CRAZY_MARATHON_FINISH_ONLY`.
+- Test xác nhận lệnh cập nhật từ chối thay đổi cùng phiên bản, từ chối phiên bản lùi, và đòi `--yes` ngoài TTY kể cả khi không có thay đổi (`72c1e92`). Test depcruise dùng reporter mặc định như `pnpm deps:check` để kiểm mã thoát 1 khi test domain import DB, kể cả khi terminal bật màu (`50d7543`, `054601e`).
+- E2E desktop đạt 101 ca, 1 skip có sẵn. Profile `iphone-14-pro-max` chạy riêng đạt 101 ca (gồm 2 ca thiết lập đăng nhập), 3 skip có sẵn. Lượt đầu trên ổ C có lỗi `ENOSPC` và timeout Crazy. Lượt 3 worker trên ổ K qua hai ca đó, còn ca banner cập nhật PWA (`pwa.spec.ts:379`) chập chờn trên WebKit. Lượt iPhone cuối dùng ổ K và 2 worker, qua cả ca banner.
+- Sau soát code, lệnh cập nhật kiểm lại toàn bộ nội dung gốc sau xác nhận, khóa một lượt ghi và thay từng JSON bằng đổi tên tệp tạm trên cùng ổ (`9460f18`). Hai test hồi quy kiểm file đổi trong lúc chờ và hai lượt ghi chồng nhau. Code reviewer và security-reviewer đã soát lại bản sửa.
+- Science-checker xác nhận 12 golden trùng byte qua hai refactor, v8, ba plan Crazy khớp snapshot cũ và ca lịch HM đạt. Security-reviewer báo 0 phát hiện trong diff T17.
+- `pnpm check` đạt 1.032 ca unit/integration/scripts và 12 golden, 1 skip có sẵn. Kiểm harness, lint, phụ thuộc và build đều xanh.
+- `./scripts/security-scan.sh` xanh. Gitleaks và Semgrep không báo phát hiện, OSV không báo vấn đề ngoài mục loại trừ T08 có sẵn. E2E bảo mật desktop đạt 53 ca gồm thiết lập đăng nhập.
+- Bàn giao các commit local cho Claude soát, push và mở PR nháp. T17 giữ `doing` theo phạm vi Penn giao.

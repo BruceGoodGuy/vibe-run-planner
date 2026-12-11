@@ -41,7 +41,16 @@
 ```bash
 pnpm test                    # unit + integration
 pnpm test:golden             # golden fixtures của engine
+pnpm golden:update           # xem hồ sơ thay đổi và xác nhận ghi JSON
 pnpm test:e2e                # cả hai profile
 pnpm test:e2e --ui           # chế độ xem để debug
 pnpm exec playwright show-report
 ```
+
+## Golden fixtures của engine
+
+Các hồ sơ đầu vào nằm trong `packages/test-fixtures/src/profiles/`. Test sinh plan và kết quả V01–V15 hai lần, so từng byte với nhau và với JSON đã commit trong `packages/test-fixtures/src/golden/expected/`.
+
+Khi chủ động đổi kết quả engine, tăng `ENGINE_VERSION` rồi chạy `pnpm golden:update`. Lệnh sinh JSON trong thư mục tạm, liệt kê hồ sơ thay đổi và hỏi `y/N` trước khi ghi. Trong môi trường không có TTY, dùng `pnpm golden:update --yes` kể cả khi chỉ kiểm tra và không có file nào đổi. Lệnh từ chối ghi khi phiên bản của một hồ sơ thay đổi chưa tăng. Xem diff JSON và chạy lại `pnpm test:golden` trước khi commit.
+
+Lệnh kiểm lại nội dung đã đọc sau khi xác nhận, rồi thay từng JSON từ tệp tạm trên cùng ổ đĩa. Nếu tiến trình bị dừng cưỡng bức lúc ghi, chỉ dọn thư mục `.golden-update` trong thư mục golden sau khi tiến trình đã dừng hẳn.

@@ -56,6 +56,7 @@ web/features ──► contracts, ui
 worker/routes ──► service ──► domain, contracts
                        └──► ports (interface) ◄── db, adapters (cài đặt)
 domain ──► contracts (CHỈ có vậy)
+test-fixtures ──► domain, contracts
 ```
 
 **Được kiểm tự động bằng `dependency-cruiser`** (`pnpm check`):
@@ -63,10 +64,13 @@ domain ──► contracts (CHỈ có vậy)
 | Quy tắc | Lý do |
 |---|---|
 | `packages/domain` không import gì ngoài `packages/contracts` và thư viện thuần (không có `fetch`, `crypto.randomUUID`, `Date.now`) | Đảm bảo tính tất định và test được không cần mạng |
+| Test trong `packages/domain` chỉ import domain, contracts, test-fixtures, Vitest và fast-check | Giữ test độc lập với Worker, DB và adapter |
 | Module A không import file nội bộ của module B, chỉ được import qua `modules/B/index.ts` | Module độc lập, dễ bảo trì |
 | `web` không import `worker`, `db`, `adapters` | Không lộ code server ra client |
 | `adapters` không import `domain` | Adapter chỉ chuyển đổi dữ liệu, không chứa nghiệp vụ |
 | Không có vòng phụ thuộc | |
+
+`packages/test-fixtures` dùng contracts để parse hồ sơ và dùng domain để sinh plan kỳ vọng. Chỉ test dùng package này.
 
 **Ports & adapters:** service chỉ biết interface, ví dụ `ActivitySource`, `WorkoutSink`, `InsightWriter`, `WeatherSource`, `Clock`, `IdGenerator`. Phần cài đặt nằm ở `adapters/` và `db/`, gắn vào service ở `worker/index.ts` (composition root). Test dùng bản giả (fake) cho các port.
 
