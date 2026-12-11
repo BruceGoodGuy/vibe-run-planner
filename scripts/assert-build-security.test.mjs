@@ -1,5 +1,5 @@
 // T49: kiểm bản build với thư mục dist giả trong thư mục tạm. File "secret" chỉ chứa FAKE=1.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -46,6 +46,8 @@ describe('checkBuildSecurity', () => {
     [['client', '.env'], 'client/.env'],
     [['vibe_run_planner', '.dev.vars'], 'vibe_run_planner/.dev.vars'],
     [['vibe_run_planner', '.env.production'], 'vibe_run_planner/.env.production'],
+    [['client', '.ENV'], 'client/.ENV'],
+    [['client', '.Dev.Vars'], 'client/.Dev.Vars'],
   ])('có file %j thì báo lỗi', (path, shown) => {
     const root = dist();
     fake(root, ...path);
@@ -57,6 +59,16 @@ describe('checkBuildSecurity', () => {
     writeFileSync(join(root, 'client', 'assets', 'dev.vars-guide.js'), '');
     writeFileSync(join(root, 'client', 'assets', 'my.env.js'), '');
     expect(checkBuildSecurity(root)).toEqual([]);
+  });
+
+  it('symlink tới thư mục ngoài dist thì báo lỗi, không đi theo', () => {
+    const root = dist();
+    const outside = mkdtempSync(join(tmpdir(), 'outside-'));
+    dirs.push(outside);
+    fake(outside, '.dev.vars');
+    // `junction`: Windows tạo được không cần quyền admin; các hệ khác bỏ qua tham số này.
+    symlinkSync(outside, join(root, 'client', 'linked'), 'junction');
+    expect(checkBuildSecurity(root)).toEqual([expect.stringContaining('client/linked: symlink')]);
   });
 
   it('thiếu .assetsignore thì báo lỗi', () => {

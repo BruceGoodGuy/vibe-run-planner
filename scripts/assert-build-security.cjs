@@ -6,16 +6,26 @@ const { existsSync, readFileSync, readdirSync } = require('node:fs');
 const { join, relative } = require('node:path');
 
 const WORKER_DIR = 'vibe_run_planner';
-const SECRET_FILE = /^\.(dev\.vars|env)/;
+// Không phân biệt hoa thường: runner Linux coi `.ENV` là file khác `.env`.
+const SECRET_FILE = /^\.(dev\.vars|env)/i;
 
-/** Mọi file khớp `SECRET_FILE` trong `dir` (đệ quy), đường dẫn tương đối theo `base`. */
+/**
+ * Vấn đề trong `dir` (đệ quy), đường dẫn tương đối theo `base`: file khớp `SECRET_FILE`, và
+ * symlink (Vite không tạo symlink; đi theo thì có thể ra ngoài dist, bỏ qua thì có thể sót file).
+ */
 function findSecretFiles(dir, base) {
   if (!existsSync(dir)) return [];
   const found = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (SECRET_FILE.test(entry.name)) found.push(relative(base, path).replaceAll('\\', '/'));
-    else if (entry.isDirectory()) found.push(...findSecretFiles(path, base));
+    const shown = relative(base, path).replaceAll('\\', '/');
+    if (SECRET_FILE.test(entry.name)) {
+      found.push(`${shown}: file biến môi trường local không được nằm trong bản build`);
+    } else if (entry.isSymbolicLink()) {
+      found.push(`${shown}: symlink không được nằm trong bản build`);
+    } else if (entry.isDirectory()) {
+      found.push(...findSecretFiles(path, base));
+    }
   }
   return found;
 }
@@ -46,9 +56,7 @@ function checkBuildSecurity(distDir) {
     }
   }
 
-  for (const file of findSecretFiles(distDir, distDir)) {
-    problems.push(`${file}: file biến môi trường local không được nằm trong bản build`);
-  }
+  problems.push(...findSecretFiles(distDir, distDir));
 
   const assetsIgnore = join(distDir, 'client', '.assetsignore');
   const ignored = existsSync(assetsIgnore)
