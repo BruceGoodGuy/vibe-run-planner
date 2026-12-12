@@ -76,6 +76,7 @@ function usePath() {
     if (prepare) queued.current.push(prepare);
     const update = () => {
       if (revision !== navigation.current) return;
+      delete document.documentElement.dataset.routeTransition;
       // Keep form-state updates queued by rapid navigation, and mount only the latest screen.
       for (const effect of queued.current.splice(0)) effect();
       setCurrent(next);
@@ -84,6 +85,8 @@ function usePath() {
       update();
       return;
     }
+    // Capture the outgoing screen only. Controls on the new screen are interactive immediately.
+    document.documentElement.dataset.routeTransition = '';
     const transition = document.startViewTransition(() => {
       if (revision !== navigation.current) return;
       return new Promise<void>((resolve) => {
@@ -111,8 +114,8 @@ function usePath() {
   useLayoutEffect(() => {
     if (previous.current === current) return;
     previous.current = current;
+    window.scrollTo(0, 0);
     const focusPage = () => {
-      window.scrollTo(0, 0);
       // Login has a heading in each responsive column. Focus the one currently displayed.
       const heading = Array.from(document.querySelectorAll('main h1')).find(
         (element) => element.getClientRects().length > 0,

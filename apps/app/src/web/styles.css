@@ -1,5 +1,7 @@
 /* CSS của app: design system + quét class Tailwind trong code web. */
 @import '@run-planner/ui/styles.css';
+@import './features/auth/auth.css';
+@import './features/auth/settings.css';
 @source './**/*.tsx';
 @source not './**/*.test.tsx';
 
@@ -117,12 +119,15 @@ main h1[tabindex='-1']:focus {
     view-transition-name: none;
   }
 
-  main:has(h1) {
+  [data-route-transition] main:has(h1) {
     view-transition-name: screen;
   }
 
-  ::view-transition-old(screen),
-  ::view-transition-new(screen) {
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  ::view-transition-old(screen) {
     animation-duration: 160ms;
   }
 }

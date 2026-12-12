@@ -30,7 +30,6 @@ import { AddPasskeySheet } from './AddPasskeySheet';
 import { authApi, type ApiFailure } from './api';
 import { formatDate, formatDayMonth, formatLoginTime } from './format';
 import { SettingsAppearance } from './SettingsAppearance';
-import './settings.css';
 
 const SECTIONS = [
   { id: 'settings-theme', label: 'Giao diện', icon: IconSettings },
@@ -175,7 +174,7 @@ function NewCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) 
           <li key={code} className="font-mono text-[15px] leading-snug tabular-nums">
             {/* Chỉ xuống dòng sau dấu "-" giữa các nhóm 4 ký tự, để chép tay không lẫn nhóm. */}
             {code.split('-').map((group, i, all) => (
-              <span key={i} className="whitespace-nowrap">
+              <span key={i} className="inline-block whitespace-nowrap">
                 {group}
                 {i < all.length - 1 ? '-' : ''}
               </span>

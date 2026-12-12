@@ -1,6 +1,5 @@
 import { IconCalendar, IconPulse, IconShield, IconSwap } from '@run-planner/ui';
 import type { ReactNode } from 'react';
-import './auth.css';
 
 export function AuthStage({ showMobileIntro = false }: { showMobileIntro?: boolean }) {
   return (
