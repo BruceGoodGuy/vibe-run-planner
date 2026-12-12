@@ -207,13 +207,24 @@ function formatBounds(
   return null;
 }
 
-function actualText({ code, actual, threshold, unit, status, violations }: RuleResult) {
+function actualText({
+  code,
+  actual,
+  threshold,
+  unit,
+  status,
+  violations,
+  benchmarkAgeWaiverDays,
+}: RuleResult) {
   if (status === 'not_applicable') return 'Không áp dụng cho bản nháp này.';
   if (actual === null) return code === 'V07' ? 'Chưa có cặp mốc nặng.' : 'Không có số đo.';
   const side = violations.map(({ reason }) => percentageViolationSides[reason]).find(Boolean);
   const measurement = formatMeasurement(actual, unit, code, threshold, side);
   switch (code) {
     case 'V01':
+      if (benchmarkAgeWaiverDays !== undefined && threshold.min !== null) {
+        return `${formatNumberVi(actual)}/${formatNumberVi(threshold.min + 1)} nhóm bắt buộc còn hạn. Mốc thành tích quá hạn, được miễn khi sửa bài.`;
+      }
       return threshold.min === null
         ? measurement
         : `${formatNumberVi(actual)}/${formatNumberVi(threshold.min)} nhóm bắt buộc còn hạn`;

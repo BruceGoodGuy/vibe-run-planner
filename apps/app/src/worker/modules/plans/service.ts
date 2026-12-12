@@ -28,7 +28,9 @@ import {
   type WorkoutEditor,
 } from '@run-planner/contracts';
 import {
+  BENCHMARK_RULES,
   buildImportedPlan,
+  daysBetween,
   deriveWorkoutCriteria,
   generateCrazyPlan,
   generateStandardPlan,
@@ -540,8 +542,9 @@ export function createPlansService(
       return err<PlanError>({ code: 'plan_par_q_positive' });
 
     const readiness = { requiredItems: profile.readiness.requiredItems };
+    const purpose = status === 'active' ? 'active_workout_edit' : 'plan_review';
     // Lịch đang lưu phải còn phát lại được, để engine mới không âm thầm đổi các bài khác.
-    let before = validatePlan(restored, readiness);
+    let before = validatePlan(restored, readiness, purpose);
     if (!(await isIntact(stored, restored))) before = markProjectionMismatch(before);
     if (before.results.some((rule) => rule.code === 'V13' && rule.status === 'fail'))
       return err<PlanError>({ code: 'plan_blocked', check: before });
@@ -555,7 +558,7 @@ export function createPlansService(
     const generated = generate({ ...restored, edits });
     if (!generated.ok) return generated;
     const next = generated.value;
-    const check = validatePlan(next, readiness);
+    const check = validatePlan(next, readiness, purpose);
     const snapshot = storageSnapshot(next);
     const profileRevision = await hashPlanJson(profile.verificationInputs);
     const data = StoredPlanDataSchema.parse({
@@ -595,19 +598,36 @@ export function createPlansService(
       const now = today();
       const opened = await openWorkout(id, workoutId, now);
       if (!opened.ok) return opened;
-      const { stored, item, workout, restored } = opened.value;
+      const { stored, status, item, workout, restored } = opened.value;
       const form = WorkoutEditSchema.safeParse({
         ...currentInstruction(restored, item.seq, workout),
         date: workout.date,
       });
       if (!form.success) return err({ code: 'corrupt_row' });
       const { plan, snapshot } = restored;
+      const { benchmark } = snapshot;
+      const maxAgeDays = BENCHMARK_RULES.maxAgeDays;
+      const expiredSnapshotBenchmark =
+        status === 'active' &&
+        benchmark !== null &&
+        daysBetween(benchmark.date, now) > maxAgeDays &&
+        plan.weeks.some(({ workouts }) =>
+          workouts.some(({ trace }) => {
+            const source = trace.pace_source?.benchmark;
+            return (
+              source?.date === benchmark.date &&
+              source.distanceM === benchmark.distanceM &&
+              source.timeS === benchmark.timeS
+            );
+          }),
+        );
       return ok({
         plan: detail(stored, now),
         workoutId,
         form: form.data,
         stepsEditable: plan.status === 'standard' || plan.status === 'crazy',
         dates: workoutEditDates(plan, snapshot, workout.date, now),
+        ...(expiredSnapshotBenchmark ? { expiredSnapshotBenchmarkAgeDays: maxAgeDays } : {}),
       });
     },
 

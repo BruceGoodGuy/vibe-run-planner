@@ -10,6 +10,7 @@ import {
 } from '@run-planner/contracts';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { BENCHMARK_RULES } from '../benchmark/validity';
 import { ENGINE_VERSION } from '../engine-version';
 import { HALF_MARATHON_M, MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
@@ -162,6 +163,38 @@ describe('validatePlan', () => {
       { reason: 'DATA_EXPIRED', item: 'training_history' },
     ]);
   });
+
+  it.each([
+    ['expired', 'ok', true],
+    ['missing', 'ok', false],
+    ['expired', 'expired', false],
+  ] as const)(
+    'T51: sửa bài đang áp dụng với mốc %s và nhịp tim %s',
+    (benchmark, heartRate, allowed) => {
+      const input = { kind: 'standard', plan: basePlan, snapshot: base } as const;
+      const readiness: PlanReadiness = {
+        requiredItems: ProfileRequiredCodeSchema.options.map((code) => ({
+          code,
+          status: code === 'benchmark' ? benchmark : code === 'heart_rate' ? heartRate : 'ok',
+        })),
+      };
+      const regular = validatePlan(input, readiness);
+      expect(regular.approvable).toBe(false);
+      expect(regular.results[0]?.benchmarkAgeWaiverDays).toBeUndefined();
+      const edited = validatePlan(input, readiness, 'active_workout_edit');
+      expect(PlanCheckSchema.parse(edited)).toEqual(edited);
+      expect(edited.approvable).toBe(allowed);
+      expect(edited.results[0]).toMatchObject({
+        actual: heartRate === 'ok' ? 11 : 10,
+        status: allowed ? 'pass' : 'fail',
+        threshold: { min: benchmark === 'expired' ? 11 : 12 },
+      });
+      expect(edited.results[0]?.benchmarkAgeWaiverDays).toBe(
+        benchmark === 'expired' ? BENCHMARK_RULES.maxAgeDays : undefined,
+      );
+      expect(edited.results[1]).toEqual(regular.results[1]);
+    },
+  );
 
   it.each(['missing', 'expired'] as const)('V01: xét trạng thái %s theo nhánh', (status) => {
     const pending = snapshotOf({ benchmark: null });

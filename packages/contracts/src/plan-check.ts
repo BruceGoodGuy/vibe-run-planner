@@ -134,6 +134,8 @@ export const RuleResultSchema = z.strictObject({
   actual: z.number().nullable(),
   threshold: bound,
   violations: z.array(RuleViolationSchema),
+  /** V01 khi sửa bài đang áp dụng: mốc quá hạn được miễn, giá trị là hạn dùng theo ngày. */
+  benchmarkAgeWaiverDays: z.int().positive().optional(),
 });
 export type RuleResult = z.infer<typeof RuleResultSchema>;
 

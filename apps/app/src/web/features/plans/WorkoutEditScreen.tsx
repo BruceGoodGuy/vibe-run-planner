@@ -155,6 +155,7 @@ function WorkoutForm({
     ? preview && runsOf(preview.plan).find(({ date }) => date === draft.date)
     : runsOf(plan.plan).find(({ date }) => date === form.date);
   const check = error?.check ?? preview?.check;
+  const benchmarkAgeDays = editor.expiredSnapshotBenchmarkAgeDays;
   const blocked =
     check?.results.filter(({ severity, status }) => severity === 'block' && status === 'fail') ??
     [];
@@ -311,6 +312,15 @@ function WorkoutForm({
             <p className="m-0 text-sm text-ink-2">
               Chỉ đổi bài này. App tính lại pace, km tuần và mục tiêu. Chưa hỗ trợ đồng bộ đồng hồ.
             </p>
+            {benchmarkAgeDays !== undefined && (
+              <div className="grid justify-items-start gap-2 rounded-xl bg-warn-bg p-3 text-sm text-warn">
+                <p role="status" className="m-0 tabular-nums">
+                  Mốc chạy đã quá {formatNumberVi(benchmarkAgeDays / 7)} tuần. Pace vẫn theo mốc cũ,
+                  nên test lại.
+                </p>
+                <SourceTag source="rule" />
+              </div>
+            )}
             <p role="status" className="m-0 text-sm font-semibold empty:hidden">
               {status}
             </p>

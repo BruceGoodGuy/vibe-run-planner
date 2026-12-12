@@ -15,7 +15,7 @@ import {
   type RuleResult,
   type RuleViolation,
 } from '@run-planner/contracts';
-import { checkBenchmarkValidity } from '../benchmark/validity';
+import { BENCHMARK_RULES, checkBenchmarkValidity } from '../benchmark/validity';
 import { ENGINE_VERSION } from '../engine-version';
 import { progressCapFraction } from '../goal/goal';
 import { HALF_MARATHON_M } from '../distances';
@@ -88,10 +88,14 @@ interface Outcome {
   readonly threshold: RuleResult['threshold'];
   readonly violations: readonly RuleViolation[];
   readonly applicable?: boolean;
+  readonly benchmarkAgeWaiverDays?: number;
 }
+
+type ValidationPurpose = 'plan_review' | 'active_workout_edit';
 
 type Context = PlanUnderCheck & {
   readonly readiness: PlanReadiness;
+  readonly purpose: ValidationPurpose;
   readonly workouts: readonly { workout: StandardWorkout; weekIndex: number }[];
   readonly weekDistanceM: readonly number[];
   readonly fullWeekM: readonly number[];
@@ -123,7 +127,11 @@ function violation(
 
 export { isHardWorkout };
 
-function context(input: PlanUnderCheck, readiness: PlanReadiness): Context {
+function context(
+  input: PlanUnderCheck,
+  readiness: PlanReadiness,
+  purpose: ValidationPurpose,
+): Context {
   const { kind, plan, snapshot } = input;
   const workouts = plan.weeks.flatMap((week, weekIndex) =>
     week.workouts.map((workout) => ({ workout, weekIndex })),
@@ -156,6 +164,7 @@ function context(input: PlanUnderCheck, readiness: PlanReadiness): Context {
   return {
     ...input,
     readiness,
+    purpose,
     workouts,
     weekDistanceM,
     fullWeekM,
@@ -185,7 +194,7 @@ const PROFILE_V01_GROUPS = {
   par_q: 'par_q',
 } as const satisfies Record<ProfileRequiredItem['code'], RequiredDataCode>;
 
-function v01({ plan, snapshot, readiness }: Context): Outcome {
+function v01({ plan, snapshot, readiness, purpose }: Context): Outcome {
   const codes =
     'requiredItems' in readiness
       ? ProfileRequiredCodeSchema.options.map((code) => ({ code, item: PROFILE_V01_GROUPS[code] }))
@@ -201,18 +210,25 @@ function v01({ plan, snapshot, readiness }: Context): Outcome {
   let actual = codes.length;
   const branch =
     plan.status === 'benchmark_pending' || plan.status === 'easy_only' ? plan.status : 'full';
+  let benchmarkAgeWaiverDays: number | undefined;
   for (const { code, item } of codes) {
     if (waivedReadinessItem(code, branch, snapshot.parQPositive)) continue;
     const value = status.get(code) ?? 'missing';
     if (value === 'ok') continue;
     actual--;
+    if (purpose === 'active_workout_edit' && code === 'benchmark' && value === 'expired') {
+      benchmarkAgeWaiverDays = BENCHMARK_RULES.maxAgeDays;
+      continue;
+    }
     const reason = value === 'expired' ? 'DATA_EXPIRED' : 'DATA_MISSING';
     const key = `${reason}:${item}`;
     if (reported.has(key)) continue;
     reported.add(key);
     violations.push(violation(reason, {}, { item }));
   }
-  return { actual, threshold, violations };
+  return benchmarkAgeWaiverDays === undefined
+    ? { actual, threshold, violations }
+    : { actual, threshold: min(codes.length - 1), violations, benchmarkAgeWaiverDays };
 }
 
 function v02({ kind, plan, snapshot, workouts }: Context): Outcome {
@@ -722,8 +738,12 @@ const CHECKS: Record<RuleCode, (ctx: Context) => Outcome> = {
 };
 
 /** Spec §7 (T16). Thuần và tất định: chạy lại 15 quy tắc, không tin cờ của bộ sinh. */
-export function validatePlan(input: PlanUnderCheck, readiness: PlanReadiness): PlanCheck {
-  const ctx = context(input, readiness);
+export function validatePlan(
+  input: PlanUnderCheck,
+  readiness: PlanReadiness,
+  purpose: ValidationPurpose = 'plan_review',
+): PlanCheck {
+  const ctx = context(input, readiness, purpose);
   const results = RULE_CODES.map((code): RuleResult => {
     const meta = VALIDATOR_RULES[code];
     const outcome = CHECKS[code](ctx);
@@ -742,6 +762,9 @@ export function validatePlan(input: PlanUnderCheck, readiness: PlanReadiness): P
       actual: outcome.actual,
       threshold: outcome.threshold,
       violations: [...outcome.violations],
+      ...(outcome.benchmarkAgeWaiverDays === undefined
+        ? {}
+        : { benchmarkAgeWaiverDays: outcome.benchmarkAgeWaiverDays }),
     };
   });
   return { engineVersion: ENGINE_VERSION, results, approvable: isApprovable(results) };
