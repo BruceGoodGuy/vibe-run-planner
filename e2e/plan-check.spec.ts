@@ -34,7 +34,7 @@ test.describe('Kiểm tra plan', () => {
     await page.goto(CHECK_PAGE);
 
     const approve = page.getByRole('button', { name: 'Tạo bản nháp', exact: true });
-    const back = page.getByRole('link', { name: 'Plan', exact: true });
+    const back = page.getByRole('banner').getByRole('link', { name: 'Plan', exact: true });
     await expect(page.getByRole('heading', { level: 1, name: 'Kiểm tra plan' })).toBeVisible();
     await expect(page.getByText('15/15', { exact: true })).toBeVisible();
     await expect(approve).toBeEnabled();
@@ -106,7 +106,7 @@ test.describe('Kiểm tra plan', () => {
     await expect(approve).toHaveAccessibleDescription(reason);
     await expect(page.getByText(reason)).toBeVisible();
     await expectTouchTarget(approve);
-    await page.getByRole('link', { name: 'Plan', exact: true }).focus();
+    await page.getByRole('banner').getByRole('link', { name: 'Plan', exact: true }).focus();
     await page.keyboard.press('Tab');
     await expect(approve).toBeFocused();
     await approve.press('Enter');

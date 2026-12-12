@@ -96,6 +96,8 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
     });
     try {
       await revokeOthers.click();
+      const dialog = page.getByRole('alertdialog', { name: 'Đăng xuất mọi thiết bị khác?' });
+      await dialog.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' }).click();
       const row = log.getByRole('listitem').filter({ hasText: 'Bị chặn' });
       await expect(row.getByText('Mã khôi phục', { exact: true })).toBeVisible();
       await expect(revokeOthers).toBeVisible();

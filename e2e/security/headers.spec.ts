@@ -188,7 +188,8 @@ test.describe('Header bảo mật (SECURITY §2)', () => {
 
     const res = await page.goto('/');
     expect(res?.headers()['content-security-policy']).not.toContain('unsafe-inline');
-    await expect(page.getByRole('heading', { level: 1, name: 'Run Planner' })).toBeVisible();
+    const heading = (page.viewportSize()?.width ?? 0) < 900 ? 'Run Planner' : 'Đăng nhập';
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     // Font tự host phải nạp được dưới font-src 'self'.
     await page.evaluate(() => document.fonts.ready);
     await expectNoSeriousA11yViolations(page);

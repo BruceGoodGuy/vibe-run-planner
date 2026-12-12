@@ -143,7 +143,7 @@ test.describe('Màn mã khôi phục (MRecovery)', () => {
     await waitForTurnstileToken(page);
     await expectNoSeriousA11yViolations(page);
 
-    await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
+    await page.getByRole('link', { name: 'Đăng nhập', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
   });
@@ -215,6 +215,27 @@ test.describe('Màn mã khôi phục (MRecovery)', () => {
       'Sai quá nhiều lần. Đăng nhập bằng mã đang khoá 15 phút.',
     );
     await expectNoSeriousA11yViolations(page);
+  });
+
+  test('phiên khôi phục hết hạn: quay về ô nhập mã mới', async ({
+    page,
+    context,
+    playwright,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? '').origin;
+    const { codes } = await userWithCodes(playwright, origin, 'Hết hạn khôi phục');
+    await routeRecoveryIp(page, uniqueIp());
+    await page.goto('/recovery');
+    await submitCode(page, codes[0] ?? '');
+    await expect(page.getByRole('heading', { level: 1, name: 'Thêm passkey' })).toBeVisible();
+    // Giả lập trình duyệt đã bỏ cookie hết hạn, vẫn gọi API thật.
+    await context.clearCookies({ name: '__Host-recovery' });
+    await page.getByRole('button', { name: 'Tạo passkey' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Phiên khôi phục đã hết hạn. Đăng nhập lại bằng một mã khác.',
+    );
+    await expect(page.getByLabel('Mã gồm 44 ký tự')).toHaveValue('');
   });
 });
 
@@ -334,17 +355,33 @@ test.describe('Khối mã khôi phục ở MSecurity', () => {
     await authenticator.addCredential(passkey, userId);
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
 
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/settings/security');
     const recovery = page.getByRole('region', { name: 'Mã khôi phục' });
-    await recovery.getByRole('button', { name: 'Tạo mã' }).click();
+    const create = recovery.getByRole('button', { name: 'Tạo mã', exact: true });
+    await expect(create).toBeVisible();
+    let releaseStatus!: () => void;
+    const pendingStatus = new Promise<void>((resolve) => {
+      releaseStatus = resolve;
+    });
+    await page.route('**/api/account/recovery-codes', async (route) => {
+      if (route.request().method() === 'GET') await pendingStatus;
+      await route.fallback();
+    });
+    await create.click();
 
     const list = recovery.getByRole('list', { name: 'Mã khôi phục mới' });
     await expect(list.getByRole('listitem')).toHaveCount(10);
+    expect(
+      await list
+        .getByRole('listitem')
+        .evaluateAll((items) => items.every((item) => item.scrollWidth <= item.clientWidth)),
+    ).toBe(true);
     const codes = await list.getByRole('listitem').allInnerTexts();
     for (const code of codes) expect(code.trim()).toMatch(CODE_FORMAT);
     expect(new Set(codes).size).toBe(10);
     await expect(
-      page.getByRole('status').filter({ hasText: /^Đã tạo bộ mã mới\. Bộ cũ hết hiệu lực\.$/ }),
+      page.getByText('Đã tạo bộ mã mới. Bộ cũ hết hiệu lực.', { exact: true }),
     ).toBeVisible();
     await expect(recovery.getByText('Còn 10 / 10 mã')).toBeVisible();
     await expect(recovery.getByRole('button', { name: 'Tạo bộ mới' })).toBeVisible();
@@ -358,10 +395,27 @@ test.describe('Khối mã khôi phục ở MSecurity', () => {
     await recovery.getByRole('button', { name: 'Tôi đã lưu xong' }).click();
     await expect(list).toBeHidden();
     await expect(recovery.getByText('Còn 10 / 10 mã')).toBeVisible();
+    await expect(create).toHaveCount(0);
+    await recovery.getByRole('button', { name: 'Tạo bộ mới' }).click();
+    const replacesNewCodes = page.getByRole('alertdialog', { name: 'Tạo bộ mã khôi phục mới?' });
+    await expect(replacesNewCodes).toContainText(/10 mã chưa dùng sẽ hết hiệu lực/);
+    await replacesNewCodes.getByRole('button', { name: 'Huỷ' }).click();
+    releaseStatus();
 
     await page.reload();
     await expect(recovery.getByText('Còn 10 / 10 mã')).toBeVisible();
     await expect(recovery.getByRole('list', { name: 'Mã khôi phục mới' })).toHaveCount(0);
     for (const code of codes) await expect(page.getByText(code.trim())).toHaveCount(0);
+
+    const used = await recover(request, origin, uniqueIp(), codes[0]?.trim() ?? '');
+    expect(used.status()).toBe(200);
+    await page.reload();
+    await expect(recovery.getByText('Còn 9 / 10 mã')).toBeVisible();
+    await recovery.getByRole('button', { name: 'Tạo bộ mới' }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'Tạo bộ mã khôi phục mới?' });
+    await expect(confirm).toContainText(/9 mã.*hết hiệu lực/);
+    await confirm.getByRole('button', { name: 'Huỷ' }).click();
+    await expect(confirm).toBeHidden();
+    await expect(recovery.getByText('Còn 9 / 10 mã')).toBeVisible();
   });
 });

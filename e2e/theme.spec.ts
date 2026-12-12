@@ -7,8 +7,31 @@ const SETTINGS = '/settings/security';
 const LIGHT_CANVAS = 'rgb(242, 243, 247)';
 const DARK_CANVAS = 'rgb(11, 13, 18)';
 
+const themeGroup = (page: Page) => page.getByRole('group', { name: 'Giao diện' });
+
 const themeOption = (page: Page, name: string) =>
-  page.getByRole('group', { name: 'Giao diện' }).getByRole('radio', { name, exact: true });
+  themeGroup(page).getByRole('radio', { name, exact: true });
+
+const themeSheet = (page: Page) => page.getByRole('dialog', { name: 'Giao diện', exact: true });
+
+async function openTheme(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) >= 900) return;
+  await page.getByRole('button', { name: /^Giao diện/ }).click();
+  await expect(themeSheet(page)).toBeVisible();
+  await expect(themeSheet(page)).not.toHaveAttribute('data-starting-style');
+}
+
+async function chooseTheme(page: Page, name: string) {
+  await themeGroup(page).getByText(name, { exact: true }).click();
+  await expect(themeOption(page, name)).toBeChecked();
+  await closeTheme(page);
+}
+
+async function closeTheme(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) >= 900) return;
+  await themeSheet(page).getByRole('button', { name: 'Huỷ' }).click();
+  await expect(themeSheet(page)).toBeHidden();
+}
 
 async function expectMetaColors(page: Page, light: string, dark: string) {
   const metas = page.locator('meta[name="theme-color"]');
@@ -36,18 +59,20 @@ test('chọn giao diện, giữ sau khi tải lại và theo màu hệ thống',
   const body = page.locator('body');
   const dark = themeOption(page, 'Tối');
   const system = themeOption(page, 'Theo hệ thống');
+  await openTheme(page);
   await expect(system).toBeChecked();
   await expect(body).toHaveCSS('background-color', LIGHT_CANVAS);
 
-  await dark.check();
+  await chooseTheme(page, 'Tối');
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(body).toHaveCSS('background-color', DARK_CANVAS);
   await expectMetaColors(page, '#0B0D12', '#0B0D12');
   await page.reload();
+  await openTheme(page);
   await expect(dark).toBeChecked();
   await expect(body).toHaveCSS('background-color', DARK_CANVAS);
 
-  await system.check();
+  await chooseTheme(page, 'Theo hệ thống');
   await expect(html).not.toHaveAttribute('data-theme');
   await expectMetaColors(page, '#F2F3F7', '#0B0D12');
   await expect(body).toHaveCSS('background-color', LIGHT_CANVAS);
@@ -57,11 +82,14 @@ test('chọn giao diện, giữ sau khi tải lại và theo màu hệ thống',
   const otherTab = await context.newPage();
   try {
     await otherTab.goto(SETTINGS);
-    await themeOption(otherTab, 'Sáng').check();
+    await openTheme(otherTab);
+    await chooseTheme(otherTab, 'Sáng');
+    await openTheme(page);
     await expect(themeOption(page, 'Sáng')).toBeChecked();
     await expect(html).toHaveAttribute('data-theme', 'light');
     await expect(body).toHaveCSS('background-color', LIGHT_CANVAS);
     await expectMetaColors(page, '#F2F3F7', '#F2F3F7');
+    await closeTheme(page);
   } finally {
     await otherTab.close();
   }
@@ -72,18 +100,22 @@ test('chọn giao diện, giữ sau khi tải lại và theo màu hệ thống',
   await expectMetaColors(page, '#F2F3F7', '#F2F3F7');
 });
 
-test('đăng nhập, Hôm nay, Plan và Cài đặt qua axe ở chế độ tối', async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  if (!baseURL) throw new Error('Thiếu baseURL của máy chủ dev');
+test('đăng nhập và mã khôi phục qua axe ở chế độ tối', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
   await expect(page.locator('body')).toHaveCSS('background-color', DARK_CANVAS);
   await expectNoSeriousA11yViolations(page);
 
+  await page.getByRole('link', { name: 'Dùng mã khôi phục' }).click();
+  await expect(page.getByLabel('Mã gồm 44 ký tự')).toBeVisible();
+  await expect(page.getByTestId('turnstile')).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+});
+
+test('Hôm nay, Plan và Cài đặt qua axe ở chế độ tối', async ({ page, context, baseURL }) => {
+  if (!baseURL) throw new Error('Thiếu baseURL của máy chủ dev');
+  await page.emulateMedia({ colorScheme: 'dark' });
   await signInForTest(context, baseURL);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Hôm nay' })).toBeVisible();
@@ -101,7 +133,43 @@ test('đăng nhập, Hôm nay, Plan và Cài đặt qua axe ở chế độ tố
   await expectNoSeriousA11yViolations(page);
 });
 
-test('bản build giữ giao diện tối khi offline và chạy dưới CSP', async ({ page, context }) => {
+test('các hộp thoại Cài đặt qua axe ở chế độ tối', async ({ page, context, baseURL, request }) => {
+  if (!baseURL) throw new Error('Thiếu baseURL của máy chủ dev');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const { userId } = await signInForTest(context, baseURL);
+  const other = await request.post('/api/__test__/session', {
+    headers: { Origin: new URL(baseURL).origin },
+    data: { userId },
+  });
+  expect(other.status()).toBe(200);
+  await page.goto(SETTINGS);
+
+  if ((page.viewportSize()?.width ?? 0) < 900) {
+    await openTheme(page);
+    await expectNoSeriousA11yViolations(page);
+    await closeTheme(page);
+  }
+
+  await page.getByRole('button', { name: '+ Thêm passkey cho thiết bị khác' }).click();
+  const passkey = page.getByRole('dialog', { name: 'Thêm passkey' });
+  await expect(passkey).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await page.keyboard.press('Escape');
+  await expect(passkey).toBeHidden();
+
+  await page.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Đăng xuất mọi thiết bị khác?' });
+  await expect(confirm).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await confirm.getByRole('button', { name: 'Huỷ' }).click();
+  await expect(confirm).toBeHidden();
+});
+
+test('bản build mở sheet và hộp xác nhận dưới CSP, giữ giao diện tối khi offline', async ({
+  page,
+  context,
+  request,
+}) => {
   const consoleCsp: string[] = [];
   page.on('console', (message) => {
     if (/content.security.policy/i.test(message.text())) consoleCsp.push(message.text());
@@ -118,19 +186,41 @@ test('bản build giữ giao diện tối khi offline và chạy dưới CSP', a
   });
 
   await page.emulateMedia({ colorScheme: 'light' });
-  await signInForTest(context, PREVIEW_URL);
+  const { userId } = await signInForTest(context, PREVIEW_URL);
+  const other = await request.post(PREVIEW_URL + '/api/__test__/session', {
+    headers: { Origin: PREVIEW_URL },
+    data: { userId },
+  });
+  expect(other.status()).toBe(200);
   const response = await page.goto(PREVIEW_URL + SETTINGS);
   expect(response?.headers()['content-security-policy']).toContain("script-src 'self'");
+  expect(response?.headers()['content-security-policy']).toMatch(/style-src 'self';/);
   const body = page.locator('body');
+  await openTheme(page);
+  await expect(page.locator('style')).toHaveCount(0);
   await expect(themeOption(page, 'Theo hệ thống')).toBeChecked();
   await expect(body).toHaveCSS('background-color', LIGHT_CANVAS);
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(body).toHaveCSS('background-color', DARK_CANVAS);
-  await themeOption(page, 'Sáng').check();
+  await chooseTheme(page, 'Sáng');
   await expect(body).toHaveCSS('background-color', LIGHT_CANVAS);
   await page.emulateMedia({ colorScheme: 'light' });
-  await themeOption(page, 'Tối').check();
+  await openTheme(page);
+  await chooseTheme(page, 'Tối');
   await expect(body).toHaveCSS('background-color', DARK_CANVAS);
+
+  await page.getByRole('button', { name: '+ Thêm passkey cho thiết bị khác' }).click();
+  const passkey = page.getByRole('dialog', { name: 'Thêm passkey' });
+  await expect(passkey).toBeVisible();
+  await expect(page.locator('style')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(passkey).toBeHidden();
+  await page.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Đăng xuất mọi thiết bị khác?' });
+  await expect(confirm).toBeVisible();
+  await expect(page.locator('style')).toHaveCount(0);
+  await confirm.getByRole('button', { name: 'Huỷ' }).click();
+  await expect(confirm).toBeHidden();
 
   await expect
     .poll(() =>

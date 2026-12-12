@@ -288,7 +288,7 @@ profileTest(
       .click();
     expect((await patchResponse).status()).toBe(200);
     await expect(pain.getByText('Đủ', { exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Hôm nay', exact: true }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Hôm nay', exact: true }).click();
     await page.getByRole('link', { name: 'Dữ liệu lập plan' }).click();
     await expect(pain.getByText('Cần cập nhật', { exact: true })).toBeVisible();
   },
