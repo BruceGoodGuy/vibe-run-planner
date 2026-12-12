@@ -1,4 +1,9 @@
-import { LocalDateSchema, type FitActivity, type NewActivity } from '@run-planner/contracts';
+import {
+  LocalDateSchema,
+  type FitActivity,
+  type NewActivity,
+  type PlanWorkout,
+} from '@run-planner/contracts';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { twoUsers } from '../../testing/repos';
@@ -6,6 +11,97 @@ import { createAnalysisService } from '.';
 
 const asOf = '2026-12-17T00:00:00.000Z';
 const date = (day: string) => LocalDateSchema.parse(day);
+const comparisonDay = '2026-12-15';
+const easyEvidence = { type: 'aerobic_endurance', source: 'manual' } as const;
+
+async function seedPlan(
+  userId: string,
+  status = 'active',
+  activatedAt: string | null = '2026-12-14T00:00:00.000Z',
+) {
+  const id = crypto.randomUUID();
+  await env.DB.prepare(
+    'INSERT INTO plans (id, user_id, kind, status, name, engine_version, inputs_snapshot, inputs_hash, validation, created_at, activated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      id,
+      userId,
+      'normal',
+      status,
+      'Plan mẫu',
+      1,
+      '{}',
+      'hash',
+      JSON.stringify({ revision: 'a'.repeat(64) }),
+      '2026-12-13T00:00:00.000Z',
+      activatedAt,
+    )
+    .run();
+  return id;
+}
+
+const easySegment = {
+  zone: 'E',
+  durationS: 257,
+  distanceM: 1000,
+  target: { method: 'pace', pace: { fastS: 250, slowS: 265 } },
+} satisfies PlanWorkout['segments'][number];
+
+async function seedWorkout(
+  userId: string,
+  planId: string,
+  seq: number,
+  options: {
+    day?: string;
+    durationS?: number;
+    type?: PlanWorkout['purpose'];
+    segments?: string;
+  } = {},
+) {
+  const id = crypto.randomUUID();
+  const type = options.type ?? 'aerobic_endurance';
+  const trace = {
+    purpose: type,
+    pace_source: null,
+    hr_source: null,
+    volume_rule: { weekDistanceM: 0, quality: [] },
+    placement: {
+      previousHardHours: null,
+      nextHardHours: null,
+      previousLegGymHours: null,
+      nextLegGymHours: null,
+    },
+    rules: ['V01'],
+    adjustments: [],
+  } satisfies PlanWorkout['trace'];
+  await env.DB.prepare(
+    'INSERT INTO workouts (id, plan_id, user_id, local_date, seq, type, title, structure, planned_duration_s, trace, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      id,
+      planId,
+      userId,
+      options.day ?? comparisonDay,
+      seq,
+      type,
+      'Bài mẫu',
+      options.segments ?? JSON.stringify([easySegment]),
+      options.durationS ?? 257,
+      JSON.stringify(trace),
+      'planned',
+    )
+    .run();
+  return id;
+}
+
+async function storedRun(
+  user: Awaited<ReturnType<typeof twoUsers>>['a'],
+  sourceActivityId = 'comparison',
+) {
+  const created = await user.activities.upsert(run(comparisonDay, { sourceActivityId }));
+  if (!created.ok) throw new Error(created.error);
+  return created.value.id;
+}
 
 function run(day: string, over: Partial<NewActivity> = {}): NewActivity {
   return {
@@ -263,5 +359,172 @@ describe('analysis trên D1', () => {
       ok: true,
       value: { drift: { status: 'not_applicable', inputs: { durationS: 2200 } } },
     });
+  });
+});
+
+describe('ghép với kế hoạch trên D1', () => {
+  it('dùng plan được kích hoạt trước lúc chạy, cùng ngày và loại, theo timer FIT', async () => {
+    const { a, aId, bId } = await twoUsers();
+    const archived = await seedPlan(aId, 'archived');
+    const future = await seedPlan(aId, 'active', '2026-12-16T00:00:00.000Z');
+    const draft = await seedPlan(aId, 'draft', null);
+    const other = await seedPlan(bId);
+    const wanted = await seedWorkout(aId, archived, 0);
+    await Promise.all([
+      seedWorkout(aId, archived, 1, { durationS: 2700 }),
+      seedWorkout(aId, archived, 2, { type: 'recovery' }),
+      seedWorkout(aId, archived, 3, { day: '2026-12-14' }),
+      seedWorkout(aId, future, 0),
+      seedWorkout(aId, draft, 0),
+      seedWorkout(bId, other, 0),
+    ]);
+    const id = await storedRun(a);
+    const service = createAnalysisService(a);
+    const context = { asOf, workoutType: easyEvidence, fit: fit(comparisonDay, 150) };
+    const preview = await service.read(id, context);
+    expect(preview).toMatchObject({
+      ok: true,
+      value: {
+        workoutComparison: { status: 'matched', workout: { id: wanted, planId: archived } },
+      },
+    });
+    expect(await a.activities.get(id)).toMatchObject({ value: { matchedWorkoutId: null } });
+    expect(await service.refresh(id, context)).toEqual(preview);
+    expect(await a.activities.get(id)).toMatchObject({ value: { matchedWorkoutId: wanted } });
+    expect(await service.refresh(id, { asOf })).toMatchObject({
+      value: {
+        workoutComparison: {
+          status: 'matched',
+          basis: 'retained_measurements',
+          results: [{ actual: 257 }],
+        },
+      },
+    });
+  });
+
+  it('giữ bản bài và kết quả khi bài đã ghép bị sửa hoặc chuyển ngày', async () => {
+    const { a, aId } = await twoUsers();
+    const plan = await seedPlan(aId);
+    const workout = await seedWorkout(aId, plan, 0);
+    const id = await storedRun(a);
+    const service = createAnalysisService(a);
+    const context = { asOf, workoutType: easyEvidence, fit: fit(comparisonDay, 150) };
+    const first = await service.refresh(id, context);
+    if (!first.ok || first.value.workoutComparison?.status !== 'matched')
+      throw new Error('Chưa ghép.');
+    const original = first.value.workoutComparison;
+    await env.DB.prepare(
+      'UPDATE workouts SET structure = ?, local_date = ? WHERE id = ? AND user_id = ?',
+    )
+      .bind(
+        JSON.stringify([
+          { ...easySegment, target: { method: 'pace', pace: { fastS: 300, slowS: 320 } } },
+        ]),
+        '2026-12-16',
+        workout,
+        aId,
+      )
+      .run();
+    await env.DB.prepare('UPDATE plans SET validation = ? WHERE id = ? AND user_id = ?')
+      .bind(JSON.stringify({ revision: 'b'.repeat(64) }), plan, aId)
+      .run();
+    expect(await service.refresh(id, context)).toMatchObject({
+      value: {
+        workoutComparison: { ...original, basis: 'workout_changed' },
+      },
+    });
+    expect(await a.activities.get(id)).toMatchObject({
+      value: {
+        matchedWorkoutId: workout,
+        metrics: {
+          workoutComparison: {
+            workout: { planRevision: 'a'.repeat(64), localDate: comparisonDay },
+            results: [{ status: 'pass' }],
+          },
+        },
+      },
+    });
+    await env.DB.prepare('DELETE FROM plans WHERE id = ? AND user_id = ?').bind(plan, aId).run();
+    expect(await service.refresh(id, { asOf })).toMatchObject({
+      value: {
+        workoutComparison: {
+          status: 'unmatched',
+          reason: 'historical_workout_missing',
+          historical: { workout: original.workout, results: original.results },
+        },
+      },
+    });
+    expect(await a.activities.get(id)).toMatchObject({ value: { matchedWorkoutId: null } });
+  });
+
+  it('giữ liên kết cũ thiếu bản chấm và từ chối cấu trúc JSON hỏng', async () => {
+    const { a, aId } = await twoUsers();
+    const plan = await seedPlan(aId);
+    const workout = await seedWorkout(aId, plan, 0);
+    const id = await storedRun(a);
+    const service = createAnalysisService(a);
+    await env.DB.prepare(
+      'UPDATE activities SET matched_workout_id = ? WHERE id = ? AND user_id = ?',
+    )
+      .bind(workout, id, aId)
+      .run();
+    expect(await service.refresh(id, { asOf })).toMatchObject({
+      value: {
+        workoutComparison: { status: 'unmatched', reason: 'historical_basis_missing' },
+      },
+    });
+    expect(await a.activities.get(id)).toMatchObject({ value: { matchedWorkoutId: workout } });
+    await env.DB.prepare('UPDATE workouts SET structure = ? WHERE id = ? AND user_id = ?')
+      .bind('hỏng JSON', workout, aId)
+      .run();
+    expect(await service.refresh(id, { asOf })).toEqual({ ok: false, error: 'corrupt_row' });
+  });
+
+  it('hai lượt thấy bài còn trống chỉ ghi được một liên kết', async () => {
+    const { a, aId } = await twoUsers();
+    const plan = await seedPlan(aId);
+    const workout = await seedWorkout(aId, plan, 0);
+    const first = await storedRun(a, 'first');
+    const second = await storedRun(a, 'second');
+    let reads = 0;
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const service = createAnalysisService({
+      ...a,
+      workoutComparison: {
+        async candidates(activity) {
+          const result = await a.workoutComparison.candidates(activity);
+          if (++reads === 2) release();
+          await ready;
+          return result;
+        },
+      },
+    });
+    const results = await Promise.all(
+      [first, second].map((id) =>
+        service.refresh(id, {
+          asOf,
+          workoutType: easyEvidence,
+        }),
+      ),
+    );
+    const comparisons = results.map((result) => {
+      if (!result.ok) throw new Error(result.error);
+      return result.value.workoutComparison;
+    });
+    expect(comparisons.filter((comparison) => comparison?.status === 'matched')).toHaveLength(1);
+    expect(comparisons.find((comparison) => comparison?.status === 'unmatched')).toMatchObject({
+      reason: 'workout_claimed',
+    });
+    const ids = await Promise.all(
+      [first, second].map(async (id) => {
+        const row = await a.activities.get(id);
+        return row.ok && row.value.matchedWorkoutId;
+      }),
+    );
+    expect(ids).toEqual(expect.arrayContaining([workout, null]));
+    expect(reads).toBeGreaterThan(2);
   });
 });

@@ -195,7 +195,17 @@ describe('activities + laps', () => {
     await a.activities.importFromSync({ ...next, fitObjectKey: 'fit/fixture-moi.fit' });
     expect(await a.activities.get(id)).toEqual({
       ok: true,
-      value: { ...initial, id, createdAt, fitObjectKey, laps, metrics, metricsVersion, shoeId },
+      value: {
+        ...initial,
+        id,
+        createdAt,
+        fitObjectKey,
+        laps,
+        metrics,
+        metricsVersion,
+        shoeId,
+        matchedWorkoutId: null,
+      },
     });
   });
 });
