@@ -38,7 +38,11 @@ export {
   IconChevronLeft,
   IconHome,
   IconInbox,
+  IconKey,
+  IconPulse,
+  IconSettings,
   IconShield,
+  IconSparkles,
   IconSwap,
   type IconProps,
 } from './icons/Icon';
