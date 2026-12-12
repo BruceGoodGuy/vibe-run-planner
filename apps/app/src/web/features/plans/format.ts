@@ -1,6 +1,8 @@
 import { formatNumberVi } from '@run-planner/ui';
 
 export const formatPlanKm = (meters: number) => `${formatNumberVi(meters / 1000, 3)} km`;
+/** Tổng km tuần: một số lẻ là đủ để đọc. */
+export const formatWeekKm = (meters: number) => `${formatNumberVi(meters / 1000, 1)} km`;
 
 const weekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'short', timeZone: 'UTC' });
 

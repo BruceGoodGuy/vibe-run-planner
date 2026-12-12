@@ -2,7 +2,13 @@ import type { GoalTier, PlanPreview, PlanWorkout } from '@run-planner/contracts'
 import { Card, IconArrowRight, Pill, SourceTag, formatNumberVi } from '@run-planner/ui';
 import { Fragment, useId, useState } from 'react';
 import { segmentTarget, shortDate, workoutLabel } from './crazy-format';
-import { formatPlanDate, formatPlanKm, formatPlanTime, formatPlanWeekday } from './format';
+import {
+  formatPlanDate,
+  formatPlanKm,
+  formatPlanTime,
+  formatPlanWeekday,
+  formatWeekKm,
+} from './format';
 import { WorkoutWhy } from './WorkoutWhy';
 
 type Plan = PlanPreview['plan'];
@@ -107,11 +113,17 @@ export function PlanPhases({ plan }: { plan: Plan }) {
             {phases[phase].title}
           </li>
         ))}
-        <li>Race</li>
+        <li>
+          <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-ink" />
+          Race
+        </li>
       </ul>
     </Card>
   );
 }
+
+/** Từ nhẹ tới nhanh. Vùng lạ đứng đầu để không bị bỏ sót khi thêm vùng mới. */
+const zoneOrder = ['E', 'M', 'HM', 'T', 'I', 'R'];
 
 export function PlanZones({ plan }: { plan: Plan }) {
   const targets = new Map<string, PlanWorkout['segments'][number]>();
@@ -124,9 +136,10 @@ export function PlanZones({ plan }: { plan: Plan }) {
     }
   }
   if (targets.size === 0) return null;
+  const ordered = [...targets].sort(([a], [b]) => zoneOrder.indexOf(a) - zoneOrder.indexOf(b));
   return (
     <section aria-label="Vùng tập" className="grid grid-cols-3 gap-2 min-[900px]:grid-cols-5">
-      {[...targets].map(([zone, segment]) => (
+      {ordered.map(([zone, segment]) => (
         <Card as="div" className="gap-1! p-2! min-[900px]:p-3!" key={zone}>
           <span className="text-xs text-ink-2">Vùng {zone}</span>
           <strong className="text-sm min-[900px]:text-base">{segmentTarget(segment)}</strong>
@@ -174,7 +187,7 @@ export function PlanWeeks({ plan, today }: { plan: Plan; today: string }) {
                     Tuần {formatNumberVi(index + 1)} · {weekTitle(week)}
                   </strong>
                   <span className="block text-xs">
-                    {shortDate(week.startDate)} · {formatPlanKm(week.distanceM)} · {status}
+                    {shortDate(week.startDate)} · {formatWeekKm(week.distanceM)} · {status}
                   </span>
                 </span>
                 <IconArrowRight className="shrink-0 text-cobalt" />
@@ -216,7 +229,7 @@ export function PlanWeeks({ plan, today }: { plan: Plan; today: string }) {
                   </th>
                   <td className="p-2">{formatPlanDate(week.startDate)}</td>
                   <td className="p-2">{weekTitle(week)}</td>
-                  <td className="p-2">{formatPlanKm(week.distanceM)}</td>
+                  <td className="p-2">{formatWeekKm(week.distanceM)}</td>
                   <td className="p-2">{status}</td>
                 </tr>
                 {expanded && (

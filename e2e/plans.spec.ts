@@ -72,6 +72,8 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
   page,
   baseURL,
 }, testInfo) => {
+  // Luồng dài có năm lượt axe, mỗi lượt khoảng 3 giây trên WebKit: sát trần 30 giây mặc định.
+  test.slow();
   const { headers } = await prepare(page, baseURL ?? '', 66);
   await page.goto('/');
   const tab = page
