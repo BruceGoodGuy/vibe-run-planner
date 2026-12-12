@@ -429,22 +429,6 @@ describe('ghép với kế hoạch trên D1', () => {
     if (!first.ok || first.value.workoutComparison?.status !== 'matched')
       throw new Error('Chưa ghép.');
     const original = first.value.workoutComparison;
-    await env.DB.prepare('UPDATE activities SET metrics = ? WHERE id = ? AND user_id = ?')
-      .bind(
-        JSON.stringify({
-          ...first.value,
-          workoutComparison: {
-            ...original,
-            workout: { ...original.workout, maxDurationS: null },
-          },
-        }),
-        id,
-        aId,
-      )
-      .run();
-    expect(await service.read(id, context)).toMatchObject({
-      value: { workoutComparison: { status: 'matched', basis: 'current' } },
-    });
     await env.DB.prepare(
       'UPDATE workouts SET structure = ?, local_date = ? WHERE id = ? AND user_id = ?',
     )

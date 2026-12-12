@@ -154,12 +154,7 @@ const matchedComparison = z.strictObject({
   status: z.literal('matched'),
   basis: z.enum(['current', 'workout_changed', 'retained_measurements']),
   typeEvidence: WorkoutTypeEvidenceSchema.nullable(),
-  workout: WorkoutAssessmentSnapshotSchema.extend({
-    maxDurationS: z.number().positive().nullable().optional(),
-  }).transform(({ maxDurationS, ...workout }) => {
-    void maxDurationS;
-    return workout;
-  }),
+  workout: WorkoutAssessmentSnapshotSchema,
   conditions: TestConditionsSchema.optional(),
   results: z.array(result).min(1),
 });
@@ -167,10 +162,7 @@ export const WorkoutComparisonSchema = z.discriminatedUnion('status', [
   z.strictObject({
     version: z.literal(1),
     status: z.literal('unmatched'),
-    reason: z.preprocess(
-      (reason) => (reason === 'duration_limit' ? 'no_candidate' : reason),
-      UnmatchedWorkoutReasonSchema,
-    ),
+    reason: UnmatchedWorkoutReasonSchema,
     typeEvidence: WorkoutTypeEvidenceSchema.nullable(),
     historical: matchedComparison.optional(),
   }),
