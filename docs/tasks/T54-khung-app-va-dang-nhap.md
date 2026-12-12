@@ -40,6 +40,9 @@ Penn duyệt cả chuỗi T52–T57 ngày 2026-12-12; phạm vi và quyết đ�
 - Ẩn Ngôn ngữ, Kết nối, Trợ lý AI, "Tạo tài khoản". Thẻ "Plan đang chạy" ở thanh bên làm cùng T55, khi có dữ liệu plan.
 - Hộp xác nhận trên điện thoại đổi thành bảng hành động ở đáy màn (Figma ASKIP, ACODES). T53 làm hộp giữa màn vì khi đó chưa xem được ảnh.
 
+### Gỡ thư viện bánh xe chọn
+Penn đồng ý gỡ `@ncdai/react-wheel-picker` ngày 2026-12-12 ("đồng ý gỡ, làm tiếp nhé"). Gói không còn được dùng từ T53, vì bánh xe đã thay bằng cột cuộn tự viết.
+
 ### Quyết định kỹ thuật (Codex, 2026-12-12)
 
 - Một vùng điều hướng dùng cho thanh tab và thanh bên. Các màn toàn trang chỉ hiện vùng này từ 900 px. Mục chưa có dùng nhãn “Sắp có”; badge nhận số thật khi có dữ liệu.

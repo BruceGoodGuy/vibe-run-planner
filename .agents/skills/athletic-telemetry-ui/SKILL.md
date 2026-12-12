@@ -37,7 +37,7 @@ description: >
 |---|---|
 | Sheet, drawer, hộp xác nhận, popover, select, toast, công tắc, bộ tăng giảm | `@base-ui/react` |
 | Lịch | `react-day-picker`, locale `vi`, tuần bắt đầu thứ Hai |
-| Bánh xe giờ | `@ncdai/react-wheel-picker`, kèm ô nhập cho trình đọc màn hình |
+| Bánh xe giờ | Cột cuộn tự viết trong `packages/ui` (CSS scroll-snap), kèm ô nhập cho trình đọc màn hình |
 | Chuyển động | `motion/react-m` trong `UiProvider` (LazyMotion) |
 | Biểu đồ | SVG tự vẽ |
 
