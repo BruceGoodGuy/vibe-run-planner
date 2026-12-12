@@ -33,3 +33,8 @@ Có đủ component dùng chung để dựng các màn mới trên điện tho�
 
 ## Ghi chú
 Penn duyệt cả chuỗi T52–T57 ngày 2026-12-12; phạm vi và quyết định chung ghi ở Ghi chú của T52.
+
+### Thông số đọc từ ảnh Figma (Claude, 2026-12-12)
+- Nguồn: ảnh ODATE, OTIME, WDATE, WTIME, W2, T1, T3, S1, U1D và bộ thanh tab, thanh bên. Số đo lấy bằng mắt trên ảnh 1:1 nên có thể lệch vài px.
+- OMIN và ASKIP chưa xem được ảnh vì Figma hết lượt gọi. OMIN làm theo mẫu OTIME (chip chọn nhanh, bánh xe, ô tóm tắt, nút chọn). ASKIP làm theo hộp xác nhận chuẩn. Soát lại khi có lượt.
+- Figma gắn nhãn AI cạnh thời gian mục tiêu ở WTIME; app không làm theo, vì số do engine tính (DESIGN.md §2).
