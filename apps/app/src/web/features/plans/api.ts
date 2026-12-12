@@ -4,6 +4,7 @@ import {
   PlanErrorDetailsSchema,
   PlanPreviewSchema,
   PlansListSchema,
+  WorkoutEditorSchema,
   type ActivePlanRef,
   type PlanDetail,
   type PlanErrorDetails,
@@ -50,6 +51,22 @@ function post(body: unknown, headers?: Record<string, string>): RequestInit {
   };
 }
 
+type WorkoutRequest = {
+  planId: string;
+  workoutId: string;
+  revision: string;
+  /** JSON đã kiểm bằng `WorkoutEditSchema`. */
+  body: string;
+  attemptId?: string;
+};
+const workoutUrl = (planId: string, workoutId: string) =>
+  `${root}/${encodeURIComponent(planId)}/workouts/${encodeURIComponent(workoutId)}`;
+const workoutInit = (method: string, { revision, body }: WorkoutRequest): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json', 'If-Match': `"${revision}"` },
+  body,
+});
+
 export const plansApi = {
   list(cursor?: string, signal?: AbortSignal) {
     const query = cursor ? '?' + new URLSearchParams({ cursor }).toString() : '';
@@ -81,6 +98,24 @@ export const plansApi = {
   },
   save(input: SavePlanRequest, attemptId: string) {
     return request(withPlanAttempt(root, attemptId), PlanDetailSchema, post(input));
+  },
+  workout(planId: string, workoutId: string, signal?: AbortSignal) {
+    return request(workoutUrl(planId, workoutId), WorkoutEditorSchema, { signal });
+  },
+  previewWorkout(input: WorkoutRequest, signal?: AbortSignal) {
+    const url = workoutUrl(input.planId, input.workoutId) + '/preview';
+    return request(withPlanAttempt(url, input.attemptId), PlanDetailSchema, {
+      ...workoutInit('POST', input),
+      signal,
+    });
+  },
+  saveWorkout(input: WorkoutRequest) {
+    const url = workoutUrl(input.planId, input.workoutId);
+    return request(
+      withPlanAttempt(url, input.attemptId),
+      PlanDetailSchema,
+      workoutInit('PATCH', input),
+    );
   },
   activate(draft: PlanDetail) {
     const expectedActive: ActivePlanRef | null = draft.active && {

@@ -28,9 +28,11 @@ import {
   PlansScreen,
   PlanWizardScreen,
   SavedPlanScreen,
+  WorkoutEditScreen,
   crazyPaths,
   isCrazyPath,
   raceDistances,
+  type WorkoutDraft,
 } from '../features/plans';
 import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
 import { PLAN_DATA_PATH } from '../lib/plan-attempt';
@@ -96,6 +98,12 @@ export function App() {
   const [crazyDraft, setCrazyDraft] = useState<Extract<PlanDetail, { kind: 'crazy' }>>();
   const [crazyRace, setCrazyRace] =
     useState<Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>>();
+  /** Bài đang sửa dở khi phải sang màn dữ liệu, gắn với đúng lượt bổ sung đó. */
+  const [editing, setEditing] = useState<{
+    path: string;
+    draft: WorkoutDraft;
+    attemptId: string;
+  }>();
   const online = useOnline();
   const install = useInstall();
   const serviceWorker = useServiceWorker();
@@ -158,6 +166,7 @@ export function App() {
     setCrazyDraft(undefined);
     setWizard({});
     setDataFromWizard(false);
+    setEditing(undefined);
     navigate('/');
     setView({ kind: 'signed-out' });
     void clearOfflineData();
@@ -222,6 +231,8 @@ export function App() {
     return <OnboardingScreen attemptId={attemptId} navigate={navigate} />;
   }
   if (view.kind === 'signed-in' && path === PLAN_DATA_PATH) {
+    const edited =
+      !crazyRace && !dataFromWizard && editing?.attemptId === attemptId ? editing : undefined;
     return (
       <PlanDataScreen
         key={attemptId}
@@ -245,13 +256,25 @@ export function App() {
             setDataFromWizard(false);
             setWizard((value) => ({ ...value, distance: race?.distanceM, fromData: true }));
             navigate('/plans/new');
+          } else if (edited) {
+            navigate(edited.path);
           } else {
             setCheckFromData(true);
             navigate(PLAN_CHECK_PATH);
           }
         }}
-        backHref={crazyRace ? crazyPaths.setup : dataFromWizard ? '/plans/new' : '/'}
-        backLabel={crazyRace ? 'Crazy mode' : dataFromWizard ? 'Tạo plan' : 'Hôm nay'}
+        backHref={
+          crazyRace ? crazyPaths.setup : dataFromWizard ? '/plans/new' : (edited?.path ?? '/')
+        }
+        backLabel={
+          crazyRace
+            ? 'Crazy mode'
+            : dataFromWizard
+              ? 'Tạo plan'
+              : edited
+                ? 'Sửa bài tập'
+                : 'Hôm nay'
+        }
         onBackClick={onNavigationClick}
       />
     );
@@ -306,13 +329,21 @@ export function App() {
   const inSettings = path === SECURITY_PATH && view.kind !== 'offline';
   const planPath = /^\/plans\/([^/]+)(\/check)?$/.exec(path);
   const planId = PlanIdSchema.safeParse(planPath?.[1]).data;
+  const editPath = /^\/plans\/([^/]+)\/workouts\/([^/]+)\/edit$/.exec(path);
+  const editPlanId = PlanIdSchema.safeParse(editPath?.[1]).data;
+  const editWorkoutId = PlanIdSchema.safeParse(editPath?.[2]).data;
+  const resumed = editing?.path === path ? editing : undefined;
   const importDraftId =
     path === '/plans/import'
       ? PlanIdSchema.safeParse(new URLSearchParams(search).get('draft')).data
       : undefined;
   const inPlans =
     view.kind === 'signed-in' &&
-    (path === '/plans' || path === '/plans/new' || path === '/plans/import' || !!planId);
+    (path === '/plans' ||
+      path === '/plans/new' ||
+      path === '/plans/import' ||
+      !!planId ||
+      !!(editPlanId && editWorkoutId));
 
   return (
     <div className="app-shell flex min-h-[100dvh] flex-col">
@@ -350,6 +381,27 @@ export function App() {
                 setWizard((value) => ({ ...value, name }));
                 setCrazyRace(undefined);
                 setDataFromWizard(true);
+                navigate(PLAN_DATA_PATH);
+              }}
+            />
+          ) : editPlanId && editWorkoutId ? (
+            <WorkoutEditScreen
+              key={path}
+              planId={editPlanId}
+              workoutId={editWorkoutId}
+              attemptId={resumed?.attemptId}
+              initialDraft={resumed?.draft}
+              navigate={(href) => {
+                setEditing(undefined);
+                navigate(href);
+              }}
+              onLink={onNavigationClick}
+              onData={(draft) => {
+                const id = crypto.randomUUID();
+                setAttemptId(id);
+                setEditing({ path, draft, attemptId: id });
+                setCrazyRace(undefined);
+                setDataFromWizard(false);
                 navigate(PLAN_DATA_PATH);
               }}
             />

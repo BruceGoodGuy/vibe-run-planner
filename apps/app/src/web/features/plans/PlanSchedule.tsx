@@ -1,6 +1,6 @@
 import type { GoalTier, PlanPreview, PlanWorkout } from '@run-planner/contracts';
 import { Card, IconArrowRight, Pill, SourceTag, formatNumberVi } from '@run-planner/ui';
-import { Fragment, useId, useState } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { segmentTarget, shortDate, workoutLabel } from './crazy-format';
 import {
   formatPlanDate,
@@ -26,11 +26,15 @@ function weekTitle(week: Week) {
     : [...new Set(week.periods.map(({ phase }) => phases[phase].title))].join(' · ');
 }
 
-function WorkoutList({ week, today }: { week: Week; today: string }) {
+/** Liên kết sửa một bài, hoặc `null` khi bài không sửa được. */
+type EditLink = (workout: PlanWorkout) => ReactNode;
+type ListProps = { today: string; editLink?: EditLink };
+
+function WorkoutList({ week, today, editLink }: ListProps & { week: Week }) {
   return (
     <ul className="m-0 list-none divide-y divide-hairline p-0">
       {week.workouts.map((workout) => (
-        <WorkoutItem key={workout.date} workout={workout} today={today} />
+        <WorkoutItem key={workout.date} workout={workout} today={today} editLink={editLink} />
       ))}
       {week.gym.length > 0 && (
         <li className="px-4 py-3 text-sm">
@@ -52,16 +56,14 @@ function WorkoutList({ week, today }: { week: Week; today: string }) {
   );
 }
 
-function WorkoutItem({ workout, today }: { workout: PlanWorkout; today: string }) {
+function WorkoutItem({ workout, today, editLink }: ListProps & { workout: PlanWorkout }) {
   return (
     <li className="px-4 py-1">
       <details>
         <summary className="min-h-11 cursor-pointer py-2 text-sm">
           <strong className="wrap-anywhere">
             {formatPlanWeekday(workout.date)} {shortDate(workout.date)} ·{' '}
-            {'title' in workout && typeof workout.title === 'string'
-              ? workout.title
-              : workoutLabel[workout.purpose]}
+            {workout.title ?? workoutLabel[workout.purpose]}
           </strong>
           <span className="mt-1 block text-ink-2">
             {formatPlanKm(workout.distanceM)} · {formatPlanTime(workout.durationS)}{' '}
@@ -85,6 +87,7 @@ function WorkoutItem({ workout, today }: { workout: PlanWorkout; today: string }
             </li>
           ))}
         </ol>
+        {editLink?.(workout)}
         <WorkoutWhy trace={workout.trace} />
       </details>
     </li>
@@ -161,7 +164,7 @@ function weekState(week: Week, today: string) {
   return 'Sắp tới';
 }
 
-export function PlanWeeks({ plan, today }: { plan: Plan; today: string }) {
+export function PlanWeeks({ plan, today, editLink }: ListProps & { plan: Plan }) {
   const [open, setOpen] = useState<number>();
   const scheduleId = useId();
   return (
@@ -194,7 +197,7 @@ export function PlanWeeks({ plan, today }: { plan: Plan; today: string }) {
                 </span>
                 <IconArrowRight className="shrink-0 text-cobalt" />
               </summary>
-              <WorkoutList week={week} today={today} />
+              <WorkoutList week={week} today={today} editLink={editLink} />
             </details>
           );
         })}
@@ -237,7 +240,7 @@ export function PlanWeeks({ plan, today }: { plan: Plan; today: string }) {
                 {expanded && (
                   <tr id={scheduleId}>
                     <td colSpan={5}>
-                      <WorkoutList week={week} today={today} />
+                      <WorkoutList week={week} today={today} editLink={editLink} />
                     </td>
                   </tr>
                 )}
@@ -279,6 +282,15 @@ export function PlanGoalSummary({ plan, selectedTier }: { plan: Plan; selectedTi
               step.code === 'PROGRESS' &&
               step.inputs.suppressionReason === 'PROGRESS_SUPPRESSED_IMPORTED_PLAN',
           ) && <p className="m-0 text-sm">Plan nhập từ file không được cộng phần tiến bộ.</p>}
+          {goal.steps.some(
+            (step) =>
+              step.code === 'PROGRESS' &&
+              step.inputs.suppressionReason === 'PROGRESS_SUPPRESSED_EDITED_PLAN',
+          ) && (
+            <p className="m-0 text-sm">
+              Có bài nặng đã sửa nhẹ đi nên mục tiêu không được cộng phần tiến bộ.
+            </p>
+          )}
         </>
       ) : (
         <p className="m-0 text-sm">
