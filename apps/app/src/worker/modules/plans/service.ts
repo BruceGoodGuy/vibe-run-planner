@@ -25,6 +25,7 @@ import {
   buildImportedPlan,
   generateCrazyPlan,
   generateStandardPlan,
+  importedPlanWarnings,
   validatePlan,
   type PlanUnderCheck,
 } from '@run-planner/domain';
@@ -215,6 +216,9 @@ async function prepare(profile: Profile, request: PlanSource) {
     request: sourceRequest(request),
     plan,
     check,
+    ...(generated.value.kind === 'import'
+      ? { warnings: importedPlanWarnings(generated.value.plan, inputs) }
+      : {}),
     startDate: inputs.today,
     revision: await planReviewRevision(snapshot, plan, check, profileRevision),
   });
@@ -286,7 +290,7 @@ function detail(stored: StoredPlan, today: LocalDate): PlanDetail {
   const { data } = stored;
   const preview =
     data.kind === 'import'
-      ? { kind: data.kind, request: data.request, plan: data.plan }
+      ? { kind: data.kind, request: data.request, plan: data.plan, warnings: data.warnings }
       : data.kind === 'crazy'
         ? { kind: data.kind, request: data.request, plan: data.plan }
         : { kind: data.kind, request: data.request, plan: data.plan };

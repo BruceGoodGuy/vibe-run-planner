@@ -2,6 +2,7 @@ import {
   err,
   ok,
   type GoalBreakdown,
+  type GoalProgressSuppressionReason,
   type LocalDate,
   type PlanPreparationSnapshot,
   type Result,
@@ -151,6 +152,7 @@ export function finishStandardPlan(
     benchmarkFlags,
     pace,
     hr,
+    progressSuppressionReason,
   }: {
     weeks: readonly WeekDraft[];
     referenceWeekM: number;
@@ -159,6 +161,7 @@ export function finishStandardPlan(
     benchmarkFlags: readonly BenchmarkFlag[];
     pace: PaceContext | null;
     hr: HrZones | null;
+    progressSuppressionReason?: GoalProgressSuppressionReason;
   },
 ): Result<StandardPlan, { code: GoalError }> {
   const { today, race, parQPositive } = snapshot;
@@ -172,6 +175,7 @@ export function finishStandardPlan(
         race,
         mode: 'standard',
         training4w: { avgWeeklyKm, longestRunKm: snapshot.longestRunKm },
+        ...(progressSuppressionReason ? { progressSuppressionReason } : {}),
       },
       today,
       qualityWeeks,

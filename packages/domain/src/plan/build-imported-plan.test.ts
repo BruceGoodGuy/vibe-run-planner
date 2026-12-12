@@ -3,12 +3,16 @@ import {
   PlanImportV1Schema,
   PlanPreparationSnapshotSchema,
   ProfileRequiredCodeSchema,
+  type PlanImportV1,
   type PlanImportWorkout,
 } from '@run-planner/contracts';
 import { describe, expect, it } from 'vitest';
+import { HALF_MARATHON_M, MARATHON_M } from '../distances';
+import { addDays } from '../local-date';
 import { validatePlan } from '../validate/validate-plan';
 import { buildImportedPlan } from './build-imported-plan';
 import { generateStandardPlan } from './generate-standard-plan';
+import { importedPlanWarnings } from './import-warnings';
 import { weekdayIndex } from './standard-plan';
 import type { Purpose } from './workouts';
 
@@ -47,14 +51,14 @@ const kinds: Record<Exclude<Purpose, 'benchmark_test'>, PlanImportWorkout['kind'
   race_specific: 'race_specific',
 };
 
-function documentOf() {
-  const standard = generateStandardPlan(snapshot);
+function documentOf(inputs = snapshot) {
+  const standard = generateStandardPlan(inputs);
   if (!standard.ok) throw new Error(standard.error.code);
   return PlanImportV1Schema.parse({
     format: 'runplanner.plan/v1',
     name: 'Lịch thử',
-    start_date: snapshot.today,
-    goal: { distance_m: snapshot.race.distanceM, race_date: snapshot.race.date },
+    start_date: inputs.today,
+    goal: { distance_m: inputs.race.distanceM, race_date: inputs.race.date },
     weeks: standard.value.weeks.map(({ workouts }, i) => ({
       week: i + 1,
       workouts: workouts.map(({ date, purpose, segments }) => ({
@@ -99,10 +103,10 @@ describe('buildImportedPlan', () => {
     }
   });
 
-  it('giữ nguyên bài easy trên 90 phút và chặn qua V04, V06, V07, V08, V10', () => {
+  it('giữ nguyên thời lượng chạy dài và chặn qua V04, V06, V07, V08, V10', () => {
     const document = documentOf();
     document.weeks[0]!.workouts = PLAN_IMPORT_DAYS.slice(0, 6).map((day) => ({
-      kind: 'easy',
+      kind: 'long',
       day,
       title: 'Bài dài',
       steps: [{ zone: 'E', duration_s: 6000 }],
@@ -148,6 +152,225 @@ describe('buildImportedPlan', () => {
     expect(buildImportedPlan(snapshot, document)).toMatchObject({
       ok: false,
       error: { code: 'STRIDES_LIMIT', path: ['weeks', 0, 'workouts', 0, 'steps', 0, 'steps', 0] },
+    });
+  });
+
+  const status = (input: ReturnType<typeof build>, code: string) =>
+    validatePlan(input, ready).results.find((rule) => rule.code === code)?.status;
+  const progressOf = ({ plan }: ReturnType<typeof build>) =>
+    plan.goal?.steps.find(({ code }) => code === 'PROGRESS');
+  const long = (weeklyKm: number, weekdays: readonly number[], distanceM = HALF_MARATHON_M) => ({
+    ...snapshot,
+    race: { distanceM, date: addDays(snapshot.today, distanceM === MARATHON_M ? 140 : 112) },
+    weeklyKm: Array<number>(12).fill(weeklyKm),
+    availability: weekdays.map((weekday) => ({ weekday, maxMinutes: 240 })),
+  });
+  function shrink(document: PlanImportV1, zones: readonly string[]) {
+    for (const { workouts } of document.weeks)
+      for (const { steps } of workouts)
+        for (const step of steps)
+          if ('distance_m' in step && zones.includes(step.zone)) step.distance_m = 1;
+    return document;
+  }
+  function keepThree(document: PlanImportV1) {
+    for (const week of document.weeks) week.workouts = week.workouts.slice(0, 3);
+    return document;
+  }
+  const half = long(45, [1, 2, 4, 5, 7]);
+
+  it.each([
+    ['lịch do engine sinh', documentOf(), snapshot],
+    ['bài T và I dài 1 m', shrink(documentOf(), ['T', 'I']), snapshot],
+    ['nhập 3 buổi khi rảnh 6 ngày', keepThree(documentOf()), snapshot],
+    ['đoạn HM dài 1 m', shrink(documentOf(half), ['HM']), half],
+  ])('không cộng tiến bộ cho plan import: %s', (_, document, inputs) => {
+    const input = build(document, inputs);
+    expect(input.plan.weeks.some(({ qualityWeek }) => qualityWeek)).toBe(false);
+    expect(input.plan.qualityWeeks).toBe(0);
+    expect(progressOf(input)).toMatchObject({
+      deltaS: 0,
+      inputs: {
+        capFraction: 0,
+        qualityWeeks: 0,
+        suppressionReason: 'PROGRESS_SUPPRESSED_IMPORTED_PLAN',
+      },
+    });
+    expect(input.plan.goal?.notes).not.toContain('PROGRESS_RULE_PENDING');
+    expect(status(input, 'V12')).toBe('pass');
+    expect(status(input, 'V13')).toBe('pass');
+  });
+
+  it('V12 và V13 chặn khi dòng tiến bộ của plan import bị sửa', () => {
+    const input = build();
+    const goal = input.plan.goal!;
+    const steps = goal.steps.map((step) =>
+      step.code === 'PROGRESS' ? { ...step, deltaS: -1 } : step,
+    );
+    const tampered = { ...input, plan: { ...input.plan, goal: { ...goal, steps } } };
+    expect(status(tampered, 'V12')).toBe('fail');
+    expect(status(tampered, 'V13')).toBe('fail');
+  });
+
+  it.each([60, 65, 70])('nhập lại lịch HM %s km/tuần của engine vẫn đạt', (weeklyKm) => {
+    const inputs = long(weeklyKm, [1, 3, 5, 7]);
+    const standard = generateStandardPlan(inputs);
+    if (!standard.ok) throw new Error(standard.error.code);
+    const input = build(documentOf(inputs), inputs);
+    const runs = input.plan.weeks.flatMap(({ workouts }) => workouts);
+    // Lịch này có bài E thường trên 90 phút. Spec §7 không tính đó là bài nặng.
+    expect(
+      runs.some(
+        ({ purpose, durationS, hard }) =>
+          purpose === 'aerobic_endurance' && durationS > 90 * 60 && !hard,
+      ),
+    ).toBe(true);
+    expect(runs.map(({ hard }) => hard)).toEqual(
+      standard.value.weeks.flatMap(({ workouts }) => workouts.map(({ hard }) => hard)),
+    );
+    const check = validatePlan(input, ready);
+    expect(check.results.filter(({ status }) => status !== 'pass')).toEqual([]);
+    expect(importedPlanWarnings(input.plan, inputs)).toEqual([]);
+  });
+
+  it.each([
+    ['easy', 'sun', 5401, true],
+    ['recovery', 'sun', 5401, true],
+    ['easy', 'sun', 5400, false],
+    ['long', 'wed', 5401, true],
+    ['easy', 'wed', 5401, false],
+  ] as const)('%s vào %s dài %s giây: bài nặng là %s', (kind, day, duration_s, hard) => {
+    const document = documentOf();
+    document.weeks[0]!.workouts = [
+      { kind, day, title: 'Bài thử', steps: [{ zone: 'E', duration_s }] },
+    ];
+    expect(build(document).plan.weeks[0]?.workouts[0]?.hard).toBe(hard);
+  });
+
+  it('buổi gắn easy ở ngày chạy dài vẫn bị V07 chặn khi sát bài nặng', () => {
+    const document = documentOf();
+    document.weeks[0]!.workouts = [
+      {
+        kind: 'tempo',
+        day: 'sat',
+        title: 'Bài T',
+        steps: [
+          { zone: 'E', duration_s: 1800 },
+          { zone: 'T', duration_s: 300 },
+        ],
+      },
+      { kind: 'easy', day: 'sun', title: 'Bài E', steps: [{ zone: 'E', duration_s: 5401 }] },
+    ];
+    expect(status(build(document), 'V07')).toBe('fail');
+  });
+
+  describe('cảnh báo không chặn (spec §4)', () => {
+    const easy = (day: 'mon' | 'sun', distance_m: number): PlanImportWorkout => ({
+      kind: 'easy',
+      day,
+      title: 'Bài thử',
+      steps: [{ zone: 'E', distance_m }],
+    });
+    const longRun = (duration_s: number): PlanImportWorkout => ({
+      kind: 'long',
+      day: 'sun',
+      title: 'Bài dài',
+      steps: [{ zone: 'E', duration_s }],
+    });
+    const warningsOf = (document: PlanImportV1, inputs = snapshot) =>
+      importedPlanWarnings(build(document, inputs).plan, inputs);
+
+    it('lịch do engine sinh không có cảnh báo', () => {
+      expect(warningsOf(documentOf())).toEqual([]);
+    });
+
+    it.each([
+      [7000, 3000, false],
+      [6999, 3001, true],
+    ])('so chạy dài với 30%% km tuần: E %s m, chạy dài %s m', (other, meters, warned) => {
+      const document = documentOf();
+      document.weeks[1]!.workouts = [easy('mon', other), easy('sun', meters)];
+      const warning = {
+        code: 'LONG_RUN_SHARE',
+        weekIndex: 1,
+        date: '2026-12-27',
+        actual: 30.01,
+        threshold: { min: null, max: 30 },
+      };
+      expect(warningsOf(document).filter(({ code }) => code === 'LONG_RUN_SHARE')).toEqual(
+        warned ? [warning] : [],
+      );
+    });
+
+    it('bỏ tỉ lệ 30% ở tuần có taper', () => {
+      const document = documentOf();
+      document.weeks.at(-1)!.workouts = [easy('sun', 9000)];
+      expect(warningsOf(document)).toEqual([]);
+    });
+
+    it.each([
+      [HALF_MARATHON_M, 150],
+      [MARATHON_M, 180],
+    ])('trần phút chạy dài của cự ly %s m là %s, gồm cả taper', (distanceM, minutes) => {
+      const inputs = long(60, [1, 3, 5, 7], distanceM);
+      const document = documentOf(inputs);
+      const weekIndex = document.weeks.length - 2;
+      const durations = (duration_s: number) => {
+        document.weeks[weekIndex]!.workouts = [longRun(duration_s)];
+        return warningsOf(document, inputs).filter(({ code }) => code === 'LONG_RUN_DURATION');
+      };
+      expect(durations(minutes * 60)).toEqual([]);
+      expect(durations(minutes * 60 + 1)).toMatchObject([
+        { weekIndex, actual: minutes * 60 + 1, threshold: { min: null, max: minutes * 60 } },
+      ]);
+    });
+
+    it('10K không có trần phút chạy dài', () => {
+      const document = documentOf();
+      document.weeks[1]!.workouts = [longRun(14_400)];
+      expect(warningsOf(document).map(({ code }) => code)).not.toContain('LONG_RUN_DURATION');
+    });
+
+    it.each([
+      [8000, null],
+      [7000, null],
+      [8001, 19.99],
+      [6999, 30.01],
+      [11_000, -10],
+    ])('tuần hồi phục còn %s m so với 10.000 m của tuần trước', (meters, actual) => {
+      const document = documentOf();
+      const weekIndex = build().plan.weeks.findIndex(({ recovery }) => recovery);
+      expect(weekIndex).toBe(3);
+      document.weeks[weekIndex - 1]!.workouts = [easy('mon', 10_000)];
+      document.weeks[weekIndex]!.workouts = [easy('mon', meters)];
+      const found = warningsOf(document).filter(({ code }) => code === 'RECOVERY_REDUCTION');
+      expect(found).toHaveLength(actual === null ? 0 : 1);
+      if (actual === null) return;
+      expect(found[0]).toMatchObject({ weekIndex, date: null, threshold: { min: 20, max: 30 } });
+      expect(found[0]?.actual).toBeCloseTo(actual, 6);
+    });
+
+    it('cảnh báo không đổi kết quả kiểm tra', () => {
+      const document = documentOf();
+      const { workouts } = document.weeks[1]!;
+      const move = (run: PlanImportWorkout | undefined, meters: number) => {
+        const step = run?.steps[0];
+        if (!step || !('distance_m' in step)) throw new Error('Thiếu bài để dời km');
+        step.distance_m += meters;
+      };
+      // Dồn 100 m từ một bài E sang buổi chạy dài: km tuần giữ nguyên, chỉ vượt 30%.
+      move(
+        workouts.find(({ day }) => day === 'sun'),
+        100,
+      );
+      move(
+        workouts.find(({ kind, steps }) => kind === 'easy' && steps.length === 1),
+        -100,
+      );
+      const input = build(document);
+      expect(importedPlanWarnings(input.plan, snapshot)).toMatchObject([
+        { code: 'LONG_RUN_SHARE', weekIndex: 1 },
+      ]);
+      expect(validatePlan(input, ready).approvable).toBe(true);
     });
   });
 });

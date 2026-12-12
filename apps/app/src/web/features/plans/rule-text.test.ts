@@ -1,7 +1,7 @@
 import { LocalDateSchema, type RuleResult } from '@run-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import { formatPlanPace, formatPlanTime } from './format';
-import { ruleText } from './rule-text';
+import { planWarningText, ruleText } from './rule-text';
 
 const baseline: RuleResult = {
   code: 'V03',
@@ -16,6 +16,39 @@ const baseline: RuleResult = {
 };
 
 describe('chuỗi kiểm tra plan', () => {
+  it('nêu số đo và ngưỡng của cảnh báo, không làm tròn lấn qua ngưỡng', () => {
+    const recovery = (actual: number) =>
+      planWarningText({
+        code: 'RECOVERY_REDUCTION',
+        weekIndex: 3,
+        date: null,
+        actual,
+        threshold: { min: 20, max: 30 },
+      });
+    expect(recovery(19.99)).toBe(
+      'Tuần 4: tuần hồi phục giảm 19,9% km so với tuần thường trước, nên giảm 20–30%.',
+    );
+    expect(recovery(30.01)).toContain('giảm 30,1% km');
+    expect(recovery(-10)).toContain('tuần hồi phục không giảm km');
+    const at = { weekIndex: 1, date: LocalDateSchema.parse('2026-12-27') };
+    expect(
+      planWarningText({
+        ...at,
+        code: 'LONG_RUN_SHARE',
+        actual: 30.01,
+        threshold: { min: null, max: 30 },
+      }),
+    ).toMatch(/^Tuần 2 · .*: chạy dài chiếm 30,1% km tuần, nên tối đa 30%\.$/);
+    expect(
+      planWarningText({
+        ...at,
+        code: 'LONG_RUN_DURATION',
+        actual: 9001,
+        threshold: { min: null, max: 9000 },
+      }),
+    ).toContain('chạy dài 2:30:01, nên tối đa 2:30:00.');
+  });
+
   it('định dạng km và pace theo kiểu hiển thị của app', () => {
     expect(ruleText(baseline)).toMatchObject({
       actual: '11,4 km · mốc trung bình 4 tuần',

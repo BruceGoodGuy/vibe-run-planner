@@ -3,7 +3,7 @@ import { CrazyPreviewRequestSchema } from './crazy-preview';
 import { LocalDateSchema } from './local-date';
 import { GoalTierSchema } from './goal';
 import { CrazyPlanPreviewSchema, StandardPlanPreviewSchema } from './plan';
-import { PlanCheckSchema } from './plan-check';
+import { PlanCheckSchema, PlanWarningSchema } from './plan-check';
 import { PlanImportIssueSchema, PlanImportV1Schema } from './plan-import';
 import { ProfileAttemptIdSchema, ProfileRequiredItemSchema } from './profile';
 
@@ -50,6 +50,7 @@ const importDraft = draft.extend({
   kind: z.literal('import'),
   request: PlanImportV1Schema,
   plan: StandardPlanPreviewSchema,
+  warnings: z.array(PlanWarningSchema),
 });
 export const PlanPreviewSchema = z.discriminatedUnion('kind', [
   normalDraft,

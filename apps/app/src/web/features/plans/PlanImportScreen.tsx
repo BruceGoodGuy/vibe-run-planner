@@ -12,6 +12,7 @@ import { formatWeekKm } from './format';
 import { IMPORT_PROMPT, importIssueLocation, readImportText } from './import-format';
 import { PlanCheckResult } from './PlanCheckScreen';
 import { PlanLayout, type PlanNavigation } from './PlanLayout';
+import { PlanWarnings } from './PlanWarnings';
 
 type Preview = Extract<PlanPreview, { kind: 'import' }>;
 type Failure = NonNullable<Awaited<ReturnType<typeof plansApi.previewImport>>['error']>;
@@ -344,6 +345,7 @@ export function PlanImportScreen({
                   </tbody>
                 </table>
               </Card>
+              <PlanWarnings warnings={usablePreview.data.warnings} />
               <PlanCheckResult check={usablePreview.data.check} />
             </>
           )}

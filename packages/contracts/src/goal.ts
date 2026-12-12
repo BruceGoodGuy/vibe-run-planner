@@ -55,6 +55,8 @@ export type GoalSourceId = z.infer<typeof GoalSourceIdSchema>;
 const GoalProgressSuppressionReasonSchema = z.enum([
   'PROGRESS_SUPPRESSED_TAPER_ONLY',
   'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH',
+  /** Spec §3.4 chỉ định nghĩa tuần chất lượng cho lịch do engine xếp. */
+  'PROGRESS_SUPPRESSED_IMPORTED_PLAN',
 ]);
 export type GoalProgressSuppressionReason = z.infer<typeof GoalProgressSuppressionReasonSchema>;
 

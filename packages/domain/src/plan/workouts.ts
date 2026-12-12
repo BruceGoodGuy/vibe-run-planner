@@ -112,6 +112,14 @@ const EASY_RPE = { method: 'rpe', min: 2, max: 3 } as const;
 const ZONES = ['E', 'M', 'T', 'I', 'R', 'HM', 'test'] as const;
 export const HARD_ZONES: readonly Zone[] = ['T', 'I', 'test', 'M', 'HM'];
 
+/** Spec §7: buổi chạy dài hay rơi vào ngày chạy dài. */
+export function isLongRun(
+  { purpose, date }: Pick<StandardWorkout, 'purpose' | 'date'>,
+  longRunWeekday: number,
+): boolean {
+  return purpose === 'long_endurance' || weekdayIndex(date) + 1 === longRunWeekday;
+}
+
 /**
  * Bài nặng tính lại theo spec §4, §7 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
  * chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. Cờ `hard`
@@ -121,12 +129,10 @@ export function isHardWorkout(
   workout: Pick<StandardWorkout, 'hard' | 'date' | 'durationS' | 'segments' | 'purpose'>,
   longRunWeekday: number,
 ): boolean {
-  const longRun =
-    workout.purpose === 'long_endurance' || weekdayIndex(workout.date) + 1 === longRunWeekday;
   return (
     workout.hard ||
     workout.segments.some(({ zone }) => HARD_ZONES.includes(zone)) ||
-    (longRun && workout.durationS > rules.heavyLongMinutes * 60)
+    (isLongRun(workout, longRunWeekday) && workout.durationS > rules.heavyLongMinutes * 60)
   );
 }
 

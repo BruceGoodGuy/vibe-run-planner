@@ -100,6 +100,18 @@ export type RuleUnit = z.infer<typeof RuleUnitSchema>;
 
 const bound = z.strictObject({ min: z.number().nullable(), max: z.number().nullable() });
 
+/** Hai mục Cảnh báo của spec §4 cho plan import. Không có mã V và không chặn. */
+export const PlanWarningSchema = z.strictObject({
+  /** `actual` lần lượt là % km tuần, số giây và % giảm so với tuần thường trước. */
+  code: z.enum(['LONG_RUN_SHARE', 'LONG_RUN_DURATION', 'RECOVERY_REDUCTION']),
+  /** Chỉ số tuần trong plan, đếm từ 0. */
+  weekIndex: z.int().nonnegative(),
+  date: LocalDateSchema.nullable(),
+  actual: z.number(),
+  threshold: bound,
+});
+export type PlanWarning = z.infer<typeof PlanWarningSchema>;
+
 export const RuleViolationSchema = z.strictObject({
   reason: RuleViolationReasonSchema,
   /** Chỉ số tuần trong plan, đếm từ 0. */

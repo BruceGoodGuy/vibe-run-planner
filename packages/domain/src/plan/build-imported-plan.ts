@@ -9,7 +9,6 @@ import {
   type Result,
 } from '@run-planner/contracts';
 import { checkBenchmarkValidity } from '../benchmark/validity';
-import { HALF_MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
 import { hrZones } from '../zones/hr-zones';
 import { benchmarkPaces, finishStandardPlan, type StandardPlan } from './generate-standard-plan';
@@ -20,7 +19,7 @@ import {
   taperStages,
   taperWeekAverage,
 } from './plan-calendar';
-import { gymSchedule, meetsQualityWeek, type WeekDraft } from './schedule-weeks';
+import { gymSchedule, type WeekDraft } from './schedule-weeks';
 import { averageWeeklyKm, weekdayIndex } from './standard-plan';
 import {
   isHardWorkout,
@@ -129,10 +128,7 @@ function buildWorkout(
     durationS: segments.reduce((sum, step) => sum + step.durationS, 0),
     adjustments: [],
   };
-  return ok({
-    ...draft,
-    hard: draft.durationS > rules.heavyLongMinutes * 60 || isHardWorkout(draft, longRunWeekday),
-  });
+  return ok({ ...draft, hard: isHardWorkout(draft, longRunWeekday) });
 }
 
 export function buildImportedPlan(
@@ -203,18 +199,6 @@ export function buildImportedPlan(
       : (weeks.at(-1)?.fullWeekDistanceM ?? baselineM);
     const taperWeek = week.periods.some(({ phase }) => phase === 'taper');
     if (!taperWeek && !week.recovery && slots.length) normalM.push(fullWeekDistanceM);
-    const short = week.periods[0]?.phase === 'base' || week.partial || workouts.length <= 3;
-    const raceSpecific = week.periods[0]?.phase === 'peak' && race.distanceM >= HALF_MARATHON_M;
-    const expectsInterval = !short && !raceSpecific;
-    const delivered =
-      Number(workouts.some(({ purpose }) => purpose === 'lactate_threshold')) +
-      Number(expectsInterval && workouts.some(({ purpose }) => purpose === 'vo2max'));
-    const heavyLong = workouts.some(({ purpose, hard }) => purpose === 'long_endurance' && hard);
-    const racePacePlaced = workouts.some(
-      ({ purpose, segments }) =>
-        (purpose === 'long_endurance' || purpose === 'race_specific') &&
-        segments.some(({ zone }) => zone === (race.distanceM === HALF_MARATHON_M ? 'HM' : 'M')),
-    );
     weeks.push({
       ...week,
       distanceM,
@@ -222,16 +206,8 @@ export function buildImportedPlan(
       fullWeekTargetM: Math.floor(fullWeekDistanceM),
       workouts,
       gym: gymSchedule(calendar[i]!, snapshot, rules),
-      qualityWeek:
-        !taperWeek &&
-        !week.recovery &&
-        meetsQualityWeek(
-          delivered,
-          heavyLong,
-          expectsInterval ? 2 : 1,
-          raceSpecific && !short,
-          racePacePlaced,
-        ),
+      // §3.4 định nghĩa tuần chất lượng theo mẫu bài engine xếp, nên plan import không được cộng.
+      qualityWeek: false,
     });
   }
   const result = finishStandardPlan(snapshot, {
@@ -242,6 +218,7 @@ export function buildImportedPlan(
     benchmarkFlags: validity.flags,
     pace: pace.value,
     hr: hr.value,
+    progressSuppressionReason: 'PROGRESS_SUPPRESSED_IMPORTED_PLAN',
   });
   return result.ok ? result : err({ code: 'IMPORT_GOAL_UNAVAILABLE', path: ['goal'] });
 }

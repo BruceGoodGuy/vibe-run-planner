@@ -43,7 +43,7 @@ Quản lý plan đầy đủ.
 - Lượt 3 sửa từng bài, phát lại từ chỉ dẫn sửa và kiểm khi ghi.
 
 - Lượt 2 nhận trực tiếp JSON `runplanner.plan/v1` qua API import. Worker xác thực phiên trước khi đọc, đếm tối đa 256 KiB UTF-8 theo luồng và báo tối đa 20 lỗi theo vị trí. Giới hạn mỗi bài 24 nút và 60 bước sau khi bung lặp. Giới hạn toàn plan 3.000 bước.
-- Import chỉ dùng mốc hợp lệ, PAR-Q âm, có mốc nhịp tim, lịch rảnh và km nền. Ngày bắt đầu bằng hôm nay, race khớp hồ sơ và cách tối đa 182 ngày. Tuần theo lịch thứ Hai–Chủ nhật của engine. Bài easy trên 90 phút cũng được tính là bài nặng.
+- Import chỉ dùng mốc hợp lệ, PAR-Q âm, có mốc nhịp tim, lịch rảnh và km nền. Ngày bắt đầu bằng hôm nay, race khớp hồ sơ và cách tối đa 182 ngày. Tuần theo lịch thứ Hai–Chủ nhật của engine. Bài nặng theo đúng §7: có đoạn T, I, M, HM, hoặc chạy dài trên 90 phút. Chạy dài là bài gắn `long` hoặc bài bất kỳ rơi vào ngày chạy dài, nên gắn `easy` cho ngày đó vẫn bị tính.
 - Worker tính pace, thời lượng hoặc quãng đường còn thiếu, tải, mục tiêu và trace. V13 phát lại từ snapshot có phiên bản riêng chứa đầu vào T11 và JSON đã parse. Dùng chung điều kiện ghi ở D1 và lưu qua `If-Match` cùng `Idempotency-Key`. API lưu được nháp có quy tắc Chặn. UI tắt lưu khi có Chặn và API kiểm lại khi kích hoạt.
 
 ### Để Penn xem lại
@@ -57,12 +57,22 @@ Quản lý plan đầy đủ.
 - Prompt import chỉ chứa hướng dẫn và ví dụ giả, không kèm dữ liệu cá nhân hay thể lực. Từ chối trường ngoài schema. Màn import không có nút nhờ AI của app.
 - Race quá gần cho lịch thường dẫn sang Crazy. Trần 3.000 bước sau bung lặp giữ dữ liệu lưu dưới giới hạn hàng D1.
 - `Xem lại bản nháp` mở lại JSON đã lưu để kiểm tra và lưu một bản nháp mới.
-- Tuần có bài T hoặc I rất ngắn trong import vẫn có thể được tính là tuần chất lượng, nên cộng phần tiến bộ vào mục tiêu (trần 2% của V12 vẫn giữ). Spec chưa có mức tối thiểu cho bài import. Cần Penn quyết nếu muốn thêm ngưỡng.
-- Trần chạy dài 150 phút (HM) và 180 phút (marathon) là quy tắc của bộ sinh lịch, không nằm trong V01–V15. Bài import dài hơn chỉ bị chặn theo số phút rảnh (V10) và các quy tắc tải.
+- **Import không cộng tiến bộ.** Mẫu tuần chất lượng của §3.4 chỉ định nghĩa cho lịch do engine xếp, nên dòng tiến bộ của plan import luôn là 0 giây. Giao diện ghi “Plan nhập từ file không được cộng phần tiến bộ.”. Có muốn đặt điều kiện để import được cộng không?
+- **Bài E thường trên 90 phút** (không phải chạy dài, không rơi vào ngày chạy dài) hiện không phải bài nặng theo §7. Có muốn tính là bài nặng không? Nếu có thì lịch HM 60–70 km/tuần do engine sinh cũng bị ảnh hưởng.
+- **Mã V cho hai mục Cảnh báo của §4** (chạy dài, tuần hồi phục): hiện plan import có danh sách cảnh báo riêng, không chặn và không nằm trong V01–V15. Có muốn thêm mã V và áp dụng cho mọi loại plan không?
+- **§0.2 chưa nói về nguồn lịch do AI ngoài soạn.** Với import, quãng đường và thời lượng bài lấy từ JSON người dùng dán vào, pace và mục tiêu do code tính. Cần Penn chốt cách ghi trong spec.
+- **Chưa có trần số bản nháp mỗi người** (security-reviewer, mức Low). Cần Penn chọn số.
+- Spec chưa nói cách áp dụng trần 30% cho tuần cụt (thiếu km đã chạy trước ngày bắt đầu), nên cảnh báo này bỏ tuần cụt. Tuần có taper được bỏ theo §4. Trần phút vẫn áp dụng cho cả hai.
+- Tuần hồi phục lấy theo lịch engine (mỗi tuần thứ tư). Plan import đặt tuần nhẹ ở tuần khác vẫn có thể nhận cảnh báo.
 
 ### Kết quả lượt 2 (Claude review ngày 2026-12-12)
 
 - Review độc lập không thấy đường lách quy tắc Chặn. Import dùng chung cổng kích hoạt với lượt 1, và V13 dựng lại lịch từ snapshot và JSON đã lưu.
 - Đã sửa sau review: tên plan và tên bài chặn thêm ngắt dòng Unicode và surrogate lẻ, km tuần trong bảng xem trước còn một số lẻ, nút trên điện thoại rộng hết thẻ, vị trí lỗi viết hoa chữ đầu.
-- `pnpm check`: 1.256 test đạt, 1 bỏ qua. Bộ test chạy riêng: 13 đạt. `pnpm test:e2e`: 234 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt.
-- Lượt 2 chưa chạy subagent `security-reviewer` và `science-checker`. Claude soát trực tiếp phần bảo mật và quy tắc trong diff.
+- Trước vòng sửa, `pnpm check`: 1.256 test đạt, 1 bỏ qua. Bộ test chạy riêng: 13 đạt. `pnpm test:e2e`: 234 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt.
+- `security-reviewer`: ĐẠT, có hai góp ý mức Low. Đã sửa góp ý về tổng số nút: đếm nút mỗi bài (24) và cả plan (3.000) rồi dừng trước khi Zod tạo lỗi. Góp ý về trần số bản nháp nằm ở mục “Để Penn xem lại”.
+- `science-checker` lần 1: LỆCH SPEC. Đã sửa, chưa chạy lại lần 2:
+  - bài T, I hoặc HM dài 1 m vẫn được cộng tới 2% tiến bộ: import không còn tuần chất lượng, V12 và V13 vẫn kiểm;
+  - mọi bài trên 90 phút bị tính là bài nặng: dùng chung `isHardWorkout` với validator. Lịch HM 60, 65 và 70 km/tuần của engine nhập lại đạt đủ 15 quy tắc;
+  - thiếu cảnh báo của §4: thêm cảnh báo chạy dài trên 30% km tuần, trên 150 phút (HM) hoặc 180 phút (marathon), và tuần hồi phục không giảm 20–30%. Cảnh báo hiện ở xem trước import và màn kiểm tra.
+- Sau vòng sửa, `pnpm check`: 1.287 test đạt, 1 bỏ qua. Bộ golden: 13 đạt. `pnpm test:e2e`: 234 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt.

@@ -274,6 +274,11 @@ export function PlanGoalSummary({ plan, selectedTier }: { plan: Plan; selectedTi
           {goal.steps.some(
             (step) => step.code === 'HEAT_NOT_APPLIED' && step.inputs.forecastTemperatureC === null,
           ) && <p className="m-0 text-sm">Chưa có dự báo nhiệt độ lúc xuất phát.</p>}
+          {goal.steps.some(
+            (step) =>
+              step.code === 'PROGRESS' &&
+              step.inputs.suppressionReason === 'PROGRESS_SUPPRESSED_IMPORTED_PLAN',
+          ) && <p className="m-0 text-sm">Plan nhập từ file không được cộng phần tiến bộ.</p>}
         </>
       ) : (
         <p className="m-0 text-sm">

@@ -310,25 +310,8 @@ function assignQuality(
     if (strides) workouts[index] = strides;
   }
   const heavyLong = workouts.some(({ purpose, hard }) => purpose === 'long_endurance' && hard);
-  return meetsQualityWeek(
-    delivered,
-    heavyLong,
-    kinds.length,
-    raceSpecificWeek && !shortWeek,
-    racePacePlaced,
-  );
-}
-
-export function meetsQualityWeek(
-  delivered: number,
-  heavyLong: boolean,
-  expected: number,
-  needsRacePace: boolean,
-  racePacePlaced: boolean,
-): boolean {
-  return (
-    delivered > 0 && (needsRacePace ? racePacePlaced : delivered + Number(heavyLong) >= expected)
-  );
+  if (raceSpecificWeek && !shortWeek) return delivered > 0 && racePacePlaced;
+  return delivered > 0 && delivered + Number(heavyLong) >= kinds.length;
 }
 
 function assignRacePaceLong(

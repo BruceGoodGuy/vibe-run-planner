@@ -6,6 +6,7 @@ import { formatPlanDate, formatPlanKm } from './format';
 import { PlanCheckResult } from './PlanCheckScreen';
 import { PlanLayout, type PlanNavigation } from './PlanLayout';
 import { PlanGoalSummary, PlanPhases, PlanRace, PlanWeeks, PlanZones } from './PlanSchedule';
+import { PlanWarnings } from './PlanWarnings';
 
 const statusLabels = { draft: 'Bản nháp', active: 'Đang áp dụng', archived: 'Lưu trữ' } as const;
 
@@ -122,6 +123,7 @@ export function SavedPlanScreen({
                   {failure.message}
                 </p>
               )}
+              {draft.kind === 'import' && <PlanWarnings warnings={draft.warnings} />}
               <PlanCheckResult check={check} />
               {draft.status === 'draft' && (
                 <Card title="Kích hoạt thủ công">

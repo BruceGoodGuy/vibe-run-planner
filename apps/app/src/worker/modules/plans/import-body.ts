@@ -10,13 +10,13 @@ import {
 import type { ImportError } from '@run-planner/domain';
 
 const unsupported = 'Có trường không được hỗ trợ';
-const schemaMessages: Record<string, string> = {
+const schemaMessages = {
   week_sequence: 'Số tuần phải liên tiếp từ 1.',
   duplicate_day: 'Mỗi ngày chỉ có một bài tập.',
   too_many_nodes: 'Mỗi bài tối đa 24 nút, tính cả bước trong khối lặp.',
   too_many_workout_steps: 'Mỗi bài tối đa 60 bước sau khi bung lặp.',
   too_many_plan_steps: 'Mỗi plan tối đa 3.000 bước sau khi bung lặp.',
-};
+} as const;
 export const importMessages: Record<ImportError['code'], string> = {
   IMPORT_BENCHMARK_REQUIRED: 'Hãy bổ sung mốc chạy dùng được trong trình tạo plan.',
   IMPORT_PAR_Q_POSITIVE: 'Hãy mở trình tạo plan để xem lịch chạy nhẹ phù hợp với PAR-Q.',
@@ -48,29 +48,39 @@ function valueAt(value: unknown, path: readonly PropertyKey[]): unknown {
   return value;
 }
 
-const arrayBounds = [
-  { key: 'weeks', max: PLAN_IMPORT_LIMITS.weeks },
-  { key: 'workouts', max: PLAN_IMPORT_LIMITS.workouts },
-  { key: 'steps', max: PLAN_IMPORT_LIMITS.nodes },
-  { key: 'steps', max: PLAN_IMPORT_LIMITS.nodes - 1 },
-];
+function listAt(value: unknown, key: string): readonly unknown[] {
+  const list = valueAt(value, [key]);
+  return Array.isArray(list) ? list : [];
+}
 
-// Chặn mảng quá dài trước khi Zod kiểm từng phần tử và tạo lỗi cho mỗi mục sai.
-function checkArrayBounds(
-  value: unknown,
-  level = 0,
-  path: PlanImportIssue['path'] = [],
-): PlanImportIssue | undefined {
-  const bound = arrayBounds[level];
-  if (!bound) return;
-  const { key, max } = bound;
-  const array = valueAt(value, [key]);
-  if (!Array.isArray(array)) return;
-  const at = [...path, key];
-  if (array.length > max) return { path: at, message: 'Danh sách có quá nhiều mục.' };
-  for (const [i, item] of array.entries()) {
-    const issue = checkArrayBounds(item, level + 1, [...at, i]);
-    if (issue) return issue;
+/**
+ * Chặn mảng quá dài và quá nhiều nút trước khi Zod kiểm từng phần tử: mỗi bước sai làm Zod tạo
+ * lỗi cho mọi nhánh union. Plan hợp lệ luôn có số nút không quá số bước sau khi bung lặp, nên
+ * trần `planSteps` dùng được cho tổng số nút.
+ */
+function checkArrayBounds(raw: unknown): PlanImportIssue | undefined {
+  const limits = PLAN_IMPORT_LIMITS;
+  const tooMany = 'Danh sách có quá nhiều mục.';
+  const weeks = listAt(raw, 'weeks');
+  if (weeks.length > limits.weeks) return { path: ['weeks'], message: tooMany };
+  let planNodes = 0;
+  for (const [i, week] of weeks.entries()) {
+    const workouts = listAt(week, 'workouts');
+    const path = ['weeks', i, 'workouts'];
+    if (workouts.length > limits.workouts) return { path, message: tooMany };
+    for (const [j, run] of workouts.entries()) {
+      const steps = listAt(run, 'steps');
+      let nodes = steps.length;
+      for (const step of steps) {
+        if (nodes > limits.nodes) break;
+        nodes += listAt(step, 'steps').length;
+      }
+      if (nodes > limits.nodes)
+        return { path: [...path, j, 'steps'], message: schemaMessages.too_many_nodes };
+      planNodes += nodes;
+      if (planNodes > limits.planSteps)
+        return { path: ['weeks'], message: schemaMessages.too_many_plan_steps };
+    }
   }
 }
 
@@ -95,7 +105,7 @@ function explainIssue(
     issue.code === 'unrecognized_keys'
       ? unsupported
       : issue.code === 'custom'
-        ? schemaMessages[issue.message]
+        ? (schemaMessages as Record<string, string>)[issue.message]
         : issue.code === 'too_big' || issue.code === 'too_small'
           ? 'Giá trị vượt giới hạn cho phép.'
           : issue.code === 'invalid_union'

@@ -651,6 +651,58 @@ describe('Import JSON qua Worker và D1', () => {
     }
   });
 
+  it('dừng ở trần số nút trước khi kiểm từng bước sai', async () => {
+    const { cookie } = await owner();
+    const doc = await importDocument(cookie);
+    const wrong = (count: number) => Array<number>(count).fill(0);
+    for (const { steps, issue } of [
+      // 27 × 7 × 24 bước sai: từng bài trong trần, cả plan vượt 3.000.
+      {
+        steps: wrong(24),
+        issue: { path: ['weeks'], message: 'Mỗi plan tối đa 3.000 bước sau khi bung lặp.' },
+      },
+      {
+        steps: [{ steps: wrong(23) }, { steps: wrong(23) }],
+        issue: {
+          path: ['weeks', 0, 'workouts', 0, 'steps'],
+          message: 'Mỗi bài tối đa 24 nút, tính cả bước trong khối lặp.',
+        },
+      },
+    ]) {
+      const weeks = Array.from({ length: 27 }, () => ({ workouts: Array(7).fill({ steps }) }));
+      const response = await importRequest(cookie, JSON.stringify({ ...doc, weeks }));
+      expect(response.status).toBe(400);
+      // Một lỗi duy nhất: Zod chưa chạy nên không báo từng bước sai hay trường còn thiếu.
+      expect(PlanErrorDetailsSchema.parse(await response.json()).issues).toEqual([issue]);
+    }
+  });
+
+  it('trả và lưu cảnh báo chạy dài mà vẫn cho kích hoạt', async () => {
+    const { cookie } = await owner();
+    const doc = await importDocument(cookie);
+    const clean = await importPreview(cookie, doc);
+    expect(clean).toMatchObject({ warnings: [] });
+    const weekIndex = clean.plan.weeks.findIndex(
+      ({ partial, workouts }) =>
+        !partial && workouts.some(({ purpose }) => purpose === 'long_endurance'),
+    );
+    const shift = (kind: string, meters: number) => {
+      const step = doc.weeks[weekIndex]?.workouts.find(
+        (run) => run.kind === kind && run.steps.length === 1,
+      )?.steps[0];
+      if (!step || !('distance_m' in step)) throw new Error('Thiếu bài để dời km');
+      step.distance_m += meters;
+    };
+    shift('long', 100);
+    shift('easy', -100);
+    const draft = await saveImport(cookie, doc);
+    const warnings = [{ code: 'LONG_RUN_SHARE', weekIndex }];
+    expect(draft).toMatchObject({ warnings, check: { approvable: true } });
+    const response = await activate(cookie, draft, null);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: 'active', warnings });
+  });
+
   it('lưu, thử lại cùng khoá, cách ly chủ và thay thế plan đang áp dụng', async () => {
     const [a, b] = await Promise.all([owner(), owner()]);
     const active = await save(a.cookie, 'Plan cũ');
