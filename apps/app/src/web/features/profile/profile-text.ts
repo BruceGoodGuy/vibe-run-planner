@@ -3,7 +3,7 @@ import type {
   ProfileRequiredItem,
   ProfileTemperatureItem,
 } from '@run-planner/contracts';
-import { formatPlanDate } from '../plans';
+import { formatPlanDate } from '../../lib/race-format';
 
 type Item = ProfileRequiredItem | ProfileOptionalItem | ProfileTemperatureItem;
 

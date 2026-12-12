@@ -1,0 +1,104 @@
+import { z } from 'zod';
+import { CrazyPreviewRequestSchema } from './crazy-preview';
+import { LocalDateSchema } from './local-date';
+import { GoalTierSchema } from './goal';
+import { CrazyPlanPreviewSchema, StandardPlanPreviewSchema } from './plan';
+import { PlanCheckSchema } from './plan-check';
+import { ProfileAttemptIdSchema, ProfileRequiredItemSchema } from './profile';
+
+export const PlanIdSchema = z.uuid();
+export const PlanNameSchema = z.string().trim().min(1).max(100);
+export const PlanRevisionSchema = z.string().regex(/^[a-f0-9]{64}$/);
+export const PlanIfMatchSchema = z
+  .string()
+  .regex(/^"[a-f0-9]{64}"$/)
+  .transform((value) => value.slice(1, -1));
+const normal = z.strictObject({ name: PlanNameSchema, kind: z.literal('normal') });
+const crazy = CrazyPreviewRequestSchema.omit({ race: true }).extend({
+  name: PlanNameSchema,
+  kind: z.literal('crazy'),
+  goalTier: GoalTierSchema.optional(),
+});
+export const PlanPreviewRequestSchema = z.discriminatedUnion('kind', [normal, crazy]);
+export const SavePlanRequestSchema = z.discriminatedUnion('kind', [
+  normal.extend({ saveId: PlanIdSchema, revision: PlanRevisionSchema }),
+  crazy.extend({ saveId: PlanIdSchema, revision: PlanRevisionSchema }),
+]);
+const planRef = z.strictObject({ id: PlanIdSchema, revision: PlanRevisionSchema });
+const activePlan = planRef.extend({ name: PlanNameSchema });
+export const ActivatePlanRequestSchema = z.strictObject({ expectedActive: planRef.nullable() });
+export const PlanCursorSchema = PlanIdSchema;
+export const PLAN_PAGE_SIZE = 50;
+
+const draft = z.strictObject({
+  startDate: LocalDateSchema,
+  revision: PlanRevisionSchema,
+  check: PlanCheckSchema,
+});
+const normalDraft = draft.extend({
+  kind: z.literal('normal'),
+  request: normal,
+  plan: StandardPlanPreviewSchema,
+});
+const crazyDraft = draft.extend({
+  kind: z.literal('crazy'),
+  request: crazy,
+  plan: CrazyPlanPreviewSchema,
+});
+export const PlanPreviewSchema = z.discriminatedUnion('kind', [normalDraft, crazyDraft]);
+const storage = {
+  format: z.literal(1),
+  attemptId: ProfileAttemptIdSchema.optional(),
+  profileRevision: PlanRevisionSchema,
+};
+export const StoredPlanDataSchema = z.discriminatedUnion('kind', [
+  normalDraft.extend(storage),
+  crazyDraft.extend(storage),
+]);
+
+const status = z.enum(['draft', 'active', 'archived']);
+const saved = {
+  id: PlanIdSchema,
+  status,
+  active: activePlan.nullable(),
+  today: LocalDateSchema,
+};
+export const PlanDetailSchema = z.discriminatedUnion('kind', [
+  normalDraft.extend(saved),
+  crazyDraft.extend(saved),
+]);
+export const PlanSummarySchema = planRef.extend({
+  name: PlanNameSchema,
+  kind: z.enum(['normal', 'crazy']),
+  status,
+  startDate: LocalDateSchema,
+  raceDate: LocalDateSchema,
+  distanceM: z.number().positive(),
+  weeks: z.int().nonnegative(),
+  createdAt: z.iso.datetime(),
+});
+export const PlansListSchema = z.strictObject({
+  active: PlanSummarySchema.nullable(),
+  items: z.array(PlanSummarySchema).max(PLAN_PAGE_SIZE),
+  nextCursor: PlanCursorSchema.nullable(),
+});
+export const PlanErrorDetailsSchema = z.object({
+  check: PlanCheckSchema.optional(),
+  requiredItems: z.array(ProfileRequiredItemSchema).optional(),
+  reason: z.string().optional(),
+  suggestion: z.enum(['crazy', 'standard']).optional(),
+  minimumWeeks: z.int().positive().optional(),
+  maximumDays: z.int().positive().optional(),
+});
+
+export type PlanPreviewRequest = z.infer<typeof PlanPreviewRequestSchema>;
+export type SavePlanRequest = z.infer<typeof SavePlanRequestSchema>;
+export type ActivatePlanRequest = z.infer<typeof ActivatePlanRequestSchema>;
+export type PlanPreview = z.infer<typeof PlanPreviewSchema>;
+export type PlanDetail = z.infer<typeof PlanDetailSchema>;
+export type PlanSummary = z.infer<typeof PlanSummarySchema>;
+export type PlansList = z.infer<typeof PlansListSchema>;
+export type StoredPlanData = z.infer<typeof StoredPlanDataSchema>;
+export type ActivePlanRef = z.infer<typeof planRef>;
+export type PlanErrorDetails = z.infer<typeof PlanErrorDetailsSchema>;
+export type PlanWorkout = PlanPreview['plan']['weeks'][number]['workouts'][number];

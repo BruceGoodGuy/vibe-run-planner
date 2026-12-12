@@ -15,6 +15,7 @@ import { and, between, desc, eq, inArray, isNotNull, lte, notExists, or, sql } f
 import type { ZodType } from 'zod';
 import { parseJson, runBatch, type Db, type RepoDeps } from '../client';
 import { activities, checkins, healthDaily, profileItems, syncState } from '../schema';
+import { planSourceRevision } from './plan-source-revision';
 
 const itemSchemas = PlanProfileItemsSchema.shape;
 const itemKeys = Object.keys(itemSchemas) as (keyof PlanProfileItems)[];
@@ -33,6 +34,24 @@ const runSport = inArray(sql`lower(${activities.sport})`, [
 export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
   const ownedItem = eq(profileItems.userId, userId);
   const ownedRun = and(eq(activities.userId, userId), runSport);
+  const itemsQuery = () =>
+    db
+      .select({ key: profileItems.key, value: profileItems.value })
+      .from(profileItems)
+      .where(and(ownedItem, inArray(profileItems.key, itemKeys)));
+
+  function parseItems(rows: readonly { key: string; value: string }[]) {
+    const values = new Map(rows.map(({ key, value }) => [key, value]));
+    const items: Record<string, unknown> = {};
+    for (const key of itemKeys) {
+      const raw = values.get(key);
+      if (raw === undefined) continue;
+      const schema: ZodType<unknown> = itemSchemas[key];
+      const item = parseJson(schema, raw);
+      if (item.ok) items[key] = item.value;
+    }
+    return PlanProfileItemsSchema.parse(items);
+  }
 
   function upsert(key: string, value: unknown, source: 'user' | 'garmin', recordedAt: string) {
     const set = { value: JSON.stringify(value), source, recordedAt };
@@ -44,20 +63,7 @@ export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
 
   return {
     async readItems(): Promise<PlanProfileItems> {
-      const rows = await db
-        .select({ key: profileItems.key, value: profileItems.value })
-        .from(profileItems)
-        .where(and(ownedItem, inArray(profileItems.key, itemKeys)));
-      const values = new Map(rows.map(({ key, value }) => [key, value]));
-      const items: Record<string, unknown> = {};
-      for (const key of itemKeys) {
-        const raw = values.get(key);
-        if (raw === undefined) continue;
-        const schema: ZodType<unknown> = itemSchemas[key];
-        const item = parseJson(schema, raw);
-        if (item.ok) items[key] = item.value;
-      }
-      return PlanProfileItemsSchema.parse(items);
+      return parseItems(await itemsQuery());
     },
 
     async saveItems(
@@ -138,6 +144,7 @@ export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
       historyFrom: LocalDate,
       today: LocalDate,
       now: IsoTimestamp,
+      plan: 'items' | 'guarded' | undefined = undefined,
     ) {
       const effort = alias(profileItems, 'effort');
       const latestRpe = db
@@ -205,7 +212,18 @@ export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
           ),
         )
         .orderBy(desc(healthDaily.localDate));
-      const [syncRows, runRows, healthRows] = await db.batch([checkpoints, runs, health]);
+      const queries = [checkpoints, runs, health] as const;
+      const revisionQuery = db
+        .select({ revision: planSourceRevision(userId, today) })
+        .from(sql`(select 1)`);
+      // Phải đọc V01 và điều kiện CAS từ cùng snapshot D1. Phân tích sau buổi
+      // chạy chỉ cần nguồn tập, còn màn hồ sơ cần thêm các mục do Penn xác nhận.
+      const [syncRows, runRows, healthRows, itemRows, revisionRows] =
+        plan === 'guarded'
+          ? await db.batch([...queries, itemsQuery(), revisionQuery])
+          : plan === 'items'
+            ? await db.batch([...queries, itemsQuery()])
+            : await db.batch([...queries]);
 
       const historyRuns: { date: LocalDate; distanceM: number }[] = [];
       const hrMaxMeasurements: NonNullable<ProfileFacts['hrMaxMeasurements']> = [];
@@ -249,6 +267,8 @@ export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
         nights: hrvNights.length,
       });
       return {
+        items: itemRows && parseItems(itemRows),
+        sourceRevision: revisionRows?.[0]?.revision,
         syncedAt: syncRows[0]?.syncedAt,
         historyRuns,
         hrMaxMeasurements,

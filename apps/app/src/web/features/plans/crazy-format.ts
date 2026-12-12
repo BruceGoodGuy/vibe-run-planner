@@ -4,7 +4,7 @@ import { formatPlanDate, formatPlanPace, formatRange } from './format';
 
 export type CrazyPlan = CrazyPreviewResponse['plan'];
 export type CrazyWorkout = CrazyPlan['weeks'][number]['workouts'][number];
-export type RaceDistance = '5000' | '10000' | '21097.5' | '42195';
+export { raceDistances, type RaceDistance } from '../../lib/race-format';
 
 export const crazyPaths = {
   setup: '/plans/crazy/setup',
@@ -19,13 +19,6 @@ const crazyPathList: readonly string[] = Object.values(crazyPaths);
 export function isCrazyPath(path: string): path is CrazyPath {
   return crazyPathList.includes(path);
 }
-
-export const raceDistances = [
-  { value: '5000', label: '5K' },
-  { value: '10000', label: '10K' },
-  { value: '21097.5', label: 'HM' },
-  { value: '42195', label: 'Full' },
-] as const;
 
 export const weekdayLabels: Record<NonNullable<CrazyPreviewRequest['longRunWeekday']>, string> = {
   1: 'Thứ Hai',

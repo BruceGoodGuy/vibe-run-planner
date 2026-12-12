@@ -1,4 +1,4 @@
-import type { ProfilePatch } from '@run-planner/contracts';
+import { PlanIdSchema, type PlanDetail, type ProfilePatch } from '@run-planner/contracts';
 import {
   Button,
   Card,
@@ -24,6 +24,9 @@ import {
   CrazyFlow,
   PLAN_CHECK_PATH,
   PlanCheckScreen,
+  PlansScreen,
+  PlanWizardScreen,
+  SavedPlanScreen,
   crazyPaths,
   isCrazyPath,
   raceDistances,
@@ -37,7 +40,7 @@ const SECURITY_PATH = '/settings/security';
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000];
 const tabs: ReadonlyArray<TabItem> = [
   { href: '/', label: 'Hôm nay', icon: <IconHome /> },
-  { href: '/plans', label: 'Plan', icon: <IconCalendar />, disabled: true },
+  { href: '/plans', label: 'Plan', icon: <IconCalendar /> },
   { href: '/insights', label: 'Chỉ số', icon: <IconChart />, disabled: true },
   { href: '/proposals', label: 'Đề xuất', icon: <IconInbox />, disabled: true },
   { href: SECURITY_PATH, label: 'Cài đặt', icon: <IconShield /> },
@@ -82,7 +85,13 @@ export function App() {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [attemptId, setAttemptId] = useState(() => crypto.randomUUID());
   const [checkFromData, setCheckFromData] = useState(false);
-  const [savedRace, setSavedRace] = useState<ProfilePatch['race']>();
+  const [savedRace, setSavedRace] =
+    useState<Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>>();
+  const [wizard, setWizard] = useState<{ name?: string; distance?: number; fromData?: boolean }>(
+    {},
+  );
+  const [dataFromWizard, setDataFromWizard] = useState(false);
+  const [crazyDraft, setCrazyDraft] = useState<Extract<PlanDetail, { kind: 'crazy' }>>();
   const [crazyRace, setCrazyRace] =
     useState<Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>>();
   const online = useOnline();
@@ -135,8 +144,7 @@ export function App() {
   }, [offlineView, refresh]);
 
   const signedIn = useCallback(() => {
-    if (![PLAN_CHECK_PATH, PLAN_DATA_PATH, ONBOARDING_PATH].includes(path) && !isCrazyPath(path))
-      navigate('/');
+    if (!path.startsWith('/plans') && path !== ONBOARDING_PATH) navigate('/');
     void refresh();
   }, [navigate, path, refresh]);
 
@@ -145,6 +153,9 @@ export function App() {
     setCheckFromData(false);
     setSavedRace(undefined);
     setCrazyRace(undefined);
+    setCrazyDraft(undefined);
+    setWizard({});
+    setDataFromWizard(false);
     navigate('/');
     setView({ kind: 'signed-out' });
     void clearOfflineData();
@@ -163,6 +174,26 @@ export function App() {
     event.preventDefault();
     const to = event.currentTarget.pathname;
     if (to !== path) navigate(to);
+  }
+  function startWizard(distance?: number, name?: string) {
+    setWizard({ distance, name });
+    setDataFromWizard(false);
+    setCrazyRace(undefined);
+    setAttemptId(crypto.randomUUID());
+    navigate('/plans/new');
+  }
+
+  function startCrazy(
+    race?: typeof savedRace,
+    draft?: Extract<PlanDetail, { kind: 'crazy' }>,
+    keepAttempt = false,
+  ) {
+    setSavedRace(race);
+    setCrazyDraft(draft);
+    setCrazyRace(undefined);
+    setDataFromWizard(false);
+    if (!keepAttempt) setAttemptId(crypto.randomUUID());
+    navigate(crazyPaths.setup);
   }
   if (view.kind === 'loading') return <main aria-busy="true" />;
   const notices = <PwaNotices online={online} {...install} {...serviceWorker} />;
@@ -208,13 +239,17 @@ export function App() {
           if (crazyRace && race) {
             setSavedRace(race);
             navigate(crazyPaths.setup);
+          } else if (dataFromWizard) {
+            setDataFromWizard(false);
+            setWizard((value) => ({ ...value, distance: race?.distanceM, fromData: true }));
+            navigate('/plans/new');
           } else {
             setCheckFromData(true);
             navigate(PLAN_CHECK_PATH);
           }
         }}
-        backHref={crazyRace ? crazyPaths.setup : '/'}
-        backLabel={crazyRace ? 'Crazy mode' : 'Hôm nay'}
+        backHref={crazyRace ? crazyPaths.setup : dataFromWizard ? '/plans/new' : '/'}
+        backLabel={crazyRace ? 'Crazy mode' : dataFromWizard ? 'Tạo plan' : 'Hôm nay'}
         onBackClick={onNavigationClick}
       />
     );
@@ -223,6 +258,11 @@ export function App() {
     return (
       <PlanCheckScreen
         attemptId={checkFromData ? attemptId : undefined}
+        onContinue={() => {
+          setWizard({});
+          setDataFromWizard(false);
+          navigate('/plans/new');
+        }}
         backToData={checkFromData ? () => navigate(PLAN_DATA_PATH) : undefined}
       >
         <PwaNotices
@@ -243,6 +283,8 @@ export function App() {
         onBackClick={onNavigationClick}
         attemptId={attemptId}
         savedRace={savedRace}
+        initialChoices={crazyDraft?.request}
+        initialName={crazyDraft?.request.name}
         onCompleteProfile={(race) => {
           setCrazyRace(race);
           navigate(PLAN_DATA_PATH);
@@ -260,12 +302,55 @@ export function App() {
   }
   // Khung offline không có phiên: luôn hiện Hôm nay, không dựng màn Cài đặt.
   const inSettings = path === SECURITY_PATH && view.kind !== 'offline';
+  const planPath = /^\/plans\/([^/]+)(\/check)?$/.exec(path);
+  const planId = PlanIdSchema.safeParse(planPath?.[1]).data;
+  const inPlans =
+    view.kind === 'signed-in' && (path === '/plans' || path === '/plans/new' || !!planId);
 
   return (
     <div className="app-shell flex min-h-[100dvh] flex-col">
       <div className="flex min-w-0 grow flex-col">
         {inSettings ? (
           <SecurityScreen onSignedOut={signedOut}>{notices}</SecurityScreen>
+        ) : inPlans ? (
+          path === '/plans' ? (
+            <PlansScreen
+              onLink={onNavigationClick}
+              onNew={startWizard}
+              onCrazy={() => startCrazy()}
+            />
+          ) : path === '/plans/new' ? (
+            <PlanWizardScreen
+              key={attemptId}
+              attemptId={attemptId}
+              initialName={wizard.name}
+              initialDistance={wizard.distance}
+              fromData={!!wizard.fromData}
+              navigate={navigate}
+              onLink={onNavigationClick}
+              onCrazy={(race) => startCrazy(race, undefined, true)}
+              onProfile={(name) => {
+                setWizard((value) => ({ ...value, name }));
+                setCrazyRace(undefined);
+                setDataFromWizard(true);
+                navigate(PLAN_DATA_PATH);
+              }}
+            />
+          ) : (
+            planId && (
+              <SavedPlanScreen
+                key={path}
+                id={planId}
+                checking={!!planPath?.[2]}
+                navigate={navigate}
+                onLink={onNavigationClick}
+                onReview={(draft) => {
+                  if (draft.kind === 'crazy') startCrazy(draft.plan.race, draft);
+                  else startWizard(undefined, draft.request.name);
+                }}
+              />
+            )
+          )
         ) : (
           <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-6">
             <h1 className="m-0 text-[28px] font-bold">Hôm nay</h1>
@@ -291,6 +376,7 @@ export function App() {
                       setAttemptId(crypto.randomUUID());
                       setSavedRace(undefined);
                       setCrazyRace(undefined);
+                      setDataFromWizard(false);
                     }
                   }}
                 >
@@ -306,9 +392,9 @@ export function App() {
       </div>
       <TabBar
         items={tabs}
-        currentHref={inSettings ? SECURITY_PATH : '/'}
+        currentHref={inSettings ? SECURITY_PATH : inPlans ? '/plans' : '/'}
         onTabClick={onNavigationClick}
-        className="app-tabs"
+        className={inPlans ? 'app-tabs plan-tabs' : 'app-tabs'}
       />
     </div>
   );

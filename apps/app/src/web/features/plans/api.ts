@@ -1,0 +1,78 @@
+import {
+  ApiErrorSchema,
+  PlanDetailSchema,
+  PlanErrorDetailsSchema,
+  PlanPreviewSchema,
+  PlansListSchema,
+  type ActivePlanRef,
+  type PlanDetail,
+  type PlanErrorDetails,
+  type PlanPreviewRequest,
+  type SavePlanRequest,
+} from '@run-planner/contracts';
+import { withPlanAttempt } from '../../lib/plan-attempt';
+
+type Schema<T> = { safeParse(value: unknown): { success: true; data: T } | { success: false } };
+const root = '/api/plans';
+const failed = {
+  code: 'network',
+  message: 'Chưa nhận được phản hồi từ máy chủ. Hãy thử lại.',
+};
+
+type PlanRequestError = typeof failed & PlanErrorDetails;
+async function request<T>(
+  url: string,
+  schema: Schema<T>,
+  init?: RequestInit,
+): Promise<{ data: T; error?: never } | { data?: never; error: PlanRequestError }> {
+  try {
+    const response = await fetch(url, { ...init, credentials: 'same-origin', cache: 'no-store' });
+    const raw: unknown = await response.json();
+    if (response.ok) {
+      const parsed = schema.safeParse(raw);
+      if (parsed.success) return { data: parsed.data };
+    } else {
+      const parsed = ApiErrorSchema.safeParse(raw);
+      const details = PlanErrorDetailsSchema.safeParse(raw);
+      if (parsed.success) return { error: { ...parsed.data.error, ...details.data } };
+    }
+  } catch {
+    // Có thể mất phản hồi sau khi D1 đã ghi. Lưu lại bằng cùng mã yêu cầu.
+  }
+  return { error: failed };
+}
+
+function post(body: unknown, headers?: Record<string, string>): RequestInit {
+  return {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  };
+}
+
+export const plansApi = {
+  list(cursor?: string, signal?: AbortSignal) {
+    const query = cursor ? '?' + new URLSearchParams({ cursor }).toString() : '';
+    return request(root + query, PlansListSchema, { signal });
+  },
+  get(id: string, signal?: AbortSignal) {
+    return request(`${root}/${encodeURIComponent(id)}`, PlanDetailSchema, { signal });
+  },
+  preview(input: PlanPreviewRequest, attemptId: string) {
+    return request(withPlanAttempt(root + '/preview', attemptId), PlanPreviewSchema, post(input));
+  },
+  save(input: SavePlanRequest, attemptId: string) {
+    return request(withPlanAttempt(root, attemptId), PlanDetailSchema, post(input));
+  },
+  activate(draft: PlanDetail) {
+    const expectedActive: ActivePlanRef | null = draft.active && {
+      id: draft.active.id,
+      revision: draft.active.revision,
+    };
+    return request(
+      `${root}/${encodeURIComponent(draft.id)}/activate`,
+      PlanDetailSchema,
+      post({ expectedActive }, { 'If-Match': `"${draft.revision}"` }),
+    );
+  },
+};

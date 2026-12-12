@@ -5,6 +5,8 @@ import {
   err,
   ok,
   type CrazyPreviewRequest,
+  type CrazyPlanSnapshot,
+  type PlanPreparationInput,
   type CrazyPreviewResponse,
   type CrazyTooLong,
   type Result,
@@ -22,7 +24,7 @@ import {
   type CrazyPlanError,
 } from '@run-planner/domain';
 import type { PlanCheckSources } from './ports';
-import { readValidationReadiness } from './service';
+import { planReviewRevision, readValidationReadiness } from './service';
 
 type PreviewError =
   | 'plan_inputs_unavailable'
@@ -40,27 +42,22 @@ const generationErrors: Partial<Record<CrazyPlanError['code'], PreviewError>> = 
   NO_AVAILABLE_TRAINING_DAY: 'no_available_training_day',
 };
 
-export async function previewCrazyPlan(
-  userId: string,
+export function prepareCrazySnapshot(
+  inputs: PlanPreparationInput,
   choices: CrazyPreviewRequest,
-  sources: PlanCheckSources | null,
-): Promise<Result<CrazyPreviewResponse, PreviewError>> {
-  if (!sources) return err('plan_inputs_unavailable');
-  const inputs = PlanPreparationInputSchema.safeParse(await sources.loadInputs(userId));
-  if (!inputs.success) return err('plan_inputs_unavailable');
-  const { date, distanceM } = choices.race;
-  const distance = distanceRules(distanceM);
-  if (!distance) return err('unsupported_distance');
+  today: string,
+): Result<CrazyPlanSnapshot, 'plan_inputs_unavailable' | 'long_run_day_unavailable'> {
+  const { date } = choices.race;
   const snapshot = CrazyPlanSnapshotSchema.safeParse({
-    ...inputs.data,
+    ...inputs,
     race: {
       ...choices.race,
       forecastTemperatureC:
-        date === inputs.data.race.date ? inputs.data.race.forecastTemperatureC : undefined,
+        date === inputs.race.date ? inputs.race.forecastTemperatureC : undefined,
     },
-    today: sources.today(),
+    today,
     benchmarkChoice: choices.benchmarkChoice ?? 'reuse',
-    longRunWeekday: choices.longRunWeekday ?? inputs.data.longRunWeekday,
+    longRunWeekday: choices.longRunWeekday ?? inputs.longRunWeekday,
   });
   if (!snapshot.success) return err('plan_inputs_unavailable');
   const benchmark = assessCrazyBenchmark(snapshot.data);
@@ -74,6 +71,24 @@ export async function previewCrazyPlan(
   ) {
     return err('long_run_day_unavailable');
   }
+  return ok(input);
+}
+
+export async function previewCrazyPlan(
+  userId: string,
+  choices: CrazyPreviewRequest,
+  sources: PlanCheckSources | null,
+): Promise<Result<CrazyPreviewResponse & { revision: string }, PreviewError>> {
+  if (!sources) return err('plan_inputs_unavailable');
+  const inputs = PlanPreparationInputSchema.safeParse(await sources.loadInputs(userId));
+  if (!inputs.success) return err('plan_inputs_unavailable');
+  const { date, distanceM } = choices.race;
+  const distance = distanceRules(distanceM);
+  if (!distance) return err('unsupported_distance');
+  const prepared = prepareCrazySnapshot(inputs.data, choices, sources.today());
+  if (!prepared.ok) return prepared;
+  const input = prepared.value;
+  const benchmark = assessCrazyBenchmark(input);
   const daysToRace = daysBetween(input.today, date);
   const limits = {
     crazyMinDays: MIN_CRAZY_DAYS,
@@ -97,9 +112,10 @@ export async function previewCrazyPlan(
   const readiness = await readValidationReadiness(sources, userId, input.today);
   if (!readiness.ok) return readiness;
   const candidate = input.benchmark;
+  const check = validatePlan({ kind: 'crazy', plan: plan.value, snapshot: input }, readiness.value);
   const preview = CrazyPreviewResponseSchema.safeParse({
     plan: plan.value,
-    check: validatePlan({ kind: 'crazy', plan: plan.value, snapshot: input }, readiness.value),
+    check,
     setup: {
       today: input.today,
       limits,
@@ -126,5 +142,9 @@ export async function previewCrazyPlan(
       },
     },
   });
-  return preview.success ? ok(preview.data) : err('plan_generation_failed');
+  if (!preview.success) return err('plan_generation_failed');
+  return ok({
+    ...preview.data,
+    revision: await planReviewRevision(input, plan.value, check, sources.profileRevision),
+  });
 }

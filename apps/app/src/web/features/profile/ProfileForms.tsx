@@ -49,22 +49,47 @@ const parQQuestions = [
 function RaceFields({
   race,
   dateError,
+  distances,
 }: {
   race?: Partial<NonNullable<ProfilePatch['race']>>;
   dateError: boolean;
+  distances?: readonly { distanceM: number; label: string }[];
 }) {
   return (
     <>
-      <Field
-        label="Cự ly race (km)"
-        name="distance"
-        type="number"
-        min="0.001"
-        max="1000"
-        step="any"
-        required
-        defaultValue={race?.distanceM && race.distanceM / 1000}
-      />
+      {distances ? (
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="mb-2 text-sm font-bold">Cự ly race</legend>
+          <div className="grid grid-cols-4 gap-2">
+            {distances.map(({ distanceM, label }) => (
+              <label key={distanceM} className="relative cursor-pointer">
+                <input
+                  type="radio"
+                  name="distance"
+                  value={distanceM / 1000}
+                  required
+                  defaultChecked={race?.distanceM === distanceM}
+                  className="peer sr-only"
+                />
+                <span className="grid min-h-11 place-items-center rounded-xl border border-input-border bg-white px-1 text-sm font-bold peer-checked:border-cobalt peer-checked:bg-cobalt peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt">
+                  {label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <Field
+          label="Cự ly race (km)"
+          name="distance"
+          type="number"
+          min="0.001"
+          max="1000"
+          step="any"
+          required
+          defaultValue={race?.distanceM && race.distanceM / 1000}
+        />
+      )}
       <Field
         label="Ngày race"
         name="date"
@@ -256,12 +281,23 @@ function ParQFields({ saved }: { saved?: SavedForms['parQ'] }) {
 function fields(
   kind: ProfileFormKind,
   initialValues: SavedForms | undefined,
-  proposedRace: ProposedRace | undefined,
+  proposedRace: Partial<ProposedRace> | undefined,
   dateError: boolean,
+  distances?: readonly { distanceM: number; label: string }[],
 ): ReactNode {
   switch (kind) {
     case 'race':
-      return <RaceFields race={proposedRace ?? initialValues?.race} dateError={dateError} />;
+      return (
+        <RaceFields
+          race={
+            distances
+              ? { ...initialValues?.race, ...proposedRace }
+              : (proposedRace ?? initialValues?.race)
+          }
+          dateError={dateError}
+          distances={distances}
+        />
+      );
     case 'availability':
       return <AvailabilityFields saved={initialValues?.availability} />;
     case 'gym':
@@ -355,12 +391,16 @@ export function ProfileForm({
   proposedRace,
   busy,
   save,
+  distances,
+  onDirty,
 }: {
   kind: ProfileFormKind;
   initialValues?: SavedForms;
-  proposedRace?: ProposedRace;
+  proposedRace?: Partial<ProposedRace>;
   busy: boolean;
   save: SaveProfile;
+  distances?: readonly { distanceM: number; label: string }[];
+  onDirty?: () => void;
 }) {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -401,6 +441,7 @@ export function ProfileForm({
       className="flex min-w-0 flex-col gap-3"
       onSubmit={(event) => void submit(event)}
       onChange={(event) => {
+        onDirty?.();
         setSaved(false);
         const date = kind === 'race' && event.currentTarget.elements.namedItem('date');
         setError(
@@ -408,7 +449,9 @@ export function ProfileForm({
         );
       }}
     >
-      {fields(kind, initialValues, proposedRace, dateError)}
+      <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+        {fields(kind, initialValues, proposedRace, dateError, distances)}
+      </fieldset>
       <Button type="submit" variant="secondary" disabled={busy}>
         {kind === 'effort' ? 'Xác nhận buổi hết sức' : 'Lưu xác nhận'}
       </Button>

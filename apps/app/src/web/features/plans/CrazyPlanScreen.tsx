@@ -1,4 +1,4 @@
-import type { CrazyPreviewResponse, GoalLevel } from '@run-planner/contracts';
+import type { CrazyPreviewResponse, GoalLevel, PlanPreviewRequest } from '@run-planner/contracts';
 import {
   Button,
   CapsuleBarChart,
@@ -11,7 +11,8 @@ import {
   formatNumberVi,
   type CapsuleBar,
 } from '@run-planner/ui';
-import { useId } from 'react';
+import { useState } from 'react';
+import { plansApi } from './api';
 import { RuleRow } from './RuleRow';
 import { WorkoutWhy } from './WorkoutWhy';
 import {
@@ -209,17 +210,40 @@ function Week({
 
 export function CrazyPlanScreen({
   preview,
+  revision,
   distance,
   level,
   onEdit,
+  request,
+  attemptId,
+  onSaved,
 }: {
   preview: CrazyPreviewResponse;
+  revision?: string;
   distance: string;
   level: GoalLevel | undefined;
   onEdit: () => void;
+  request: Extract<PlanPreviewRequest, { kind: 'crazy' }>;
+  attemptId: string;
+  onSaved: (id: string) => void;
 }) {
   const { plan, check } = preview;
-  const disabledReason = useId();
+  const [id] = useState(() => crypto.randomUUID());
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<Awaited<ReturnType<typeof plansApi.save>>['error']>();
+  const needsReview =
+    error?.code === 'plan_inputs_changed' || error?.code === 'plan_inputs_unavailable';
+  async function save() {
+    if (saving || !revision || needsReview) return;
+    setSaving(true);
+    setError(undefined);
+    const result = await plansApi.save({ ...request, saveId: id, revision }, attemptId);
+    if (result.data) onSaved(result.data.id);
+    else {
+      setSaving(false);
+      setError(result.error);
+    }
+  }
   const passed = check.results.filter(({ status }) => status === 'pass').length;
   const failed = check.results.filter(
     ({ status, severity }) => status === 'fail' && severity === 'block',
@@ -289,12 +313,28 @@ export function CrazyPlanScreen({
         )}
       </section>
       <StickyActionBar className="z-[1] -mx-5 mt-auto">
-        <Button fullWidth disabled aria-describedby={disabledReason} className="min-h-[52px]">
-          Duyệt và đẩy lên đồng hồ
-        </Button>
-        <p id={disabledReason} className="m-0 text-center text-xs text-ink-2">
-          App chưa hỗ trợ lưu plan và đẩy bài lên đồng hồ.
-        </p>
+        {error && (
+          <p role="alert" className="m-0 text-sm text-err">
+            {error.message}
+          </p>
+        )}
+        {needsReview ? (
+          <Button fullWidth onClick={onEdit}>
+            Xem lại bản nháp
+          </Button>
+        ) : (
+          revision && (
+            <Button
+              fullWidth
+              disabled={saving}
+              onClick={() => void save()}
+              className="min-h-[52px]"
+            >
+              Lưu bản nháp
+            </Button>
+          )
+        )}
+        <p className="m-0 text-center text-xs text-ink-2">Chưa hỗ trợ đồng bộ đồng hồ.</p>
         <Button variant="secondary" fullWidth onClick={onEdit}>
           Đổi lịch
         </Button>

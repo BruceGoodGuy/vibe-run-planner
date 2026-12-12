@@ -1,6 +1,7 @@
 import type { AnyD1Database } from 'drizzle-orm/d1';
 import { createDb, type RepoDeps } from './client';
 import { authLookupRepo, userAuthRepo } from './repositories/auth-repo';
+import { userPlanRepo } from './repositories/plan-repo';
 import { userTrainingRepo } from './repositories/training-repo';
 
 /**
@@ -23,7 +24,7 @@ export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
         ? true
         : never = true;
       void noOverlap;
-      return { ...auth, ...training };
+      return { ...auth, ...training, plans: userPlanRepo(db, deps, userId) };
     },
   };
 }

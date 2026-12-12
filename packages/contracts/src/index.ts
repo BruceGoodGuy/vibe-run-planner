@@ -148,6 +148,7 @@ export {
   CrazyPlanSnapshotSchema,
   PlanPreparationInputSchema,
   PlanPreparationSnapshotSchema,
+  WorkoutTraceSchema,
   type CrazyPlanInput,
   type CrazyPlanPreview,
   type CrazyPlanSnapshot,
@@ -155,6 +156,7 @@ export {
   type PlanPreparationSnapshot,
   type WorkoutTrace,
 } from './plan';
+export * from './plans';
 export {
   PlanCheckSchema,
   RequiredDataCodeSchema,

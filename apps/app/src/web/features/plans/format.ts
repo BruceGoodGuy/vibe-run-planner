@@ -1,6 +1,8 @@
 import { formatNumberVi } from '@run-planner/ui';
 
 export const formatPlanKm = (meters: number) => `${formatNumberVi(meters / 1000, 3)} km`;
+/** Tổng km tuần: một số lẻ là đủ để đọc. */
+export const formatWeekKm = (meters: number) => `${formatNumberVi(meters / 1000, 1)} km`;
 
 const weekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'short', timeZone: 'UTC' });
 
@@ -8,10 +10,7 @@ export function formatPlanWeekday(date: string): string {
   return weekday.format(new Date(`${date}T00:00:00Z`));
 }
 
-export function formatPlanDate(date: string): string {
-  const [year, month, day] = date.split('-');
-  return `${day}/${month}/${year}`;
-}
+export { formatPlanDate } from '../../lib/race-format';
 
 function minutesAndSeconds(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

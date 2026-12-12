@@ -11,9 +11,10 @@ import { apiError } from '../../lib/errors';
 import { parseProfileAttempt, type ProfileService } from '../profile';
 import { previewCrazyPlan } from './crazy-service';
 import type { PlanCheckSources } from './ports';
-import { checkPlanDraft } from './service';
+import { checkPlanDraft, hashPlanJson } from './service';
 
-type DraftSourceFor = (c: Context<AppEnv>, userId: string) => PlanCheckSources | ProfileService;
+type DraftSources = PlanCheckSources | ProfileService;
+type DraftSourceFor = (c: Context<AppEnv>, userId: string) => DraftSources | Promise<DraftSources>;
 
 function blockedDraft(c: Context<AppEnv>, requiredItems: readonly ProfileRequiredItem[]) {
   return c.json<PlanReadinessBlocked>(
@@ -30,14 +31,14 @@ function blockedDraft(c: Context<AppEnv>, requiredItems: readonly ProfileRequire
 
 async function resolveSources(
   c: Context<AppEnv>,
-  source: ReturnType<DraftSourceFor>,
+  source: DraftSources,
   race?: CrazyPreviewRequest['race'],
 ): Promise<PlanCheckSources | Response> {
   const attempt = parseProfileAttempt(c);
   if (!attempt.success)
     return apiError(c, 400, 'invalid_attempt_id', 'Mã lượt lập plan không hợp lệ.');
   if (!('inspect' in source)) return source;
-  const { readiness, inputs, today } = await source.inspect(attempt.data);
+  const { readiness, inputs, today, verificationInputs } = await source.inspect(attempt.data);
   if (readiness.decision === 'blocked') return blockedDraft(c, readiness.requiredItems);
   if (!inputs) return apiError(c, 409, 'plan_inputs_unavailable', 'Chưa có dữ liệu để lập plan.');
   if (race && (race.date !== inputs.race.date || race.distanceM !== inputs.race.distanceM)) {
@@ -55,6 +56,7 @@ async function resolveSources(
     loadInputs: () => Promise.resolve(inputs),
     today: () => today,
     requiredItems: readiness.requiredItems,
+    profileRevision: await hashPlanJson(verificationInputs),
   };
 }
 
@@ -65,7 +67,7 @@ export function planCheckRoutes(sourcesFor: DraftSourceFor) {
     const session = c.get('session');
     if (!session) return apiError(c, 401, 'unauthorized', 'Cần đăng nhập');
 
-    const sources = await resolveSources(c, sourcesFor(c, session.userId));
+    const sources = await resolveSources(c, await sourcesFor(c, session.userId));
     if (sources instanceof Response) return sources;
     const draft = await checkPlanDraft(session.userId, sources);
     if (draft.ok) return c.json(draft.value);
@@ -106,10 +108,13 @@ export function crazyPreviewRoutes(sourcesFor: DraftSourceFor) {
       if (!body.success)
         return apiError(c, 400, 'invalid_body', 'Cự ly, ngày race hoặc lựa chọn chưa hợp lệ.');
 
-      const sources = await resolveSources(c, sourcesFor(c, session.userId), body.data.race);
+      const sources = await resolveSources(c, await sourcesFor(c, session.userId), body.data.race);
       if (sources instanceof Response) return sources;
       const preview = await previewCrazyPlan(session.userId, body.data, sources);
-      if (preview.ok) return c.json(preview.value);
+      if (preview.ok) {
+        const { revision, ...body } = preview.value;
+        return c.json(body, 200, { ETag: `"${revision}"` });
+      }
       const { error } = preview;
       if (typeof error === 'object') return c.json(error, 409);
       const [status, message] = previewErrors[error];

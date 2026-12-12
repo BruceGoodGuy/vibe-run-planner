@@ -1,7 +1,9 @@
 import {
+  ApiErrorSchema,
   CrazyPreviewResponseSchema,
   CrazyTooLongSchema,
   LocalDateSchema,
+  PlanIfMatchSchema,
   PlanReadinessBlockedSchema,
   type CrazyPreviewRequest,
   type CrazyPreviewResponse,
@@ -27,8 +29,8 @@ import {
 import { formatPlanDate, formatPlanTime } from './format';
 
 type PreviewState =
-  | { preview: CrazyPreviewResponse }
-  | { error: string; tooLong?: CrazyTooLong; needsProfile?: boolean };
+  | { preview: CrazyPreviewResponse; revision?: string }
+  | { error: string; tooLong?: CrazyTooLong; needsProfile?: boolean; longRunUnavailable?: boolean };
 
 const previewFailed = 'Chưa tính được bản xem trước. Hãy thử lại.';
 
@@ -48,7 +50,12 @@ async function loadPreview(
     const data: unknown = await response.json();
     if (response.ok) {
       const parsed = CrazyPreviewResponseSchema.safeParse(data);
-      return parsed.success ? { preview: parsed.data } : { error: previewFailed };
+      return parsed.success
+        ? {
+            preview: parsed.data,
+            revision: PlanIfMatchSchema.safeParse(response.headers.get('ETag')).data,
+          }
+        : { error: previewFailed };
     }
     const tooLong = CrazyTooLongSchema.safeParse(data);
     if (response.status === 409 && tooLong.success) {
@@ -63,8 +70,15 @@ async function loadPreview(
         error: 'Chưa có dữ liệu để lập plan. Hãy bổ sung dữ liệu lập plan.',
         needsProfile: PlanReadinessBlockedSchema.safeParse(data).success,
       };
-    if (response.status === 400)
+    if (response.status === 400) {
+      const returned = ApiErrorSchema.safeParse(data);
+      if (returned.data?.error.code === 'long_run_day_unavailable')
+        return {
+          error: 'Ngày chạy dài đã chọn không còn trong lịch rảnh.',
+          longRunUnavailable: true,
+        };
       return { error: 'Hãy chọn ngày race sau hôm nay và ngày chạy dài trong lịch rảnh.' };
+    }
     if (response.status === 429) return { error: 'Bạn vừa gửi nhiều yêu cầu. Hãy thử lại sau.' };
   } catch {
     return { error: previewFailed };
@@ -78,6 +92,8 @@ export function CrazyFlow({
   onBackClick,
   attemptId,
   savedRace,
+  initialChoices,
+  initialName,
   onCompleteProfile,
   children,
 }: {
@@ -85,7 +101,11 @@ export function CrazyFlow({
   navigate: (path: string, replace?: boolean) => void;
   onBackClick: MouseEventHandler<HTMLAnchorElement>;
   attemptId: string;
-  savedRace?: ProfilePatch['race'];
+  savedRace?: Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>;
+  initialChoices?: Pick<CrazyPreviewRequest, 'benchmarkChoice' | 'longRunWeekday'> & {
+    goalTier?: GoalTier;
+  };
+  initialName?: string;
   onCompleteProfile: (race: CrazyPreviewRequest['race']) => void;
   children?: ReactNode;
 }) {
@@ -94,9 +114,9 @@ export function CrazyFlow({
       raceDistances.find(({ value }) => Number(value) === savedRace?.distanceM)?.value ?? '21097.5',
   );
   const [date, setDate] = useState(savedRace?.date ?? '');
-  const [choice, setChoice] = useState<CrazyPreviewRequest['benchmarkChoice']>();
-  const [longRun, setLongRun] = useState<CrazyPreviewRequest['longRunWeekday']>();
-  const [tier, setTier] = useState<GoalTier>('target');
+  const [choice, setChoice] = useState(initialChoices?.benchmarkChoice);
+  const [longRun, setLongRun] = useState(initialChoices?.longRunWeekday);
+  const [tier, setTier] = useState<GoalTier>(initialChoices?.goalTier ?? 'target');
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<{ key: string; race: string; value: PreviewState }>();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -104,6 +124,7 @@ export function CrazyFlow({
   const key = `${race}:${choice ?? ''}:${longRun ?? ''}:${retry}`;
   const current = result?.key === key ? result.value : undefined;
   const preview = current && 'preview' in current ? current.preview : null;
+  const revision = current && 'preview' in current ? current.revision : undefined;
   const validDate = LocalDateSchema.safeParse(date).data;
   const raceChanged =
     savedRace !== undefined &&
@@ -159,8 +180,8 @@ export function CrazyFlow({
     [paths.setup]: {
       title: 'Crazy mode',
       subtitle: 'Khi race tới gần',
-      backHref: '/',
-      backLabel: 'Hôm nay',
+      backHref: '/plans',
+      backLabel: 'Tất cả plan',
     },
     [paths.test]: {
       title: test
@@ -241,6 +262,11 @@ export function CrazyFlow({
                 Bổ sung dữ liệu lập plan
               </Button>
             )}
+            {current && 'error' in current && current.longRunUnavailable && (
+              <Button variant="secondary" onClick={() => setLongRun(undefined)}>
+                Dùng ngày chạy dài trong hồ sơ
+              </Button>
+            )}
           </>
         )}
         {page === paths.test && preview && (
@@ -256,10 +282,25 @@ export function CrazyFlow({
         )}
         {page === paths.plan && preview && (
           <CrazyPlanScreen
+            key={revision}
+            revision={revision}
             preview={preview}
             distance={distanceLabel}
             level={level}
-            onEdit={() => navigate(paths.setup)}
+            attemptId={attemptId}
+            request={{
+              kind: 'crazy',
+              name:
+                initialName ?? `Crazy ${distanceLabel} · ${formatPlanDate(preview.plan.race.date)}`,
+              benchmarkChoice: choice,
+              longRunWeekday: longRun,
+              goalTier: level?.tier,
+            }}
+            onSaved={(id) => navigate(`/plans/${id}/check`)}
+            onEdit={() => {
+              setRetry((value) => value + 1);
+              navigate(paths.setup);
+            }}
           />
         )}
       </main>
