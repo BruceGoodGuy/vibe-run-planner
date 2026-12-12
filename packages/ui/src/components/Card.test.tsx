@@ -11,7 +11,8 @@ describe('Card', () => {
     );
     const region = screen.getByRole('region', { name: 'Tuần này' });
     expect(region.tagName).toBe('SECTION');
-    expect(region).toHaveClass('bg-card', 'border-hairline', 'rounded-[20px]');
+    expect(region).toHaveClass('bg-card', 'rounded-[18px]', 'min-[900px]:rounded-[20px]');
+    expect(region).not.toHaveClass('border');
     expect(screen.getByRole('heading', { level: 2, name: 'Tuần này' })).toBeInTheDocument();
     expect(screen.getByText('1 / 4 buổi')).toBeInTheDocument();
   });
@@ -35,7 +36,8 @@ describe('Card', () => {
     expect(card.tagName).toBe('DIV');
     // div không có role thì không gắn aria-labelledby (ARIA 1.2).
     expect(card).not.toHaveAttribute('aria-labelledby');
-    expect(card).toHaveClass('bg-warn-bg', 'border-warn-bg');
+    expect(card).toHaveClass('bg-warn-bg');
+    expect(card).not.toHaveClass('border');
   });
 });
 

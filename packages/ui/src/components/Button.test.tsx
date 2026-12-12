@@ -4,21 +4,26 @@ import { describe, expect, it, vi } from 'vitest';
 import { Button } from './Button';
 
 describe('Button', () => {
-  it('mặc định là nút type="button" biến thể primary in hoa, cao tối thiểu 48 px', () => {
+  it('mặc định là nút type="button" biến thể primary cao 50 px', () => {
     render(<Button>Lưu plan</Button>);
     const button = screen.getByRole('button', { name: 'Lưu plan' });
     expect(button).toHaveAttribute('type', 'button');
     expect(button).toHaveClass(
       'bg-cobalt',
       'text-on-tint',
-      'uppercase',
-      'min-h-12',
-      'rounded-full',
+      'min-h-[50px]',
+      'rounded-[14px]',
+      'min-[900px]:rounded-xl',
+      'text-[17px]',
+      'font-semibold',
     );
+    expect(button).not.toHaveClass('uppercase');
   });
 
   it.each([
-    ['secondary', 'border-cobalt'],
+    ['secondary', 'bg-track'],
+    ['tinted', 'bg-data-50'],
+    ['danger', 'bg-err'],
     ['inverse', 'bg-on-tint'],
     ['ghost', 'bg-transparent'],
   ] as const)('biến thể %s', (variant, cls) => {

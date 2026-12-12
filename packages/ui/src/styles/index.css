@@ -4,6 +4,7 @@
 @import './tokens.css';
 @import './fonts.css';
 @import './base.css';
+@import './components.css';
 
 /* Chỉ quét class Tailwind trong component (không quét CSS hay test, để khỏi sinh class thừa). */
 @source '../**/*.tsx';

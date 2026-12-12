@@ -8,7 +8,7 @@ describe('Field', () => {
     render(<Field label="Mục tiêu" defaultValue="1:35:00" />);
     const input = screen.getByLabelText('Mục tiêu');
     expect(input).toHaveValue('1:35:00');
-    expect(input).toHaveClass('text-base', 'border-input-border', 'min-h-12');
+    expect(input).toHaveClass('text-[17px]', 'border-input-border', 'min-h-[50px]');
     expect(input).not.toHaveAttribute('aria-invalid');
     await userEvent.clear(input);
     await userEvent.type(input, '1:37:00');

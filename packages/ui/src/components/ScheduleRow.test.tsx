@@ -17,7 +17,7 @@ describe('ScheduleRow', () => {
     expect(link).toHaveClass('min-h-14');
     // ScheduleList có overflow-hidden: viền focus phải vẽ vào trong để không bị cắt.
     expect(link).toHaveClass('focus-visible:outline-offset-[-3px]');
-    expect(link.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
+    expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('hàng hôm nay tô lime và có aria-current="date"', () => {

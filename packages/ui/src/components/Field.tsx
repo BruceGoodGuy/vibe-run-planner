@@ -11,7 +11,7 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'
   className?: string;
 };
 
-/** Nhãn + ô nhập 16 px (iOS không tự phóng to), viền #7D8799 đạt 3:1. */
+/** Nhãn + ô nhập 17 px, viền đạt tương phản 3:1. */
 export function Field({
   label,
   hint,
@@ -47,7 +47,7 @@ export function Field({
         aria-invalid={hasError ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'box-border min-h-12 w-full rounded-xl border px-3 text-base',
+          'box-border min-h-[50px] w-full min-w-0 rounded-xl border px-3 text-[17px]',
           hasError ? 'border-err' : 'border-input-border',
           // Chọn một trong hai, vì `cn` không gộp class trùng thuộc tính.
           disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-card text-ink',

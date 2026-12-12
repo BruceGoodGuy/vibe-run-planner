@@ -1,0 +1,382 @@
+.rp-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: light-dark(var(--color-ink), var(--color-canvas));
+  opacity: 0.46;
+}
+.rp-sheet,
+.rp-confirm {
+  position: fixed;
+  z-index: 61;
+  color: var(--color-ink);
+  background: var(--color-card);
+}
+.rp-sheet {
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+  border-radius: 22px 22px 0 0;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  transition: transform 180ms ease-out;
+}
+.rp-sheet:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(100%);
+}
+.rp-sheet-handle {
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  margin: 16px 0 8px;
+  border-radius: 99px;
+  background: var(--color-hairline);
+}
+.rp-sheet-header {
+  display: grid;
+  grid-template-columns: minmax(48px, 1fr) minmax(0, auto) minmax(48px, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+}
+.rp-sheet-title {
+  grid-column: 2;
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+.rp-sheet-cancel {
+  justify-self: start;
+  padding-inline: 0;
+  min-width: 44px;
+}
+.rp-sheet-close {
+  display: none;
+}
+.rp-sheet-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 16px;
+}
+.rp-sheet-footer {
+  padding: 8px 16px 16px;
+}
+.rp-confirm {
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  transform: translate(-50%, -50%);
+  padding: 20px;
+  border-radius: 18px;
+}
+.rp-popover {
+  max-width: min(var(--available-width, 100vw), calc(100vw - 24px));
+  max-height: var(--available-height, 80dvh);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  color: var(--color-ink);
+  background: var(--color-card);
+  box-shadow: 0 8px 24px var(--color-hairline);
+}
+.rp-date-popover {
+  width: 340px;
+  padding-inline: 15px;
+}
+.rp-toast-viewport {
+  position: fixed;
+  z-index: 70;
+  inset: auto 16px calc(68px + max(22px, env(safe-area-inset-bottom))) auto;
+  display: grid;
+  gap: 8px;
+  width: min(390px, calc(100% - 32px));
+  pointer-events: none;
+}
+.rp-toast {
+  pointer-events: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  color: var(--color-ink);
+  background: var(--color-card);
+}
+.rp-toast:is([data-ending-style], [data-limited]) {
+  display: none;
+}
+@media (min-width: 900px) {
+  .rp-sheet-handle,
+  .rp-sheet-cancel {
+    display: none;
+  }
+  .rp-sheet-close {
+    display: grid;
+    justify-self: end;
+  }
+  .rp-sheet-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 26px 28px 12px;
+  }
+  .rp-sheet-title {
+    grid-column: 1;
+    text-align: left;
+    font-size: 22px;
+  }
+  .rp-sheet-body,
+  .rp-sheet-footer {
+    padding-inline: 28px;
+  }
+  .rp-sheet-footer {
+    padding-bottom: 8px;
+  }
+  .rp-sheet[data-desktop='drawer'] {
+    inset: 0 0 0 auto;
+    width: 520px;
+    max-height: none;
+    border-radius: 0;
+  }
+  .rp-sheet[data-desktop='drawer'] .rp-sheet-body {
+    flex: 1;
+  }
+  .rp-sheet[data-desktop='drawer']:is([data-starting-style], [data-ending-style]) {
+    transform: translateX(100%);
+  }
+  .rp-sheet[data-desktop='dialog'] {
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: min(520px, calc(100vw - 32px));
+    border-radius: 22px;
+    transition: opacity 180ms ease-out;
+  }
+  .rp-sheet[data-desktop='dialog']:is([data-starting-style], [data-ending-style]) {
+    transform: translate(-50%, -50%);
+    opacity: 0;
+  }
+  .rp-toast-viewport {
+    bottom: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-sheet {
+    transition: none;
+  }
+}
+
+.rp-wheel {
+  --rp-wheel-row-height: 44px;
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 440px;
+  height: calc(5 * var(--rp-wheel-row-height));
+  margin-inline: auto;
+  justify-content: center;
+  user-select: none;
+}
+.rp-wheel-band {
+  position: absolute;
+  inset: calc(2 * var(--rp-wheel-row-height)) 0 auto;
+  height: var(--rp-wheel-row-height);
+  border-radius: 12px;
+  background: var(--color-track);
+  pointer-events: none;
+}
+.rp-wheel-column {
+  position: relative;
+  overflow: hidden auto;
+  width: min(30%, 110px);
+  padding-block: calc(2 * var(--rp-wheel-row-height));
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  touch-action: pan-y;
+  cursor: grab;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    currentColor 20%,
+    currentColor 80%,
+    transparent
+  );
+}
+.rp-wheel-column::-webkit-scrollbar {
+  display: none;
+}
+.rp-wheel-column[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+.rp-wheel-column:focus-visible {
+  outline-offset: -3px;
+}
+.rp-wheel-row {
+  display: grid;
+  height: var(--rp-wheel-row-height);
+  place-items: center;
+  scroll-snap-align: center;
+  color: var(--color-ink-2);
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rp-wheel-row[data-selected] {
+  color: var(--color-ink);
+  font-size: 22px;
+}
+.rp-wheel-separator {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.rp-calendar {
+  position: relative;
+  width: 100%;
+}
+.rp-calendar-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 44px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.rp-calendar-nav {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.rp-calendar-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-cobalt);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.rp-calendar-nav button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.rp-calendar-grid {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+}
+.rp-calendar-weekday {
+  height: 36px;
+  color: var(--color-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.rp-calendar-day {
+  height: 46px;
+  padding: 0;
+  text-align: center;
+}
+.rp-calendar-day-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-calendar-day-button:disabled {
+  color: var(--color-ink-2);
+  opacity: 0.6;
+  cursor: default;
+}
+.rp-calendar-selected button {
+  color: var(--color-on-tint);
+  background: var(--color-cobalt);
+}
+.rp-calendar-today:not(.rp-calendar-selected) button {
+  box-shadow: inset 0 0 0 1px var(--color-cobalt);
+}
+.rp-calendar-outside button {
+  color: var(--color-ink-2);
+}
+.rp-calendar-desktop {
+  min-width: 0;
+}
+.rp-calendar-desktop .rp-calendar-nav button {
+  background: var(--color-track);
+  color: var(--color-ink);
+}
+.rp-calendar-desktop .rp-calendar-day {
+  height: 54px;
+}
+.rp-calendar-desktop .rp-calendar-day-button {
+  width: 100%;
+  max-width: 44px;
+}
+.rp-calendar-desktop
+  .rp-calendar-day:nth-child(7):not(.rp-calendar-selected):not(.rp-calendar-outside)
+  button,
+.rp-calendar-desktop .rp-calendar-weekday:nth-child(7) {
+  color: var(--color-cobalt);
+}
+
+.rp-chart-reveal-x {
+  transform-box: view-box;
+  transform-origin: left center;
+}
+.rp-chart-reveal-y {
+  transform-box: view-box;
+  transform-origin: center bottom;
+}
+
+/* Base UI keeps a separate checkbox for form submission and validation. */
+.rp-switch > input[aria-hidden='true'] {
+  width: 44px !important;
+  height: 44px !important;
+  inset: 0 0 auto auto;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rp-schedule-item {
+  overflow: clip;
+}
+
+.rp-schedule-item:not(:first-child) .rp-schedule-text::before {
+  position: absolute;
+  inset: -12px auto auto 0;
+  width: 100vw;
+  border-top: 1px solid var(--color-hairline);
+  pointer-events: none;
+  content: '';
+}
+
+.rp-chip-equal > span {
+  padding-inline: 4px;
+  font-size: 14px;
+}
+
+@media (max-width: 899px) {
+  .rp-calendar-caption {
+    justify-content: start;
+    padding-inline: 0 88px;
+    text-align: left;
+  }
+  .rp-calendar-nav {
+    inset-inline-start: auto;
+  }
+}

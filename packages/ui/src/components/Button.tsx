@@ -3,11 +3,11 @@ import { cn } from '../lib/cn';
 
 /**
  * - `primary`: nút chính, mỗi màn chỉ một (DESIGN.md §2).
- * - `secondary`: viền cobalt.
+ * - `secondary`: nền track.
  * - `inverse`: nền trắng chữ cobalt, dùng trên nền cobalt (HeroCard).
  * - `ghost`: không nền, cho hành động phụ.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'inverse' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'inverse' | 'ghost' | 'tinted' | 'danger';
 
 type CommonProps = {
   variant?: ButtonVariant;
@@ -34,20 +34,24 @@ export type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps;
 // `cn` chỉ nối chuỗi, không gộp class trùng thuộc tính: thuộc tính mà biến thể hay trạng thái đổi
 // (chiều cao, padding, con trỏ, hover) không được đặt ở `base`.
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-full text-sm font-bold no-underline select-none';
+  'inline-flex items-center justify-center gap-2 rounded-[14px] min-[900px]:rounded-xl text-[17px] font-semibold no-underline select-none';
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'min-h-12 px-5 bg-cobalt text-on-tint uppercase tracking-[0.02em]',
-  secondary:
-    'min-h-12 px-5 border-[1.5px] border-cobalt bg-card text-cobalt uppercase tracking-[0.02em]',
-  inverse: 'min-h-12 px-5 bg-on-tint text-cobalt uppercase tracking-[0.02em]',
+  primary: 'min-h-[50px] px-4 bg-cobalt text-on-tint',
+  secondary: 'min-h-11 px-4 bg-track text-ink',
+  tinted: 'min-h-11 px-4 bg-data-50 text-cobalt',
+  danger:
+    'min-h-11 px-4 bg-err text-on-tint focus-visible:outline-on-tint focus-visible:outline-offset-[-5px]',
+  inverse: 'min-h-12 px-4 bg-on-tint text-cobalt',
   ghost: 'min-h-11 px-3 bg-transparent text-cobalt',
 };
 
 /** Hover chỉ khi bấm được: nút tắt không đổi màu như đang bấm được. */
 const hovers: Record<ButtonVariant, string> = {
   primary: 'hover:bg-cobalt-hover hover:text-on-tint',
-  secondary: 'hover:border-cobalt-hover hover:text-cobalt-hover',
+  secondary: 'hover:bg-subtle',
+  tinted: 'hover:text-cobalt-hover',
+  danger: 'hover:brightness-95',
   inverse: 'hover:bg-data-50 hover:text-cobalt',
   ghost: 'hover:bg-subtle hover:text-cobalt-hover',
 };
