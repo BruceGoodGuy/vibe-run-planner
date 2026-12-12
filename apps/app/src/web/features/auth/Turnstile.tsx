@@ -108,12 +108,12 @@ export function Turnstile({
     widget.current.api.reset(widget.current.id);
   }, [resetKey]);
 
-  // Khung của màn mẫu: viền đứt; widget (cao 65 px) giãn hết bề ngang, cách viền 4 px.
+  // Widget (cao 65 px) giãn hết bề ngang khung.
   return (
     <div
       ref={container}
       data-testid="turnstile"
-      className="flex min-h-[72px] flex-col justify-center rounded-xl border border-dashed border-on-cobalt-line p-1 [&>*]:w-full"
+      className="flex min-h-[65px] min-w-0 flex-col justify-center rounded-[14px] border border-hairline bg-card [&>*]:w-full"
     />
   );
 }

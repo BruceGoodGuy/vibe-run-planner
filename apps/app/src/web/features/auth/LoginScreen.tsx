@@ -1,7 +1,7 @@
-import { Button } from '@run-planner/ui';
+import { Button, IconKey } from '@run-planner/ui';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { authApi } from './api';
-import { CobaltAlert, CobaltShell, PasskeyIcon } from './CobaltShell';
+import { AuthAlert, AuthShell } from './AuthShell';
 
 /** Đường dẫn màn `MRecovery`. */
 export const RECOVERY_PATH = '/recovery';
@@ -43,32 +43,41 @@ export function LoginScreen({
   }
 
   return (
-    <CobaltShell title="Run Planner" lead="App riêng của Penn. Không có đăng ký tài khoản.">
+    <AuthShell login>
+      <div className="auth-login-heading">
+        <h1 className="m-0 text-title-1 font-bold">Đăng nhập</h1>
+        <p className="text-body text-ink-2">
+          Không cần mật khẩu. Dùng Face ID, Touch ID hoặc khoá màn hình của máy.
+        </p>
+      </div>
       {children}
-      {error && <CobaltAlert>{error}</CobaltAlert>}
+      {error && <AuthAlert>{error}</AuthAlert>}
       <Button
-        variant="inverse"
         fullWidth
-        // Màn mẫu MLogin: nút chính cao 56 px, chữ 17 px.
-        className="min-h-14! text-[17px]!"
-        icon={<PasskeyIcon />}
+        className="auth-passkey-button"
+        icon={<IconKey size={20} />}
         onClick={() => void signIn()}
         disabled={busy}
         aria-busy={busy}
       >
         Đăng nhập bằng passkey
       </Button>
-      <p className="m-0 text-center text-sm text-on-cobalt">Face ID, Touch ID hoặc khoá bảo mật</p>
-      <a
+      <div className="auth-divider" aria-hidden="true">
+        hoặc
+      </div>
+      <Button
         href={RECOVERY_PATH}
         onClick={onUseRecoveryCode}
-        className="flex min-h-12 items-center justify-center text-[15px] font-semibold text-on-tint no-underline"
+        variant="secondary"
+        fullWidth
+        className="auth-recovery-link"
       >
         Dùng mã khôi phục
-      </a>
-      <p className="m-0 mt-2 text-center text-xs leading-normal text-on-cobalt">
+      </Button>
+      <p className="auth-passkey-methods">Face ID, Touch ID hoặc khoá bảo mật</p>
+      <p className="auth-device-note">
         Thiết bị mới cần được thêm passkey từ một thiết bị đã đăng nhập.
       </p>
-    </CobaltShell>
+    </AuthShell>
   );
 }
