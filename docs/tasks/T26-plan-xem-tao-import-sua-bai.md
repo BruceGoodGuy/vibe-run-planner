@@ -24,7 +24,7 @@ Quản lý plan đầy đủ.
 ## Tiêu chí nghiệm thu
 - [x] Plan import vi phạm quy tắc Chặn không kích hoạt được
 - [x] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - E2E 2 profile
@@ -93,7 +93,7 @@ Claude quyết định thay Penn ngày 2026-12-12 (Penn uỷ quyền):
 - Trần 3.000 bước của import áp dụng cho cả plan đã sửa.
 - Nút trong màn mẫu “Lưu và cập nhật đồng hồ” thành “Lưu bài tập”, kèm dòng “Chưa hỗ trợ đồng bộ đồng hồ”. Bỏ “Áp dụng cho” và “Xoá bài” vì ngoài phạm vi đã duyệt. Thêm nút đưa bước lên, xuống.
 
-Kết quả kiểm tra: `pnpm check` xanh: 1.358 test đạt, 1 bỏ qua, và bộ test chạy riêng 13 đạt. `pnpm test:e2e`: 238 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt. Đã chụp iPhone và desktop để so với màn mẫu. `security-reviewer` và `science-checker` của lượt 3 chưa chạy, do phiên chính gọi.
+Kết quả kiểm tra: `pnpm check` xanh: 1.358 test đạt, 1 bỏ qua, và bộ test chạy riêng 13 đạt. `pnpm test:e2e`: 238 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt. Đã chụp iPhone và desktop để so với màn mẫu. `security-reviewer`: ĐẠT, một góp ý Low. `science-checker`: lệch một điểm ở §7 (dời bài dễ trên 90 phút khỏi ngày chạy dài vẫn bị tính là bài nặng), Claude đã sửa đúng theo gợi ý và thêm test.
 
 Để Penn xem lại:
 
@@ -101,3 +101,6 @@ Kết quả kiểm tra: `pnpm check` xanh: 1.358 test đạt, 1 bỏ qua, và b�
 - **Sửa nhẹ một bài có thể không đổi mục tiêu.** Trần tiến bộ 2% đạt ở 4 tuần chất lượng, nên plan còn từ 4 tuần chất lượng trở lên vẫn giữ nguyên mục tiêu. Đây là cách tính của spec.
 - **Plan lưu bằng engine cũ không sửa được** khi `ENGINE_VERSION` tăng, vì V13 không phát lại được. Cần tạo lại plan.
 - Sửa một bài có thể tính lại số truy vết của bài đã qua trong cùng tuần (km tuần, giờ tới bài nặng kế tiếp). Nội dung, ngày và tên của bài đã qua không đổi.
+- **Mốc quá 6 tuần thì không sửa được bài nào của plan đang áp dụng**, kể cả đổi tên, vì V01 chặn (mục 1.1). Plan dài sẽ gặp việc này. Có miễn hạn mốc khi chỉ sửa bài không?
+- Quy tắc “sửa nhẹ đi thì mất tuần chất lượng” chưa có trong spec §3.4 và §4.2. Penn đồng ý thì ghi vào spec.
+- Hai API xem trước và lưu bài sửa phát lại lịch ba lần mỗi lượt, chưa có hạn mức riêng ngoài 100 yêu cầu/phút (bảo mật, mức Low).

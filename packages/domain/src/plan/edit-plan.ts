@@ -153,7 +153,8 @@ function reviseWorkout(
     // Lý do engine đổi bài gắn với ngày cũ.
     adjustments: date === base.date ? base.adjustments : [],
   };
-  const kept = { ...moved, hard: isHardWorkout(moved, longRunWeekday) };
+  // Xét lại từ đầu theo ngày mới: bài dễ dài chỉ nặng khi rơi vào ngày chạy dài (§7).
+  const kept = { ...moved, hard: isHardWorkout({ ...moved, hard: false }, longRunWeekday) };
   if (!pace || parQPositive) {
     // Không có pace thì không tính được thời gian cho quãng đường mới, và ngược lại.
     const steps = flatten(run.steps);

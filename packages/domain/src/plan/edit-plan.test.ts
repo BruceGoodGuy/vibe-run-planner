@@ -542,4 +542,42 @@ describe('sửa bài trong plan import', () => {
     );
     expect(check.approvable).toBe(true);
   });
+
+  it('dời bài dễ trên 90 phút khỏi ngày chạy dài thì hết là bài nặng (§7)', () => {
+    const document = PlanImportV1Schema.parse({
+      format: 'runplanner.plan/v1',
+      name: 'Lịch thử',
+      start_date: snapshot.today,
+      goal: { distance_m: snapshot.race.distanceM, race_date: snapshot.race.date },
+      weeks: base().weeks.map((_, i) => ({
+        week: i + 1,
+        workouts:
+          i === 1
+            ? [
+                {
+                  day: 'sun',
+                  title: 'Chạy dễ',
+                  kind: 'easy',
+                  steps: [{ zone: 'E', duration_s: 6000 }],
+                },
+              ]
+            : [],
+      })),
+    });
+    const imported = buildImportedPlan(snapshot, document);
+    if (!imported.ok) throw new Error(imported.error.code);
+    const [sunday] = all(imported.value);
+    expect(sunday!.hard).toBe(true);
+    const move = (date: LocalDate) => {
+      const result = buildImportedPlan<WorkoutEditError>(
+        snapshot,
+        document,
+        planRevision(snapshot, [editOf(imported.value, 1, { date })]),
+      );
+      if (!result.ok) throw new Error(JSON.stringify(result.error));
+      return all(result.value)[0]!;
+    };
+    expect(move(addDays(sunday!.date, -4))).toMatchObject({ durationS: 6000, hard: false });
+    expect(move(sunday!.date).hard).toBe(true);
+  });
 });
