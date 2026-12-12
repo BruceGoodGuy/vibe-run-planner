@@ -77,7 +77,8 @@ export function importIssueLocation(path: PlanImportIssue['path'], input: unknow
         break;
     }
   }
-  return parts.join(', ');
+  const location = parts.join(', ');
+  return location.charAt(0).toUpperCase() + location.slice(1);
 }
 
 export function readImportText(text: string): unknown {

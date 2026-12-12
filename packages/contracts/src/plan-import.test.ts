@@ -34,6 +34,8 @@ describe('PlanImportV1Schema', () => {
     { ...doc, goal: { ...doc.goal, target_time: 3600 } },
     { ...doc, name: 'Lịch\u000a' },
     { ...doc, name: '\u202eLịch' },
+    { ...doc, name: 'Lịch\u2028' },
+    { ...doc, name: 'Lịch\ud800' },
     { ...doc, weeks: [{ ...week, total_km: 5 }] },
     { ...doc, weeks: [{ ...week, week: 2 }] },
     { ...doc, weeks: [{ ...week, workouts: [run, run] }] },

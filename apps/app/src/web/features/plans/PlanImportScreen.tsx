@@ -8,7 +8,7 @@ import {
 import { Button, Card, SourceTag, formatNumberVi } from '@run-planner/ui';
 import { useEffect, useRef, useState } from 'react';
 import { plansApi } from './api';
-import { formatPlanKm } from './format';
+import { formatWeekKm } from './format';
 import { IMPORT_PROMPT, importIssueLocation, readImportText } from './import-format';
 import { PlanCheckResult } from './PlanCheckScreen';
 import { PlanLayout, type PlanNavigation } from './PlanLayout';
@@ -183,7 +183,7 @@ export function PlanImportScreen({
               Prompt chứa hướng dẫn và ví dụ giả. Prompt không kèm dữ liệu cá nhân hay thể lực của
               bạn.
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-2 min-[900px]:flex min-[900px]:flex-wrap">
               <Button onClick={() => void copy()}>Sao chép prompt</Button>
               <Button variant="secondary" onClick={downloadSchema}>
                 Tải schema (.json)
@@ -220,7 +220,7 @@ export function PlanImportScreen({
                 if (file) loadFile(file);
               }}
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-2 min-[900px]:flex min-[900px]:flex-wrap">
               <Button
                 variant="secondary"
                 disabled={loading || saving}
@@ -338,7 +338,7 @@ export function PlanImportScreen({
                           {formatNumberVi(i + 1)}
                         </th>
                         <td className="py-2 text-right">{formatNumberVi(week.workouts.length)}</td>
-                        <td className="py-2 text-right">{formatPlanKm(week.distanceM)}</td>
+                        <td className="py-2 text-right">{formatWeekKm(week.distanceM)}</td>
                       </tr>
                     ))}
                   </tbody>

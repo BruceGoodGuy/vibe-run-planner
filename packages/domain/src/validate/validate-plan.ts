@@ -127,11 +127,6 @@ function availableSlots(snapshot: PlanPreparationSnapshot, start: LocalDate, end
   return count;
 }
 
-/**
- * Bài nặng tính lại theo spec §4, §7 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
- * chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. Cờ `hard`
- * của bộ sinh chỉ có thể thêm, không bớt.
- */
 export { isHardWorkout };
 
 function context(input: PlanUnderCheck, readiness: PlanReadiness): Context {

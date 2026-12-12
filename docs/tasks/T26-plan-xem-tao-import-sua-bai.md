@@ -57,3 +57,12 @@ Quản lý plan đầy đủ.
 - Prompt import chỉ chứa hướng dẫn và ví dụ giả, không kèm dữ liệu cá nhân hay thể lực. Từ chối trường ngoài schema. Màn import không có nút nhờ AI của app.
 - Race quá gần cho lịch thường dẫn sang Crazy. Trần 3.000 bước sau bung lặp giữ dữ liệu lưu dưới giới hạn hàng D1.
 - `Xem lại bản nháp` mở lại JSON đã lưu để kiểm tra và lưu một bản nháp mới.
+- Tuần có bài T hoặc I rất ngắn trong import vẫn có thể được tính là tuần chất lượng, nên cộng phần tiến bộ vào mục tiêu (trần 2% của V12 vẫn giữ). Spec chưa có mức tối thiểu cho bài import. Cần Penn quyết nếu muốn thêm ngưỡng.
+- Trần chạy dài 150 phút (HM) và 180 phút (marathon) là quy tắc của bộ sinh lịch, không nằm trong V01–V15. Bài import dài hơn chỉ bị chặn theo số phút rảnh (V10) và các quy tắc tải.
+
+### Kết quả lượt 2 (Claude review ngày 2026-12-12)
+
+- Review độc lập không thấy đường lách quy tắc Chặn. Import dùng chung cổng kích hoạt với lượt 1, và V13 dựng lại lịch từ snapshot và JSON đã lưu.
+- Đã sửa sau review: tên plan và tên bài chặn thêm ngắt dòng Unicode và surrogate lẻ, km tuần trong bảng xem trước còn một số lẻ, nút trên điện thoại rộng hết thẻ, vị trí lỗi viết hoa chữ đầu.
+- `pnpm check`: 1.256 test đạt, 1 bỏ qua. Bộ test chạy riêng: 13 đạt. `pnpm test:e2e`: 234 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt.
+- Lượt 2 chưa chạy subagent `security-reviewer` và `science-checker`. Claude soát trực tiếp phần bảo mật và quy tắc trong diff.

@@ -11,9 +11,10 @@ export const PLAN_IMPORT_LIMITS = {
   planSteps: 3000,
 } as const;
 
+// Một dòng: chặn ký tự điều khiển, ngắt dòng Unicode, surrogate lẻ và ký tự đổi chiều bidi.
 export const PlanImportTextSchema = z
   .string()
-  .regex(/^[^\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/u)
+  .regex(/^[^\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/u)
   .trim()
   .min(1)
   .max(100);

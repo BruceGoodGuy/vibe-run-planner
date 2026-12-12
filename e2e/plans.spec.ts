@@ -225,7 +225,11 @@ test('dán JSON lỗi, sửa, kiểm tra, xem lại nháp và kích hoạt impor
   await expect(save).toBeDisabled();
   await input.fill(text);
   await check.click();
-  await expect(page.getByRole('table', { name: 'Xem trước lịch tuần' })).toBeVisible();
+  const weeks = page.getByRole('table', { name: 'Xem trước lịch tuần' });
+  await expect(weeks).toBeVisible();
+  // Km tuần chỉ có tối đa một số lẻ, dạng `11,4 km`.
+  for (const km of await weeks.getByRole('cell', { name: / km$/ }).allTextContents())
+    expect(km).toMatch(/^\d+(,\d)? km$/);
   await expect(page.getByText('15/15')).toBeVisible();
   await axeAndTouch(page, 'Lưu thành bản nháp');
   await input.fill(text + ' ');

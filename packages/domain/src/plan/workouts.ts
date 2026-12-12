@@ -112,7 +112,11 @@ const EASY_RPE = { method: 'rpe', min: 2, max: 3 } as const;
 const ZONES = ['E', 'M', 'T', 'I', 'R', 'HM', 'test'] as const;
 export const HARD_ZONES: readonly Zone[] = ['T', 'I', 'test', 'M', 'HM'];
 
-/** The stored hard flag can add to the zone and long-run rules. */
+/**
+ * Bài nặng tính lại theo spec §4, §7 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
+ * chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. Cờ `hard`
+ * của bộ sinh chỉ có thể thêm, không bớt.
+ */
 export function isHardWorkout(
   workout: Pick<StandardWorkout, 'hard' | 'date' | 'durationS' | 'segments' | 'purpose'>,
   longRunWeekday: number,
