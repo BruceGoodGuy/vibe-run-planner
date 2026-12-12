@@ -48,10 +48,10 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T51 | [Miễn hạn mốc thành tích khi chỉ sửa bài](T51-mien-han-moc-khi-sua-bai.md) | M6 · Màn hình | T26 | science | done |
 | T52 | [Nền giao diện mới](T52-nen-giao-dien-moi.md) | M8 · Giao diện mới | T26 | ui | done |
 | T53 | [Component chung theo Figma](T53-component-chung-moi.md) | M8 · Giao diện mới | T52 | ui | doing |
-| T54 | [Khung app, đăng nhập và cài đặt bảo mật](T54-khung-app-va-dang-nhap.md) | M8 · Giao diện mới | T53 | ui security | doing |
-| T55 | [Màn Plan: danh sách, chi tiết, kiểm tra, nhập, sửa bài](T55-man-plan-moi.md) | M8 · Giao diện mới | T53 | ui | doing |
-| T56 | [Tạo plan 4 bước và dữ liệu lập plan](T56-tao-plan-moi.md) | M8 · Giao diện mới | T53 | ui | doing |
-| T57 | [Crazy mode theo giao diện mới](T57-crazy-mode-moi.md) | M8 · Giao diện mới | T53 | ui | doing |
+| T54 | [Khung app, đăng nhập và cài đặt bảo mật](T54-khung-app-va-dang-nhap.md) | M8 · Giao diện mới | T53 | ui security | todo |
+| T55 | [Màn Plan: danh sách, chi tiết, kiểm tra, nhập, sửa bài](T55-man-plan-moi.md) | M8 · Giao diện mới | T53 | ui | todo |
+| T56 | [Tạo plan 4 bước và dữ liệu lập plan](T56-tao-plan-moi.md) | M8 · Giao diện mới | T53 | ui | todo |
+| T57 | [Crazy mode theo giao diện mới](T57-crazy-mode-moi.md) | M8 · Giao diện mới | T53 | ui | todo |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
