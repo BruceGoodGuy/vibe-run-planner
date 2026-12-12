@@ -4,6 +4,7 @@ import { LocalDateSchema } from './local-date';
 import { GoalTierSchema } from './goal';
 import { CrazyPlanPreviewSchema, StandardPlanPreviewSchema } from './plan';
 import { PlanCheckSchema, PlanWarningSchema } from './plan-check';
+import { WorkoutEditSchema } from './plan-edit';
 import { PlanImportIssueSchema, PlanImportV1Schema } from './plan-import';
 import { ProfileAttemptIdSchema, ProfileRequiredItemSchema } from './profile';
 
@@ -40,11 +41,14 @@ const normalDraft = draft.extend({
   kind: z.literal('normal'),
   request: normal,
   plan: StandardPlanPreviewSchema,
+  /** Lịch do engine sinh chỉ có cảnh báo sau khi sửa bài. */
+  warnings: z.array(PlanWarningSchema).optional(),
 });
 const crazyDraft = draft.extend({
   kind: z.literal('crazy'),
   request: crazy,
   plan: CrazyPlanPreviewSchema,
+  warnings: z.array(PlanWarningSchema).optional(),
 });
 const importDraft = draft.extend({
   kind: z.literal('import'),
@@ -83,12 +87,24 @@ const saved = {
   status,
   active: activePlan.nullable(),
   today: LocalDateSchema,
+  /** ID các bài theo ngày. Mỗi ngày tối đa một bài. */
+  workouts: z.array(z.strictObject({ id: PlanIdSchema, date: LocalDateSchema })),
 };
 export const PlanDetailSchema = z.discriminatedUnion('kind', [
   normalDraft.extend(saved),
   crazyDraft.extend(saved),
   importDraft.extend(saved),
 ]);
+/** Dữ liệu cho màn sửa một bài. */
+export const WorkoutEditorSchema = z.strictObject({
+  plan: PlanDetailSchema,
+  workoutId: PlanIdSchema,
+  form: WorkoutEditSchema,
+  /** Plan chưa có pace từ mốc hoặc chỉ chạy nhẹ: chỉ đổi được tên và ngày. */
+  stepsEditable: z.boolean(),
+  /** Ngày xếp được bài: cùng tuần, cùng giai đoạn, còn trống, từ hôm nay trở đi. */
+  dates: z.array(LocalDateSchema),
+});
 export const PlanSummarySchema = planRef.extend({
   name: PlanNameSchema,
   kind: z.enum(['normal', 'crazy', 'import']),
@@ -119,6 +135,7 @@ export type SavePlanRequest = z.infer<typeof SavePlanRequestSchema>;
 export type ActivatePlanRequest = z.infer<typeof ActivatePlanRequestSchema>;
 export type PlanPreview = z.infer<typeof PlanPreviewSchema>;
 export type PlanDetail = z.infer<typeof PlanDetailSchema>;
+export type WorkoutEditor = z.infer<typeof WorkoutEditorSchema>;
 export type PlanSummary = z.infer<typeof PlanSummarySchema>;
 export type PlansList = z.infer<typeof PlansListSchema>;
 export type StoredPlanData = z.infer<typeof StoredPlanDataSchema>;

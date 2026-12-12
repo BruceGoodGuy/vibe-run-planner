@@ -9,8 +9,11 @@ import {
   PlanDetailSchema,
   PlanPreviewSchema,
   PlansListSchema,
+  WorkoutEditorSchema,
   type PlanDetail,
   type PlanImportV1,
+  type WorkoutEdit,
+  type WorkoutEditor,
 } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
 import { env } from 'cloudflare:workers';
@@ -48,6 +51,7 @@ function request(
     cookie?: string;
     origin?: string;
     body?: unknown;
+    method?: 'PATCH';
     revision?: string;
     db?: D1Database;
   } = {},
@@ -61,7 +65,7 @@ function request(
   return app.request(
     url(path),
     {
-      method: args.body === undefined ? 'GET' : 'POST',
+      method: args.method ?? (args.body === undefined ? 'GET' : 'POST'),
       headers,
       body: args.body === undefined ? undefined : JSON.stringify(args.body),
     },
@@ -788,5 +792,493 @@ describe('Import JSON qua Worker và D1', () => {
       code: 'V01',
       status: 'fail',
     });
+  });
+});
+
+const workoutPath = (plan: Pick<PlanDetail, 'id'>, workoutId: string) =>
+  `${root}/${plan.id}/workouts/${workoutId}`;
+
+/** Mở màn sửa của bài đầu tiên thoả điều kiện, kể từ tuần thứ `week`. */
+async function openEditor(
+  cookie: string,
+  plan: PlanDetail,
+  purpose: string,
+  week = 0,
+): Promise<WorkoutEditor> {
+  const run = plan.plan.weeks
+    .slice(week)
+    .flatMap(({ workouts }) => workouts)
+    .find((item) => item.purpose === purpose);
+  const ref = plan.workouts.find(({ date }) => date === run?.date);
+  if (!ref) throw new Error(`Thiếu bài ${purpose}`);
+  const response = await request(workoutPath(plan, ref.id), { cookie });
+  expect(response.status, await response.clone().text()).toBe(200);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  return WorkoutEditorSchema.parse(await response.json());
+}
+
+const easySteps = (meters: number): WorkoutEdit['steps'] => [{ zone: 'E', distance_m: meters }];
+type Sent = { cookie?: string; origin?: string; revision?: string; db?: D1Database };
+function send(editor: WorkoutEditor, body: unknown, options: Sent, preview = false) {
+  const path = workoutPath(editor.plan, editor.workoutId);
+  return request(preview ? path + '/preview' : path, {
+    revision: editor.plan.revision,
+    ...options,
+    body,
+    ...(preview ? {} : { method: 'PATCH' as const }),
+  });
+}
+
+async function readWorkouts(planId: string) {
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM workouts WHERE plan_id = ? ORDER BY local_date',
+  )
+    .bind(planId)
+    .all<Record<string, unknown>>();
+  return results;
+}
+
+async function activePlan(cookie: string, name = 'Đang tập') {
+  const response = await activate(cookie, await save(cookie, name), null);
+  expect(response.status).toBe(200);
+  return PlanDetailSchema.parse(await response.json());
+}
+
+describe('Sửa một bài qua Worker và D1', () => {
+  it('xem trước không ghi; lưu tính lại lịch, giữ ID bài và đọc lại được', async () => {
+    const { cookie, repo } = await owner();
+    const plan = await activePlan(cookie);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    expect(editor).toMatchObject({
+      stepsEditable: true,
+      form: { title: 'Chạy nhẹ', kind: 'easy' },
+    });
+    await env.DB.prepare("UPDATE workouts SET external_event_id = 'evt-1' WHERE id = ?")
+      .bind(editor.workoutId)
+      .run();
+    const form: WorkoutEdit = { ...editor.form, title: 'Nhẹ quanh hồ', steps: easySteps(4000) };
+    const before = await repo.plans.get(plan.id);
+
+    const previewed = await send(editor, form, { cookie }, true);
+    expect(previewed.status, await previewed.clone().text()).toBe(200);
+    const preview = PlanDetailSchema.parse(await previewed.json());
+    expect(preview.check).toMatchObject({ approvable: true });
+    expect(preview.check.results).toHaveLength(15);
+    expect(preview.warnings).toEqual(expect.any(Array));
+    expect(await repo.plans.get(plan.id)).toEqual(before);
+
+    const saved = await send(editor, form, { cookie });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    const result = PlanDetailSchema.parse(await saved.json());
+    expect(result).toEqual(preview);
+    expect(result).toMatchObject({ id: plan.id, status: 'active', startDate: plan.startDate });
+    expect(result.revision).not.toBe(plan.revision);
+    expect(result.workouts).toEqual(plan.workouts);
+    const reread = await request(`${root}/${plan.id}`, { cookie });
+    expect(PlanDetailSchema.parse(await reread.json())).toEqual(result);
+    const changed = result.plan.weeks
+      .flatMap(({ workouts }) => workouts)
+      .find(({ date }) => date === form.date);
+    expect(changed).toMatchObject({ title: 'Nhẹ quanh hồ', distanceM: 4000 });
+    const rows = await readWorkouts(plan.id);
+    const row = rows.find(({ id }) => id === editor.workoutId);
+    expect(row).toMatchObject({
+      title: 'Nhẹ quanh hồ',
+      planned_distance_m: 4000,
+      planned_duration_s: changed?.durationS,
+      external_event_id: 'evt-1',
+      status: 'planned',
+    });
+    expect(JSON.parse(String(row?.trace))).toEqual(changed?.trace);
+    expect(await openEditor(cookie, result, 'aerobic_endurance', 1)).toMatchObject({ form });
+  });
+
+  it('kiểm phiên, Origin, If-Match, body và cách ly chủ', async () => {
+    const [a, b] = await Promise.all([owner(), owner()]);
+    const plan = await activePlan(a.cookie);
+    const editor = await openEditor(a.cookie, plan, 'aerobic_endurance', 1);
+    const { form } = editor;
+    const before = await a.repo.plans.get(plan.id);
+    for (const preview of [true, false]) {
+      const status = async (body: unknown, options: Sent) =>
+        (await send(editor, body, options, preview)).status;
+      expect(await status(form, {})).toBe(401);
+      expect(await status(form, { cookie: a.cookie, origin: 'https://outside.test' })).toBe(403);
+      expect(await status(form, { cookie: b.cookie })).toBe(404);
+      expect(await status(form, { cookie: a.cookie, revision: 'f'.repeat(64) })).toBe(412);
+      expect(await status(form, { cookie: a.cookie, revision: '' })).toBe(400);
+      expect(await status('x'.repeat(17_000), { cookie: a.cookie })).toBe(413);
+      for (const body of [
+        null,
+        { ...form, pace: '4:00' },
+        { ...form, distanceM: 1 },
+        { ...form, steps: [{ zone: 'E', distance_m: 5000, target: 'x' }] },
+        { ...form, steps: Array.from({ length: 13 }, () => ({ repeat: 2, steps: form.steps })) },
+        { ...form, title: 'Hai\ndòng' },
+      ])
+        expect(await status(body, { cookie: a.cookie })).toBe(400);
+    }
+    const path = workoutPath(plan, editor.workoutId);
+    expect((await request(path)).status).toBe(401);
+    expect((await request(path, { cookie: b.cookie })).status).toBe(404);
+    // Bài của plan khác, cùng chủ.
+    const other = await save(a.cookie, 'Bản nháp khác');
+    const crossed = await request(workoutPath(other, editor.workoutId), { cookie: a.cookie });
+    expect(await crossed.json()).toMatchObject({ error: { code: 'workout_not_found' } });
+    expect(await a.repo.plans.get(plan.id)).toEqual(before);
+  });
+
+  it('từ chối lưu bài vi phạm gửi thẳng qua API và giữ lịch cũ', async () => {
+    const { cookie, repo } = await owner();
+    const plan = await activePlan(cookie);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    const before = await repo.plans.get(plan.id);
+    for (const form of [
+      { ...editor.form, steps: easySteps(40_000) },
+      {
+        ...editor.form,
+        kind: 'tempo',
+        steps: [...easySteps(2000), { zone: 'T', distance_m: 9000 }],
+      },
+    ]) {
+      const previewed = await send(editor, form, { cookie }, true);
+      expect(PlanDetailSchema.parse(await previewed.json()).check.approvable).toBe(false);
+      const response = await send(editor, form, { cookie });
+      expect(response.status).toBe(409);
+      const failure: unknown = await response.json();
+      expect(failure).toMatchObject({ error: { code: 'plan_blocked' } });
+      const { check } = PlanErrorDetailsSchema.parse(failure);
+      expect(check?.approvable).toBe(false);
+      expect(check?.results[12]).toMatchObject({ code: 'V13', status: 'pass' });
+    }
+    const invalid = await send(
+      editor,
+      { ...editor.form, steps: [{ zone: 'I', distance_m: 100 }] },
+      { cookie },
+    );
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({
+      error: { code: 'invalid_edit' },
+      issues: [{ path: ['steps', 0, 'zone'] }],
+    });
+    const nextWeek = await send(
+      editor,
+      { ...editor.form, date: plan.plan.weeks[2]!.endDate },
+      { cookie },
+    );
+    expect(await nextWeek.json()).toMatchObject({
+      error: { code: 'invalid_edit' },
+      issues: [{ path: ['date'] }],
+    });
+    expect(await repo.plans.get(plan.id)).toEqual(before);
+  });
+
+  it('dời bài sang ngày trống trong tuần: đổi ngày, giữ ID và seq', async () => {
+    const { cookie } = await owner();
+    const doc = await importDocument(cookie);
+    const days = doc.weeks[1]!.workouts;
+    // Chừa trống một ngày có lịch rảnh.
+    const [free] = days.splice(
+      days.findIndex(({ kind }) => kind === 'easy'),
+      1,
+    );
+    const plan = await saveImport(cookie, doc);
+    expect(plan.check.approvable).toBe(true);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    const date = editor.dates.find((day) => day !== editor.form.date);
+    expect(date).toBeDefined();
+    expect(PLAN_IMPORT_DAYS[(new Date(date!).getUTCDay() + 6) % 7]).toBe(free!.day);
+    const order = async () =>
+      (await readWorkouts(plan.id))
+        .map(({ id, seq }) => ({ id, seq }))
+        .sort((a, b) => Number(a.seq) - Number(b.seq));
+    const before = await order();
+    const saved = await send(editor, { ...editor.form, date }, { cookie });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    const moved = PlanDetailSchema.parse(await saved.json());
+    expect(moved.workouts.find((run) => run.date === date)?.id).toBe(editor.workoutId);
+    expect(await order()).toEqual(before);
+    const dates = (await readWorkouts(plan.id)).map(({ local_date }) => local_date);
+    expect(dates).toEqual(
+      moved.plan.weeks.flatMap(({ workouts }) => workouts.map((run) => run.date)),
+    );
+    expect((await activate(cookie, moved, null)).status).toBe(200);
+  });
+
+  it('không dời vào ngày đã có bài; ngày ngoài lịch rảnh bị V10 chặn', async () => {
+    const { cookie } = await owner();
+    const plan = await activePlan(cookie);
+    const { workouts, startDate } = plan.plan.weeks[1]!;
+    const editor = await openEditor(cookie, plan, workouts[0]!.purpose, 1);
+    expect(editor.dates).toEqual([workouts[0]!.date]);
+    const taken = await send(editor, { ...editor.form, date: workouts[1]!.date }, { cookie });
+    expect(await taken.json()).toMatchObject({ issues: [{ message: 'Ngày này đã có bài khác.' }] });
+    const outside = await send(editor, { ...editor.form, date: startDate }, { cookie });
+    expect(outside.status).toBe(409);
+    const { check } = PlanErrorDetailsSchema.parse(await outside.json());
+    expect(check?.results.find(({ code }) => code === 'V10')?.status).toBe('fail');
+  });
+
+  it('lưu bản nháp đã sửa rồi kích hoạt, V13 phát hiện chỉ dẫn bị đổi', async () => {
+    const { cookie, repo, userId } = await owner();
+    const draft = await save(cookie, 'Nháp để sửa');
+    const week = draft.plan.weeks[1]!;
+    const editor = await openEditor(cookie, draft, week.workouts[0]!.purpose, 1);
+    const form = { ...editor.form, title: 'Đổi tên rồi kích hoạt' };
+    const saved = await send(editor, form, { cookie });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    const edited = PlanDetailSchema.parse(await saved.json());
+    expect(edited.status).toBe('draft');
+    expect((await activate(cookie, draft, null)).status).toBe(412);
+    const active = await activate(cookie, edited, null);
+    expect(active.status, await active.clone().text()).toBe(200);
+    // Sửa tay chỉ dẫn trong D1: V13 phát hiện.
+    await env.DB.prepare(
+      "UPDATE plans SET status = 'draft', inputs_snapshot = json_replace(inputs_snapshot, '$.edits[0].title', 'Khác') WHERE id = ? AND user_id = ?",
+    )
+      .bind(draft.id, userId)
+      .run();
+    const blocked = await activate(cookie, edited, null);
+    expect(blocked.status).toBe(409);
+    expect(await blocked.json()).toMatchObject({ error: { code: 'plan_blocked' } });
+    const again = await send(
+      { ...editor, plan: edited },
+      { ...form, title: 'Sửa tiếp' },
+      { cookie },
+    );
+    expect(await again.json()).toMatchObject({ error: { code: 'plan_blocked' } });
+    expect(await repo.plans.list(undefined)).toMatchObject({ value: { active: null } });
+  });
+
+  it('bài nặng sửa nhẹ đi không giữ tuần chất lượng', async () => {
+    const { cookie } = await owner();
+    const plan = await activePlan(cookie);
+    const week = plan.plan.weeks.findIndex(
+      ({ qualityWeek, workouts }) =>
+        qualityWeek && workouts.some(({ purpose }) => purpose === 'lactate_threshold'),
+    );
+    const editor = await openEditor(cookie, plan, 'lactate_threshold', week);
+    const steps = editor.form.steps.map((step) =>
+      'zone' in step && step.zone === 'T' ? { zone: 'T' as const, distance_m: 1 } : step,
+    );
+    const response = await send(editor, { ...editor.form, steps }, { cookie }, true);
+    const result = PlanDetailSchema.parse(await response.json());
+    expect(result.plan.weeks[week]!.qualityWeek).toBe(false);
+    expect(result.plan.qualityWeeks).toBe(plan.plan.qualityWeeks - 1);
+    expect(result.plan.goal!.targetTimeS).toBeGreaterThanOrEqual(plan.plan.goal!.targetTimeS);
+  });
+
+  it('khoá bài đã qua ngày và plan lưu trữ, giữ mốc lịch sử khi sửa giữa mùa', async () => {
+    const { cookie, repo, userId } = await owner();
+    const plan = await activePlan(cookie);
+    const past = plan.workouts.filter(({ date }) => date < '2026-12-26');
+    const future = await openEditor(cookie, plan, 'aerobic_endurance', 2);
+    const laterDay = LocalDateSchema.parse('2026-12-26');
+    const later = createPlansService(
+      repo.plans,
+      (attemptId, _time, guard) =>
+        createProfileService(repo.planProfile, clock)
+          .inspect(attemptId, undefined, guard)
+          .then(async (profile) => ({
+            ...profile,
+            today: laterDay,
+            sourceRevision: await repo.plans.sourceRevision(laterDay),
+          })),
+      () => laterDay,
+      userId,
+    );
+    for (const { id } of past)
+      expect(await later.workoutEditor(plan.id, id)).toMatchObject({
+        error: { code: 'workout_past' },
+      });
+    const before = await readWorkouts(plan.id);
+    const first = past[0]!;
+    expect(
+      await later.saveWorkout(plan.id, first.id, plan.revision, {
+        ...future.form,
+        date: first.date,
+      }),
+    ).toMatchObject({ error: { code: 'workout_past' } });
+    const saved = await later.saveWorkout(plan.id, future.workoutId, plan.revision, {
+      ...future.form,
+      steps: easySteps(4000),
+    });
+    if (!saved.ok) throw new Error(JSON.stringify(saved.error));
+    expect(saved.value.startDate).toBe(today);
+    const content = (rows: Record<string, unknown>[]) =>
+      rows
+        .filter(({ local_date }) => String(local_date) < laterDay)
+        .map((row) => ({ ...row, trace: undefined }));
+    expect(content(await readWorkouts(plan.id))).toEqual(content(before));
+
+    const next = await save(cookie, 'Plan mới');
+    expect((await activate(cookie, next, saved.value)).status).toBe(200);
+    const archived = await request(workoutPath(plan, future.workoutId), { cookie });
+    expect(archived.status).toBe(409);
+    expect(await archived.json()).toMatchObject({ error: { code: 'plan_archived' } });
+  });
+
+  it('kiểm V01 và PAR-Q của hồ sơ hiện tại trước khi ghi', async () => {
+    const { cookie, repo } = await owner();
+    const plan = await activePlan(cookie);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    const form = { ...editor.form, steps: easySteps(4000) };
+    const before = await repo.plans.get(plan.id);
+    await repo.planProfile.saveItems(
+      { pain: { confirmedOn: today, attemptId: otherAttempt, locations: {} } },
+      'user',
+    );
+    const blocked = await send(editor, form, { cookie });
+    expect(blocked.status).toBe(409);
+    expect(PlanErrorDetailsSchema.parse(await blocked.json()).check?.results[0]).toMatchObject({
+      code: 'V01',
+      status: 'fail',
+    });
+    await repo.planProfile.saveItems(
+      {
+        pain: { confirmedOn: today, attemptId: attempt, locations: {} },
+        parQ: {
+          version: '2023',
+          answers: [true, false, false, false, false, false, false],
+          confirmedOn: today,
+        },
+      },
+      'user',
+    );
+    for (const preview of [true, false]) {
+      const unsafe = await send(editor, form, { cookie }, preview);
+      expect(unsafe.status).toBe(409);
+      expect(await unsafe.json()).toMatchObject({ error: { code: 'plan_par_q_positive' } });
+    }
+    expect(await repo.plans.get(plan.id)).toEqual(before);
+  });
+
+  it('bản nháp có hồ sơ đã đổi thì phải xem lại, không sửa tiếp', async () => {
+    const { cookie, repo } = await owner();
+    const draft = await save(cookie, 'Nháp cũ');
+    const editor = await openEditor(cookie, draft, 'aerobic_endurance', 1);
+    await repo.planProfile.saveItems(
+      { availability: { ...form.availability, longRunWeekday: 6, confirmedOn: today } },
+      'user',
+    );
+    const response = await send(editor, editor.form, { cookie });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: 'plan_inputs_changed' } });
+  });
+
+  it('sửa lịch import và Crazy qua cùng cổng', async () => {
+    const { cookie } = await owner();
+    const imported = await saveImport(cookie, await importDocument(cookie));
+    const editor = await openEditor(cookie, imported, 'aerobic_endurance', 1);
+    expect(editor.form.title).toBe('Bài nhập thử');
+    const saved = await send(editor, { ...editor.form, title: 'Bài nhập đã sửa' }, { cookie });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    const edited = PlanDetailSchema.parse(await saved.json());
+    expect(edited.plan.goal).toEqual(imported.plan.goal);
+    expect((await activate(cookie, edited, null)).status).toBe(200);
+
+    const near = await owner({ ...form.race, date: '2027-01-10' });
+    const crazy = await save(near.cookie, 'Race gần', 'crazy');
+    const run = await openEditor(near.cookie, crazy, 'aerobic_endurance');
+    const changed = await send(run, { ...run.form, title: 'Nhẹ' }, { cookie: near.cookie });
+    expect(changed.status, await changed.clone().text()).toBe(200);
+    expect(
+      (await activate(near.cookie, PlanDetailSchema.parse(await changed.json()), null)).status,
+    ).toBe(200);
+  });
+
+  it.each(['sửa cùng lúc', 'kích hoạt cùng lúc'])(
+    'chỉ một thao tác thành công khi cả hai đã kiểm: %s',
+    async (kind) => {
+      const { cookie, repo, userId } = await owner();
+      const draft = await save(cookie, 'Tranh chấp');
+      const editor = await openEditor(cookie, draft, 'aerobic_endurance', 1);
+      let reached = 0;
+      let release!: () => void;
+      const barrier = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      async function meet<T>(write: () => Promise<T>) {
+        reached++;
+        if (reached === 2) release();
+        await barrier;
+        return write();
+      }
+      const service = createPlansService(
+        {
+          ...repo.plans,
+          update: (input) => meet(() => repo.plans.update(input)),
+          activate: (input) => meet(() => repo.plans.activate(input)),
+        },
+        createProfileService(repo.planProfile, clock).inspect,
+        () => today,
+        userId,
+      );
+      const save4 = (meters: number) =>
+        service.saveWorkout(draft.id, editor.workoutId, draft.revision, {
+          ...editor.form,
+          steps: easySteps(meters),
+        });
+      const results = await Promise.all([
+        save4(4000),
+        kind === 'sửa cùng lúc' ? save4(3500) : service.activate(draft.id, draft.revision, null),
+      ]);
+      const winners = results.filter(({ ok }) => ok);
+      expect(winners).toHaveLength(1);
+      const loser = results.find(({ ok }) => !ok);
+      expect(['stale_revision', 'plan_conflict']).toContain(loser && !loser.ok && loser.error.code);
+      const state = await service.get(draft.id);
+      const winner = winners[0]!;
+      if (!winner.ok) throw new Error('Thiếu kết quả');
+      expect(state).toEqual({ ok: true, value: winner.value });
+      const meters = winner.value.plan.weeks
+        .flatMap(({ workouts }) => workouts)
+        .map(({ distanceM }) => distanceM);
+      expect((await readWorkouts(draft.id)).map((row) => row.planned_distance_m)).toEqual(meters);
+    },
+  );
+
+  it('rollback khi câu ghi bài lỗi sau câu ghi plan', async () => {
+    const { cookie, repo } = await owner();
+    const plan = await activePlan(cookie);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    const form = { ...editor.form, steps: easySteps(4000) };
+    const before = await repo.plans.get(plan.id);
+    const db = failWrite(
+      (queries) => queries[0]?.startsWith('update "plans"') ?? false,
+      'rollback',
+    );
+    expect((await send(editor, form, { cookie, db })).status).toBe(500);
+    expect(await repo.plans.get(plan.id)).toEqual(before);
+    expect((await send(editor, form, { cookie })).status).toBe(200);
+  });
+
+  it('không ghi khi hồ sơ đổi ngay trước batch', async () => {
+    const { cookie, repo, userId } = await owner();
+    const plan = await activePlan(cookie);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    const before = await repo.plans.get(plan.id);
+    const service = createPlansService(
+      {
+        ...repo.plans,
+        async update(input) {
+          await repo.planProfile.saveItems(
+            { pain: { confirmedOn: today, attemptId: otherAttempt, locations: {} } },
+            'user',
+          );
+          return repo.plans.update(input);
+        },
+      },
+      createProfileService(repo.planProfile, clock).inspect,
+      () => today,
+      userId,
+    );
+    expect(
+      await service.saveWorkout(plan.id, editor.workoutId, plan.revision, {
+        ...editor.form,
+        steps: easySteps(4000),
+      }),
+    ).toMatchObject({ error: { code: 'plan_inputs_changed' } });
+    expect(await repo.plans.get(plan.id)).toEqual(before);
   });
 });

@@ -2,7 +2,7 @@ import type { PlanWarning } from '@run-planner/contracts';
 import { Card, SourceTag } from '@run-planner/ui';
 import { planWarningText } from './rule-text';
 
-/** Mục Cảnh báo của plan import, không chặn lưu hay kích hoạt. */
+/** Mục Cảnh báo của plan import và plan đã sửa bài, không chặn lưu hay kích hoạt. */
 export function PlanWarnings({ warnings }: { readonly warnings: readonly PlanWarning[] }) {
   if (warnings.length === 0) return null;
   return (

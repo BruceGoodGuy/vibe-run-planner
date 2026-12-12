@@ -7,3 +7,5 @@ export { PlansScreen } from './PlansScreen';
 export { SavedPlanScreen } from './SavedPlanScreen';
 export { PlanWizardScreen } from './PlanWizardScreen';
 export { PlanImportScreen } from './PlanImportScreen';
+export { WorkoutEditScreen } from './WorkoutEditScreen';
+export type { WorkoutDraft } from './workout-edit-format';

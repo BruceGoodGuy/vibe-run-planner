@@ -42,6 +42,9 @@ function stepDescription(step: GoalStep) {
       if (step.inputs.suppressionReason === 'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH') {
         return 'Mốc có cờ thiếu ngủ hoặc gym chân, app giữ nguyên thành tích dự kiến.';
       }
+      if (step.inputs.suppressionReason === 'PROGRESS_SUPPRESSED_EDITED_PLAN') {
+        return 'Có bài nặng đã sửa nhẹ đi, app giữ nguyên thành tích dự kiến.';
+      }
       return `Trần tiến bộ ${formatNumberVi(step.inputs.capFraction * 100, 2)}%`;
   }
 }

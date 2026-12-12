@@ -90,3 +90,10 @@ export { ACTIVITY_SPLIT_RULES, buildActivityDetail } from './activity/activity-d
 export { analyzeActivity, paceHistoryFrom } from './activity/analysis';
 export { buildImportedPlan, type ImportError } from './plan/build-imported-plan';
 export { importedPlanWarnings } from './plan/import-warnings';
+export {
+  planRevision,
+  workoutEditDates,
+  workoutInstruction,
+  workoutSeqs,
+  type WorkoutEditError,
+} from './plan/edit-plan';

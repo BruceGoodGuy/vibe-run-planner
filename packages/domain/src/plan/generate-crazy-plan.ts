@@ -22,7 +22,7 @@ import {
   type CalendarWeek,
   type TrainingPeriod,
 } from './plan-calendar';
-import type { StandardPlanError } from './generate-standard-plan';
+import type { ReviseDraft, StandardPlanError } from './generate-standard-plan';
 import { scheduleWeeks, traceWeeks, type StandardPlanWeek } from './schedule-weeks';
 import { averageWeeklyKm, trainingWeek } from './standard-plan';
 import type { PaceContext } from './workouts';
@@ -134,7 +134,10 @@ export function assessCrazyBenchmark({
 }
 
 /** T15 (spec §4.2). Kết quả test trong tương lai không được dùng để ước tính pace hay mục tiêu. */
-export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan, CrazyPlanError> {
+export function generateCrazyPlan<E = never>(
+  snapshot: CrazyPlanSnapshot,
+  revise?: ReviseDraft<E>,
+): Result<CrazyPlan, CrazyPlanError | E> {
   const { today, race, benchmark, benchmarkChoice, availability, parQPositive } = snapshot;
   const daysToRace = daysBetween(today, race.date);
   if (daysToRace <= 0) return err({ code: 'RACE_NOT_IN_FUTURE' });
@@ -203,10 +206,16 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
       : undefined;
   const scheduled = trial?.ok ? trial : schedule(pace, 0, completedTest);
   if (!scheduled.ok) return scheduled;
-  const { weeks, referenceWeekM } = scheduled.value;
-  const workouts = weeks.flatMap((week) => week.workouts);
+  const workouts = scheduled.value.weeks.flatMap((week) => week.workouts);
   if (workouts.length === 0) return err({ code: 'NO_TRAINING_VOLUME' });
   const testWorkout = workouts.find(({ purpose }) => purpose === 'benchmark_test');
+  const revised = revise?.({
+    ...scheduled.value,
+    pace,
+    crazy: { testDate: testWorkout?.date ?? completedTest ?? null },
+  });
+  if (revised && !revised.ok) return revised;
+  const { weeks, referenceWeekM } = revised?.value ?? scheduled.value;
   let benchmarkPreview: CrazyPlan['benchmark'] = {
     status: pace ? 'reuse' : 'none',
     flags,
@@ -234,7 +243,9 @@ export function generateCrazyPlan(snapshot: CrazyPlanSnapshot): Result<CrazyPlan
         ? 'PROGRESS_SUPPRESSED_TAPER_ONLY'
         : flags.some(({ code }) => CRAZY_PROGRESS_SUPPRESS_FLAGS.has(code))
           ? 'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH'
-          : undefined;
+          : revised?.value.lighter
+            ? 'PROGRESS_SUPPRESSED_EDITED_PLAN'
+            : undefined;
     const computed = computeGoal(
       {
         benchmark: pace.benchmark,

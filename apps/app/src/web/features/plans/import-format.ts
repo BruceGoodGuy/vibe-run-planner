@@ -36,6 +36,7 @@ const labels: Record<string, string> = {
   week: 'số tuần',
   workouts: 'danh sách bài',
   day: 'ngày tập',
+  date: 'ngày tập',
   kind: 'loại bài',
   title: 'tên bài',
   steps: 'các bước',

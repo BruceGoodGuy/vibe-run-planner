@@ -72,10 +72,25 @@ export type StandardPlanError =
     }
   | ScheduleError;
 
+/** Lịch đã xếp bài, trước khi tính mục tiêu và trace. */
+export interface PlanDraft {
+  readonly weeks: readonly WeekDraft[];
+  readonly referenceWeekM: number;
+  readonly pace: PaceContext | null;
+  /** Chỉ có ở lịch Crazy: ngày test đã xếp hoặc vừa chạy, để tính mốc taper. */
+  readonly crazy: { readonly testDate: LocalDate | null } | null;
+}
+
+/** Sửa lịch đã xếp (T26). `lighter`: có bài nặng nhẹ hơn bài gốc. */
+export type ReviseDraft<E> = (
+  draft: PlanDraft,
+) => Result<Pick<PlanDraft, 'weeks' | 'referenceWeekM'> & { readonly lighter: boolean }, E>;
+
 /** T14 (spec §1.1, §2–4, §10). Race, dữ liệu nguồn và giờ đồng hồ do phía gọi cung cấp. */
-export function generateStandardPlan(
+export function generateStandardPlan<E = never>(
   snapshot: PlanPreparationSnapshot,
-): Result<StandardPlan, StandardPlanError> {
+  revise?: ReviseDraft<E>,
+): Result<StandardPlan, StandardPlanError | E> {
   const { today, race, benchmark, parQPositive, availability } = snapshot;
   const daysToRace = daysBetween(today, race.date);
   if (daysToRace <= 0) return err({ code: 'RACE_NOT_IN_FUTURE' });
@@ -122,9 +137,11 @@ export function generateStandardPlan(
   const { weeks, referenceWeekM } = scheduled.value;
   if (weeks.every(({ workouts }) => workouts.length === 0))
     return err({ code: 'NO_TRAINING_VOLUME' });
+  const revised = revise?.({ weeks, referenceWeekM, pace, crazy: null });
+  if (revised && !revised.ok) return revised;
   return finishStandardPlan(snapshot, {
-    weeks,
-    referenceWeekM,
+    weeks: revised?.value.weeks ?? weeks,
+    referenceWeekM: revised?.value.referenceWeekM ?? referenceWeekM,
     taper,
     avgWeeklyKm,
     benchmarkFlags,

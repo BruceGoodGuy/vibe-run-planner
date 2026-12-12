@@ -36,6 +36,18 @@ export interface StoredPlan {
   readonly data: StoredPlanData;
   readonly active: PlanSummary | null;
   readonly projection: string;
+  /** Các bài theo ngày. `seq` là thứ tự trong lịch gốc. */
+  readonly items: readonly { readonly id: string; readonly seq: number; readonly date: string }[];
+}
+
+interface ExpectedPlan {
+  readonly id: string;
+  readonly inputsHash: string;
+  readonly snapshot: string;
+  readonly stored: string;
+  readonly projection: string;
+  readonly sourceRevision: string;
+  readonly checkedOn: string;
 }
 
 export interface PlanRepo {
@@ -48,14 +60,12 @@ export interface PlanRepo {
     sourceRevision: string,
     checkedOn: string,
   ): Promise<Result<void, 'plan_inputs_changed' | 'plan_conflict'>>;
-  activate(input: {
-    readonly id: string;
-    readonly inputsHash: string;
-    readonly snapshot: string;
-    readonly stored: string;
-    readonly projection: string;
-    readonly sourceRevision: string;
-    readonly checkedOn: string;
-    readonly expectedActive: ActivePlanRef | null;
+  update(input: {
+    readonly expected: ExpectedPlan & { readonly status: 'draft' | 'active' };
+    readonly row: Pick<PlanWrite, 'inputsSnapshot' | 'inputsHash' | 'validation'>;
+    readonly items: readonly WorkoutWrite[];
   }): Promise<boolean>;
+  activate(
+    input: ExpectedPlan & { readonly expectedActive: ActivePlanRef | null },
+  ): Promise<boolean>;
 }

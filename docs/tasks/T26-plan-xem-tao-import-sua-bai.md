@@ -22,9 +22,9 @@ Quản lý plan đầy đủ.
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Plan import vi phạm quy tắc Chặn không kích hoạt được
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Plan import vi phạm quy tắc Chặn không kích hoạt được
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - E2E 2 profile
@@ -51,7 +51,6 @@ Quản lý plan đầy đủ.
 - Thay trạng thái xếp hàng bằng bản nháp. Xác nhận thủ công khi thay plan đang áp dụng.
 - Wizard dùng bốn cự ly của engine, lịch rảnh và gym từ hồ sơ. Các mức thời gian mục tiêu do engine tính.
 - Trạng thái đồng hồ là “Chưa hỗ trợ đồng bộ đồng hồ”. Ngày đã qua hiển thị “Chưa đối chiếu buổi chạy”.
-- Điểm vào import và sửa bài sẽ có ở lượt 2 và lượt 3.
 - Bảng desktop mở hàng tuần để xem các bài. Cột xem trước của wizard hiện sau khi tính lịch. Nút kích hoạt nằm sau các quy tắc kiểm tra.
 - Worker giới hạn plan thường trong 366 ngày để giới hạn thời gian sinh lịch và kích thước dữ liệu lưu.
 - Prompt import chỉ chứa hướng dẫn và ví dụ giả, không kèm dữ liệu cá nhân hay thể lực. Từ chối trường ngoài schema. Màn import không có nút nhờ AI của app.
@@ -71,8 +70,37 @@ Quản lý plan đầy đủ.
 - Đã sửa sau review: tên plan và tên bài chặn thêm ngắt dòng Unicode và surrogate lẻ, km tuần trong bảng xem trước còn một số lẻ, nút trên điện thoại rộng hết thẻ, vị trí lỗi viết hoa chữ đầu.
 - Trước vòng sửa, `pnpm check`: 1.256 test đạt, 1 bỏ qua. Bộ test chạy riêng: 13 đạt. `pnpm test:e2e`: 234 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt.
 - `security-reviewer`: ĐẠT, có hai góp ý mức Low. Đã sửa góp ý về tổng số nút: đếm nút mỗi bài (24) và cả plan (3.000) rồi dừng trước khi Zod tạo lỗi. Góp ý về trần số bản nháp nằm ở mục “Để Penn xem lại”.
-- `science-checker` lần 1: LỆCH SPEC. Đã sửa, chưa chạy lại lần 2:
+- `science-checker` lần 1: LỆCH SPEC. Đã sửa, lần 2 (2026-12-12): KHỚP SPEC. Các điểm đã sửa:
   - bài T, I hoặc HM dài 1 m vẫn được cộng tới 2% tiến bộ: import không còn tuần chất lượng, V12 và V13 vẫn kiểm;
   - mọi bài trên 90 phút bị tính là bài nặng: dùng chung `isHardWorkout` với validator. Lịch HM 60, 65 và 70 km/tuần của engine nhập lại đạt đủ 15 quy tắc;
   - thiếu cảnh báo của §4: thêm cảnh báo chạy dài trên 30% km tuần, trên 150 phút (HM) hoặc 180 phút (marathon), và tuần hồi phục không giảm 20–30%. Cảnh báo hiện ở xem trước import và màn kiểm tra.
 - Sau vòng sửa, `pnpm check`: 1.287 test đạt, 1 bỏ qua. Bộ golden: 13 đạt. `pnpm test:e2e`: 234 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt.
+
+### Lượt 3: sửa một bài (2026-12-12)
+
+- Màn `/plans/:id/workouts/:workoutId/edit`, mở từ nút “Sửa bài” trong lịch. Sửa được tên, loại, bước, khối lặp và dời ngày. Máy chủ tính lại mọi pace, km, thời lượng và mục tiêu. Nút Lưu chỉ bật khi bản xem trước khớp form và không quy tắc Chặn nào đỏ. Khi có Chặn, màn ghi rõ mã và lý do.
+- API: `GET`, `POST .../preview` và `PATCH` trên `/api/plans/:id/workouts/:workoutId`. Hai API sau cần `If-Match`.
+- Chỉ dẫn sửa nằm trong `inputs_snapshot`, bọc quanh snapshot gốc. V13 phát lại từ đó. Không đổi schema DB, golden hay `ENGINE_VERSION`. Plan chưa sửa giữ nguyên dữ liệu đã lưu.
+- Ghi có điều kiện ở D1 như lượt 1. Hai lượt sửa, hoặc sửa và kích hoạt đồng thời thì chỉ một lượt thành công. ID bài không đổi, kể cả khi dời ngày.
+- Sửa bài không làm tăng phần tiến bộ. Tuần có bài chất lượng bị sửa nhẹ đi không còn là tuần chất lượng. Với Crazy, sửa nhẹ một bài nặng làm mất toàn bộ phần tiến bộ. Plan import vẫn là 0 giây.
+
+Claude quyết định thay Penn ngày 2026-12-12 (Penn uỷ quyền):
+
+- Thêm API `GET` của một bài ngoài danh sách API trong plan, để form lấy bước đã gộp khối lặp và các ngày dời được.
+- “Nhẹ đi” so theo cách thận trọng: đổi loại, giảm km hoặc thời gian, rút ngắn một đoạn nhanh, hay kéo dài nghỉ giữa các đoạn đều tính là nhẹ đi.
+- PAR-Q hiện tại dương tính thì không sửa được bài của plan có bài nặng. Bản nháp có hồ sơ đã đổi, hoặc đã sang ngày khác, phải xem lại trước khi sửa.
+- Plan chưa có pace từ mốc chạy, hoặc chỉ chạy nhẹ, chỉ đổi được tên và ngày.
+- Trần 3.000 bước của import áp dụng cho cả plan đã sửa.
+- Nút trong màn mẫu “Lưu và cập nhật đồng hồ” thành “Lưu bài tập”, kèm dòng “Chưa hỗ trợ đồng bộ đồng hồ”. Bỏ “Áp dụng cho” và “Xoá bài” vì ngoài phạm vi đã duyệt. Thêm nút đưa bước lên, xuống.
+
+Kết quả kiểm tra: `pnpm check` xanh: 1.358 test đạt, 1 bỏ qua, và bộ test chạy riêng 13 đạt. `pnpm test:e2e`: 238 đạt, 4 bỏ qua. `security-scan.sh`: sạch, 58 test đạt. Đã chụp iPhone và desktop để so với màn mẫu. `security-reviewer`: ĐẠT, một góp ý Low. `science-checker`: lệch một điểm ở §7 (dời bài dễ trên 90 phút khỏi ngày chạy dài vẫn bị tính là bài nặng), Claude đã sửa đúng theo gợi ý và thêm test.
+
+Để Penn xem lại:
+
+- **Dời ngày ít khi dùng được với lịch engine.** Engine xếp bài vào mọi ngày rảnh nên thường không còn ngày trống. Chưa có đổi chỗ hai bài. Có muốn thêm không, hay để T19 (xếp lại tuần) lo?
+- **Sửa nhẹ một bài có thể không đổi mục tiêu.** Trần tiến bộ 2% đạt ở 4 tuần chất lượng, nên plan còn từ 4 tuần chất lượng trở lên vẫn giữ nguyên mục tiêu. Đây là cách tính của spec.
+- **Plan lưu bằng engine cũ không sửa được** khi `ENGINE_VERSION` tăng, vì V13 không phát lại được. Cần tạo lại plan.
+- Sửa một bài có thể tính lại số truy vết của bài đã qua trong cùng tuần (km tuần, giờ tới bài nặng kế tiếp). Nội dung, ngày và tên của bài đã qua không đổi.
+- **Mốc quá 6 tuần thì không sửa được bài nào của plan đang áp dụng**, kể cả đổi tên, vì V01 chặn (mục 1.1). Plan dài sẽ gặp việc này. Có miễn hạn mốc khi chỉ sửa bài không?
+- Quy tắc “sửa nhẹ đi thì mất tuần chất lượng” chưa có trong spec §3.4 và §4.2. Penn đồng ý thì ghi vào spec.
+- Hai API xem trước và lưu bài sửa phát lại lịch ba lần mỗi lượt, chưa có hạn mức riêng ngoài 100 yêu cầu/phút (bảo mật, mức Low).

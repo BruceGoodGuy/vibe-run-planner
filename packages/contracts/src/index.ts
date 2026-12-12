@@ -159,6 +159,7 @@ export {
 } from './plan';
 export * from './plans';
 export * from './plan-import';
+export * from './plan-edit';
 export {
   PlanCheckSchema,
   PlanWarningSchema,

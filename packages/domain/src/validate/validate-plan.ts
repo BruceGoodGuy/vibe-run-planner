@@ -7,6 +7,7 @@ import {
   type PlanCheck,
   type PlanImportV1,
   type PlanPreparationSnapshot,
+  type PlanWorkoutEdit,
   type RequiredDataCode,
   type ProfileRequiredItem,
   type RequiredDataItem,
@@ -27,11 +28,9 @@ import {
   type StandardPlan,
   type StandardPlanWeek,
 } from '../plan/generate-standard-plan';
-import {
-  distanceRules,
-  STANDARD_PLAN_RULES as rules,
-  taperWeekAverage,
-} from '../plan/plan-calendar';
+import { planRevision } from '../plan/edit-plan';
+import { distanceRules, STANDARD_PLAN_RULES as rules } from '../plan/plan-calendar';
+import { availableSlots, taperReference } from '../plan/taper-reference';
 import { averageWeeklyKm, weekdayIndex } from '../plan/standard-plan';
 import {
   HARD_ZONES,
@@ -53,7 +52,10 @@ export type PlanReadiness =
   | { readonly requiredItems: readonly Pick<ProfileRequiredItem, 'code' | 'status'>[] }
   | { readonly requiredData: readonly RequiredDataItem[] | null };
 
-export type PlanUnderCheck =
+export type PlanUnderCheck = {
+  /** Chỉ dẫn sửa bài, V13 phát lại cùng snapshot (T26). */
+  readonly edits?: readonly PlanWorkoutEdit[];
+} & (
   | {
       readonly kind: 'standard';
       readonly plan: StandardPlan;
@@ -65,7 +67,8 @@ export type PlanUnderCheck =
       readonly snapshot: PlanPreparationSnapshot;
       readonly document: PlanImportV1;
     }
-  | { readonly kind: 'crazy'; readonly plan: CrazyPlan; readonly snapshot: CrazyPlanSnapshot };
+  | { readonly kind: 'crazy'; readonly plan: CrazyPlan; readonly snapshot: CrazyPlanSnapshot }
+);
 
 const PURPOSES = [
   'aerobic_endurance',
@@ -116,15 +119,6 @@ function violation(
     threshold: values.threshold ?? null,
     ...(values.item ? { item: values.item } : {}),
   };
-}
-
-function availableSlots(snapshot: PlanPreparationSnapshot, start: LocalDate, end: LocalDate) {
-  const weekdays = new Set(snapshot.availability.map(({ weekday }) => weekday));
-  let count = 0;
-  for (let offset = 0; offset <= daysBetween(start, end); offset += 1) {
-    if (weekdays.has(weekdayIndex(addDays(start, offset)) + 1)) count += 1;
-  }
-  return count;
 }
 
 export { isHardWorkout };
@@ -438,25 +432,10 @@ function v08({ plan, snapshot, hardDates }: Context): Outcome {
 }
 
 function taperReferenceM(ctx: Context): number {
-  // Mốc taper: TB km quy đổi đủ tuần của hai tuần thường gần nhất trước taper (spec §4.1).
   const { kind, plan, snapshot, fullWeekM } = ctx;
   const testWorkout = ctx.workouts.find(({ workout }) => workout.purpose === 'benchmark_test');
   const testDate = testWorkout?.workout.date ?? ctx.completedTest;
-  const recoveryEnd = testDate ? addDays(testDate, 1) : null;
-  const normal: number[] = [];
-  for (const [index, week] of plan.weeks.entries()) {
-    if (isTaperWeek(week)) break;
-    const slots = availableSlots(snapshot, week.startDate, week.endDate);
-    const meters = fullWeekM[index]!;
-    if (
-      !week.recovery &&
-      slots > 0 &&
-      (kind !== 'crazy' || (meters > 0 && (!recoveryEnd || week.endDate > recoveryEnd)))
-    ) {
-      normal.push(meters);
-    }
-  }
-  return taperWeekAverage(normal, Math.floor(averageWeeklyKm(snapshot.weeklyKm) * 1000));
+  return taperReference(snapshot, plan.weeks, fullWeekM, kind === 'crazy' ? { testDate } : null);
 }
 
 function isTaperWeek(week: StandardPlanWeek): boolean {
@@ -662,12 +641,13 @@ function v13(ctx: Context): Outcome {
       ],
     };
   }
+  const revise = planRevision(snapshot, ctx.edits);
   const regenerated =
     kind === 'import'
-      ? buildImportedPlan(snapshot, ctx.document)
+      ? buildImportedPlan(snapshot, ctx.document, revise)
       : kind === 'crazy'
-        ? generateCrazyPlan(snapshot)
-        : generateStandardPlan(snapshot);
+        ? generateCrazyPlan(ctx.snapshot, revise)
+        : generateStandardPlan(snapshot, revise);
   return {
     actual: plan.engineVersion,
     threshold,

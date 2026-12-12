@@ -1,8 +1,8 @@
-import type { PlanDetail } from '@run-planner/contracts';
+import type { PlanDetail, PlanWorkout } from '@run-planner/contracts';
 import { Button, Card, Pill } from '@run-planner/ui';
 import { useEffect, useState } from 'react';
 import { plansApi } from './api';
-import { formatPlanDate, formatPlanKm } from './format';
+import { formatPlanDate, formatPlanKm, formatPlanWeekday } from './format';
 import { PlanCheckResult } from './PlanCheckScreen';
 import { PlanLayout, type PlanNavigation } from './PlanLayout';
 import { PlanGoalSummary, PlanPhases, PlanRace, PlanWeeks, PlanZones } from './PlanSchedule';
@@ -57,6 +57,29 @@ export function SavedPlanScreen({
     setWorking(false);
     setConfirmed(false);
     setFailure(response.error);
+  }
+
+  function editLink({ date, purpose }: PlanWorkout) {
+    const item = draft?.workouts.find((run) => run.date === date);
+    if (
+      !draft ||
+      !item ||
+      draft.status === 'archived' ||
+      date < draft.today ||
+      purpose === 'benchmark_test'
+    )
+      return null;
+    return (
+      <Button
+        variant="ghost"
+        className="-ml-3"
+        href={`${href}/workouts/${item.id}/edit`}
+        aria-label={`Sửa bài ${formatPlanWeekday(date)} ${formatPlanDate(date)}`}
+        onClick={onLink}
+      >
+        Sửa bài
+      </Button>
+    );
   }
 
   function reload() {
@@ -123,7 +146,7 @@ export function SavedPlanScreen({
                   {failure.message}
                 </p>
               )}
-              {draft.kind === 'import' && <PlanWarnings warnings={draft.warnings} />}
+              <PlanWarnings warnings={draft.warnings ?? []} />
               <PlanCheckResult check={check} />
               {draft.status === 'draft' && (
                 <Card title="Kích hoạt thủ công">
@@ -163,7 +186,7 @@ export function SavedPlanScreen({
             <>
               <PlanPhases plan={draft.plan} />
               <PlanZones plan={draft.plan} />
-              <PlanWeeks plan={draft.plan} today={draft.today} />
+              <PlanWeeks plan={draft.plan} today={draft.today} editLink={editLink} />
               <PlanRace plan={draft.plan} />
               <PlanGoalSummary
                 plan={draft.plan}

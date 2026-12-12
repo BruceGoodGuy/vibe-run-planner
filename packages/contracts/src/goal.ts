@@ -57,6 +57,8 @@ const GoalProgressSuppressionReasonSchema = z.enum([
   'PROGRESS_SUPPRESSED_BENCHMARK_NOT_FRESH',
   /** Spec §3.4 chỉ định nghĩa tuần chất lượng cho lịch do engine xếp. */
   'PROGRESS_SUPPRESSED_IMPORTED_PLAN',
+  /** Lịch Crazy có bài nặng bị sửa nhẹ đi so với bài engine xếp (T26). */
+  'PROGRESS_SUPPRESSED_EDITED_PLAN',
 ]);
 export type GoalProgressSuppressionReason = z.infer<typeof GoalProgressSuppressionReasonSchema>;
 
