@@ -37,16 +37,16 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-full text-sm font-bold no-underline select-none';
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'min-h-12 px-5 bg-cobalt text-white uppercase tracking-[0.02em]',
+  primary: 'min-h-12 px-5 bg-cobalt text-on-tint uppercase tracking-[0.02em]',
   secondary:
-    'min-h-12 px-5 border-[1.5px] border-cobalt bg-white text-cobalt uppercase tracking-[0.02em]',
-  inverse: 'min-h-12 px-5 bg-white text-cobalt uppercase tracking-[0.02em]',
+    'min-h-12 px-5 border-[1.5px] border-cobalt bg-card text-cobalt uppercase tracking-[0.02em]',
+  inverse: 'min-h-12 px-5 bg-on-tint text-cobalt uppercase tracking-[0.02em]',
   ghost: 'min-h-11 px-3 bg-transparent text-cobalt',
 };
 
 /** Hover chỉ khi bấm được: nút tắt không đổi màu như đang bấm được. */
 const hovers: Record<ButtonVariant, string> = {
-  primary: 'hover:bg-cobalt-hover hover:text-white',
+  primary: 'hover:bg-cobalt-hover hover:text-on-tint',
   secondary: 'hover:border-cobalt-hover hover:text-cobalt-hover',
   inverse: 'hover:bg-data-50 hover:text-cobalt',
   ghost: 'hover:bg-subtle hover:text-cobalt-hover',

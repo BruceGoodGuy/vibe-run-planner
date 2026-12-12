@@ -22,7 +22,7 @@ describe('SourceTag', () => {
   it('nối chi tiết và đổi màu trên nền cobalt', () => {
     render(<SourceTag source="garmin" detail="06:40" onCobalt />);
     const tag = screen.getByText('Garmin · 06:40');
-    expect(tag).toHaveClass('bg-on-cobalt-surface', 'text-white');
+    expect(tag).toHaveClass('bg-on-cobalt-surface', 'text-on-tint');
     // Không bị kéo giãn hết bề ngang trong khung flex-col (Card).
     expect(tag).toHaveClass('w-fit');
   });

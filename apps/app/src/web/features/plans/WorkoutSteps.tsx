@@ -18,9 +18,9 @@ import {
 export type ZoneTargets = ReadonlyMap<string, PlanWorkout['segments'][number]>;
 
 const dashed =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-dashed border-cobalt bg-white px-4 text-sm font-bold text-cobalt hover:bg-data-50';
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-dashed border-cobalt bg-card px-4 text-sm font-bold text-cobalt hover:bg-data-50';
 const round =
-  'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-hairline bg-white text-xl disabled:cursor-not-allowed disabled:opacity-60';
+  'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-hairline bg-card text-xl disabled:cursor-not-allowed disabled:opacity-60';
 
 /** Vai trò của bước E quanh đoạn nhanh: khởi động, nghỉ, thả lỏng. */
 const easyRoles = { first: 'Khởi động', last: 'Thả lỏng', repeat: 'Nghỉ', middle: 'Chạy nhẹ' };

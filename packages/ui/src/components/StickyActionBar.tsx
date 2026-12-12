@@ -16,7 +16,7 @@ export function StickyActionBar({ children, safeArea = true, className }: Sticky
   return (
     <div
       className={cn(
-        'sticky bottom-0 flex flex-col gap-2 border-t border-hairline bg-white px-5 pt-3',
+        'sticky bottom-0 flex flex-col gap-2 border-t border-hairline bg-card px-5 pt-3',
         safeArea ? 'pb-[max(16px,env(safe-area-inset-bottom))]' : 'pb-4',
         className,
       )}

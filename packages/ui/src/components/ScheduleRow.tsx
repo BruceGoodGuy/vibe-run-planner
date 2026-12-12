@@ -24,11 +24,11 @@ const rowBase = 'flex w-full min-h-14 items-center gap-3 px-4 py-3 text-left no-
 
 const activeClasses = {
   none: 'text-ink focus-visible:outline-offset-[-3px]',
-  today: 'bg-lime text-ink focus-visible:outline-offset-[-3px]',
-  // Trên nền cobalt viền focus màu trắng (DESIGN.md §2); `.on-cobalt :focus-visible` chỉ áp cho con.
+  today: 'bg-lime text-ink focus-visible:outline-ink focus-visible:outline-offset-[-3px]',
+  // Viền focus dùng on-tint trên nền cobalt (DESIGN.md §2).
   // Offset -6px để còn 3 px cobalt bao ngoài viền trắng, nhìn ra một vòng viền.
   selected:
-    'on-cobalt bg-cobalt text-white focus-visible:outline-white focus-visible:outline-offset-[-6px]',
+    'on-cobalt bg-cobalt text-on-tint focus-visible:outline-on-tint focus-visible:outline-offset-[-6px]',
 } as const;
 
 /** Một hàng trong `ScheduleList`. Cả hàng là một vùng bấm khi có `href` hoặc `onClick`. */
@@ -70,7 +70,7 @@ export function ScheduleRow({
           className={cn(
             'flex size-9 flex-none items-center justify-center rounded-full border-[1.5px]',
             active === 'selected'
-              ? 'border-white text-white'
+              ? 'border-on-tint text-on-tint'
               : active === 'today'
                 ? 'border-ink text-ink'
                 : 'border-cobalt text-cobalt',
@@ -130,7 +130,7 @@ export function ScheduleList({ children, className, ...rest }: ScheduleListProps
     <ul
       {...rest}
       className={cn(
-        'm-0 list-none overflow-hidden rounded-[20px] border border-hairline bg-white p-0 shadow-card',
+        'm-0 list-none overflow-hidden rounded-[20px] border border-hairline bg-card p-0',
         className,
       )}
     >

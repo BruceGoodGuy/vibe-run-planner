@@ -50,7 +50,7 @@ export function Field({
           'box-border min-h-12 w-full rounded-xl border px-3 text-base',
           hasError ? 'border-err' : 'border-input-border',
           // Chọn một trong hai, vì `cn` không gộp class trùng thuộc tính.
-          disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-white text-ink',
+          disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-card text-ink',
         )}
       />
       {hasHint && (

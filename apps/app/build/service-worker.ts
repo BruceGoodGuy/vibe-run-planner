@@ -8,7 +8,7 @@ const OUTPUT = 'sw.js';
 const PLACEHOLDER = '__RP_SW_BUILD__';
 
 /** File public cần có khi mở app offline lần đầu (font và icon khác cache dần khi dùng). */
-const PUBLIC_PRECACHE = ['/manifest.webmanifest', '/pwa/run-planner.svg'];
+const PUBLIC_PRECACHE = ['/manifest.webmanifest', '/pwa/run-planner.svg', '/theme-init.js'];
 /**
  * Header của shell (CSP...) nằm trong response đã precache. Đưa nguồn của chúng vào phiên bản để
  * bản deploy chỉ đổi header cũng làm trình duyệt cài lại shell.

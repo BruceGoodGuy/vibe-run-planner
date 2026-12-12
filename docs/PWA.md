@@ -33,6 +33,8 @@ Worker đặt `Cache-Control` cho response từ ASSETS theo pathname, bỏ qua q
 
 Service worker tiếp tục dùng chiến lược Cache Storage ở bảng yêu cầu.
 
+HTML đặt màu thanh trình duyệt theo nền sáng hoặc tối của app. Script `/theme-init.js` chạy trước CSS và được precache cùng app shell để áp dụng lựa chọn đã lưu khi mở offline.
+
 ## Giới hạn của iOS cần thiết kế quanh
 
 - **Không có Background Sync:** hàng đợi offline gửi khi app mở hoặc khi có sự kiện `online`, không gửi ngầm.

@@ -1,11 +1,14 @@
+import { UiProvider } from '@run-planner/ui';
 import { StrictMode, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { syncThemeWithStorage } from './lib/theme';
 import './styles.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Thiếu phần tử #root trong index.html');
 const container = root;
+syncThemeWithStorage();
 
 // Một số trình duyệt có thể thu hồi cache khi ứng dụng ít được mở.
 if (import.meta.env.PROD) void navigator.storage?.persist?.().catch(() => undefined);
@@ -23,7 +26,9 @@ async function pickRoot(): Promise<ComponentType> {
 void pickRoot().then((Root) => {
   createRoot(container).render(
     <StrictMode>
-      <Root />
+      <UiProvider>
+        <Root />
+      </UiProvider>
     </StrictMode>,
   );
 });

@@ -44,3 +44,4 @@ export {
 } from './icons/Icon';
 export { cn } from './lib/cn';
 export { formatNumberVi } from './lib/format';
+export { UiProvider } from './UiProvider';

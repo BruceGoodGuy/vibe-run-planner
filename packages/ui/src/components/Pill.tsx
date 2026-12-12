@@ -20,9 +20,9 @@ const tones: Record<PillTone, string> = {
   good: 'bg-good-bg text-good',
   warn: 'bg-warn-bg text-warn',
   err: 'bg-err-bg text-err',
-  cobalt: 'bg-cobalt text-white',
-  'on-cobalt': 'bg-on-cobalt-surface text-white',
-  inverse: 'bg-white text-cobalt',
+  cobalt: 'bg-cobalt text-on-tint',
+  'on-cobalt': 'bg-on-cobalt-surface text-on-tint',
+  inverse: 'bg-on-tint text-cobalt',
   lime: 'bg-lime text-ink',
 };
 

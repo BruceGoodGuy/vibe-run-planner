@@ -128,7 +128,7 @@ export function CrazyGoal({
           />
           <ul
             aria-label="Ba mức mục tiêu"
-            className="m-0 list-none divide-y divide-hairline overflow-hidden rounded-[20px] border border-hairline bg-white p-0 shadow-card"
+            className="m-0 list-none divide-y divide-hairline overflow-hidden rounded-[20px] border border-hairline bg-card p-0"
           >
             {goal.levels.map((item) => (
               <li key={item.tier}>

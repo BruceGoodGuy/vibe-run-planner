@@ -40,7 +40,7 @@ const placementLabels = {
 export function WorkoutWhy({ trace }: { readonly trace: WorkoutTrace }) {
   const { pace_source: pace, hr_source: hr, volume_rule: volume } = trace;
   return (
-    <details className="rounded-[20px] border border-hairline bg-white px-4 shadow-card">
+    <details className="rounded-[20px] border border-hairline bg-card px-4">
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-cobalt">
         Vì sao có bài này và số lấy từ đâu
       </summary>

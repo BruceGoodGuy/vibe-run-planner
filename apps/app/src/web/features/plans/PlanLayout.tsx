@@ -32,7 +32,7 @@ export function PlanLayout({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             {context && <p className="m-0 text-sm text-ink-2">{context}</p>}
-            <h1 className="m-0 text-[28px] leading-tight font-bold tracking-tight wrap-anywhere uppercase min-[900px]:text-[32px]">
+            <h1 className="m-0 text-[28px] font-bold wrap-anywhere min-[900px]:text-[32px]">
               {title}
             </h1>
           </div>

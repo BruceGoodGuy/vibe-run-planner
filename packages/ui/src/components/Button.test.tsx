@@ -8,12 +8,18 @@ describe('Button', () => {
     render(<Button>Lưu plan</Button>);
     const button = screen.getByRole('button', { name: 'Lưu plan' });
     expect(button).toHaveAttribute('type', 'button');
-    expect(button).toHaveClass('bg-cobalt', 'text-white', 'uppercase', 'min-h-12', 'rounded-full');
+    expect(button).toHaveClass(
+      'bg-cobalt',
+      'text-on-tint',
+      'uppercase',
+      'min-h-12',
+      'rounded-full',
+    );
   });
 
   it.each([
     ['secondary', 'border-cobalt'],
-    ['inverse', 'bg-white'],
+    ['inverse', 'bg-on-tint'],
     ['ghost', 'bg-transparent'],
   ] as const)('biến thể %s', (variant, cls) => {
     render(<Button variant={variant}>Bấm</Button>);

@@ -74,7 +74,7 @@ function Column({ bar, max }: { bar: CapsuleBar; max: number }) {
         x={BAR_WIDTH / 2}
         y={y + 20}
         textAnchor="middle"
-        className={cn('text-xs font-bold', done ? 'fill-white' : 'fill-cobalt')}
+        className={cn('text-xs font-bold', done ? 'fill-on-tint' : 'fill-cobalt')}
       >
         {bar.valueText}
       </text>

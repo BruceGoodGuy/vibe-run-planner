@@ -172,9 +172,7 @@ export function PlanCheckScreen({
               {state.draft.check.engineVersion}
             </p>
           )}
-          <h1 className="m-0 mt-1 text-[30px] leading-tight font-bold tracking-tight uppercase">
-            Kiểm tra plan
-          </h1>
+          <h1 className="m-0 mt-1 text-[30px] font-bold">Kiểm tra plan</h1>
         </div>
         {children}
         {state.status === 'loading' && <p role="status">Đang kiểm tra plan…</p>}

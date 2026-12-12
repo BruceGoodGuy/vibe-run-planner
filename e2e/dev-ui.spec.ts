@@ -37,18 +37,20 @@ function parseCssColor(value: string): Rgba | null {
   return null;
 }
 
-/** Tập màu được phép, đọc thẳng từ tokens.css để không phải chép tay. */
+/** Tập màu sáng được phép, đọc thẳng từ tokens.css. */
 function readTokenColors(): Rgba[] {
   const css = readFileSync(
     new URL('../packages/ui/src/styles/tokens.css', import.meta.url),
     'utf8',
   );
   const colors: Rgba[] = [];
-  for (const m of css.matchAll(/--color-[\w-]+:\s*([^;]+);/g)) {
-    const raw = m[1]?.trim();
-    if (!raw || raw === 'initial') continue;
-    const parsed = parseCssColor(raw);
-    if (!parsed) throw new Error(`Không đọc được màu token: ${raw}`);
+  for (const [, token] of css.matchAll(/--color-[\w-]+:\s*([^;]+);/g)) {
+    const pair = /^light-dark\((#[\da-f]+|rgba\([^)]*\)),\s*(#[\da-f]+|rgba\([^)]*\))\)$/i.exec(
+      token!.trim(),
+    );
+    if (!pair) throw new Error(`Không đọc được cặp màu token: ${token}`);
+    const parsed = parseCssColor(pair[1]!);
+    if (!parsed) throw new Error(`Không đọc được màu sáng: ${token}`);
     colors.push(parsed);
   }
   return colors;
@@ -76,6 +78,8 @@ async function openGallery(page: Page): Promise<void> {
 }
 
 test.describe('Trang /dev/ui (design system)', () => {
+  test.use({ colorScheme: 'light' });
+
   test('tokens.css có màu để so', () => {
     // Bảo vệ test màu bên dưới: nếu parse hỏng thì tập rỗng và mọi màu đều sai, không âm thầm qua.
     expect(tokenColors.length).toBeGreaterThanOrEqual(20);
@@ -121,7 +125,7 @@ test.describe('Trang /dev/ui (design system)', () => {
     expect(tooSmall).toEqual([]);
   });
 
-  test('viền focus: cobalt 3px cách 2px, trắng trên nền cobalt', async ({ page }) => {
+  test('viền focus: cobalt 3px cách 2px, on-tint trên nền cobalt', async ({ page }) => {
     await openGallery(page);
     // Một lần Tab để trình duyệt vào chế độ bàn phím; sau đó focus bằng script vẫn khớp :focus-visible.
     await page.keyboard.press('Tab');

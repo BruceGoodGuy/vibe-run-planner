@@ -198,7 +198,7 @@ export function PlanImportScreen({
             <textarea
               id="import-json"
               aria-describedby="import-limit"
-              className="min-h-40 w-full min-w-0 resize-y rounded-xl border border-input-border bg-white p-3 font-mono text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
+              className="min-h-40 w-full min-w-0 resize-y rounded-xl border border-input-border bg-card p-3 font-mono text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt"
               rows={8}
               value={text}
               spellCheck={false}

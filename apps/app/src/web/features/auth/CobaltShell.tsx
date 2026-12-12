@@ -12,7 +12,7 @@ export function CobaltShell({
 }) {
   return (
     // Nền cobalt tràn hết bề ngang (desktop), nội dung giữ tối đa 430 px như màn mẫu.
-    <div className="on-cobalt min-h-[100dvh] bg-cobalt text-white">
+    <div className="on-cobalt min-h-[100dvh] bg-cobalt text-on-tint">
       <main className="mx-auto box-border flex min-h-[100dvh] w-full max-w-[430px] flex-col px-6 pt-[max(72px,calc(env(safe-area-inset-top)+32px))] pb-[max(40px,env(safe-area-inset-bottom))]">
         <div className="flex flex-col gap-3.5">
           <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
@@ -37,7 +37,7 @@ export function CobaltShell({
               strokeWidth="2"
             />
           </svg>
-          <h1 className="m-0 text-[32px] font-bold leading-[1.15]">{title}</h1>
+          <h1 className="m-0 text-[32px] font-bold">{title}</h1>
           <p className="m-0 text-base leading-normal text-on-cobalt">{lead}</p>
         </div>
         <div className="mt-auto flex flex-col gap-3.5 pt-8">{children}</div>
@@ -51,7 +51,7 @@ export function CobaltAlert({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="rounded-xl border-[1.5px] border-err-bg bg-on-cobalt-surface px-3.5 py-3 text-sm leading-normal text-white"
+      className="rounded-xl border-[1.5px] border-err-bg bg-on-cobalt-surface px-3.5 py-3 text-sm leading-normal text-on-tint"
     >
       {children}
     </div>

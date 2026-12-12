@@ -33,7 +33,7 @@ export function Card({
       aria-labelledby={labelled ? titleId : rest['aria-labelledby']}
       className={cn(
         'flex flex-col gap-3 rounded-[20px] border p-4',
-        tone === 'warn' ? 'border-warn-bg bg-warn-bg' : 'border-hairline bg-white shadow-card',
+        tone === 'warn' ? 'border-warn-bg bg-warn-bg' : 'border-hairline bg-card',
         className,
       )}
     >

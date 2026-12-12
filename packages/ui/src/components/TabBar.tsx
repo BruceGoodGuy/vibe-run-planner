@@ -51,7 +51,7 @@ export function TabBar({
     <nav
       aria-label={label}
       className={cn(
-        'sticky bottom-0 grid border-t border-hairline bg-white px-0.5 pt-1.5 pb-[max(22px,var(--app-safe-area-bottom,env(safe-area-inset-bottom)))]',
+        'sticky bottom-0 grid border-t border-hairline bg-card px-0.5 pt-1.5 pb-[max(22px,var(--app-safe-area-bottom,env(safe-area-inset-bottom)))]',
         gridCols[items.length],
         className,
       )}
@@ -84,7 +84,7 @@ export function TabBar({
               <>
                 <span
                   aria-hidden="true"
-                  className="absolute top-1 left-[56%] rounded-full bg-cobalt px-1.5 text-xs font-bold text-white"
+                  className="absolute top-1 left-[56%] rounded-full bg-cobalt px-1.5 text-xs font-bold text-on-tint"
                 >
                   {item.badge}
                 </span>

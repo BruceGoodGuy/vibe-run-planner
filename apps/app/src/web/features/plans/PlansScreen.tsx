@@ -146,7 +146,7 @@ export function PlansScreen({
             onCrazy();
           }
         }}
-        className="on-cobalt flex min-h-11 items-center justify-between gap-3 rounded-[20px] bg-cobalt p-4 text-white no-underline"
+        className="on-cobalt flex min-h-11 items-center justify-between gap-3 rounded-[20px] bg-cobalt p-4 text-on-tint no-underline focus-visible:outline-on-tint focus-visible:outline-offset-[-3px]"
       >
         <span>
           <span className="block text-xs font-bold text-on-cobalt uppercase">Khi race tới gần</span>

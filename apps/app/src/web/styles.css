@@ -54,7 +54,12 @@ html:has(.crazy-flow) {
 
   .plan-tabs > a[aria-current='page'] {
     background: var(--color-cobalt);
-    color: var(--color-white);
+    color: var(--color-on-tint);
+  }
+
+  .plan-tabs > a[aria-current='page']:focus-visible {
+    outline-color: var(--color-on-tint);
+    outline-offset: -3px;
   }
 
   .plan-tabs > a[aria-current='page']::before {

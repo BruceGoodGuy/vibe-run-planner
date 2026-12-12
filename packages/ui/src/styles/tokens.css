@@ -1,63 +1,99 @@
-/*
- * Token thiết kế: nguồn DUY NHẤT của mọi giá trị màu trong app (docs/DESIGN.md §1).
- * Bảng màu mặc định của Tailwind bị xoá (`--color-*: initial`), nên class như `bg-red-500` không tồn tại.
- * `tokens.test.ts` so tập hex ở đây với bảng trong DESIGN.md §1; thêm màu thì sửa DESIGN.md trước.
- * Không dùng modifier độ mờ (`bg-white/15`): lớp mờ được khai báo sẵn bên dưới.
- */
-@theme {
+/* Bảng màu, cỡ chữ và bo góc theo DESIGN.md. Xoá bảng màu mặc định của Tailwind. */
+@theme static {
   --color-*: initial;
 
-  /* Chữ */
-  --color-ink: #111318;
-  --color-ink-2: #5e6675;
-  /* Chỉ cho viền và icon trang trí, KHÔNG dùng cho chữ (tương phản 2,9:1). */
-  --color-ink-muted: #8c95a6;
+  --color-canvas: light-dark(#f2f3f7, #0b0d12);
+  --color-card: light-dark(#ffffff, #171a21);
+  --color-track: light-dark(#e8eaef, #262a34);
+  --color-subtle: light-dark(#f6f7f9, #1d2028);
+  --color-hairline: light-dark(#d5d9e0, #323743);
+  --color-ink: light-dark(#111318, #f2f4f8);
+  --color-ink-2: light-dark(#545b68, #a8afbd);
+  --color-input-border: light-dark(#7d8799, #7d8799);
+  --color-cobalt: light-dark(#0038ff, #8fa6ff);
+  --color-cobalt-hover: light-dark(#002ecc, #a9baff);
+  --color-on-tint: light-dark(#ffffff, #0b0d12);
+  --color-hero: light-dark(#111318, #e9ecf3);
+  --color-on-hero: light-dark(#ffffff, #0b0d12);
+  --color-on-hero-2: light-dark(#b9bfca, #4b5363);
+  --color-lime: light-dark(#9be12c, #446b0a);
+  --color-lime-soft: light-dark(#eef8de, #1f2b0c);
+  --color-lime-ink: light-dark(#2b4a00, #d3f29e);
+  --color-good: light-dark(#0f7a42, #5fd394);
+  --color-good-bg: light-dark(#e2f5e9, #10301f);
+  --color-warn: light-dark(#8f4600, #ffb561);
+  --color-warn-bg: light-dark(#fff0db, #36250b);
+  --color-err: light-dark(#c0261a, #ff8a7f);
+  --color-err-bg: light-dark(#fde7e5, #3b1614);
+  --color-easy: light-dark(#0f7a42, #5fd394);
+  --color-quality: light-dark(#c2410c, #ff9b66);
+  --color-long: light-dark(#0038ff, #8fa6ff);
+  --color-gym: light-dark(#6d4ae8, #b7a2ff);
+  --color-rest: light-dark(#c9ced7, #4a5160);
+  --color-data-50: light-dark(#e8eeff, #1c2550);
+  --color-data-200: light-dark(#a9bfff, #33437f);
+  --color-data-400: light-dark(#2e5bff, #5f78d8);
+  --color-data-500: light-dark(#0038ff, #8fa6ff);
+  --color-data-700: light-dark(#0026b3, #c3ceff);
 
-  /* Viền, rãnh, nền */
-  --color-input-border: #7d8799;
-  --color-hairline: #e2e7f0;
-  --color-track: #d9e0ec;
-  --color-subtle: #edf1f7;
-  --color-canvas: #f6f8fb;
-  --color-white: #ffffff;
+  --color-on-cobalt: light-dark(rgba(255, 255, 255, 0.88), rgba(11, 13, 18, 0.88));
+  --color-on-cobalt-surface: light-dark(rgba(255, 255, 255, 0.15), rgba(11, 13, 18, 0.15));
+  --color-on-cobalt-line: light-dark(rgba(255, 255, 255, 0.24), rgba(11, 13, 18, 0.24));
+  --color-on-cobalt-deco: light-dark(rgba(255, 255, 255, 0.55), rgba(11, 13, 18, 0.55));
+  --color-sticky: light-dark(rgba(242, 243, 247, 0.92), rgba(11, 13, 18, 0.92));
 
-  /* Thương hiệu, nút chính, đang chọn */
-  --color-cobalt: #0038ff;
-  --color-cobalt-hover: #002ecc;
-
-  /* Dải dữ liệu 1 màu (heatmap, giai đoạn) */
-  --color-data-50: #eef3ff;
-  --color-data-200: #a9bfff;
-  --color-data-400: #2e5bff;
-  --color-data-500: #0038ff;
-  --color-data-700: #0026b3;
-
-  /* Nhấn: chỉ cho "hôm nay", hàng đang chọn, chỉ số cao nhất. Chỉ làm nền, chấm, thoi; không làm màu chữ. */
-  --color-lime: #9be12c;
-
-  /* Trạng thái (luôn đi kèm chữ) */
-  --color-good: #146c34;
-  --color-good-bg: #e6f4ea;
-  --color-warn: #92400e;
-  --color-warn-bg: #fef3c7;
-  --color-err: #b91c1c;
-  --color-err-bg: #fee2e2;
-
-  /* Lớp trắng trên nền cobalt. Chữ luôn >= 0,88. */
-  --color-on-cobalt: rgba(255, 255, 255, 0.88);
-  --color-on-cobalt-surface: rgba(255, 255, 255, 0.15);
-  --color-on-cobalt-line: rgba(255, 255, 255, 0.24);
-  --color-on-cobalt-deco: rgba(255, 255, 255, 0.55);
-
-  /* Nền lưới 32 px và thanh dính đầu */
-  --color-grid-line: rgba(17, 19, 24, 0.045);
-  --color-sticky: rgba(246, 248, 251, 0.94);
-
-  /* Chữ */
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* Bóng ánh xanh của Bento card và Callout */
-  --shadow-card: 0 8px 24px rgba(0, 56, 255, 0.04);
-  --shadow-callout: 0 6px 18px rgba(0, 56, 255, 0.06);
+  --text-large-title: 32px;
+  --text-large-title--line-height: 40px;
+  --text-title-1: 26px;
+  --text-title-1--line-height: 32px;
+  --text-title-2: 22px;
+  --text-title-2--line-height: 28px;
+  --text-title-3: 19px;
+  --text-title-3--line-height: 24px;
+  --text-headline: 17px;
+  --text-headline--line-height: 22px;
+  --text-body: 17px;
+  --text-body--line-height: 24px;
+  --text-callout: 16px;
+  --text-callout--line-height: 22px;
+  --text-subhead: 15px;
+  --text-subhead--line-height: 20px;
+  --text-footnote: 13px;
+  --text-footnote--line-height: 18px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-number-xl: 48px;
+  --text-number-xl--line-height: 52px;
+  --text-number-l: 34px;
+  --text-number-l--line-height: 40px;
+  --text-number-m: 22px;
+  --text-number-m--line-height: 28px;
+
+  --radius-card: 18px;
+  --radius-group: 16px;
+  --radius-button: 14px;
+  --radius-field: 12px;
+  --radius-sheet: 22px;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --radius-card: 20px;
+    --radius-button: 12px;
+  }
 }

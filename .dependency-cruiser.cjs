@@ -88,7 +88,7 @@ module.exports = {
     },
     {
       name: 'ui-is-leaf',
-      comment: 'packages/ui chỉ phụ thuộc React và Tailwind; không biết gì về nghiệp vụ hay app.',
+      comment: 'packages/ui chỉ phụ thuộc thư viện giao diện đã duyệt.',
       severity: 'error',
       from: { path: '^packages/ui/', pathNot: '\\.(test|spec)\\.tsx?$|/test-setup\\.ts$' },
       to: {
@@ -96,7 +96,16 @@ module.exports = {
           '^packages/ui/',
           '(^|/)node_modules/(react|react-dom|tailwindcss)/',
           '(^|/)node_modules/@types/react(-dom)?/',
+          '(^|/)node_modules/(@base-ui/react|react-day-picker|motion|@ncdai/react-wheel-picker)/',
         ],
+      },
+    },
+    {
+      name: 'ui-libraries-only-in-ui',
+      severity: 'error',
+      from: { pathNot: '^packages/ui/' },
+      to: {
+        path: '(^|(?:^|/)node_modules/)(@base-ui/react|react-day-picker|motion|framer-motion|@ncdai/react-wheel-picker)(/|$)',
       },
     },
     {
