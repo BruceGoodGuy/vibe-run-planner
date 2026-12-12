@@ -98,7 +98,7 @@ const target = z.discriminatedUnion('method', [
   z.strictObject({ method: z.literal('heart_rate'), zone: hrZone }),
   z.strictObject({ method: z.literal('rpe'), min: positiveInteger, max: positiveInteger }),
 ]);
-const trace = z.strictObject({
+export const WorkoutTraceSchema = z.strictObject({
   purpose,
   secondary_purpose: z.literal('race_specific').optional(),
   unpaced_easy_limit: z
@@ -156,7 +156,7 @@ const trace = z.strictObject({
     z.enum(['LEG_GYM', 'HEAVY_SPACING', 'LIMITED_VOLUME_OR_TIME', 'LONG_RUN_VOLUME_LIMIT']),
   ),
 });
-export type WorkoutTrace = z.infer<typeof trace>;
+export type WorkoutTrace = z.infer<typeof WorkoutTraceSchema>;
 
 const workout = z.strictObject({
   date: LocalDateSchema,
@@ -170,7 +170,7 @@ const workout = z.strictObject({
       z.strictObject({ zone, distanceM: nullableNonnegative, durationS: positiveInteger, target }),
     )
     .min(1),
-  trace,
+  trace: WorkoutTraceSchema,
 });
 const benchmarkPreview = {
   flags: z.array(BenchmarkFlagSchema),
@@ -233,3 +233,15 @@ export const CrazyPlanPreviewSchema = z.strictObject({
   }),
 });
 export type CrazyPlanPreview = z.infer<typeof CrazyPlanPreviewSchema>;
+
+export const StandardPlanPreviewSchema = CrazyPlanPreviewSchema.omit({
+  branch: true,
+  daysToRace: true,
+  benchmark: true,
+  blocks: true,
+  suggestedRaceDistanceM: true,
+}).extend({
+  status: z.enum(['standard', 'benchmark_pending', 'easy_only']),
+  benchmarkFlags: z.array(BenchmarkFlagSchema),
+  goalUnavailableReason: z.literal('MARATHON_BENCHMARK_DISTANCE').nullable(),
+});

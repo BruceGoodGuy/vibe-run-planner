@@ -28,7 +28,13 @@ import {
 } from './modules/auth';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
-import { createProfileService, profileRoutes, type ProfileServiceFor } from './modules/profile';
+import { createPlansService, plansRoutes } from './modules/plans';
+import {
+  calendarNow,
+  createProfileService,
+  profileRoutes,
+  type ProfileServiceFor,
+} from './modules/profile';
 import { syncRoutes } from './modules/sync';
 import {
   testCrazyPreviewSources,
@@ -130,11 +136,32 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   );
   app.route(
     '/api/plans/crazy',
-    crazyPreviewRoutes((c, userId) =>
-      c.var.config.mode === 'test' ? testCrazyPreviewSources : profileFor(c, userId),
+    crazyPreviewRoutes(async (c, userId) => {
+      if (c.var.config.mode === 'test') {
+        const { race } = await reposFor(c).forUser(userId).planProfile.readItems();
+        if (!race) return testCrazyPreviewSources;
+      }
+      return profileFor(c, userId);
+    }),
+  );
+  app.route(
+    '/api/plans',
+    plansRoutes((c, userId) =>
+      createPlansService(
+        reposFor(c).forUser(userId).plans,
+        profileFor(c, userId).inspect,
+        () => calendarNow(deps.clock).today,
+        userId,
+      ),
     ),
   );
-  app.route('/api/__test__', testSupportRoutes({ serviceFor }));
+  app.route(
+    '/api/__test__',
+    testSupportRoutes({
+      serviceFor,
+      planTraining: { clock: deps.clock, repoFor: (c, userId) => reposFor(c).forUser(userId) },
+    }),
+  );
 
   app.all('/api/*', (c) => apiError(c, 404, 'not_found', 'Không tìm thấy'));
   // Mọi thứ khác là file tĩnh hoặc SPA (run_worker_first: true).

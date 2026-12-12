@@ -11,7 +11,6 @@ export interface ProfileClock {
 }
 
 export interface ProfileRepo {
-  readItems(): Promise<PlanProfileItems>;
   saveItems(
     items: PlanProfileItems,
     source: 'user' | 'garmin',
@@ -23,6 +22,7 @@ export interface ProfileRepo {
     historyFrom: LocalDate,
     today: LocalDate,
     now: IsoTimestamp,
+    plan: 'items' | 'guarded',
   ): Promise<
     Pick<
       ProfileFacts,
@@ -30,6 +30,8 @@ export interface ProfileRepo {
     > & {
       syncedAt: IsoTimestamp | undefined;
       historyRuns: readonly { date: LocalDate; distanceM: number }[];
+      items: PlanProfileItems | undefined;
+      sourceRevision: string | undefined;
     }
   >;
 }

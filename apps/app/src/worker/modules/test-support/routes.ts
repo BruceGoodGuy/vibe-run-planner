@@ -1,12 +1,19 @@
 import { TestPasskeyRequestSchema, TestSessionRequestSchema } from '@run-planner/contracts';
 import { resetAllUsers } from '@run-planner/db/testing';
+import type { UserRepos } from '@run-planner/db';
 import { Hono, type Context } from 'hono';
 import type { AppEnv } from '../../lib/app-env';
 import { apiError } from '../../lib/errors';
 import { deviceLabel, setSessionCookie, type AuthService } from '../auth';
+import { calendarNow } from '../profile';
+import { seedPlanTraining } from './plan-training';
 
 export interface TestSupportDeps {
   readonly serviceFor: (c: Context<AppEnv>) => AuthService;
+  readonly planTraining?: {
+    clock: Parameters<typeof calendarNow>[0];
+    repoFor: (c: Context<AppEnv>, userId: string) => UserRepos;
+  };
 }
 
 /**
@@ -14,13 +21,20 @@ export interface TestSupportDeps {
  * 404 như route không tồn tại. Ba lớp chặn: kiểm ở đây, allowlist chỉ khi `ENV=test`
  * (require-session), và request-context từ chối host không phải localhost/*.test.
  */
-export function testSupportRoutes({ serviceFor }: TestSupportDeps): Hono<AppEnv> {
+export function testSupportRoutes({ serviceFor, planTraining }: TestSupportDeps): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
   routes.use('*', async (c, next) => {
     if (c.var.config.mode !== 'test') return apiError(c, 404, 'not_found', 'Không tìm thấy');
     return next();
   });
   routes.get('/ping', (c) => c.json({ ok: true }));
+  routes.post('/plan-training', async (c) => {
+    const session = c.get('session');
+    if (!session || !planTraining) return apiError(c, 404, 'not_found', 'Không tìm thấy');
+    const { today, now } = calendarNow(planTraining.clock);
+    await seedPlanTraining(planTraining.repoFor(c, session.userId), today, now);
+    return c.json({ today });
+  });
 
   /**
    * Tạo người dùng mới (hoặc dùng `userId` có sẵn) và cấp một phiên. Trả `sessionId` trong body vì

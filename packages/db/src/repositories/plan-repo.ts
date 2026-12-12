@@ -1,0 +1,255 @@
+import {
+  err,
+  ok,
+  PLAN_PAGE_SIZE,
+  PlanSummarySchema,
+  StoredPlanDataSchema,
+  type ActivePlanRef,
+  type PlanSummary,
+} from '@run-planner/contracts';
+import { and, desc, eq, exists, lt, ne, notExists, or, sql } from 'drizzle-orm';
+import { chunkRows, isUniqueViolation, parseJson, type Db, type RepoDeps } from '../client';
+import { plans, workouts } from '../schema';
+import { planSourceRevision } from './plan-source-revision';
+
+type WorkoutWrite = Pick<
+  typeof workouts.$inferInsert,
+  | 'localDate'
+  | 'seq'
+  | 'type'
+  | 'title'
+  | 'structure'
+  | 'trace'
+  | 'plannedDistanceM'
+  | 'plannedDurationS'
+>;
+
+type DraftWrite = Pick<
+  typeof plans.$inferInsert,
+  | 'id'
+  | 'kind'
+  | 'name'
+  | 'raceDate'
+  | 'engineVersion'
+  | 'inputsSnapshot'
+  | 'inputsHash'
+  | 'validation'
+>;
+
+type Activation = {
+  readonly id: string;
+  readonly inputsHash: string;
+  readonly snapshot: string;
+  readonly stored: string;
+  readonly projection: string;
+  readonly sourceRevision: string;
+  readonly checkedOn: string;
+  readonly expectedActive: ActivePlanRef | null;
+};
+
+const jsonField = (path: string) =>
+  sql`case when json_valid(${plans.validation}) then json_extract(${plans.validation}, ${path}) end`;
+
+const summary = {
+  id: plans.id,
+  name: plans.name,
+  kind: plans.kind,
+  status: plans.status,
+  startDate: jsonField('$.startDate').as('start_date'),
+  revision: jsonField('$.revision').as('revision'),
+  raceDate: plans.raceDate,
+  distanceM: jsonField('$.plan.race.distanceM').as('distance_m'),
+  weeks: sql`case when json_valid(${plans.validation}) then json_array_length(${plans.validation}, '$.plan.weeks') end`,
+  createdAt: plans.createdAt,
+};
+
+function workoutProjection(userId: string, planId: string) {
+  return sql<string>`(select json_group_array(
+      json_array(seq, local_date, type, title, structure, planned_distance_m, planned_duration_s, trace)
+      order by seq)
+    from workouts where user_id = ${userId} and plan_id = ${planId})`;
+}
+
+export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
+  const owned = eq(plans.userId, userId);
+  const active = and(owned, eq(plans.status, 'active'));
+  const activeSummary = () => db.select(summary).from(plans).where(active).limit(1);
+
+  return {
+    async sourceRevision(checkedOn: string) {
+      const [row] = await db
+        .select({ revision: planSourceRevision(userId, checkedOn) })
+        .from(sql`(select 1)`);
+      return row?.revision ?? '';
+    },
+
+    async list(cursor: string | undefined) {
+      const [after] = cursor
+        ? await db
+            .select({ id: plans.id, createdAt: plans.createdAt })
+            .from(plans)
+            .where(and(owned, eq(plans.id, cursor)))
+        : [];
+      const page =
+        cursor && !after
+          ? sql`0`
+          : after
+            ? or(
+                lt(plans.createdAt, after.createdAt),
+                and(eq(plans.createdAt, after.createdAt), lt(plans.id, after.id)),
+              )
+            : undefined;
+      const [activeRows, rows] = await db.batch([
+        activeSummary(),
+        db
+          .select(summary)
+          .from(plans)
+          .where(and(owned, ne(plans.status, 'active'), page))
+          .orderBy(desc(plans.createdAt), desc(plans.id))
+          .limit(PLAN_PAGE_SIZE + 1),
+      ]);
+      const items: PlanSummary[] = [];
+      const current = activeRows[0] ? PlanSummarySchema.safeParse(activeRows[0]) : null;
+      if (current && !current.success) return err('corrupt_row' as const);
+      for (const row of rows.slice(0, PLAN_PAGE_SIZE)) {
+        const parsed = PlanSummarySchema.safeParse(row);
+        if (!parsed.success) return err('corrupt_row' as const);
+        items.push(parsed.data);
+      }
+      return ok({
+        active: current?.data ?? null,
+        items,
+        nextCursor: rows.length > PLAN_PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
+      });
+    },
+
+    async get(id: string) {
+      const [matches, activeRows] = await db.batch([
+        db
+          .select({ row: plans, projection: workoutProjection(userId, id) })
+          .from(plans)
+          .where(and(owned, eq(plans.id, id)))
+          .limit(1),
+        activeSummary(),
+      ]);
+      const match = matches[0];
+      if (!match) return err('not_found' as const);
+      const { row, projection } = match;
+      const data = parseJson(StoredPlanDataSchema, row.validation);
+      const current = activeRows[0] ? PlanSummarySchema.safeParse(activeRows[0]) : null;
+      if (
+        !data.ok ||
+        data.value.kind !== row.kind ||
+        data.value.request.name !== row.name ||
+        data.value.plan.engineVersion !== row.engineVersion ||
+        data.value.plan.race.date !== row.raceDate ||
+        (current && !current.success)
+      )
+        return err('corrupt_row' as const);
+      return ok({ row, data: data.value, active: current?.data ?? null, projection });
+    },
+
+    async save(
+      row: DraftWrite,
+      items: readonly WorkoutWrite[],
+      sourceRevision: string,
+      checkedOn: string,
+    ) {
+      const parent = db
+        .insert(plans)
+        .select(
+          db
+            .select({
+              id: sql`${row.id}`.as('id'),
+              userId: sql`${userId}`.as('userId'),
+              kind: sql`${row.kind}`.as('kind'),
+              status: sql`'draft'`.as('status'),
+              name: sql`${row.name}`.as('name'),
+              raceDate: sql`${row.raceDate}`.as('raceDate'),
+              engineVersion: sql`${row.engineVersion}`.as('engineVersion'),
+              inputsSnapshot: sql`${row.inputsSnapshot}`.as('inputsSnapshot'),
+              inputsHash: sql`${row.inputsHash}`.as('inputsHash'),
+              validation: sql`${row.validation}`.as('validation'),
+              createdAt: sql`${deps.now()}`.as('createdAt'),
+              activatedAt: sql`null`.as('activatedAt'),
+            })
+            .from(sql`(select 1)`)
+            .where(sql`${planSourceRevision(userId, checkedOn)} = ${sourceRevision}`),
+        )
+        .returning({ id: plans.id });
+      // changes() là số hàng của câu trước trong cùng batch. Khi INSERT cha ghi 0
+      // hàng, mọi nhóm bài ghi 0 hàng. Lỗi ở bất kỳ câu nào rollback toàn bộ.
+      const children = chunkRows(workouts, items).map((chunk) => {
+        const values = chunk.map((item) => ({ ...item, id: deps.newId() }));
+        return db.insert(workouts).select(
+          db
+            .select({
+              id: sql`value ->> '$.id'`.as('id'),
+              planId: sql`${row.id}`.as('planId'),
+              userId: sql`${userId}`.as('userId'),
+              localDate: sql`value ->> '$.localDate'`.as('localDate'),
+              seq: sql`value ->> '$.seq'`.as('seq'),
+              type: sql`value ->> '$.type'`.as('type'),
+              title: sql`value ->> '$.title'`.as('title'),
+              structure: sql`value ->> '$.structure'`.as('structure'),
+              plannedDistanceM: sql`value ->> '$.plannedDistanceM'`.as('plannedDistanceM'),
+              plannedDurationS: sql`value ->> '$.plannedDurationS'`.as('plannedDurationS'),
+              trace: sql`value ->> '$.trace'`.as('trace'),
+              criteria: sql`null`.as('criteria'),
+              externalEventId: sql`null`.as('externalEventId'),
+              status: sql`'planned'`.as('status'),
+            })
+            .from(sql`json_each(${JSON.stringify(values)})`)
+            .where(sql`changes() > 0`),
+        );
+      });
+      try {
+        const [inserted] = await db.batch([parent, ...children]);
+        return inserted.length === 1 ? ok(undefined) : err('plan_inputs_changed' as const);
+      } catch (error) {
+        if (isUniqueViolation(error)) return err('plan_conflict' as const);
+        throw error;
+      }
+    },
+
+    async activate(input: Activation) {
+      const target = and(owned, eq(plans.id, input.id), eq(plans.status, 'draft'));
+      const ready = and(
+        target,
+        eq(plans.inputsHash, input.inputsHash),
+        eq(plans.inputsSnapshot, input.snapshot),
+        eq(plans.validation, input.stored),
+        sql`${workoutProjection(userId, input.id)} = ${input.projection}`,
+        sql`${planSourceRevision(userId, input.checkedOn)} = ${input.sourceRevision}`,
+      );
+      const current = db.select({ id: plans.id }).from(plans).where(active);
+      const apply = (condition: typeof ready) =>
+        db
+          .update(plans)
+          .set({ status: 'active', activatedAt: deps.now() })
+          .where(condition)
+          .returning({ id: plans.id });
+
+      if (!input.expectedActive) {
+        const rows = await apply(and(ready, notExists(current)));
+        return rows.length === 1;
+      }
+
+      const archive = db
+        .update(plans)
+        .set({ status: 'archived' })
+        .where(
+          and(
+            active,
+            eq(plans.id, input.expectedActive.id),
+            sql`${jsonField('$.revision')} = ${input.expectedActive.revision}`,
+            exists(db.select({ id: plans.id }).from(plans).where(ready)),
+          ),
+        );
+      // Câu đầu chỉ lưu trữ khi cả plan đích lẫn dữ liệu nguồn còn nguyên.
+      // Câu sau chỉ kích hoạt khi chính batch này đã lưu trữ đúng plan cũ.
+      const [, activated] = await db.batch([archive, apply(and(target, sql`changes() = 1`))]);
+      return activated.length === 1;
+    },
+  };
+}

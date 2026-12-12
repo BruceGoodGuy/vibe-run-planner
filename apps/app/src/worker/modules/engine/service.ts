@@ -40,7 +40,7 @@ interface PreparedPlanInputs extends SnapshotWithHash {
 type SnapshotError = { readonly code: 'INVALID_PLAN_INPUT' };
 
 /** JSON chuẩn hoá của dữ liệu đã parse. Giữ thứ tự mảng, sắp key ở mọi cấp. */
-function canonicalJson(value: unknown): string {
+export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) {
     return '[' + value.map((item) => canonicalJson(item ?? null)).join(',') + ']';
   }
@@ -66,11 +66,30 @@ async function loadSnapshot({
   return ok({ ...inputs.data, today: localDate.data });
 }
 
-async function withHash(snapshot: PlanPreparationSnapshot): Promise<SnapshotWithHash> {
-  const bytes = new TextEncoder().encode(canonicalJson(snapshot));
+export async function hashPlanJson(value: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(canonicalJson(value));
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  const inputsHash = Array.from(hash, (value) => value.toString(16).padStart(2, '0')).join('');
-  return { snapshot, inputsHash };
+  return Array.from(hash, (value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+export function planReviewRevision(
+  snapshot: unknown,
+  plan: unknown,
+  check: unknown,
+  profileRevision?: string,
+) {
+  return hashPlanJson({ snapshot, plan, check, profileRevision });
+}
+
+// Giới hạn tài nguyên Worker và kích thước lịch lưu ở D1.
+export const MAX_STANDARD_PLAN_DAYS = 366;
+
+export function standardPlanTooFar(today: LocalDate, raceDate: LocalDate) {
+  return daysBetween(today, raceDate) > MAX_STANDARD_PLAN_DAYS;
+}
+
+async function withHash(snapshot: PlanPreparationSnapshot): Promise<SnapshotWithHash> {
+  return { snapshot, inputsHash: await hashPlanJson(snapshot) };
 }
 
 /** Use-case nội bộ cho bước xem trước dữ liệu chuẩn bị. */
@@ -107,6 +126,8 @@ export async function checkPlanDraft(
     today: sources.today,
   });
   if (!snapshot.ok) return err('plan_inputs_unavailable');
+  if (standardPlanTooFar(snapshot.value.today, snapshot.value.race.date))
+    return err('plan_generation_failed');
 
   const readiness = await readValidationReadiness(sources, userId, snapshot.value.today);
   if (!readiness.ok) return readiness;

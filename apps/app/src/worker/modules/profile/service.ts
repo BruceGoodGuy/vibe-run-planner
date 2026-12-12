@@ -22,7 +22,7 @@ const HISTORY_WEEKS = 12;
 const DAYS_PER_WEEK = 7;
 const NO_ATTEMPT = 'no-active-attempt';
 
-function calendarNow(clock: ProfileClock) {
+export function calendarNow(clock: ProfileClock) {
   const instant = new Date(clock.nowMs());
   return {
     now: instant.toISOString(),
@@ -61,16 +61,19 @@ function trainingHistory(
 }
 
 export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
-  async function inspect(attemptId: string | undefined, time = calendarNow(clock)) {
+  async function inspect(
+    attemptId: string | undefined,
+    time = calendarNow(clock),
+    plan: 'items' | 'guarded' = 'items',
+  ) {
     const { today, now } = time;
     const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
     const monday = addDays(today, -((weekday + 6) % DAYS_PER_WEEK));
     const historyFrom = addDays(monday, -HISTORY_WEEKS * DAYS_PER_WEEK);
     // 366 ngày phủ cả năm nhuận. Domain xét hạn đúng theo ngày kỷ niệm.
-    const [items, training] = await Promise.all([
-      repo.readItems(),
-      repo.readTraining(addDays(today, -366), historyFrom, today, now),
-    ]);
+    const training = await repo.readTraining(addDays(today, -366), historyFrom, today, now, plan);
+    const { items, sourceRevision } = training;
+    if (!items) throw new Error('Profile sources missing from batch');
     const history = trainingHistory(training, historyFrom, today);
     const facts: ProfileFacts = {
       ...items,
@@ -111,7 +114,16 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
         parQPositive: readiness.decision === 'easy_only',
       };
     }
-    return { readiness, inputs, today, saved };
+    // Các dữ liệu V01 có giá trị đầu vào riêng ngoài snapshot của engine.
+    const verificationInputs = {
+      race,
+      pain: facts.pain,
+      injuries: facts.injuries,
+      parQ,
+      restingHr: facts.restingHr,
+      weeklyRunCount: history?.weeklyRunCount,
+    };
+    return { readiness, inputs, today, saved, verificationInputs, sourceRevision };
   }
 
   return {

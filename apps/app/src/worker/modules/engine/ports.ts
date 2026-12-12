@@ -10,4 +10,5 @@ export interface PlanReadinessSource {
 
 export type PlanCheckSources = PlanInputSource & {
   readonly today: () => LocalDate;
+  readonly profileRevision?: string;
 } & (PlanReadinessSource | { readonly requiredItems: readonly ProfileRequiredItem[] });
