@@ -352,12 +352,12 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       async saveMetrics(
         id: string,
         metrics: ActivityMetricsV1,
-        comparison?: WorkoutComparisonWrite,
+        comparison: WorkoutComparisonWrite,
       ): Promise<Result<void, RepoError | 'metrics_too_large' | 'comparison_changed'>> {
         const parsed = ActivityMetricsV1Schema.safeParse(metrics);
         if (!parsed.success) return err('corrupt_row');
         const snapshot = parsed.data.workoutComparison;
-        if (snapshot?.status === 'matched' && snapshot.workout.id !== comparison?.matchedWorkoutId)
+        if (snapshot?.status === 'matched' && snapshot.workout.id !== comparison.matchedWorkoutId)
           return err('corrupt_row');
         const json = JSON.stringify(parsed.data);
         if (!metricsFitColumn(json)) return err('metrics_too_large');
@@ -366,19 +366,17 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
           .set({
             metrics: json,
             metricsVersion: parsed.data.version,
-            matchedWorkoutId: comparison?.matchedWorkoutId,
+            matchedWorkoutId: comparison.matchedWorkoutId,
           })
           .where(
             and(
               eq(activities.id, id),
               eq(activities.userId, userId),
-              comparison ? workoutComparisonGuard(db, userId, id, comparison) : undefined,
+              workoutComparisonGuard(db, userId, id, comparison),
             ),
           )
           .returning({ id: activities.id });
-        return rows.length === 1
-          ? ok(undefined)
-          : err(comparison ? 'comparison_changed' : 'not_found');
+        return rows.length === 1 ? ok(undefined) : err('comparison_changed');
       },
 
       /** Buổi chạy trong khoảng ngày (gồm hai đầu), không kèm vòng. */

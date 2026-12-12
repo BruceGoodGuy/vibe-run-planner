@@ -63,33 +63,28 @@ export const WorkoutAssessmentSnapshotSchema = z.strictObject({
   type: WorkoutPurposeSchema,
   title: z.string(),
   durationS: z.number().positive().nullable(),
-  maxDurationS: z.number().positive().nullable(),
   segments: z.array(WorkoutSegmentSchema).min(1),
   criteria: WorkoutCriteriaSchema,
 });
 export type WorkoutAssessmentSnapshot = z.infer<typeof WorkoutAssessmentSnapshotSchema>;
 
-export const WorkoutComparisonCandidateSchema = WorkoutAssessmentSnapshotSchema.omit({
-  maxDurationS: true,
-})
-  .extend({
-    criteria: WorkoutCriteriaSchema.nullable(),
-    trace: WorkoutTraceSchema,
-    token: z.string().min(1),
-    claimed: z.boolean(),
-  })
-  .refine(
-    ({ type, trace, segments, criteria }) =>
-      type === trace.purpose &&
-      (type === 'benchmark_test'
-        ? segments.filter(({ zone }) => zone === 'test').length === 1
-        : segments.every(({ zone }) => zone !== 'test')) &&
-      (criteria === null ||
-        criteria.items.every(({ kind, segmentIndex }) => {
-          const segment = segments[segmentIndex];
-          return segment && (kind === 'target' ? segment.zone !== 'test' : segment.zone === 'test');
-        })),
-  );
+export const WorkoutComparisonCandidateSchema = WorkoutAssessmentSnapshotSchema.extend({
+  criteria: WorkoutCriteriaSchema.nullable(),
+  trace: WorkoutTraceSchema,
+  token: z.string().min(1),
+  claimed: z.boolean(),
+}).refine(
+  ({ type, trace, segments, criteria }) =>
+    type === trace.purpose &&
+    (type === 'benchmark_test'
+      ? segments.filter(({ zone }) => zone === 'test').length === 1
+      : segments.every(({ zone }) => zone !== 'test')) &&
+    (criteria === null ||
+      criteria.items.every(({ kind, segmentIndex }) => {
+        const segment = segments[segmentIndex];
+        return segment && (kind === 'target' ? segment.zone !== 'test' : segment.zone === 'test');
+      })),
+);
 export type WorkoutComparisonCandidate = z.infer<typeof WorkoutComparisonCandidateSchema>;
 
 export interface WorkoutComparisonWrite {
@@ -147,7 +142,7 @@ export const UnmatchedWorkoutReasonSchema = z.enum([
   'no_candidate',
   'missing_duration',
   'duration_tie',
-  'duration_limit',
+  'corrupt_candidate',
   'workout_claimed',
   'historical_workout_missing',
   'historical_basis_missing',
@@ -159,7 +154,12 @@ const matchedComparison = z.strictObject({
   status: z.literal('matched'),
   basis: z.enum(['current', 'workout_changed', 'retained_measurements']),
   typeEvidence: WorkoutTypeEvidenceSchema.nullable(),
-  workout: WorkoutAssessmentSnapshotSchema,
+  workout: WorkoutAssessmentSnapshotSchema.extend({
+    maxDurationS: z.number().positive().nullable().optional(),
+  }).transform(({ maxDurationS, ...workout }) => {
+    void maxDurationS;
+    return workout;
+  }),
   conditions: TestConditionsSchema.optional(),
   results: z.array(result).min(1),
 });
@@ -167,7 +167,10 @@ export const WorkoutComparisonSchema = z.discriminatedUnion('status', [
   z.strictObject({
     version: z.literal(1),
     status: z.literal('unmatched'),
-    reason: UnmatchedWorkoutReasonSchema,
+    reason: z.preprocess(
+      (reason) => (reason === 'duration_limit' ? 'no_candidate' : reason),
+      UnmatchedWorkoutReasonSchema,
+    ),
     typeEvidence: WorkoutTypeEvidenceSchema.nullable(),
     historical: matchedComparison.optional(),
   }),

@@ -61,7 +61,6 @@ function workout(
     type,
     title: 'Bài mẫu',
     durationS: 1800,
-    maxDurationS: null,
     segments,
     criteria: deriveWorkoutCriteria(segments, trace, test),
   };
@@ -85,6 +84,45 @@ const timed = (seconds: number) =>
   }) satisfies FitActivity;
 
 describe('so từng tiêu chí của bài', () => {
+  it('chấm HR 120 ở biên 120 khi timer có phần lẻ', () => {
+    const plan = workout([
+      {
+        ...easy,
+        target: {
+          method: 'heart_rate',
+          zone: {
+            name: 'E',
+            pctMin: null,
+            pctMax: null,
+            minBpm: 120,
+            maxBpm: 120,
+            condition: null,
+          },
+        },
+      },
+    ]);
+    const fit: FitActivity = {
+      ...timed(0.009),
+      records: [0, 0.009].map((t) => ({ t, distanceM: null, hr: 120, cadenceSpm: null })),
+    };
+    const metrics = analyzeActivity({ activity, fit, history: [] });
+    expect(compareWorkout({ workout: plan, metrics, distanceM: 0, fit })[0]).toMatchObject({
+      status: 'pass',
+      threshold: { min: 120, max: 120 },
+    });
+  });
+
+  it.each([
+    [65.1, 217, 'pass'],
+    [89.97, 300, 'fail'],
+  ] as const)('chấm pace đoạn 300 m trong %s giây với biên %s', (durationS, boundary, status) => {
+    const plan = workout([
+      { ...easy, target: { method: 'pace', pace: { fastS: boundary, slowS: boundary } } },
+    ]);
+    const metrics = analyzeActivity({ activity: { ...activity, durationS }, history: [] });
+    expect(compareWorkout({ workout: plan, metrics, distanceM: 300 })[0]).toMatchObject({ status });
+  });
+
   it.each([
     ['aerobic_endurance', 'E'],
     ['recovery', 'E'],
@@ -182,6 +220,28 @@ describe('so từng tiêu chí của bài', () => {
       expect(results.map(({ code }) => code)).toEqual(['test_effort', 'test_conditions']);
     },
   );
+
+  it('chấm các km cùng pace khi phép trừ mốc timer có sai số', () => {
+    const plan = workout([tested], 'benchmark_test', {
+      openingMinPaceSPerKm: 255.1,
+      nonSlowingKm: true,
+    });
+    const fit: FitActivity = {
+      ...timed(1275.5),
+      records: [0, 255.1, 510.2, 765.3, 1020.4, 1275.5].map((t, index) => ({
+        t,
+        distanceM: index * 1000,
+        hr: null,
+        cadenceSpm: null,
+      })),
+    };
+    const metrics = analyzeActivity({ activity, fit, history: [] });
+    const results = compareWorkout({ workout: plan, metrics, distanceM: 5000, fit });
+    expect(results.slice(0, 2)).toMatchObject([
+      { code: 'test_opening', status: 'pass' },
+      { code: 'test_pacing', status: 'pass' },
+    ]);
+  });
 
   it('tái tạo canvas với 3 Đạt và 1 Gắn cờ, chỉ dùng km và HR trong đoạn test', () => {
     const plan = workout([easy, tested, easy], 'benchmark_test', {
@@ -296,14 +356,11 @@ describe('ghép theo bằng chứng loại bài và timer toàn buổi', () => {
     expect(matchWorkout([b, a], type, 1700)).toMatchObject({ reason: 'duration_tie' });
   });
 
-  it('từ chối thiếu loại, khác loại, hoặc vượt giới hạn đã lưu', () => {
+  it('từ chối thiếu loại, khác loại hoặc thiếu thời lượng', () => {
     expect(matchWorkout([a], undefined, 1800)).toMatchObject({ reason: 'missing_workout_type' });
     expect(matchWorkout([a], type, 0)).toMatchObject({ reason: 'missing_duration' });
     expect(matchWorkout([a], { ...type, type: 'recovery' }, 1800)).toMatchObject({
       reason: 'no_candidate',
-    });
-    expect(matchWorkout([{ ...a, maxDurationS: 1800 }], type, 1801)).toMatchObject({
-      reason: 'duration_limit',
     });
   });
 });

@@ -56,6 +56,7 @@ async function seedWorkout(
     durationS?: number;
     type?: PlanWorkout['purpose'];
     segments?: string;
+    stopLimitS?: number;
   } = {},
 ) {
   const id = crypto.randomUUID();
@@ -73,6 +74,9 @@ async function seedWorkout(
     },
     rules: ['V01'],
     adjustments: [],
+    ...(options.stopLimitS === undefined
+      ? {}
+      : { unpaced_easy_limit: { maxDurationS: options.stopLimitS, evidence: 'app_rule' } }),
   } satisfies PlanWorkout['trace'];
   await env.DB.prepare(
     'INSERT INTO workouts (id, plan_id, user_id, local_date, seq, type, title, structure, planned_duration_s, trace, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -190,15 +194,27 @@ describe('analysis trên D1', () => {
       value: { metricsVersion: 1, metrics: first.ok && first.value },
     });
     if (!first.ok) throw new Error(first.error);
-    expect(await b.activities.saveMetrics(id, first.value)).toEqual({
+    const write = {
+      expected: {
+        matchedWorkoutId: null,
+        localDate: date('2026-12-15'),
+        startAt: run('2026-12-15').startAt,
+      },
+      matchedWorkoutId: null,
+    };
+    expect(await b.activities.saveMetrics(id, first.value, write)).toEqual({
       ok: false,
-      error: 'not_found',
+      error: 'comparison_changed',
     });
     expect(
-      await a.activities.saveMetrics(id, {
-        ...first.value,
-        sessionRpe: { ...first.value.sessionRpe, formula: 'á'.repeat(500_000) },
-      }),
+      await a.activities.saveMetrics(
+        id,
+        {
+          ...first.value,
+          sessionRpe: { ...first.value.sessionRpe, formula: 'á'.repeat(500_000) },
+        },
+        write,
+      ),
     ).toEqual({ ok: false, error: 'metrics_too_large' });
     expect(await a.activities.get(id)).toMatchObject({ value: { metrics: first.value } });
   });
@@ -413,6 +429,22 @@ describe('ghép với kế hoạch trên D1', () => {
     if (!first.ok || first.value.workoutComparison?.status !== 'matched')
       throw new Error('Chưa ghép.');
     const original = first.value.workoutComparison;
+    await env.DB.prepare('UPDATE activities SET metrics = ? WHERE id = ? AND user_id = ?')
+      .bind(
+        JSON.stringify({
+          ...first.value,
+          workoutComparison: {
+            ...original,
+            workout: { ...original.workout, maxDurationS: null },
+          },
+        }),
+        id,
+        aId,
+      )
+      .run();
+    expect(await service.read(id, context)).toMatchObject({
+      value: { workoutComparison: { status: 'matched', basis: 'current' } },
+    });
     await env.DB.prepare(
       'UPDATE workouts SET structure = ?, local_date = ? WHERE id = ? AND user_id = ?',
     )
@@ -457,7 +489,7 @@ describe('ghép với kế hoạch trên D1', () => {
     expect(await a.activities.get(id)).toMatchObject({ value: { matchedWorkoutId: null } });
   });
 
-  it('giữ liên kết cũ thiếu bản chấm và từ chối cấu trúc JSON hỏng', async () => {
+  it('giữ liên kết cũ thiếu bản chấm và gỡ liên kết khi cấu trúc JSON hỏng', async () => {
     const { a, aId } = await twoUsers();
     const plan = await seedPlan(aId);
     const workout = await seedWorkout(aId, plan, 0);
@@ -477,7 +509,71 @@ describe('ghép với kế hoạch trên D1', () => {
     await env.DB.prepare('UPDATE workouts SET structure = ? WHERE id = ? AND user_id = ?')
       .bind('hỏng JSON', workout, aId)
       .run();
-    expect(await service.refresh(id, { asOf })).toEqual({ ok: false, error: 'corrupt_row' });
+    expect(await service.refresh(id, { asOf })).toMatchObject({
+      ok: true,
+      value: { workoutComparison: { status: 'unmatched', reason: 'corrupt_candidate' } },
+    });
+    expect(await a.activities.get(id)).toMatchObject({ value: { matchedWorkoutId: null } });
+  });
+
+  it('vẫn ghép buổi E chạy quá giới hạn dừng một giây', async () => {
+    const { a, aId } = await twoUsers();
+    const plan = await seedPlan(aId);
+    const workout = await seedWorkout(aId, plan, 0, { stopLimitS: 2700, durationS: 2700 });
+    const id = await storedRun(a);
+    const data = fit(comparisonDay, 150);
+    const oneSecondOver = { ...data, session: { ...data.session, timerS: 2701, elapsedS: 2701 } };
+    expect(
+      await createAnalysisService(a).refresh(id, {
+        asOf,
+        workoutType: easyEvidence,
+        fit: oneSecondOver,
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: { workoutComparison: { status: 'matched', workout: { id: workout } } },
+    });
+  });
+
+  it('lưu các chỉ số và không chọn bài khác khi một ứng viên hỏng JSON', async () => {
+    const { a, aId } = await twoUsers();
+    const plan = await seedPlan(aId);
+    await seedWorkout(aId, plan, 0, { segments: '{' });
+    await seedWorkout(aId, plan, 1);
+    const id = await storedRun(a);
+    const result = await createAnalysisService(a).refresh(id, { asOf, workoutType: easyEvidence });
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        sessionRpe: { inputs: { durationS: 2700.5 } },
+        workoutComparison: { status: 'unmatched', reason: 'corrupt_candidate' },
+      },
+    });
+    expect(await a.activities.get(id)).toMatchObject({
+      value: { matchedWorkoutId: null, metrics: result.ok && result.value },
+    });
+  });
+
+  it('gỡ liên kết sang bài người khác mà không trả nội dung bài đó', async () => {
+    const { a, aId, bId } = await twoUsers();
+    const plan = await seedPlan(bId);
+    const workout = await seedWorkout(bId, plan, 0);
+    const id = await storedRun(a);
+    await env.DB.prepare(
+      'UPDATE activities SET matched_workout_id = ? WHERE id = ? AND user_id = ?',
+    )
+      .bind(workout, id, aId)
+      .run();
+    const result = await createAnalysisService(a).refresh(id, { asOf, workoutType: easyEvidence });
+    expect(result).toMatchObject({
+      ok: true,
+      value: { workoutComparison: { status: 'unmatched', reason: 'historical_workout_missing' } },
+    });
+    expect(JSON.stringify(result)).not.toContain(workout);
+    expect(JSON.stringify(result)).not.toContain(plan);
+    expect(await a.activities.get(id)).toMatchObject({
+      value: { matchedWorkoutId: null, metrics: result.ok && result.value },
+    });
   });
 
   it('hai lượt thấy bài còn trống chỉ ghi được một liên kết', async () => {

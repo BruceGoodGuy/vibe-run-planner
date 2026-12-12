@@ -67,7 +67,7 @@ export function createAnalysisService({
     ]);
     if (!rpe.ok) return rpe;
     if (!history.ok) return history;
-    if (!candidates.ok) return candidates;
+    if (!candidates.ok && candidates.error !== 'corrupt_row') return candidates;
     const { heartRate } = selectHrReference({ ...profile, ...training }, localDate);
     const storedLaps = activity.value.laps.flatMap((lap) => {
       const parsed = LapDetailSchema.safeParse({
@@ -142,7 +142,7 @@ export function createAnalysisService({
       : undefined;
     const assessment = assessWorkout(
       activity.value,
-      candidates.value,
+      candidates.ok ? candidates.value : null,
       metrics,
       previous,
       analysis,

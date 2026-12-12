@@ -18,7 +18,6 @@ function snapshot(candidate: WorkoutComparisonCandidate): WorkoutAssessmentSnaps
   void token;
   return {
     ...workout,
-    maxDurationS: trace.unpaced_easy_limit?.maxDurationS ?? null,
     criteria: deriveWorkoutCriteria(workout.segments, trace, {
       openingMinPaceSPerKm: criteria?.items.find((item) => item.kind === 'test_opening')
         ?.minPaceSPerKm,
@@ -34,7 +33,7 @@ function content({ planRevision, ...workout }: WorkoutAssessmentSnapshot) {
 
 export function assessWorkout(
   activity: ActivityRecord,
-  candidates: readonly WorkoutComparisonCandidate[],
+  candidates: readonly WorkoutComparisonCandidate[] | null,
   metrics: ActivityMetricsV1,
   previous: ActivityMetricsV1 | undefined,
   context: Pick<ActivityAnalysisContext, 'workoutType' | 'testConditions' | 'fit'>,
@@ -63,6 +62,7 @@ export function assessWorkout(
       write: { expected, matchedWorkoutId: keepId ? matchedWorkoutId : null },
     };
   }
+  if (candidates === null) return unmatched('corrupt_candidate');
   const previousClock = previous?.sessionRpe.inputs;
   const clock = metrics.sessionRpe.inputs;
   const durationS =

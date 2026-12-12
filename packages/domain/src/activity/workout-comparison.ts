@@ -75,14 +75,10 @@ export function matchWorkout(
         )),
   );
   if (!sameType.length) return missing('no_candidate');
-  const inTime = sameType.filter(
-    ({ maxDurationS }) => maxDurationS === null || durationS <= maxDurationS,
-  );
-  if (!inTime.length) return missing('duration_limit');
-  if (durationS <= 0 || inTime.some((item) => item.durationS === null))
+  if (durationS <= 0 || sameType.some((item) => item.durationS === null))
     return missing('missing_duration');
-  if (inTime.length === 1) return { status: 'matched', workout: inTime[0]! };
-  const ranked = inTime
+  if (sameType.length === 1) return { status: 'matched', workout: sameType[0]! };
+  const ranked = sameType
     .map((workout) => ({ workout, delta: Math.abs(workout.durationS! - durationS) }))
     .sort((a, b) => a.delta - b.delta);
   return ranked[0]!.delta === ranked[1]!.delta
@@ -103,6 +99,13 @@ interface Input {
 type Evaluation = Omit<Result, 'scope'>;
 type Range = { min: number | null; max: number | null };
 
+// Phép trừ hai mốc timer có thể mất nhiều chữ số hơn phép so trực tiếp.
+const COMPARISON_ROUNDOFF = 1e-9;
+
+function above(actual: number, boundary: number): boolean {
+  return actual - boundary > COMPARISON_ROUNDOFF;
+}
+
 function rangeResult(
   actual: number | null,
   threshold: Range,
@@ -111,8 +114,8 @@ function rangeResult(
   if (actual === null || (threshold.min === null && threshold.max === null))
     return { actual, threshold, status: 'insufficient_data', reason: missing };
   const pass =
-    (threshold.min === null || actual >= threshold.min) &&
-    (threshold.max === null || actual <= threshold.max);
+    (threshold.min === null || !above(threshold.min, actual)) &&
+    (threshold.max === null || !above(actual, threshold.max));
   return {
     actual,
     threshold,
@@ -139,7 +142,7 @@ function testEffort(
   const hrValue = hr.value;
   const hasHrEvidence = hrThreshold !== null && hrValue !== null;
   if (rpe !== null && rpe >= minRpe) return rpeResult();
-  if (hasHrEvidence && (rpe === null || hrValue >= hrThreshold)) {
+  if (hasHrEvidence && (rpe === null || !above(hrThreshold, hrValue))) {
     return {
       ...base,
       unit: 'bpm',
@@ -343,7 +346,7 @@ export function compareWorkout(input: Input): Result[] {
           'Thiếu km đầu của đoạn test.',
         ),
       };
-    const slowed = paces.some((pace, index) => index > 0 && pace > paces[index - 1]!);
+    const slowed = paces.some((pace, index) => index > 0 && above(pace, paces[index - 1]!));
     const status = slowed
       ? 'fail'
       : count >= 2 && paces.length === count

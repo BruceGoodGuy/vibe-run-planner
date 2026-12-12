@@ -64,7 +64,6 @@ function comparisonOf(file: string, zones: PlanWorkout['segments'][number]['zone
     type,
     title: 'Bài đối chiếu FIT',
     durationS: null,
-    maxDurationS: null,
     segments,
     criteria,
   };
