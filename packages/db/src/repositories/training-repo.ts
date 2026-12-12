@@ -1,11 +1,29 @@
-import { and, asc, between, eq, lt, lte, sql, type SQLWrapper } from 'drizzle-orm';
 import {
+  and,
+  asc,
+  between,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  lt,
+  lte,
+  sql,
+  type SQLWrapper,
+} from 'drizzle-orm';
+import {
+  ACTIVITY_METRICS_VERSION,
+  ActivityAnalysisHistoryEntrySchema,
   ActivityMetricsSchema,
+  ActivityMetricsV1Schema,
+  ActivityRpeSchema,
   err,
   LocalDateSchema,
   ok,
   ProfileValueSchema,
   type ActivityRecord,
+  type ActivityAnalysisHistoryEntry,
+  type ActivityMetricsV1,
   type ActivitySource,
   type ActivitySummary,
   type HealthDailyRecord,
@@ -28,11 +46,27 @@ import {
   type Db,
   type RepoDeps,
 } from '../client';
-import { activities, healthDaily, laps, profileItems, syncState } from '../schema';
+import { activities, checkins, healthDaily, laps, profileItems, syncState } from '../schema';
 import { userPlanProfileRepo } from './plan-profile-repo';
 
 type ActivityRow = typeof activities.$inferSelect;
 type LapRow = typeof laps.$inferSelect;
+
+// D1 giới hạn 2.000.000 byte mỗi dòng. Chừa phần cho các cột còn lại của activity.
+// https://developers.cloudflare.com/d1/platform/limits/
+const MAX_METRICS_BYTES = 1_000_000;
+
+function metricsFitColumn(json: string): boolean {
+  if (json.length * 3 <= MAX_METRICS_BYTES) return true;
+  let bytes = json.length;
+  for (const char of json) {
+    const point = char.codePointAt(0) ?? 0;
+    // Các ký tự ngoài BMP đã có hai code unit trong json.length.
+    bytes += point >= 0x800 ? 2 : point >= 0x80 ? 1 : 0;
+    if (bytes > MAX_METRICS_BYTES) return false;
+  }
+  return true;
+}
 
 function toSummary(row: ActivityRow): Result<ActivitySummary, RepoError> {
   const date = LocalDateSchema.safeParse(row.localDate);
@@ -259,6 +293,74 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       },
 
       get: getActivity,
+
+      async latestRpe(id: string, asOf: string): Promise<Result<number | undefined, RepoError>> {
+        const row = await db.query.checkins.findFirst({
+          columns: { rpe: true },
+          where: and(
+            eq(checkins.userId, userId),
+            eq(checkins.activityId, id),
+            isNotNull(checkins.rpe),
+            lte(checkins.createdAt, asOf),
+          ),
+          orderBy: [desc(checkins.createdAt), desc(checkins.id)],
+        });
+        if (!row) return ok(undefined);
+        const parsed = ActivityRpeSchema.safeParse(row.rpe);
+        return parsed.success ? ok(parsed.data) : err('corrupt_row');
+      },
+
+      /** Chỉ đọc split km từ snapshot V1 đã lưu. Không cần truy vấn bảng lap lịch sử. */
+      async listPaceSegments(
+        from: LocalDate,
+        before: LocalDate,
+      ): Promise<Result<ActivityAnalysisHistoryEntry[], RepoError>> {
+        const rows = await db.query.activities.findMany({
+          columns: { id: true, localDate: true },
+          extras: {
+            splits: sql<string | null>`case when ${activities.metrics} is null then null
+              when not json_valid(${activities.metrics}) then 'null'
+              when json_extract(${activities.metrics}, '$.kind') = 'activity_analysis'
+                and json_extract(${activities.metrics}, '$.version') = ${ACTIVITY_METRICS_VERSION}
+              then coalesce(json_extract(${activities.metrics}, '$.kmSplits'), 'null')
+              end`.as('analysis_splits'),
+          },
+          where: and(
+            eq(activities.userId, userId),
+            gte(activities.localDate, from),
+            lt(activities.localDate, before),
+            eq(activities.metricsVersion, ACTIVITY_METRICS_VERSION),
+          ),
+          orderBy: [asc(activities.localDate), asc(activities.id)],
+        });
+        const out: ActivityAnalysisHistoryEntry[] = [];
+        for (const row of rows) {
+          if (row.splits === null) continue;
+          const parsed = parseJson(ActivityAnalysisHistoryEntrySchema.shape.kmSplits, row.splits);
+          if (!parsed.ok) return parsed;
+          if (!parsed.value.length) continue;
+          const date = LocalDateSchema.safeParse(row.localDate);
+          if (!date.success) return err('corrupt_row');
+          out.push({ activityId: row.id, localDate: date.data, kmSplits: parsed.value });
+        }
+        return ok(out);
+      },
+
+      async saveMetrics(
+        id: string,
+        metrics: ActivityMetricsV1,
+      ): Promise<Result<void, RepoError | 'metrics_too_large'>> {
+        const parsed = ActivityMetricsV1Schema.safeParse(metrics);
+        if (!parsed.success) return err('corrupt_row');
+        const json = JSON.stringify(parsed.data);
+        if (!metricsFitColumn(json)) return err('metrics_too_large');
+        const rows = await db
+          .update(activities)
+          .set({ metrics: json, metricsVersion: parsed.data.version })
+          .where(and(eq(activities.id, id), eq(activities.userId, userId)))
+          .returning({ id: activities.id });
+        return rows.length === 1 ? ok(undefined) : err('not_found');
+      },
 
       /** Buổi chạy trong khoảng ngày (gồm hai đầu), không kèm vòng. */
       async listBetween(

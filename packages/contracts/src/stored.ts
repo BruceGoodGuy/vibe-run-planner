@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ACTIVITY_METRICS_VERSION, ActivityMetricsV1Schema } from './activity-analysis';
 import type { LocalDate } from './local-date';
 
 /**
@@ -111,7 +112,15 @@ export interface LapRecord {
   readonly avgCadence: number | null;
 }
 
-export const ActivityMetricsSchema = z.record(z.string(), z.json());
+export const ActivityMetricsSchema = z.union([
+  ActivityMetricsV1Schema,
+  z
+    .record(z.string(), z.json())
+    .refine(
+      (metrics) =>
+        metrics.kind !== 'activity_analysis' || metrics.version !== ACTIVITY_METRICS_VERSION,
+    ),
+]);
 
 export interface ActivityRecord {
   readonly id: string;

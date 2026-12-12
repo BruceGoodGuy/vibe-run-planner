@@ -1,0 +1,128 @@
+import {
+  ActivityAnalysisContextSchema,
+  ActivityAnalysisInputSchema,
+  ActivityMetricsV1Schema,
+  err,
+  LapDetailSchema,
+  ok,
+  type ActivityAnalysisContext,
+  type ActivityMetricsV1,
+  type RepoError,
+  type Result,
+} from '@run-planner/contracts';
+import { addDays, analyzeActivity, paceHistoryFrom, selectHrReference } from '@run-planner/domain';
+import type { AnalysisDeps } from './ports';
+
+export type AnalysisError = RepoError | 'invalid_input' | 'invalid_metrics' | 'metrics_too_large';
+
+/** FIT đến từ caller nội bộ. T20 không mở file, lấy thời tiết hay tự suy loại buổi. */
+export function createAnalysisService({ activities, planProfile }: AnalysisDeps) {
+  async function read(
+    activityId: string,
+    context: ActivityAnalysisContext,
+  ): Promise<Result<ActivityMetricsV1, AnalysisError>> {
+    const config = ActivityAnalysisContextSchema.safeParse(context);
+    if (!activityId || !config.success) return err('invalid_input');
+    const { asOf, ...analysis } = config.data;
+    const now = new Date(asOf).toISOString();
+
+    const activity = await activities.get(activityId);
+    if (!activity.ok) return activity;
+    const current = ActivityAnalysisInputSchema.shape.activity.safeParse(activity.value);
+    if (!current.success) return err('corrupt_row');
+    const { localDate } = current.data;
+    const stored = ActivityMetricsV1Schema.safeParse(activity.value.metrics);
+    const previous = stored.success ? stored.data : undefined;
+    const needHrReference = Boolean(analysis.fit || previous?.hrTime.inputs.observedS);
+    const effort = analysis.effort ?? previous?.drift.inputs.effort ?? undefined;
+    const temperature = analysis.temperature ?? previous?.heat.inputs.temperature ?? undefined;
+
+    // 366 ngày phủ cả năm nhuận, selector của profile xét hạn đúng theo ngày lịch của buổi.
+    const hrFrom = addDays(localDate, localDate >= '0001-01-01' ? -366 : 0);
+    const [rpe, history, profile, training] = await Promise.all([
+      activities.latestRpe(activityId, now),
+      analysis.targetPaceSPerKm === undefined
+        ? ok([])
+        : activities.listPaceSegments(paceHistoryFrom(localDate), localDate),
+      needHrReference ? planProfile.readItems() : {},
+      needHrReference ? planProfile.readTraining(hrFrom, localDate, localDate, now) : {},
+    ]);
+    if (!rpe.ok) return rpe;
+    if (!history.ok) return history;
+    const { heartRate } = selectHrReference({ ...profile, ...training }, localDate);
+    const storedLaps = activity.value.laps.flatMap((lap) => {
+      const parsed = LapDetailSchema.safeParse({
+        index: lap.lapIndex,
+        kind: 'other',
+        distanceM: lap.distanceM,
+        durationS: lap.durationS,
+        paceSPerKm:
+          lap.distanceM > 0 && lap.durationS > 0 ? (1000 * lap.durationS) / lap.distanceM : null,
+        avgHr: lap.avgHr,
+        maxHr: lap.maxHr,
+        avgCadenceSpm: lap.avgCadence,
+      });
+      return parsed.success ? [parsed.data] : [];
+    });
+    const metrics = analyzeActivity({
+      ...analysis,
+      effort,
+      temperature,
+      activity: current.data,
+      rpe: rpe.value,
+      heartRate,
+      history: history.value,
+      storedKmSplits: previous?.kmSplits,
+      storedLaps,
+    });
+    // Một lượt chỉ có summary vẫn dùng số đã đo nếu dữ liệu thô cần để tính lại không có.
+    if (
+      previous?.segments.status === 'ok' &&
+      previous.segments.source.includes('fit') &&
+      metrics.kmSplits === previous.kmSplits &&
+      !analysis.fit?.laps.length
+    ) {
+      metrics.segments = previous.segments;
+    }
+    if (previous && metrics.hrTime.inputs.observedS === 0) {
+      const clock = metrics.sessionRpe.inputs;
+      const compatibleDuration = (past: Pick<typeof clock, 'durationKind' | 'durationS'>) =>
+        past.durationS === clock.durationS ||
+        (past.durationKind === 'fit_timer' && clock.durationKind === 'activity_duration');
+      const currentReference = metrics.hrTime.inputs.reference;
+      const storedReference = previous.hrTime.inputs.reference;
+      if (
+        previous.hrTime.status === 'ok' &&
+        compatibleDuration(previous.hrTime.inputs) &&
+        currentReference?.basis === storedReference?.basis &&
+        currentReference?.referenceBpm === storedReference?.referenceBpm
+      ) {
+        metrics.hrTime = previous.hrTime;
+      }
+      if (
+        effort?.kind === 'steady' &&
+        compatibleDuration(previous.drift.inputs) &&
+        previous.drift.inputs.halves?.some(
+          ({ observedS, distanceM }) => observedS > 0 || distanceM > 0,
+        )
+      ) {
+        metrics.drift = previous.drift;
+      }
+    }
+    const parsed = ActivityMetricsV1Schema.safeParse(metrics);
+    return parsed.success ? ok(parsed.data) : err('invalid_metrics');
+  }
+
+  return {
+    read,
+    async refresh(
+      activityId: string,
+      context: ActivityAnalysisContext,
+    ): Promise<Result<ActivityMetricsV1, AnalysisError>> {
+      const metrics = await read(activityId, context);
+      if (!metrics.ok) return metrics;
+      const saved = await activities.saveMetrics(activityId, metrics.value);
+      return saved.ok ? metrics : saved;
+    },
+  };
+}
