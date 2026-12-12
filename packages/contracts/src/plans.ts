@@ -104,6 +104,8 @@ export const WorkoutEditorSchema = z.strictObject({
   stepsEditable: z.boolean(),
   /** Ngày xếp được bài: cùng tuần, cùng giai đoạn, còn trống, từ hôm nay trở đi. */
   dates: z.array(LocalDateSchema),
+  /** Hạn dùng theo ngày nếu mốc tính pace trong snapshot của plan active đã quá hạn. */
+  expiredSnapshotBenchmarkAgeDays: z.int().positive().optional(),
 });
 export const PlanSummarySchema = planRef.extend({
   name: PlanNameSchema,

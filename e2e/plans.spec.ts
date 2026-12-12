@@ -5,6 +5,7 @@ import {
   PlanDetailSchema,
   PlanImportV1Schema,
   PlanPreviewSchema,
+  WorkoutEditorSchema,
   type PlanDetail,
 } from '../packages/contracts/src/index';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
@@ -422,6 +423,37 @@ test('sửa một bài của plan đang áp dụng, chỉ lưu được khi đ�
   expect(reread.workouts).toEqual(plan.workouts);
   const titles = reread.plan.weeks.flatMap(({ workouts }) => workouts.map(({ title }) => title));
   expect(titles.filter(Boolean)).toEqual(['Biến tốc nhẹ hơn']);
+});
+
+test('nhắc test lại khi preview miễn hạn mốc lúc sửa bài đang áp dụng', async ({
+  page,
+  baseURL,
+}) => {
+  test.slow();
+  const plan = await activePlan(page, baseURL ?? '', 'Plan có mốc quá hạn');
+  // Worker test kiểm mốc thật qua hai ngày; ở đây giả lập phản hồi để kiểm câu nhắc trên màn.
+  await page.route('**/api/plans/*/workouts/*', async (route) => {
+    const response = await route.fetch();
+    const editor = WorkoutEditorSchema.parse(await response.json());
+    await route.fulfill({ response, json: { ...editor, expiredSnapshotBenchmarkAgeDays: 42 } });
+  });
+  await openInterval(page, plan);
+  await expect(
+    page.getByText('Mốc chạy đã quá 6 tuần. Pace vẫn theo mốc cũ, nên test lại.', { exact: true }),
+  ).toBeVisible();
+  await page.route('**/workouts/*/preview*', async (route) => {
+    const response = await route.fetch();
+    const detail = PlanDetailSchema.parse(await response.json());
+    const v01 = detail.check.results[0]!;
+    v01.actual = 11;
+    v01.threshold.min = 11;
+    v01.benchmarkAgeWaiverDays = 42;
+    await route.fulfill({ response, json: detail });
+  });
+  await page.getByLabel('Tên bài').fill('Tên mới');
+  await expect(page.getByText(/Mốc thành tích quá hạn, được miễn khi sửa bài/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lưu bài tập', exact: true })).toBeEnabled();
+  await expectNoSeriousA11yViolations(page);
 });
 
 test('sang bổ sung dữ liệu rồi quay lại vẫn giữ bài đang sửa', async ({ page, baseURL }) => {

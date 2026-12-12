@@ -17,6 +17,7 @@ import {
   type WorkoutEditor,
 } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
+import { addDays, BENCHMARK_RULES } from '@run-planner/domain';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { createApp, realDeps } from '../../index';
@@ -55,6 +56,7 @@ function request(
     method?: 'PATCH';
     revision?: string;
     db?: D1Database;
+    worker?: typeof app;
   } = {},
 ) {
   const headers = new Headers({
@@ -63,7 +65,7 @@ function request(
   });
   if (args.cookie) headers.set('Cookie', args.cookie);
   if (args.revision) headers.set('If-Match', `"${args.revision}"`);
-  return app.request(
+  return (args.worker ?? app).request(
     url(path),
     {
       method: args.method ?? (args.body === undefined ? 'GET' : 'POST'),
@@ -819,7 +821,13 @@ async function openEditor(
 }
 
 const easySteps = (meters: number): WorkoutEdit['steps'] => [{ zone: 'E', distance_m: meters }];
-type Sent = { cookie?: string; origin?: string; revision?: string; db?: D1Database };
+type Sent = {
+  cookie?: string;
+  origin?: string;
+  revision?: string;
+  db?: D1Database;
+  worker?: typeof app;
+};
 function send(editor: WorkoutEditor, body: unknown, options: Sent, preview = false) {
   const path = workoutPath(editor.plan, editor.workoutId);
   return request(preview ? path + '/preview' : path, {
@@ -845,7 +853,147 @@ async function activePlan(cookie: string, name = 'Đang tập') {
   return PlanDetailSchema.parse(await response.json());
 }
 
+async function ownerWithBenchmarkExpiringToday() {
+  const fixture = await owner();
+  const { benchmark } = await fixture.repo.planProfile.readItems();
+  if (!benchmark) throw new Error('Thiếu mốc mẫu');
+  const candidate = {
+    ...benchmark.candidate,
+    date: addDays(today, -BENCHMARK_RULES.maxAgeDays),
+  };
+  await fixture.repo.planProfile.saveItems({ benchmark: { ...benchmark, candidate } }, 'garmin');
+  const worker = createApp({
+    ...realDeps(),
+    clock: { nowMs: () => Date.parse(now) + 86_400_000 },
+  });
+  return { ...fixture, worker, benchmark: { ...benchmark, candidate } };
+}
+
 describe('Sửa một bài qua Worker và D1', () => {
+  it.each(['đổi tên', 'sửa bước'])('T51: %s trên plan active sau khi mốc hết hạn', async (edit) => {
+    const { cookie, worker, repo, benchmark } = await ownerWithBenchmarkExpiringToday();
+    const plan = await activePlan(cookie);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    expect(editor.expiredSnapshotBenchmarkAgeDays).toBeUndefined();
+    const expiredEditor = await request(workoutPath(plan, editor.workoutId), { cookie, worker });
+    expect(
+      WorkoutEditorSchema.parse(await expiredEditor.json()).expiredSnapshotBenchmarkAgeDays,
+    ).toBe(BENCHMARK_RULES.maxAgeDays);
+    if (edit === 'sửa bước') {
+      await repo.planProfile.saveItems(
+        { benchmark: { ...benchmark, candidate: { ...benchmark.candidate, timeS: 1100 } } },
+        'garmin',
+      );
+    }
+    const original = plan.plan.weeks
+      .flatMap(({ workouts }) => workouts)
+      .find(({ date }) => date === editor.form.date)!;
+    const form =
+      edit === 'đổi tên'
+        ? { ...editor.form, title: 'Tên mới' }
+        : { ...editor.form, steps: easySteps(4000) };
+    const previewed = await send(editor, form, { cookie, worker }, true);
+    expect(previewed.status, await previewed.clone().text()).toBe(200);
+    const preview = PlanDetailSchema.parse(await previewed.json());
+    expect(preview.check.approvable).toBe(true);
+    expect(preview.check.results[0]).toMatchObject({
+      status: 'pass',
+      actual: 11,
+      benchmarkAgeWaiverDays: BENCHMARK_RULES.maxAgeDays,
+    });
+    expect(preview.check.results[1]).toEqual(plan.check.results[1]);
+    const response = await send(editor, form, { cookie, worker });
+    expect(response.status, await response.clone().text()).toBe(200);
+    const saved = PlanDetailSchema.parse(await response.json());
+    expect(saved).toEqual(preview);
+    const changed = saved.plan.weeks
+      .flatMap(({ workouts }) => workouts)
+      .find(({ date }) => date === editor.form.date);
+    expect(changed).toMatchObject(edit === 'đổi tên' ? { title: 'Tên mới' } : { distanceM: 4000 });
+    expect(changed?.segments[0]?.target).toEqual(original.segments[0]?.target);
+  });
+
+  it('T51: quá hạn vẫn chặn sửa và kích hoạt nháp, client không chọn được ngoại lệ', async () => {
+    const { cookie, worker, repo } = await ownerWithBenchmarkExpiringToday();
+    const draft = await save(cookie, 'Nháp có mốc');
+    const editor = await openEditor(cookie, draft, 'aerobic_endurance', 1);
+    const before = await repo.plans.get(draft.id);
+    const form = { ...editor.form, title: 'Tên mới' };
+    for (const preview of [true, false]) {
+      const rejected = await send(editor, form, { cookie, worker }, preview);
+      expect(rejected.status).toBe(409);
+      expect(await rejected.json()).toMatchObject({ error: { code: 'plan_inputs_changed' } });
+      expect(
+        (
+          await send(
+            editor,
+            { ...form, purpose: 'active_workout_edit' },
+            { cookie, worker },
+            preview,
+          )
+        ).status,
+      ).toBe(400);
+    }
+    const activation = await request(`${root}/${draft.id}/activate`, {
+      cookie,
+      worker,
+      revision: draft.revision,
+      body: { expectedActive: null },
+    });
+    expect(activation.status).toBe(409);
+    const failure = PlanErrorDetailsSchema.parse(await activation.json());
+    expect(failure.check?.results[0]).toMatchObject({
+      status: 'fail',
+      violations: [{ reason: 'DATA_EXPIRED', item: 'benchmark' }],
+    });
+    expect(await repo.plans.get(draft.id)).toEqual(before);
+  });
+
+  it.each(['PAR-Q+ dương', 'thiếu mốc', 'mốc không hợp lệ'])(
+    'T51: plan active vẫn bị chặn khi %s',
+    async (reason) => {
+      const { cookie, userId, worker, repo, benchmark } = await ownerWithBenchmarkExpiringToday();
+      const plan = await activePlan(cookie);
+      const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+      const before = await repo.plans.get(plan.id);
+      if (reason === 'PAR-Q+ dương') {
+        await repo.planProfile.saveItems(
+          {
+            parQ: {
+              version: '2023',
+              confirmedOn: today,
+              answers: [true, false, false, false, false, false, false],
+            },
+          },
+          'user',
+        );
+      } else if (reason === 'thiếu mốc') {
+        await env.DB.prepare("DELETE FROM profile_items WHERE user_id = ? AND key = 'benchmark'")
+          .bind(userId)
+          .run();
+      } else {
+        await repo.planProfile.saveItems(
+          { benchmark: { ...benchmark, candidate: { ...benchmark.candidate, gpsStable: false } } },
+          'garmin',
+        );
+      }
+      const response = await send(editor, { ...editor.form, title: 'Tên mới' }, { cookie, worker });
+      expect(response.status).toBe(409);
+      const body = await response.json();
+      if (reason === 'PAR-Q+ dương') {
+        expect(body).toMatchObject({ error: { code: 'plan_par_q_positive' } });
+      } else {
+        const rule = PlanErrorDetailsSchema.parse(body).check?.results[0];
+        expect(rule).toMatchObject({
+          status: 'fail',
+          violations: [{ reason: 'DATA_MISSING', item: 'benchmark' }],
+        });
+        expect(rule?.benchmarkAgeWaiverDays).toBeUndefined();
+      }
+      expect(await repo.plans.get(plan.id)).toEqual(before);
+    },
+  );
+
   it('xem trước không ghi; lưu tính lại lịch, giữ ID bài và đọc lại được', async () => {
     const { cookie, repo } = await owner();
     const plan = await activePlan(cookie);

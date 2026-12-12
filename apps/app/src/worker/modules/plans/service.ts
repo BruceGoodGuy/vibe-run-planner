@@ -28,7 +28,9 @@ import {
   type WorkoutEditor,
 } from '@run-planner/contracts';
 import {
+  BENCHMARK_RULES,
   buildImportedPlan,
+  daysBetween,
   deriveWorkoutCriteria,
   generateCrazyPlan,
   generateStandardPlan,
@@ -555,7 +557,11 @@ export function createPlansService(
     const generated = generate({ ...restored, edits });
     if (!generated.ok) return generated;
     const next = generated.value;
-    const check = validatePlan(next, readiness);
+    const check = validatePlan(
+      next,
+      readiness,
+      status === 'active' ? 'active_workout_edit' : 'plan_review',
+    );
     const snapshot = storageSnapshot(next);
     const profileRevision = await hashPlanJson(profile.verificationInputs);
     const data = StoredPlanDataSchema.parse({
@@ -595,19 +601,25 @@ export function createPlansService(
       const now = today();
       const opened = await openWorkout(id, workoutId, now);
       if (!opened.ok) return opened;
-      const { stored, item, workout, restored } = opened.value;
+      const { stored, status, item, workout, restored } = opened.value;
       const form = WorkoutEditSchema.safeParse({
         ...currentInstruction(restored, item.seq, workout),
         date: workout.date,
       });
       if (!form.success) return err({ code: 'corrupt_row' });
       const { plan, snapshot } = restored;
+      const maxAgeDays = BENCHMARK_RULES.maxAgeDays;
+      const expiredSnapshotBenchmark =
+        status === 'active' &&
+        snapshot.benchmark !== null &&
+        daysBetween(snapshot.benchmark.date, now) > maxAgeDays;
       return ok({
         plan: detail(stored, now),
         workoutId,
         form: form.data,
         stepsEditable: plan.status === 'standard' || plan.status === 'crazy',
         dates: workoutEditDates(plan, snapshot, workout.date, now),
+        ...(expiredSnapshotBenchmark ? { expiredSnapshotBenchmarkAgeDays: maxAgeDays } : {}),
       });
     },
 
