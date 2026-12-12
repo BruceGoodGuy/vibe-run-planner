@@ -23,9 +23,9 @@ Khung điều hướng mới và các màn tài khoản theo Figma.
 - Kết nối Garmin, intervals.icu, AI (T29).
 
 ## Tiêu chí nghiệm thu
-- [ ] Mọi luồng đăng nhập và khôi phục hiện có vẫn chạy.
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Mọi luồng đăng nhập và khôi phục hiện có vẫn chạy.
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - E2E đăng nhập, khôi phục, thu hồi phiên ở hai profile.
