@@ -1,9 +1,13 @@
 import {
   CrazyPlanSnapshotSchema,
+  EditedPlanSnapshotSchema,
   ImportedPlanSnapshotSchema,
   LocalDateSchema,
+  PLAN_IMPORT_DAYS,
   PlanPreparationSnapshotSchema,
   PlanPreviewSchema,
+  StoredPlanDataSchema,
+  WorkoutEditSchema,
   err,
   ok,
   type ActivePlanRef,
@@ -20,14 +24,21 @@ import {
   type Result,
   type SavePlanRequest,
   type StoredPlanData,
+  type WorkoutEdit,
+  type WorkoutEditor,
 } from '@run-planner/contracts';
 import {
   buildImportedPlan,
   generateCrazyPlan,
   generateStandardPlan,
   importedPlanWarnings,
+  planRevision,
   validatePlan,
+  workoutEditDates,
+  workoutInstruction,
+  workoutSeqs,
   type PlanUnderCheck,
+  type WorkoutEditError,
 } from '@run-planner/domain';
 import {
   canonicalJson,
@@ -38,7 +49,7 @@ import {
   standardPlanTooFar,
 } from '../engine';
 import type { ProfileService } from '../profile';
-import { importMessages } from './import-body';
+import { editMessages, importMessages } from './import-body';
 import type { PlanRepo, StoredPlan, WorkoutWrite } from './ports';
 
 type Profile = Awaited<ReturnType<ProfileService['inspect']>>;
@@ -54,6 +65,12 @@ type PlanError = {
     | 'plan_conflict'
     | 'plan_blocked'
     | 'invalid_import'
+    | 'invalid_edit'
+    | 'plan_archived'
+    | 'plan_par_q_positive'
+    | 'workout_not_found'
+    | 'workout_past'
+    | 'workout_locked'
     | 'stale_revision';
   requiredItems?: readonly ProfileRequiredItem[];
   check?: PlanCheck;
@@ -75,16 +92,21 @@ const workoutTitles: Record<PlanWorkout['purpose'], string> = {
   benchmark_test: 'Test lấy mốc',
 };
 
-function projectWorkouts(plan: PlanPreview['plan']): WorkoutWrite[] {
+function workoutTitle(workout: PlanWorkout) {
+  return workout.title ?? workoutTitles[workout.purpose];
+}
+
+function projectWorkouts(
+  plan: PlanPreview['plan'],
+  edits?: PlanUnderCheck['edits'],
+): WorkoutWrite[] {
+  const seqs = workoutSeqs(plan, edits);
   const workouts: PlanWorkout[] = plan.weeks.flatMap(({ workouts }) => workouts);
   return workouts.map((workout, index) => ({
-    seq: index + 1,
+    seq: seqs[index]!,
     localDate: workout.date,
     type: workout.purpose,
-    title:
-      'title' in workout && typeof workout.title === 'string'
-        ? workout.title
-        : workoutTitles[workout.purpose],
+    title: workoutTitle(workout),
     structure: canonicalJson(workout.segments),
     plannedDistanceM: workout.distanceM,
     plannedDurationS: workout.durationS,
@@ -92,19 +114,33 @@ function projectWorkouts(plan: PlanPreview['plan']): WorkoutWrite[] {
   }));
 }
 
-function sameWorkouts(plan: PlanPreview['plan'], projection: string) {
-  const expected = projectWorkouts(plan).map((row) => [
-    row.seq,
-    row.localDate,
-    row.type,
-    row.title,
-    row.structure,
-    row.plannedDistanceM,
-    row.plannedDurationS,
-    row.trace,
-  ]);
+function projectionRows(items: readonly WorkoutWrite[]) {
+  return [...items]
+    .sort((a, b) => a.seq - b.seq)
+    .map((row) => [
+      row.seq,
+      row.localDate,
+      row.type,
+      row.title,
+      row.structure,
+      row.plannedDistanceM,
+      row.plannedDurationS,
+      row.trace,
+    ]);
+}
+
+/** Snapshot, hash và các bài đã lưu còn khớp với nội dung V13 sẽ phát lại. */
+async function isIntact(stored: StoredPlan, restored: PlanUnderCheck) {
+  const snapshot = storageSnapshot(restored);
   // SQLite sinh mảng này từ các cột sẽ dùng để hiển thị và đồng bộ bài.
-  return canonicalJson(JSON.parse(projection) as unknown) === canonicalJson(expected);
+  return (
+    canonicalJson(snapshot) === stored.row.inputsSnapshot &&
+    (await hashPlanJson(snapshot)) === stored.row.inputsHash &&
+    (restored.kind !== 'import' ||
+      canonicalJson(restored.document) === canonicalJson(stored.data.request)) &&
+    canonicalJson(JSON.parse(stored.projection) as unknown) ===
+      canonicalJson(projectionRows(projectWorkouts(stored.data.plan, restored.edits)))
+  );
 }
 
 function unavailable(profile: Profile): PlanError {
@@ -147,6 +183,13 @@ type EngineInput =
   | Omit<Extract<PlanUnderCheck, { kind: 'import' }>, 'plan'>;
 
 function storageSnapshot(input: EngineInput) {
+  const base = baseSnapshot(input);
+  return input.edits?.length
+    ? { format: 'runplanner.plan-edit-snapshot/v1', base, edits: input.edits }
+    : base;
+}
+
+function baseSnapshot(input: EngineInput) {
   return input.kind === 'import'
     ? {
         format: 'runplanner.plan-import-snapshot/v1',
@@ -156,10 +199,30 @@ function storageSnapshot(input: EngineInput) {
     : input.snapshot;
 }
 
+/** Bọc lỗi sửa bài để phân biệt với lỗi sinh lịch. */
+function revision({ snapshot, edits }: EngineInput) {
+  const revise = planRevision(snapshot, edits);
+  return (
+    revise &&
+    ((draft: Parameters<typeof revise>[0]) => {
+      const revised = revise(draft);
+      return revised.ok ? revised : err({ code: 'EDIT_REJECTED' as const, cause: revised.error });
+    })
+  );
+}
+
+function editError({ code, path }: WorkoutEditError): Result<never, PlanError> {
+  if (code === 'EDIT_WORKOUT_LOCKED') return err({ code: 'workout_locked' });
+  const message = { ...importMessages, ...editMessages }[code];
+  return err({ code: 'invalid_edit', issues: [{ path: [...path], message }] });
+}
+
 function generate(input: EngineInput): Result<PlanUnderCheck, PlanError> {
+  const revise = revision(input);
   if (input.kind === 'import') {
-    const generated = buildImportedPlan(input.snapshot, input.document);
+    const generated = buildImportedPlan(input.snapshot, input.document, revise);
     if (generated.ok) return ok({ ...input, plan: generated.value });
+    if (generated.error.code === 'EDIT_REJECTED') return editError(generated.error.cause);
     const { code, path, suggestion, minimumWeeks } = generated.error;
     const issues = [{ path: [...path], message: importMessages[code] }];
     return err({
@@ -175,8 +238,9 @@ function generate(input: EngineInput): Result<PlanUnderCheck, PlanError> {
     });
   }
   if (input.kind === 'crazy') {
-    const generated = generateCrazyPlan(input.snapshot);
+    const generated = generateCrazyPlan(input.snapshot, revise);
     if (generated.ok) return ok({ ...input, plan: generated.value });
+    if (generated.error.code === 'EDIT_REJECTED') return editError(generated.error.cause);
     return err({
       code: 'plan_generation_failed',
       reason: generated.error.code,
@@ -189,8 +253,9 @@ function generate(input: EngineInput): Result<PlanUnderCheck, PlanError> {
       reason: 'STANDARD_PLAN_TOO_FAR',
       maximumDays: MAX_STANDARD_PLAN_DAYS,
     });
-  const generated = generateStandardPlan(input.snapshot);
+  const generated = generateStandardPlan(input.snapshot, revise);
   if (generated.ok) return ok({ ...input, plan: generated.value });
+  if (generated.error.code === 'EDIT_REJECTED') return editError(generated.error.cause);
   return err({
     code: 'plan_generation_failed',
     reason: generated.error.code,
@@ -226,7 +291,23 @@ async function prepare(profile: Profile, request: PlanSource) {
 }
 
 function restore(stored: StoredPlan): Result<PlanUnderCheck, 'corrupt_row'> {
-  const { inputsSnapshot } = stored.row;
+  let inputsSnapshot: unknown;
+  try {
+    inputsSnapshot = JSON.parse(stored.row.inputsSnapshot);
+  } catch {
+    return err('corrupt_row');
+  }
+  const edited = EditedPlanSnapshotSchema.safeParse(inputsSnapshot);
+  const restored = restoreBase(stored, edited.success ? edited.data.base : inputsSnapshot);
+  return restored.ok && edited.success
+    ? ok({ ...restored.value, edits: edited.data.edits })
+    : restored;
+}
+
+function restoreBase(
+  stored: StoredPlan,
+  inputsSnapshot: unknown,
+): Result<PlanUnderCheck, 'corrupt_row'> {
   if (stored.data.kind === 'import') {
     const parsed = parseSnapshot(ImportedPlanSnapshotSchema, inputsSnapshot);
     return parsed
@@ -248,14 +329,24 @@ function restore(stored: StoredPlan): Result<PlanUnderCheck, 'corrupt_row'> {
 
 function parseSnapshot<T>(
   schema: { safeParse: (raw: unknown) => { success: true; data: T } | { success: false } },
-  raw: string,
+  raw: unknown,
 ): T | null {
-  try {
-    const parsed = schema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
+  const parsed = schema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Bản nháp phải dựa trên đúng hồ sơ hiện tại. Phần đã sửa không ảnh hưởng phép so này. */
+async function hasCurrentInputs(stored: StoredPlan, restored: PlanUnderCheck, profile: Profile) {
+  const { data } = stored;
+  const current = snapshotFor(
+    profile,
+    data.kind === 'import' ? { kind: 'import', document: data.request } : data.request,
+  );
+  return (
+    current.ok &&
+    canonicalJson(baseSnapshot(current.value)) === canonicalJson(baseSnapshot(restored)) &&
+    (await hashPlanJson(profile.verificationInputs)) === data.profileRevision
+  );
 }
 
 function markProjectionMismatch(check: PlanCheck): PlanCheck {
@@ -282,6 +373,32 @@ function markProjectionMismatch(check: PlanCheck): PlanCheck {
   };
 }
 
+function expectedContent({ row, projection }: StoredPlan) {
+  return {
+    id: row.id,
+    inputsHash: row.inputsHash,
+    snapshot: row.inputsSnapshot,
+    stored: row.validation,
+    projection,
+  };
+}
+
+/** Chỉ dẫn hiện tại của một bài: bản đã sửa, bản import, hoặc đọc ngược từ bài engine xếp. */
+function currentInstruction(restored: PlanUnderCheck, seq: number, workout: PlanWorkout) {
+  const edit = restored.edits?.find((run) => run.seq === seq);
+  if (edit) return { title: edit.title, kind: edit.kind, steps: edit.steps };
+  if (restored.kind === 'import') {
+    const { date } = workout;
+    const week = restored.plan.weeks.findIndex(
+      ({ startDate, endDate }) => date >= startDate && date <= endDate,
+    );
+    const day = PLAN_IMPORT_DAYS[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7];
+    const run = restored.document.weeks[week]?.workouts.find((item) => item.day === day);
+    if (run) return { title: run.title, kind: run.kind, steps: run.steps };
+  }
+  return { title: workoutTitle(workout), ...workoutInstruction(workout) };
+}
+
 function ref(active: StoredPlan['active']) {
   return active && { id: active.id, revision: active.revision, name: active.name };
 }
@@ -292,8 +409,8 @@ function detail(stored: StoredPlan, today: LocalDate): PlanDetail {
     data.kind === 'import'
       ? { kind: data.kind, request: data.request, plan: data.plan, warnings: data.warnings }
       : data.kind === 'crazy'
-        ? { kind: data.kind, request: data.request, plan: data.plan }
-        : { kind: data.kind, request: data.request, plan: data.plan };
+        ? { kind: data.kind, request: data.request, plan: data.plan, warnings: data.warnings }
+        : { kind: data.kind, request: data.request, plan: data.plan, warnings: data.warnings };
   return {
     ...preview,
     startDate: data.startDate,
@@ -303,6 +420,7 @@ function detail(stored: StoredPlan, today: LocalDate): PlanDetail {
     status: stored.row.status,
     active: ref(stored.active),
     today,
+    workouts: stored.items.map(({ id, date }) => ({ id, date: LocalDateSchema.parse(date) })),
   };
 }
 
@@ -376,8 +494,170 @@ export function createPlansService(
     return result;
   }
 
+  /** Plan, bài và đầu vào của một lượt sửa. Bài đã qua ngày, bài test và plan lưu trữ bị khoá. */
+  async function openWorkout(id: string, workoutId: string, now: LocalDate) {
+    const found = await repo.get(id);
+    if (!found.ok) return err<PlanError>({ code: found.error });
+    const stored = found.value;
+    const item = stored.items.find((run) => run.id === workoutId);
+    if (!item) return err<PlanError>({ code: 'workout_not_found' });
+    if (stored.row.status === 'archived') return err<PlanError>({ code: 'plan_archived' });
+    if (item.date < now) return err<PlanError>({ code: 'workout_past' });
+    const restored = restore(stored);
+    const workout = stored.data.plan.weeks
+      .flatMap(({ workouts }): PlanWorkout[] => workouts)
+      .find(({ date }) => date === item.date);
+    if (!restored.ok || !workout) return err<PlanError>({ code: 'corrupt_row' });
+    if (workout.purpose === 'benchmark_test') return err<PlanError>({ code: 'workout_locked' });
+    return ok({ stored, status: stored.row.status, item, workout, restored: restored.value });
+  }
+
+  /**
+   * Tính lại plan với một bài đã sửa. Mốc lịch sử của snapshot giữ nguyên, V01 và PAR-Q dùng hồ
+   * sơ hiện tại. Bản nháp còn phải khớp hồ sơ như khi kích hoạt.
+   */
+  async function reviseWorkout(
+    id: string,
+    workoutId: string,
+    revision: string,
+    form: WorkoutEdit,
+    attemptId?: string,
+  ) {
+    const opened = await openWorkout(id, workoutId, today());
+    if (!opened.ok) return opened;
+    const { stored, status, item, restored } = opened.value;
+    if (stored.data.revision !== revision) return err<PlanError>({ code: 'stale_revision' });
+
+    const attempt = attemptId ?? stored.data.attemptId;
+    const profile = await inspect(attempt, undefined, 'guarded');
+    const { today: checkedOn, sourceRevision } = profile;
+    if (sourceRevision === undefined) return err<PlanError>({ code: 'corrupt_row' });
+    if (item.date < checkedOn) return err<PlanError>({ code: 'workout_past' });
+    if (form.date < checkedOn) return editError({ code: 'EDIT_DATE_UNAVAILABLE', path: ['date'] });
+    if (profile.readiness.advisory === 'CONSULT_DOCTOR' && !restored.snapshot.parQPositive)
+      return err<PlanError>({ code: 'plan_par_q_positive' });
+
+    const readiness = { requiredItems: profile.readiness.requiredItems };
+    // Lịch đang lưu phải còn phát lại được, để engine mới không âm thầm đổi các bài khác.
+    let before = validatePlan(restored, readiness);
+    if (!(await isIntact(stored, restored))) before = markProjectionMismatch(before);
+    if (before.results.some((rule) => rule.code === 'V13' && rule.status === 'fail'))
+      return err<PlanError>({ code: 'plan_blocked', check: before });
+    if (status === 'draft' && !(await hasCurrentInputs(stored, restored, profile)))
+      return err<PlanError>({ ...unavailable(profile), code: 'plan_inputs_changed' });
+
+    const edits = [
+      ...(restored.edits ?? []).filter(({ seq }) => seq !== item.seq),
+      { ...form, seq: item.seq },
+    ].sort((a, b) => a.seq - b.seq);
+    const generated = generate({ ...restored, edits });
+    if (!generated.ok) return generated;
+    const next = generated.value;
+    const check = validatePlan(next, readiness);
+    const snapshot = storageSnapshot(next);
+    const profileRevision = await hashPlanJson(profile.verificationInputs);
+    const data = StoredPlanDataSchema.parse({
+      ...stored.data,
+      plan: next.plan,
+      check,
+      warnings: importedPlanWarnings(next.plan, next.snapshot),
+      attemptId: attempt,
+      profileRevision,
+      revision: await planReviewRevision(snapshot, next.plan, check, profileRevision),
+    });
+    const updated: StoredPlan = {
+      ...stored,
+      data,
+      active:
+        stored.active?.id === id ? { ...stored.active, revision: data.revision } : stored.active,
+      items: stored.items
+        .map((run) => (run.id === workoutId ? { ...run, date: form.date } : run))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    };
+    return ok({
+      stored,
+      restored,
+      status,
+      updated,
+      next,
+      snapshot,
+      sourceRevision,
+      checkedOn,
+      profile,
+    });
+  }
+
   return {
     get,
+    async workoutEditor(id: string, workoutId: string): Promise<Result<WorkoutEditor, PlanError>> {
+      const now = today();
+      const opened = await openWorkout(id, workoutId, now);
+      if (!opened.ok) return opened;
+      const { stored, item, workout, restored } = opened.value;
+      const form = WorkoutEditSchema.safeParse({
+        ...currentInstruction(restored, item.seq, workout),
+        date: workout.date,
+      });
+      if (!form.success) return err({ code: 'corrupt_row' });
+      const { plan, snapshot } = restored;
+      return ok({
+        plan: detail(stored, now),
+        workoutId,
+        form: form.data,
+        stepsEditable: plan.status === 'standard' || plan.status === 'crazy',
+        dates: workoutEditDates(plan, snapshot, workout.date, now),
+      });
+    },
+
+    async previewWorkout(...args: Parameters<typeof reviseWorkout>) {
+      const revised = await reviseWorkout(...args);
+      return revised.ok ? ok(detail(revised.value.updated, revised.value.checkedOn)) : revised;
+    },
+
+    async saveWorkout(
+      ...args: Parameters<typeof reviseWorkout>
+    ): Promise<Result<PlanDetail, PlanError>> {
+      const revised = await reviseWorkout(...args);
+      if (!revised.ok) return revised;
+      const {
+        stored,
+        restored,
+        status,
+        updated,
+        next,
+        snapshot,
+        sourceRevision,
+        checkedOn,
+        profile,
+      } = revised.value;
+      const { data } = updated;
+      if (!data.check.approvable)
+        return err({ ...unavailable(profile), code: 'plan_blocked', check: data.check });
+      const before = new Map(
+        projectWorkouts(stored.data.plan, restored.edits).map((run) => [
+          run.seq,
+          canonicalJson(run),
+        ]),
+      );
+      const saved = await repo.update({
+        expected: { ...expectedContent(stored), status, sourceRevision, checkedOn },
+        row: {
+          inputsSnapshot: canonicalJson(snapshot),
+          inputsHash: await hashPlanJson(snapshot),
+          validation: canonicalJson(data),
+        },
+        items: projectWorkouts(data.plan, next.edits).filter(
+          (run) => before.get(run.seq) !== canonicalJson(run),
+        ),
+      });
+      if (saved) return ok(detail(updated, checkedOn));
+      const current = await repo.get(stored.row.id);
+      if (current.ok && current.value.data.revision !== stored.data.revision)
+        return err({ code: 'stale_revision' });
+      const changed = (await repo.sourceRevision(checkedOn)) !== sourceRevision;
+      return err({ code: changed ? 'plan_inputs_changed' : 'plan_conflict' });
+    },
+
     async list(cursor?: string): Promise<Result<PlansList, PlanError>> {
       const list = await repo.list(cursor);
       return list.ok ? list : err({ code: list.error });
@@ -423,38 +703,16 @@ export function createPlansService(
       if (!restored.ok) return err({ code: restored.error });
       // V13 tái sinh lịch từ snapshot và so với lịch đã lưu. V01 dùng dữ liệu vừa đọc.
       let check = validatePlan(restored.value, { requiredItems: profile.readiness.requiredItems });
-      const snapshot = storageSnapshot(restored.value);
-      if (
-        canonicalJson(snapshot) !== stored.row.inputsSnapshot ||
-        (await hashPlanJson(snapshot)) !== stored.row.inputsHash ||
-        (restored.value.kind === 'import' &&
-          canonicalJson(restored.value.document) !== canonicalJson(stored.data.request)) ||
-        !sameWorkouts(stored.data.plan, stored.projection)
-      )
-        check = markProjectionMismatch(check);
+      if (!(await isIntact(stored, restored.value))) check = markProjectionMismatch(check);
       if (!check.approvable) return err({ ...unavailable(profile), code: 'plan_blocked', check });
-      const current = snapshotFor(
-        profile,
-        stored.data.kind === 'import'
-          ? { kind: 'import', document: stored.data.request }
-          : stored.data.request,
-      );
-      if (
-        !current.ok ||
-        canonicalJson(storageSnapshot(current.value)) !== stored.row.inputsSnapshot ||
-        (await hashPlanJson(profile.verificationInputs)) !== stored.data.profileRevision
-      )
+      if (!(await hasCurrentInputs(stored, restored.value, profile)))
         return err({ code: 'plan_inputs_changed', check });
 
       const activated = await repo.activate({
-        id,
+        ...expectedContent(stored),
         expectedActive,
         sourceRevision,
         checkedOn,
-        inputsHash: stored.row.inputsHash,
-        snapshot: stored.row.inputsSnapshot,
-        stored: stored.row.validation,
-        projection: stored.projection,
       });
       if (!activated) {
         const changed = (await repo.sourceRevision(checkedOn)) !== sourceRevision;

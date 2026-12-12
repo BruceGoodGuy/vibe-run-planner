@@ -30,8 +30,8 @@ const repeat = z.strictObject({
     .min(1)
     .max(PLAN_IMPORT_LIMITS.nodes - 1),
 });
-const workout = z.strictObject({
-  day: z.enum(PLAN_IMPORT_DAYS),
+/** Tên, loại và các bước của một bài. Dùng chung cho import và sửa bài. */
+export const PlanInstructionSchema = z.strictObject({
   kind: z.enum(['easy', 'recovery', 'long', 'tempo', 'interval', 'race_specific']),
   title: PlanImportTextSchema,
   steps: z
@@ -39,6 +39,27 @@ const workout = z.strictObject({
     .min(1)
     .max(PLAN_IMPORT_LIMITS.nodes),
 });
+const workout = z.strictObject({
+  day: z.enum(PLAN_IMPORT_DAYS),
+  ...PlanInstructionSchema.shape,
+});
+
+/** Trần số nút (cả khối và bước con) và số bước sau khi bung lặp của một bài. */
+export function checkPlanSteps(steps: PlanInstruction['steps']) {
+  let nodes = 0;
+  let expanded = 0;
+  for (const node of steps) {
+    nodes += 'repeat' in node ? 1 + node.steps.length : 1;
+    expanded += 'repeat' in node ? node.repeat * node.steps.length : 1;
+  }
+  const issue =
+    nodes > PLAN_IMPORT_LIMITS.nodes
+      ? ('too_many_nodes' as const)
+      : expanded > PLAN_IMPORT_LIMITS.workoutSteps
+        ? ('too_many_workout_steps' as const)
+        : null;
+  return { expanded, issue };
+}
 
 export const PlanImportV1Schema = z
   .strictObject({
@@ -72,19 +93,8 @@ export const PlanImportV1Schema = z
           ctx.addIssue({ code: 'custom', path: [...path, 'day'], message: 'duplicate_day' });
         }
         days.add(run.day);
-        let nodes = 0;
-        let expanded = 0;
-        for (const node of run.steps) {
-          nodes += 'repeat' in node ? 1 + node.steps.length : 1;
-          expanded += 'repeat' in node ? node.repeat * node.steps.length : 1;
-        }
-        if (nodes > PLAN_IMPORT_LIMITS.nodes || expanded > PLAN_IMPORT_LIMITS.workoutSteps) {
-          ctx.addIssue({
-            code: 'custom',
-            path: [...path, 'steps'],
-            message: nodes > PLAN_IMPORT_LIMITS.nodes ? 'too_many_nodes' : 'too_many_workout_steps',
-          });
-        }
+        const { expanded, issue } = checkPlanSteps(run.steps);
+        if (issue) ctx.addIssue({ code: 'custom', path: [...path, 'steps'], message: issue });
         totalSteps += expanded;
       }
     }
@@ -96,6 +106,20 @@ export const PlanImportV1Schema = z
 export type PlanImportV1 = z.infer<typeof PlanImportV1Schema>;
 export type PlanImportWorkout = PlanImportV1['weeks'][number]['workouts'][number];
 export type PlanImportStep = z.infer<typeof step>;
+export type PlanInstruction = z.infer<typeof PlanInstructionSchema>;
+
+/** Vùng tập được dùng trong từng loại bài. */
+export const PLAN_WORKOUT_ZONES: Record<
+  PlanInstruction['kind'],
+  readonly PlanImportStep['zone'][]
+> = {
+  easy: ['E', 'R'],
+  recovery: ['E'],
+  long: ['E', 'M', 'HM'],
+  tempo: ['E', 'T'],
+  interval: ['E', 'I'],
+  race_specific: ['E', 'M', 'HM'],
+};
 export type PlanImportIssue = z.infer<typeof PlanImportIssueSchema>;
 
 export const PlanImportIssueSchema = z.strictObject({

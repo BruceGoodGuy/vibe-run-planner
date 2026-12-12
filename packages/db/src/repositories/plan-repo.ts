@@ -7,7 +7,7 @@ import {
   type ActivePlanRef,
   type PlanSummary,
 } from '@run-planner/contracts';
-import { and, desc, eq, exists, lt, ne, notExists, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, lt, ne, notExists, or, sql } from 'drizzle-orm';
 import { chunkRows, isUniqueViolation, parseJson, type Db, type RepoDeps } from '../client';
 import { plans, workouts } from '../schema';
 import { planSourceRevision } from './plan-source-revision';
@@ -36,7 +36,8 @@ type DraftWrite = Pick<
   | 'validation'
 >;
 
-type Activation = {
+/** Nội dung và nguồn dữ liệu đã kiểm. Câu ghi chỉ chạy khi D1 còn đúng như vậy. */
+type Expected = {
   readonly id: string;
   readonly inputsHash: string;
   readonly snapshot: string;
@@ -44,7 +45,13 @@ type Activation = {
   readonly projection: string;
   readonly sourceRevision: string;
   readonly checkedOn: string;
-  readonly expectedActive: ActivePlanRef | null;
+};
+type Activation = Expected & { readonly expectedActive: ActivePlanRef | null };
+type Update = {
+  readonly expected: Expected & { readonly status: 'draft' | 'active' };
+  readonly row: Pick<DraftWrite, 'inputsSnapshot' | 'inputsHash' | 'validation'>;
+  /** Chỉ các bài có nội dung đổi, tìm theo `seq`. */
+  readonly items: readonly WorkoutWrite[];
 };
 
 const jsonField = (path: string) =>
@@ -73,6 +80,17 @@ function workoutProjection(userId: string, planId: string) {
 export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
   const owned = eq(plans.userId, userId);
   const active = and(owned, eq(plans.status, 'active'));
+  const unchanged = (expected: Expected, status: 'draft' | 'active') =>
+    and(
+      owned,
+      eq(plans.id, expected.id),
+      eq(plans.status, status),
+      eq(plans.inputsHash, expected.inputsHash),
+      eq(plans.inputsSnapshot, expected.snapshot),
+      eq(plans.validation, expected.stored),
+      sql`${workoutProjection(userId, expected.id)} = ${expected.projection}`,
+      sql`${planSourceRevision(userId, expected.checkedOn)} = ${expected.sourceRevision}`,
+    );
   const activeSummary = () => db.select(summary).from(plans).where(active).limit(1);
 
   return {
@@ -124,13 +142,18 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
     },
 
     async get(id: string) {
-      const [matches, activeRows] = await db.batch([
+      const [matches, activeRows, items] = await db.batch([
         db
           .select({ row: plans, projection: workoutProjection(userId, id) })
           .from(plans)
           .where(and(owned, eq(plans.id, id)))
           .limit(1),
         activeSummary(),
+        db
+          .select({ id: workouts.id, seq: workouts.seq, date: workouts.localDate })
+          .from(workouts)
+          .where(and(eq(workouts.userId, userId), eq(workouts.planId, id)))
+          .orderBy(asc(workouts.localDate), asc(workouts.seq)),
       ]);
       const match = matches[0];
       if (!match) return err('not_found' as const);
@@ -146,7 +169,7 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
         (current && !current.success)
       )
         return err('corrupt_row' as const);
-      return ok({ row, data: data.value, active: current?.data ?? null, projection });
+      return ok({ row, data: data.value, active: current?.data ?? null, projection, items });
     },
 
     async save(
@@ -212,16 +235,44 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
       }
     },
 
+    /** Lưu lịch đã sửa. ID, trạng thái và liên kết ngoài của từng bài giữ nguyên. */
+    async update({ expected, row, items }: Update) {
+      const parent = db
+        .update(plans)
+        .set(row)
+        .where(unchanged(expected, expected.status))
+        .returning({ id: plans.id });
+      const values = JSON.stringify(items);
+      const field = (name: keyof WorkoutWrite) =>
+        sql`(select value ->> ${'$.' + name} from json_each(${values})
+          where value ->> '$.seq' = ${workouts.seq})`;
+      // Như `save`: câu sau chỉ ghi khi câu đầu của chính batch này đã đổi đúng plan.
+      const children = db
+        .update(workouts)
+        .set({
+          localDate: field('localDate'),
+          type: field('type'),
+          title: field('title'),
+          structure: field('structure'),
+          trace: field('trace'),
+          plannedDistanceM: field('plannedDistanceM'),
+          plannedDurationS: field('plannedDurationS'),
+        })
+        .where(
+          and(
+            eq(workouts.userId, userId),
+            eq(workouts.planId, expected.id),
+            sql`${workouts.seq} in (select value ->> '$.seq' from json_each(${values}))`,
+            sql`changes() = 1`,
+          ),
+        );
+      const [updated] = await db.batch([parent, children]);
+      return updated.length === 1;
+    },
+
     async activate(input: Activation) {
       const target = and(owned, eq(plans.id, input.id), eq(plans.status, 'draft'));
-      const ready = and(
-        target,
-        eq(plans.inputsHash, input.inputsHash),
-        eq(plans.inputsSnapshot, input.snapshot),
-        eq(plans.validation, input.stored),
-        sql`${workoutProjection(userId, input.id)} = ${input.projection}`,
-        sql`${planSourceRevision(userId, input.checkedOn)} = ${input.sourceRevision}`,
-      );
+      const ready = unchanged(input, 'draft');
       const current = db.select({ id: plans.id }).from(plans).where(active);
       const apply = (condition: typeof ready) =>
         db

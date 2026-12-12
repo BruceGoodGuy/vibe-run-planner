@@ -7,7 +7,7 @@ import {
   type PlanImportIssue,
   type Result,
 } from '@run-planner/contracts';
-import type { ImportError } from '@run-planner/domain';
+import type { ImportError, WorkoutEditError } from '@run-planner/domain';
 
 const unsupported = 'Có trường không được hỗ trợ';
 const schemaMessages = {
@@ -35,6 +35,16 @@ export const importMessages: Record<ImportError['code'], string> = {
   STRIDES_LIMIT: 'Tối đa 4 lượt tăng tốc R, mỗi lượt tối đa 20 giây.',
   STEP_DISTANCE_TOO_SMALL: 'Thời lượng quá ngắn để quy đổi thành một mét.',
   IMPORT_GOAL_UNAVAILABLE: 'Chưa tính được mục tiêu từ mốc và race hiện tại.',
+};
+
+export const editMessages: Record<
+  Exclude<WorkoutEditError['code'], ImportError['code'] | 'EDIT_WORKOUT_LOCKED'>,
+  string
+> = {
+  EDIT_DATE_UNAVAILABLE: 'Chỉ dời được bài trong cùng tuần và cùng giai đoạn, từ hôm nay trở đi.',
+  EDIT_DATE_TAKEN: 'Ngày này đã có bài khác.',
+  EDIT_PACE_UNAVAILABLE: 'Plan chưa có pace từ mốc chạy nên chỉ đổi được tên và ngày.',
+  EDIT_TOO_MANY_STEPS: 'Mỗi plan tối đa 3.000 bước sau khi bung lặp.',
 };
 
 type Issue = NonNullable<

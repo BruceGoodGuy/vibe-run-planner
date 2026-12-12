@@ -177,6 +177,8 @@ const workout = z.strictObject({
     )
     .min(1),
   trace: WorkoutTraceSchema,
+  /** Tên do người dùng đặt: plan import hoặc bài đã sửa. */
+  title: PlanImportTextSchema.optional(),
 });
 const benchmarkPreview = {
   flags: z.array(BenchmarkFlagSchema),
@@ -250,9 +252,4 @@ export const StandardPlanPreviewSchema = CrazyPlanPreviewSchema.omit({
   status: z.enum(['standard', 'benchmark_pending', 'easy_only']),
   benchmarkFlags: z.array(BenchmarkFlagSchema),
   goalUnavailableReason: z.literal('MARATHON_BENCHMARK_DISTANCE').nullable(),
-  weeks: z.array(
-    CrazyPlanPreviewSchema.shape.weeks.element.extend({
-      workouts: z.array(workout.extend({ title: PlanImportTextSchema.optional() })),
-    }),
-  ),
 });

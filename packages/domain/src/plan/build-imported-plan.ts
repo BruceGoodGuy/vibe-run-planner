@@ -3,15 +3,20 @@ import {
   ok,
   PLAN_IMPORT_DAYS,
   type PlanImportV1,
-  type PlanImportStep,
-  type PlanImportWorkout,
+  PLAN_WORKOUT_ZONES,
+  type PlanInstruction,
   type PlanPreparationSnapshot,
   type Result,
 } from '@run-planner/contracts';
 import { checkBenchmarkValidity } from '../benchmark/validity';
 import { addDays, daysBetween } from '../local-date';
 import { hrZones } from '../zones/hr-zones';
-import { benchmarkPaces, finishStandardPlan, type StandardPlan } from './generate-standard-plan';
+import {
+  benchmarkPaces,
+  finishStandardPlan,
+  type ReviseDraft,
+  type StandardPlan,
+} from './generate-standard-plan';
 import {
   distanceRules,
   planCalendar,
@@ -62,18 +67,10 @@ const purpose = {
   interval: 'vo2max',
   race_specific: 'race_specific',
 } as const;
-type Zone = PlanImportStep['zone'];
-const allowed: Record<PlanImportWorkout['kind'], readonly Zone[]> = {
-  easy: ['E', 'R'],
-  recovery: ['E'],
-  long: ['E', 'M', 'HM'],
-  tempo: ['E', 'T'],
-  interval: ['E', 'I'],
-  race_specific: ['E', 'M', 'HM'],
-};
 
-function buildWorkout(
-  run: PlanImportWorkout,
+/** Dựng một bài từ chỉ dẫn. Pace, thời gian hoặc quãng đường còn thiếu do code tính. */
+export function buildWorkout(
+  run: PlanInstruction,
   pace: PaceContext,
   date: WorkoutDraft['date'],
   phase: WorkoutDraft['phase'],
@@ -90,7 +87,7 @@ function buildWorkout(
   let strides = 0;
   for (const { step, at } of steps) {
     const { zone } = step;
-    if (!allowed[run.kind].includes(zone))
+    if (!PLAN_WORKOUT_ZONES[run.kind].includes(zone))
       return err({ code: 'WORKOUT_ZONE_INVALID', path: [...at, 'zone'] });
     const range = paceFor(pace, zone);
     const segment =
@@ -131,10 +128,11 @@ function buildWorkout(
   return ok({ ...draft, hard: isHardWorkout(draft, longRunWeekday) });
 }
 
-export function buildImportedPlan(
+export function buildImportedPlan<E = never>(
   snapshot: PlanPreparationSnapshot,
   document: PlanImportV1,
-): Result<StandardPlan, ImportError> {
+  revise?: ReviseDraft<E>,
+): Result<StandardPlan, ImportError | E> {
   const { today, race, benchmark, availability } = snapshot;
   const days = daysBetween(today, race.date);
   const distance = distanceRules(race.distanceM);
@@ -210,9 +208,12 @@ export function buildImportedPlan(
       qualityWeek: false,
     });
   }
+  const referenceWeekM = taperWeekAverage(normalM, baselineM);
+  const revised = revise?.({ weeks, referenceWeekM, pace: pace.value, crazy: null });
+  if (revised && !revised.ok) return revised;
   const result = finishStandardPlan(snapshot, {
-    weeks,
-    referenceWeekM: taperWeekAverage(normalM, baselineM),
+    weeks: revised?.value.weeks ?? weeks,
+    referenceWeekM: revised?.value.referenceWeekM ?? referenceWeekM,
     taper,
     avgWeeklyKm,
     benchmarkFlags: validity.flags,

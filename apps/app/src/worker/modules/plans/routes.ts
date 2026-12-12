@@ -5,6 +5,7 @@ import {
   PlanIfMatchSchema,
   PlanPreviewRequestSchema,
   SavePlanRequestSchema,
+  WorkoutEditSchema,
   err,
   type Result,
 } from '@run-planner/contracts';
@@ -29,7 +30,16 @@ const errors = {
   plan_conflict: [409, 'Trạng thái plan đã đổi. Hãy tải lại trước khi tiếp tục.'],
   plan_blocked: [409, 'Plan có quy tắc Chặn chưa đạt.'],
   invalid_import: [400, 'Dữ liệu import chưa hợp lệ.'],
-  stale_revision: [412, 'Bản nháp đã đổi. Hãy tải lại trước khi tiếp tục.'],
+  stale_revision: [412, 'Plan đã đổi. Hãy tải lại trước khi tiếp tục.'],
+  invalid_edit: [400, 'Bài tập sau khi sửa chưa hợp lệ.'],
+  plan_archived: [409, 'Plan đã lưu trữ nên không sửa được.'],
+  plan_par_q_positive: [
+    409,
+    'PAR-Q trong hồ sơ cần ý kiến bác sĩ nên chưa sửa được bài. Hãy lập plan chạy nhẹ.',
+  ],
+  workout_not_found: [404, 'Không tìm thấy bài tập.'],
+  workout_past: [409, 'Bài đã qua ngày nên không sửa được.'],
+  workout_locked: [409, 'Bài test do app xếp nên không sửa được.'],
 } as const;
 
 function respond<T extends object>(
@@ -135,6 +145,43 @@ export function plansRoutes(serviceFor: PlansFor) {
       ),
     );
   });
+
+  const workoutIds = (c: Context<AppEnv>) => {
+    const id = PlanIdSchema.safeParse(c.req.param('id'));
+    const workoutId = PlanIdSchema.safeParse(c.req.param('workoutId'));
+    return id.success && workoutId.success ? { id: id.data, workoutId: workoutId.data } : null;
+  };
+
+  routes.get('/:id/workouts/:workoutId', async (c) => {
+    const session = c.get('session');
+    if (!session) return noSession(c);
+    const ids = workoutIds(c);
+    if (!ids) return respond(c, err({ code: 'workout_not_found' }));
+    return respond(c, await serviceFor(c, session.userId).workoutEditor(ids.id, ids.workoutId));
+  });
+
+  async function editWorkout(c: Context<AppEnv>, mode: 'previewWorkout' | 'saveWorkout') {
+    const session = c.get('session');
+    if (!session) return noSession(c);
+    const ids = workoutIds(c);
+    if (!ids) return respond(c, err({ code: 'workout_not_found' }));
+    const attempt = parseProfileAttempt(c);
+    const body = WorkoutEditSchema.safeParse(await c.req.json<unknown>().catch(() => null));
+    const revision = PlanIfMatchSchema.safeParse(c.req.header('If-Match'));
+    if (!attempt.success || !body.success || !revision.success) return invalid(c);
+    return respond(
+      c,
+      await serviceFor(c, session.userId)[mode](
+        ids.id,
+        ids.workoutId,
+        revision.data,
+        body.data,
+        attempt.data,
+      ),
+    );
+  }
+  routes.post('/:id/workouts/:workoutId/preview', limited, (c) => editWorkout(c, 'previewWorkout'));
+  routes.patch('/:id/workouts/:workoutId', limited, (c) => editWorkout(c, 'saveWorkout'));
 
   return routes;
 }
