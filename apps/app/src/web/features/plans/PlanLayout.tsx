@@ -22,7 +22,7 @@ export function PlanLayout({
   context?: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-[1140px] min-w-0 flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-8 tabular-nums min-[900px]:gap-6 min-[900px]:px-10 min-[900px]:pt-8">
+    <main className="mx-auto flex w-full max-w-[1192px] min-w-0 flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-8 tabular-nums min-[900px]:gap-6 min-[900px]:px-10 min-[900px]:pt-8">
       <header>
         {back && (
           <Button href={back.href} onClick={onLink} variant="ghost" className="-ml-4 self-start">
