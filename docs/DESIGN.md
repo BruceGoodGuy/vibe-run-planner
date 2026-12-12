@@ -24,7 +24,12 @@ Mỗi token có hai giá trị, khai báo một chỗ bằng `light-dark()` tron
 | `hero` | Nền thẻ nhấn mạnh | `#111318` | `#E9ECF3` |
 | `on-hero` | Chữ trên `hero` | `#FFFFFF` | `#0B0D12` |
 | `on-hero-2` | Chữ phụ trên `hero` | `#B9BFCA` | `#4B5363` |
-| `lime` | Nhấn: hôm nay, tiến độ, đăng nhập | `#9BE12C` | `#446B0A` |
+| `stage` | Nền màn đăng nhập, luôn tối ở cả hai chế độ | `#111318` | `#0B0D12` |
+| `on-stage` | Chữ trên `stage` | `#FFFFFF` | `#F2F4F8` |
+| `on-stage-2` | Chữ phụ trên `stage` | `#B9BFCA` | `#A8AFBD` |
+| `stage-accent` | Nút và icon trên `stage` | `#9BE12C` | `#9BE12C` |
+| `on-stage-accent` | Chữ trên `stage-accent` | `#2B4A00` | `#2B4A00` |
+| `lime` | Nhấn: hôm nay, tiến độ | `#9BE12C` | `#446B0A` |
 | `lime-soft` | Nền nhãn nhấn | `#EEF8DE` | `#1F2B0C` |
 | `lime-ink` | Chữ trên `lime` và `lime-soft` | `#2B4A00` | `#D3F29E` |
 | `good` | Tốt | `#0F7A42` | `#5FD394` |
