@@ -21,9 +21,9 @@ Mỗi buổi chạy được chấm theo tiêu chí đo được của bài kế
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Ví dụ trên canvas ra đúng 3 Đạt + 1 Gắn cờ
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer` và `science-checker`
+- [x] Ví dụ trên canvas ra đúng 3 Đạt + 1 Gắn cờ
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer` và `science-checker`
 
 ## Test bắt buộc
 - Unit test mỗi loại bài
