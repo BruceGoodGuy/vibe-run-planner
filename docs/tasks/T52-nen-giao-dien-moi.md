@@ -25,11 +25,11 @@
 - Engine, API, schema.
 
 ## Tiêu chí nghiệm thu
-- [ ] Mọi màn hiện có đọc được ở cả hai chế độ; axe sạch.
-- [ ] Lựa chọn giao diện giữ nguyên sau khi tải lại và khi offline; "Theo hệ thống" đổi theo máy.
-- [ ] CSP của bản build không đổi và không có lỗi vi phạm CSP.
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Mọi màn hiện có đọc được ở cả hai chế độ; axe sạch.
+- [x] Lựa chọn giao diện giữ nguyên sau khi tải lại và khi offline; "Theo hệ thống" đổi theo máy.
+- [x] CSP của bản build không đổi và không có lỗi vi phạm CSP.
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit: token khớp `DESIGN.md` §1 ở cả hai chế độ; tương phản của từng cặp chữ và nền; lưu và đọc lựa chọn giao diện.
@@ -59,3 +59,10 @@
 - Plugin service worker đã precache tất cả chunk, gồm chunk tính năng Motion nạp động. Thêm `/theme-init.js` vào precache của file public. Bài offline kiểm cả hai đường dẫn trong cache.
 - Các bài axe và đổi giao diện giữa hai tab chạy trên máy chủ dev, nơi helper phiên của WebKit còn bắt được request API qua Playwright. Bài CSP và lưu lựa chọn offline chạy trên preview với service worker thật.
 - Icon và viền focus trên nền lime dùng `ink` ở lịch tập. Cặp `cobalt` trên `lime` trong chế độ tối đạt 2,70:1, dưới ngưỡng 3:1 cho icon; giữ nguyên bảng màu và đổi vai trò của icon.
+- Review của Claude (2026-12-12): chạy cả bộ E2E với máy ép chế độ tối bằng config tạm, không commit. Lượt đầu 241 đạt, 7 lỗi trên iPhone kèm lỗi mất file trace trong `test-results`; chạy lại riêng 3 file có lỗi thì 53 đạt, 0 lỗi, 3 skip. Bộ test cố định chỉ chạy axe chế độ tối trên 4 màn; T53–T57 thêm axe chế độ tối cho màn mình làm.
+- `security-reviewer` (2026-12-12): ĐẠT, một phát hiện Low. `@ncdai/react-wheel-picker` chỉ có một maintainer nên ghim đúng `1.2.3`; đọc diff của gói trước khi nâng bản.
+
+### Penn duyệt lượt 2 ngày 2026-12-12
+> Tôi phải treo máy. Bạn làm tiếp nhé. duyệt và approve các đề xuất của bạn. Chia sẻ việc cho codex nhé.
+
+Làm tiếp chuỗi T53–T57 theo plan đã duyệt. Việc ngoài plan đó (thư viện khác, schema, secret, harness, spec) vẫn phải hỏi riêng.

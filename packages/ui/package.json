@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@ncdai/react-wheel-picker": "^1.2.3",
+    "@ncdai/react-wheel-picker": "1.2.3",
     "motion": "15.0.1",
     "react-day-picker": "^10.0.2",
     "tailwindcss": "^4.3.5"
