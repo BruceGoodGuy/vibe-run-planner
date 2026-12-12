@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAN_IMPORT_DAYS, PlanImportV1Schema } from './plan-import';
+import { PLAN_IMPORT_DAYS, PlanImportV1Schema, planImportJsonSchema } from './plan-import';
 
 const step = { zone: 'E', distance_m: 5000 };
 const run = { day: 'tue', kind: 'easy', title: '  Chạy nhẹ  ', steps: [step] };
@@ -17,6 +17,15 @@ describe('PlanImportV1Schema', () => {
     const parsed = PlanImportV1Schema.parse(doc);
     expect(parsed.name).toBe('Lịch tập');
     expect(parsed.weeks[0]?.workouts[0]?.title).toBe('Chạy nhẹ');
+  });
+
+  it('xuất JSON Schema từ cùng contract', () => {
+    const schema = planImportJsonSchema();
+    expect(schema).toMatchObject({
+      title: doc.format,
+      additionalProperties: false,
+      properties: { format: { const: doc.format }, weeks: { maxItems: 27 } },
+    });
   });
 
   it.each([

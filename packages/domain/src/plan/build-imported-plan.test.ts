@@ -140,4 +140,14 @@ describe('buildImportedPlan', () => {
       error: { code: 'STRIDES_LIMIT', path: ['weeks', 0, 'workouts', 0, 'steps', 0, 'steps', 0] },
     });
   });
+
+  it('đếm lượt R sau khi bung khối lặp', () => {
+    const document = documentOf();
+    document.weeks[0]!.workouts[0]!.kind = 'easy';
+    document.weeks[0]!.workouts[0]!.steps = [{ repeat: 5, steps: [{ zone: 'R', duration_s: 20 }] }];
+    expect(buildImportedPlan(snapshot, document)).toMatchObject({
+      ok: false,
+      error: { code: 'STRIDES_LIMIT', path: ['weeks', 0, 'workouts', 0, 'steps', 0, 'steps', 0] },
+    });
+  });
 });

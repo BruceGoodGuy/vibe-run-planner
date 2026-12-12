@@ -1,6 +1,7 @@
 import {
   err,
   ok,
+  PLAN_IMPORT_LIMITS,
   PLAN_IMPORT_MAX_BYTES,
   PlanImportV1Schema,
   type PlanImportIssue,
@@ -47,6 +48,32 @@ function valueAt(value: unknown, path: readonly PropertyKey[]): unknown {
   return value;
 }
 
+const arrayBounds = [
+  { key: 'weeks', max: PLAN_IMPORT_LIMITS.weeks },
+  { key: 'workouts', max: PLAN_IMPORT_LIMITS.workouts },
+  { key: 'steps', max: PLAN_IMPORT_LIMITS.nodes },
+  { key: 'steps', max: PLAN_IMPORT_LIMITS.nodes - 1 },
+];
+
+// Chặn mảng quá dài trước khi Zod kiểm từng phần tử và tạo lỗi cho mỗi mục sai.
+function checkArrayBounds(
+  value: unknown,
+  level = 0,
+  path: PlanImportIssue['path'] = [],
+): PlanImportIssue | undefined {
+  const bound = arrayBounds[level];
+  if (!bound) return;
+  const { key, max } = bound;
+  const array = valueAt(value, [key]);
+  if (!Array.isArray(array)) return;
+  const at = [...path, key];
+  if (array.length > max) return { path: at, message: 'Danh sách có quá nhiều mục.' };
+  for (const [i, item] of array.entries()) {
+    const issue = checkArrayBounds(item, level + 1, [...at, i]);
+    if (issue) return issue;
+  }
+}
+
 function explainIssue(
   issue: Issue,
   raw: unknown,
@@ -85,6 +112,8 @@ type BodyError =
 export async function readImportBody(body: ReadableStream<Uint8Array> | null) {
   const raw = await readJson(body);
   if (!raw.ok) return raw;
+  const oversized = checkArrayBounds(raw.value);
+  if (oversized) return err({ code: 'invalid_import' as const, issues: [oversized] });
   const parsed = PlanImportV1Schema.safeParse(raw.value);
   return parsed.success
     ? ok(parsed.data)

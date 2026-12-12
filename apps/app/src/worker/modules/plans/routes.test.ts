@@ -639,15 +639,15 @@ describe('Import JSON qua Worker và D1', () => {
       JSON.stringify(doc).replace('{', '{"__proto__":{"marker":"private-field"},'),
       JSON.stringify(doc).replace('{', '{"constructor":"private-field",'),
       JSON.stringify(doc).replace('"zone"', '"private-field":"private-value","zone"'),
+      JSON.stringify({ ...doc, weeks: Array<number>(100_000).fill(0) }),
     ]) {
       const response = await importRequest(cookie, value);
       expect(response.status).toBe(400);
       const raw = await response.text();
       expect(raw).not.toMatch(/private-field|private-value|__proto__|constructor/);
-      expect(JSON.parse(raw)).toMatchObject({
-        error: { code: 'invalid_import' },
-        issues: expect.any(Array),
-      });
+      const failure: unknown = JSON.parse(raw);
+      expect(failure).toMatchObject({ error: { code: 'invalid_import' } });
+      expect(PlanErrorDetailsSchema.parse(failure).issues?.length).toBeGreaterThan(0);
     }
   });
 

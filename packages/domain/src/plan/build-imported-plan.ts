@@ -205,9 +205,10 @@ export function buildImportedPlan(
     if (!taperWeek && !week.recovery && slots.length) normalM.push(fullWeekDistanceM);
     const short = week.periods[0]?.phase === 'base' || week.partial || workouts.length <= 3;
     const raceSpecific = week.periods[0]?.phase === 'peak' && race.distanceM >= HALF_MARATHON_M;
-    const delivered = workouts.filter(
-      ({ purpose }) => purpose === 'lactate_threshold' || purpose === 'vo2max',
-    ).length;
+    const expectsInterval = !short && !raceSpecific;
+    const delivered =
+      Number(workouts.some(({ purpose }) => purpose === 'lactate_threshold')) +
+      Number(expectsInterval && workouts.some(({ purpose }) => purpose === 'vo2max'));
     const heavyLong = workouts.some(({ purpose, hard }) => purpose === 'long_endurance' && hard);
     const racePacePlaced = workouts.some(
       ({ purpose, segments }) =>
@@ -227,7 +228,7 @@ export function buildImportedPlan(
         meetsQualityWeek(
           delivered,
           heavyLong,
-          short || raceSpecific ? 1 : 2,
+          expectsInterval ? 2 : 1,
           raceSpecific && !short,
           racePacePlaced,
         ),

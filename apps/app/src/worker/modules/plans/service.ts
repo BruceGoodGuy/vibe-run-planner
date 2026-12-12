@@ -283,14 +283,18 @@ function ref(active: StoredPlan['active']) {
 }
 
 function detail(stored: StoredPlan, today: LocalDate): PlanDetail {
-  const {
-    format: _format,
-    attemptId: _attemptId,
-    profileRevision: _profileRevision,
-    ...preview
-  } = stored.data;
+  const { data } = stored;
+  const preview =
+    data.kind === 'import'
+      ? { kind: data.kind, request: data.request, plan: data.plan }
+      : data.kind === 'crazy'
+        ? { kind: data.kind, request: data.request, plan: data.plan }
+        : { kind: data.kind, request: data.request, plan: data.plan };
   return {
     ...preview,
+    startDate: data.startDate,
+    revision: data.revision,
+    check: data.check,
     id: stored.row.id,
     status: stored.row.status,
     active: ref(stored.active),

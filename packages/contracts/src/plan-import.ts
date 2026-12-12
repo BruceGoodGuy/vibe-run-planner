@@ -3,6 +3,13 @@ import { LocalDateSchema } from './local-date';
 
 export const PLAN_IMPORT_MAX_BYTES = 256 * 1024;
 export const PLAN_IMPORT_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export const PLAN_IMPORT_LIMITS = {
+  weeks: 27,
+  workouts: 7,
+  nodes: 24,
+  workoutSteps: 60,
+  planSteps: 3000,
+} as const;
 
 export const PlanImportTextSchema = z
   .string()
@@ -17,7 +24,10 @@ const durationStep = z.strictObject({ zone, duration_s: z.int().min(1).max(86_40
 const step = z.union([distanceStep, durationStep]);
 const repeat = z.strictObject({
   repeat: z.int().min(2).max(12),
-  steps: z.array(step).min(1).max(23),
+  steps: z
+    .array(step)
+    .min(1)
+    .max(PLAN_IMPORT_LIMITS.nodes - 1),
 });
 const workout = z.strictObject({
   day: z.enum(PLAN_IMPORT_DAYS),
@@ -26,7 +36,7 @@ const workout = z.strictObject({
   steps: z
     .array(z.union([distanceStep, durationStep, repeat]))
     .min(1)
-    .max(24),
+    .max(PLAN_IMPORT_LIMITS.nodes),
 });
 
 export const PlanImportV1Schema = z
@@ -39,9 +49,14 @@ export const PlanImportV1Schema = z
     }),
     start_date: LocalDateSchema,
     weeks: z
-      .array(z.strictObject({ week: z.int().min(1).max(27), workouts: z.array(workout).max(7) }))
+      .array(
+        z.strictObject({
+          week: z.int().min(1).max(PLAN_IMPORT_LIMITS.weeks),
+          workouts: z.array(workout).max(PLAN_IMPORT_LIMITS.workouts),
+        }),
+      )
       .min(1)
-      .max(27),
+      .max(PLAN_IMPORT_LIMITS.weeks),
   })
   .superRefine(({ weeks }, ctx) => {
     let totalSteps = 0;
@@ -62,17 +77,17 @@ export const PlanImportV1Schema = z
           nodes += 'repeat' in node ? 1 + node.steps.length : 1;
           expanded += 'repeat' in node ? node.repeat * node.steps.length : 1;
         }
-        if (nodes > 24 || expanded > 60) {
+        if (nodes > PLAN_IMPORT_LIMITS.nodes || expanded > PLAN_IMPORT_LIMITS.workoutSteps) {
           ctx.addIssue({
             code: 'custom',
             path: [...path, 'steps'],
-            message: nodes > 24 ? 'too_many_nodes' : 'too_many_workout_steps',
+            message: nodes > PLAN_IMPORT_LIMITS.nodes ? 'too_many_nodes' : 'too_many_workout_steps',
           });
         }
         totalSteps += expanded;
       }
     }
-    if (totalSteps > 3000) {
+    if (totalSteps > PLAN_IMPORT_LIMITS.planSteps) {
       ctx.addIssue({ code: 'custom', path: ['weeks'], message: 'too_many_plan_steps' });
     }
   });
