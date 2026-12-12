@@ -64,7 +64,8 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
 
     await page.goto('/settings/security');
     const log = page.getByRole('region', { name: 'Nhật ký đăng nhập' });
-    const revokeOthers = page.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' });
+    const sessions = page.getByRole('region', { name: 'Phiên đăng nhập' });
+    const revokeOthers = sessions.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' });
     await expect(log.getByText('Chưa có lượt đăng nhập nào.')).toBeVisible();
     await expect(revokeOthers).toBeVisible();
 
@@ -98,6 +99,7 @@ test.describe('Nhật ký đăng nhập (MSecurity)', () => {
       await revokeOthers.click();
       const dialog = page.getByRole('alertdialog', { name: 'Đăng xuất mọi thiết bị khác?' });
       await dialog.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' }).click();
+      await expect(dialog).toBeHidden();
       const row = log.getByRole('listitem').filter({ hasText: 'Bị chặn' });
       await expect(row.getByText('Mã khôi phục', { exact: true })).toBeVisible();
       await expect(revokeOthers).toBeVisible();

@@ -7,6 +7,14 @@ const PREVIEW_API = '/api/plans/crazy/preview';
 const SETUP_PAGE = '/plans/crazy/setup';
 const RACE_DATE = '2027-01-10';
 
+async function openSetup(page: Page) {
+  await page.goto(SETUP_PAGE);
+  const heading = page.getByRole('heading', { level: 1, name: 'Crazy mode' });
+  await expect(heading).toBeVisible();
+  // Đợi màn hoàn tất chuyển focus để WebKit không mất thao tác nhập ngày.
+  await expect(heading).toBeFocused();
+}
+
 function nextPreview(page: Page) {
   return page.waitForResponse(
     (response) =>
@@ -46,8 +54,7 @@ test.describe('Crazy mode', () => {
   });
 
   test('xếp test lại và xem cả bốn màn khi còn chờ kết quả test', async ({ page }) => {
-    await page.goto(SETUP_PAGE);
-    await expect(page.getByRole('heading', { level: 1, name: 'Crazy mode' })).toBeVisible();
+    await openSetup(page);
     await expect(page.getByRole('radio', { name: 'HM', exact: true })).toBeChecked();
     const previewResponse = nextPreview(page);
     await page.getByLabel('Ngày race').fill(RACE_DATE);
@@ -105,7 +112,7 @@ test.describe('Crazy mode', () => {
   });
 
   test('dùng lại mốc có cờ và chọn mức mục tiêu', async ({ page }) => {
-    await page.goto(SETUP_PAGE);
+    await openSetup(page);
     await page.getByLabel('Ngày race').fill(RACE_DATE);
     const reuse = page.getByRole('radio', { name: 'Dùng lại', exact: true });
     await expect(reuse).toBeEnabled();
@@ -137,7 +144,7 @@ test.describe('Crazy mode', () => {
   test('gợi ý HM và mục tiêu về đích an toàn khi chưa đủ nền chạy dài cho Full', async ({
     page,
   }) => {
-    await page.goto(SETUP_PAGE);
+    await openSetup(page);
     await page.getByRole('radio', { name: 'Full', exact: true }).check();
     const previewResponse = nextPreview(page);
     await page.getByLabel('Ngày race').fill(RACE_DATE);
@@ -168,7 +175,7 @@ test.describe('Crazy mode', () => {
           },
         }),
     );
-    await page.goto(SETUP_PAGE);
+    await openSetup(page);
     await page.getByLabel('Ngày race').fill(RACE_DATE);
     await expect(page.getByRole('alert')).toContainText(/chưa có dữ liệu/i);
     await expect(page.getByLabel('Ngày race')).toHaveValue(RACE_DATE);
@@ -177,7 +184,7 @@ test.describe('Crazy mode', () => {
   });
 
   test('gợi ý plan thường khi ngày race vượt giới hạn Crazy của HM', async ({ page }) => {
-    await page.goto(SETUP_PAGE);
+    await openSetup(page);
     const previewResponse = nextPreview(page);
     await page.getByLabel('Ngày race').fill('2027-02-11');
     const response = await previewResponse;

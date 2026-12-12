@@ -39,6 +39,9 @@ const failure = (status: number, code: string, message: string): ApiFailure => (
   message,
 });
 
+const networkFailure = () =>
+  failure(0, 'network', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+
 async function call(
   method: string,
   path: string,
@@ -53,7 +56,7 @@ async function call(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    return err(failure(0, 'network', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'));
+    return err(networkFailure());
   }
   if (res.ok) return ok(res);
   const parsed = ApiErrorSchema.safeParse(await res.json().catch(() => null));
@@ -77,7 +80,13 @@ async function callJson<T>(
 ): Promise<Result<T, ApiFailure>> {
   const res = await call(method, path, body);
   if (!res.ok) return res;
-  const parsed = schema.safeParse(await res.value.json().catch(() => null));
+  let responseBody: unknown;
+  try {
+    responseBody = await res.value.json();
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) return err(networkFailure());
+  }
+  const parsed = schema.safeParse(responseBody);
   return parsed.success
     ? ok(parsed.data)
     : err(failure(res.value.status, 'bad_response', 'Lỗi máy chủ. Thử lại sau.'));
@@ -210,7 +219,13 @@ export const authApi = {
       '/api/account/recovery-codes',
       proof.value,
     );
-    return res.ok ? ok(res.value.codes) : res;
+    if (res.ok) return ok(res.value.codes);
+    if (res.error.code !== 'network') return res;
+    return err({
+      ...res.error,
+      message:
+        'Mất kết nối khi tạo mã. Bộ mã cũ có thể đã hết hiệu lực. Hãy tạo lại để có bộ mã chắc chắn dùng được.',
+    });
   },
 
   async recoveryConfig(): Promise<Result<string, ApiFailure>> {

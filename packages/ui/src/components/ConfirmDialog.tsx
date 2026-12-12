@@ -13,6 +13,7 @@ export type ConfirmDialogProps = {
   danger?: boolean;
   onConfirm: () => void | Promise<void>;
   errorMessage?: string;
+  finalFocus?: () => HTMLElement | true;
 };
 
 export function ConfirmDialog({
@@ -26,6 +27,7 @@ export function ConfirmDialog({
   danger,
   onConfirm,
   errorMessage = 'Thao tác chưa thành công. Vui lòng thử lại.',
+  finalFocus,
 }: ConfirmDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -72,7 +74,7 @@ export function ConfirmDialog({
       {trigger && <AlertDialog.Trigger render={trigger} />}
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="rp-overlay-backdrop" />
-        <AlertDialog.Popup initialFocus={cancel} className="rp-confirm">
+        <AlertDialog.Popup initialFocus={cancel} finalFocus={finalFocus} className="rp-confirm">
           <div className="rp-confirm-copy">
             <AlertDialog.Title className="rp-confirm-title">{title}</AlertDialog.Title>
             <AlertDialog.Description className="rp-confirm-description">

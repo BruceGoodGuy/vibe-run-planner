@@ -5,6 +5,7 @@ import {
   type APIRequestContext,
   type APIResponse,
   type Page,
+  type Route,
 } from '@playwright/test';
 import { softAuthenticator } from '../apps/app/src/worker/testing/soft-authenticator';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
@@ -18,10 +19,12 @@ import { addTestPasskey, addVirtualAuthenticator, signInForTest } from './helper
  */
 
 const RECOVERY_PATH = '/api/auth/recovery';
+const CODES_PATH = '/api/account/recovery-codes';
 /** Secret Turnstile test của env.test luôn nhận token giả này khi gọi API trực tiếp. */
 const DUMMY_TURNSTILE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 /** 16 ký tự ID bộ + vị trí `01`–`10` + 26 ký tự bí mật (Base32), chia 11 nhóm 4 ký tự. */
 const CODE_FORMAT = /^(?:[A-Z2-7]{4}-){4}(?:0[1-9]|10)[A-Z2-7]{2}(?:-[A-Z2-7]{4}){6}$/;
+type SoftwarePasskey = Awaited<ReturnType<typeof softAuthenticator>>;
 
 /** IPv6 tài liệu (RFC 3849), mỗi test một mạng /64 riêng: khoá của test này không chạm test khác. */
 function uniqueIp(): string {
@@ -58,7 +61,7 @@ async function userWithCodes(
   playwright: { request: { newContext(o: { baseURL: string }): Promise<APIRequestContext> } },
   origin: string,
   displayName: string,
-): Promise<{ userId: string; codes: string[] }> {
+): Promise<{ userId: string; codes: string[]; device: SoftwarePasskey }> {
   const api = await playwright.request.newContext({ baseURL: origin });
   try {
     const signed = await api.post('/api/__test__/session', {
@@ -84,7 +87,7 @@ async function userWithCodes(
     expect(created.status()).toBe(201);
     const { codes } = (await created.json()) as { codes: string[] };
     expect(codes).toHaveLength(10);
-    return { userId, codes };
+    return { userId, codes, device };
   } finally {
     await api.dispose();
   }
@@ -122,6 +125,58 @@ async function submitCode(page: Page, code: string): Promise<void> {
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 }
 
+/** Thay hộp thoại hệ điều hành bằng passkey phần mềm, vẫn ký challenge thật của Worker. */
+async function useSoftwarePasskey(page: Page, device: SoftwarePasskey) {
+  await page.exposeFunction('signPasskeyForTest', (challenge: string, rpId?: string) =>
+    device.get({ challenge, rpId }),
+  );
+  await page.addInitScript(() => {
+    // WebKit trên Windows có thể không cung cấp WebAuthn của hệ điều hành.
+    if (typeof window.PublicKeyCredential !== 'function') {
+      Object.defineProperty(window, 'PublicKeyCredential', { value: class {} });
+    }
+    const decode = (value: string) => {
+      const base64 = value.replaceAll('-', '+').replaceAll('_', '/');
+      const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+      return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0)).buffer;
+    };
+    Object.defineProperty(navigator, 'credentials', {
+      configurable: true,
+      value: {
+        async get({ publicKey }: { publicKey: { challenge: ArrayBuffer; rpId?: string } }) {
+          const sign = Reflect.get(window, 'signPasskeyForTest') as (
+            challenge: string,
+            rpId?: string,
+          ) => ReturnType<SoftwarePasskey['get']>;
+          const challenge = btoa(String.fromCharCode(...new Uint8Array(publicKey.challenge)))
+            .replaceAll('+', '-')
+            .replaceAll('/', '_')
+            .replace(/=+$/, '');
+          const credential = await sign(challenge, publicKey.rpId);
+          return {
+            ...credential,
+            rawId: decode(credential.rawId),
+            response: {
+              clientDataJSON: decode(credential.response.clientDataJSON),
+              authenticatorData: decode(credential.response.authenticatorData),
+              signature: decode(credential.response.signature),
+              userHandle: null,
+            },
+            getClientExtensionResults: () => ({}),
+          };
+        },
+      },
+    });
+  });
+}
+
+/** Gửi POST tới Worker, kể cả khi WebKit không gửi cookie Secure trên localhost. */
+function saveCodes(route: Route, sessionId: string) {
+  return route.fetch({
+    headers: { ...route.request().headers(), cookie: `__Host-session=${sessionId}` },
+  });
+}
+
 /** Ngày mẫu của docs/TESTING.md. */
 const SAMPLE_DAY = new Date('2026-12-17T00:00:00.000Z');
 
@@ -154,6 +209,43 @@ test.describe('Màn mã khôi phục (MRecovery)', () => {
     await submitCode(page, wellFormedWrongCode());
     await expect(page.getByRole('alert')).toHaveText('Mã không đúng hoặc đã được dùng.');
     await expectNoSeriousA11yViolations(page);
+  });
+
+  test('gửi lại mã sau khi lỗi dùng token Turnstile mới', async ({ page }) => {
+    await page.addInitScript(() => {
+      let issueToken: ((token: string) => void) | undefined;
+      let issued = 0;
+      const next = () => issueToken?.(`turnstile-e2e-${++issued}`);
+      Reflect.set(window, 'turnstile', {
+        render(container: HTMLElement, options: { callback: (token: string) => void }) {
+          issueToken = options.callback;
+          next();
+          container.dataset.widgetReady = '';
+          return 'widget-e2e';
+        },
+        reset: next,
+        remove() {
+          issueToken = undefined;
+        },
+      });
+    });
+    const tokens: string[] = [];
+    await page.route(`**${RECOVERY_PATH}`, async (route) => {
+      const body = route.request().postDataJSON() as { turnstileToken: string };
+      tokens.push(body.turnstileToken);
+      await route.fulfill({
+        status: 400,
+        json: { error: { code: 'recovery_invalid', message: 'Mã không đúng hoặc đã được dùng.' } },
+      });
+    });
+    await page.goto('/recovery');
+    await page.getByLabel('Mã gồm 44 ký tự').fill(wellFormedWrongCode());
+    await expect(page.getByTestId('turnstile')).toHaveAttribute('data-widget-ready', '');
+    const submit = page.getByRole('button', { name: 'Đăng nhập', exact: true });
+    await submit.click();
+    await expect(page.getByRole('alert')).toHaveText('Mã không đúng hoặc đã được dùng.');
+    await submit.click();
+    await expect.poll(() => tokens).toEqual(['turnstile-e2e-1', 'turnstile-e2e-2']);
   });
 
   test('mã đúng: sang bước thêm passkey; Chromium tạo passkey rồi vào app', async ({
@@ -337,6 +429,98 @@ test.describe('Khối mã khôi phục ở MSecurity', () => {
     await expect(recovery.getByText('Chưa có mã khôi phục')).toBeVisible();
     await expect(recovery.getByRole('button', { name: 'Tạo mã' })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+  });
+
+  test('mất phản hồi khi tạo bộ mã: tải lại số mã và giữ lỗi trong hộp xác nhận', async ({
+    page,
+    context,
+    request,
+    playwright,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? '').origin;
+    const { userId, codes, device } = await userWithCodes(playwright, origin, 'Mất phản hồi');
+    expect((await recover(request, origin, uniqueIp(), codes[0] ?? '')).status()).toBe(200);
+    const { sessionId } = await signInForTest(context, origin, { userId });
+    await useSoftwarePasskey(page, device);
+    await page.route(`**${CODES_PATH}`, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      const response = await saveCodes(route, sessionId);
+      expect(response.status()).toBe(201);
+      await route.abort('connectionreset');
+    });
+
+    await page.goto('/settings/security');
+    const recovery = page.getByRole('region', { name: 'Mã khôi phục' });
+    await expect(recovery.getByText('Còn 9 / 10 mã')).toBeVisible();
+    await recovery.getByRole('button', { name: 'Tạo bộ mới' }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Tạo bộ mã khôi phục mới?' });
+    await dialog.getByRole('button', { name: 'Tạo bộ mã mới' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Mất kết nối khi tạo mã. Bộ mã cũ có thể đã hết hiệu lực. Hãy tạo lại để có bộ mã chắc chắn dùng được.',
+    );
+    await expect(dialog).toContainText('10 mã chưa dùng sẽ hết hiệu lực ngay.');
+    await expect(
+      page.getByText('Đã tạo bộ mã mới. Bộ cũ hết hiệu lực.', { exact: true }),
+    ).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Huỷ' }).click();
+    await expect(recovery.getByText('Còn 10 / 10 mã')).toBeVisible();
+    await expect(recovery.getByRole('list', { name: 'Mã khôi phục mới' })).toHaveCount(0);
+  });
+
+  test('phản hồi tạo mã về sau khi rời Cài đặt thì báo cần tạo lại', async ({
+    page,
+    context,
+    request,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? '').origin;
+    const { userId, sessionId } = await signInForTest(context, origin);
+    const device = await softAuthenticator(origin);
+    await addTestPasskey(request, origin, userId, await device.exportForTest());
+    await useSoftwarePasskey(page, device);
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let markCreated!: () => void;
+    const created = new Promise<void>((resolve) => {
+      markCreated = resolve;
+    });
+    await page.route(`**${CODES_PATH}`, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      const response = await saveCodes(route, sessionId);
+      expect(response.status()).toBe(201);
+      markCreated();
+      await pending;
+      await route.fulfill({ response });
+    });
+
+    try {
+      await page.goto('/settings/security');
+      await page.getByRole('button', { name: 'Tạo mã', exact: true }).click();
+      await created;
+      await page.getByRole('link', { name: 'Hôm nay', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Hôm nay' })).toBeVisible();
+      release();
+      await expect(
+        page.getByText('Bộ mã vừa tạo chưa được lưu. Vào Cài đặt để tạo lại.'),
+      ).toBeVisible();
+      await expect(
+        page.getByText('Đã tạo bộ mã mới. Bộ cũ hết hiệu lực.', { exact: true }),
+      ).toHaveCount(0);
+      await page.getByRole('link', { name: 'Cài đặt bảo mật' }).click();
+      await expect(page.getByText('Còn 10 / 10 mã')).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Mã khôi phục mới' })).toHaveCount(0);
+    } finally {
+      release();
+    }
   });
 
   test('tạo bộ mã: hiện 10 mã một lần, chép được, ẩn khi đã lưu (Chromium)', async ({

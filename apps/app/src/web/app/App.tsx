@@ -151,15 +151,6 @@ function usePath() {
   return { ...current, navigate };
 }
 
-async function loadView(): Promise<View> {
-  const me = await authApi.me();
-  if (me.ok) return { kind: 'signed-in', me: me.value };
-  if (me.error.code === 'network') return { kind: 'offline' };
-  // Phiên hết hạn hoặc bị thu hồi từ máy khác: bỏ dữ liệu đã lưu cho offline.
-  if (me.error.status === 401 || me.error.status === 403) await clearOfflineData();
-  return { kind: 'signed-out' };
-}
-
 /** Cổng đăng nhập: chưa có phiên thì hiện màn đăng nhập (hoặc thiết lập ở `/setup`). */
 export function App() {
   const { path, search, navigate } = usePath();
@@ -185,20 +176,28 @@ export function App() {
   const online = useOnline();
   const install = useInstall();
   const serviceWorker = useServiceWorker();
+  const refreshRevision = useRef(0);
 
-  const refresh = useCallback(async () => {
-    setView(await loadView());
+  const refresh = useCallback(() => {
+    const revision = ++refreshRevision.current;
+    return authApi.me().then(async (me) => {
+      if (revision !== refreshRevision.current) return;
+      if (me.ok) setView({ kind: 'signed-in', me: me.value });
+      else if (me.error.code === 'network') setView({ kind: 'offline' });
+      else {
+        // Phiên hết hạn hoặc bị thu hồi từ máy khác: bỏ dữ liệu đã lưu cho offline.
+        if (me.error.status === 401 || me.error.status === 403) await clearOfflineData();
+        if (revision === refreshRevision.current) setView({ kind: 'signed-out' });
+      }
+    });
   }, []);
 
   useEffect(() => {
-    let live = true;
-    void loadView().then((v) => {
-      if (live) setView(v);
-    });
+    void refresh();
     return () => {
-      live = false;
+      refreshRevision.current += 1;
     };
-  }, []);
+  }, [refresh]);
 
   // Không tới được máy chủ: hỏi lại khi có mạng, khi app quay lại màn hình và theo hẹn giờ lùi
   // dần (máy có thể vẫn báo có mạng, ví dụ Wi-Fi cần đăng nhập, nên không chờ mỗi sự kiện online).
@@ -237,6 +236,7 @@ export function App() {
   }, [navigate, path, refresh]);
 
   const signedOut = useCallback(() => {
+    refreshRevision.current += 1;
     navigate('/', false, () => {
       setAttemptId(crypto.randomUUID());
       setCheckFromData(false);

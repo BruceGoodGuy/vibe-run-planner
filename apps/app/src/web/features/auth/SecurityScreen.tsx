@@ -18,6 +18,7 @@ import {
 } from '@run-planner/ui';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -42,6 +43,13 @@ const SECTIONS = [
 type SectionId = (typeof SECTIONS)[number]['id'];
 type Loadable<T> = T | 'error' | undefined;
 type ApiResult<T> = { ok: true; value: T } | { ok: false; error: ApiFailure };
+type Confirmation = {
+  title: string;
+  description: string | ((remaining: number | undefined) => string);
+  label: string;
+  danger?: boolean;
+  action: () => Promise<void>;
+};
 const LOADING = 'Đang tải…';
 
 function ProfileIcon({ size = 20 }: { size?: number }) {
@@ -216,9 +224,20 @@ export function SecurityScreen({
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [dialogError, setDialogError] = useState<string>();
+  const [confirmation, setConfirmation] = useState<Confirmation>();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const confirmTrigger = useRef<{ button: HTMLElement; section: HTMLElement | null }>(undefined);
   const [busy, setBusy] = useState(false);
   const acting = useRef(false);
+  const mounted = useRef(false);
   const [activeSection, setActiveSection] = useState<SectionId>('settings-theme');
+
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   function reload() {
     setRevision((value) => value + 1);
@@ -249,7 +268,11 @@ export function SecurityScreen({
   async function run<T>(
     action: () => Promise<ApiResult<T>>,
     done: string,
-    { confirmed = false, onSuccess }: { confirmed?: boolean; onSuccess?: (value: T) => void } = {},
+    {
+      confirmed = false,
+      onSuccess,
+      unmountedNotice,
+    }: { confirmed?: boolean; onSuccess?: (value: T) => void; unmountedNotice?: string } = {},
   ) {
     if (acting.current) return;
     acting.current = true;
@@ -258,21 +281,27 @@ export function SecurityScreen({
     setDialogError(undefined);
     try {
       const result = await action();
+      if (!mounted.current) {
+        if (result.ok && unmountedNotice) toast.show({ title: unmountedNotice });
+        return;
+      }
       if (result.ok) {
         onSuccess?.(result.value);
         toast.show({ title: done });
         reload();
       } else if (result.error.status === 401) {
         onSignedOut();
-      } else if (confirmed) {
-        setDialogError(result.error.message);
-        throw new Error('Thao tác trong hộp xác nhận chưa thành công.');
       } else {
+        if (result.error.code !== 'cancelled') reload();
+        if (confirmed) {
+          setDialogError(result.error.message);
+          throw new Error('Thao tác trong hộp xác nhận chưa thành công.');
+        }
         setNotice(result.error.message);
       }
     } finally {
       acting.current = false;
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
 
@@ -299,12 +328,21 @@ export function SecurityScreen({
   function createCodes(confirmed: boolean) {
     return run(() => authApi.newRecoveryCodes(), 'Đã tạo bộ mã mới. Bộ cũ hết hiệu lực.', {
       confirmed,
+      unmountedNotice: 'Bộ mã vừa tạo chưa được lưu. Vào Cài đặt để tạo lại.',
       onSuccess: (codes) => {
         // Khoá đường tạo lần đầu ngay khi API cấp mã, kể cả khi lần tải số mã sau đó còn chậm.
         setRecovery({ total: codes.length, remaining: codes.length });
         setNewCodes(codes);
       },
     });
+  }
+
+  function openConfirmation(event: MouseEvent<HTMLElement>, next: Confirmation) {
+    const button = event.currentTarget;
+    confirmTrigger.current = { button, section: button.closest('section') };
+    setConfirmation(next);
+    setDialogError(undefined);
+    setConfirmOpen(true);
   }
 
   function goToSection(event: MouseEvent<HTMLAnchorElement>, id: SectionId) {
@@ -400,28 +438,27 @@ export function SecurityScreen({
                         .join(' · ')}
                       value={
                         passkeys.length > 1 && (
-                          <ConfirmDialog
-                            title="Xoá passkey?"
-                            description="Bạn sẽ không thể dùng passkey này để đăng nhập nữa."
-                            trigger={
-                              <Button
-                                variant="ghost"
-                                className="text-err!"
-                                disabled={busy}
-                                aria-label={`Xoá passkey ${passkey.deviceLabel ?? ''} thêm ${formatDate(passkey.createdAt)}`}
-                              >
-                                Xoá
-                              </Button>
-                            }
-                            confirmLabel="Xoá passkey"
-                            danger
-                            errorMessage={dialogError}
-                            onConfirm={() =>
-                              run(() => authApi.removePasskey(passkey.id), 'Đã xoá passkey.', {
-                                confirmed: true,
+                          <Button
+                            variant="ghost"
+                            className="text-err!"
+                            disabled={busy}
+                            aria-haspopup="dialog"
+                            aria-label={`Xoá passkey ${passkey.deviceLabel ?? ''} thêm ${formatDate(passkey.createdAt)}`}
+                            onClick={(event) =>
+                              openConfirmation(event, {
+                                title: 'Xoá passkey?',
+                                description: 'Bạn sẽ không thể dùng passkey này để đăng nhập nữa.',
+                                label: 'Xoá passkey',
+                                danger: true,
+                                action: () =>
+                                  run(() => authApi.removePasskey(passkey.id), 'Đã xoá passkey.', {
+                                    confirmed: true,
+                                  }),
                               })
                             }
-                          />
+                          >
+                            Xoá
+                          </Button>
                         )
                       }
                     />
@@ -429,10 +466,13 @@ export function SecurityScreen({
                   <AddPasskeySheet
                     disabled={busy}
                     onAdded={() => {
+                      if (!mounted.current) return;
                       toast.show({ title: 'Đã thêm passkey.' });
                       reload();
                     }}
-                    onUnauthorized={onSignedOut}
+                    onUnauthorized={() => {
+                      if (mounted.current) onSignedOut();
+                    }}
                   />
                 </>
               )}
@@ -460,18 +500,24 @@ export function SecurityScreen({
                   }
                   value={
                     recovery ? (
-                      <ConfirmDialog
-                        title="Tạo bộ mã khôi phục mới?"
-                        description={`10 mã mới thay cho bộ cũ. ${recovery.remaining} mã chưa dùng sẽ hết hiệu lực ngay. Hãy lưu bộ mới vào trình quản lý mật khẩu.`}
-                        trigger={
-                          <Button variant="ghost" disabled={busy || newCodes !== null}>
-                            Tạo bộ mới
-                          </Button>
+                      <Button
+                        variant="ghost"
+                        aria-haspopup="dialog"
+                        disabled={busy || newCodes !== null}
+                        onClick={(event) =>
+                          openConfirmation(event, {
+                            title: 'Tạo bộ mã khôi phục mới?',
+                            description: (remaining) => {
+                              const unused = remaining === undefined ? 'Các mã' : `${remaining} mã`;
+                              return `10 mã mới thay cho bộ cũ. ${unused} chưa dùng sẽ hết hiệu lực ngay. Hãy lưu bộ mới vào trình quản lý mật khẩu.`;
+                            },
+                            label: 'Tạo bộ mã mới',
+                            action: () => createCodes(true),
+                          })
                         }
-                        confirmLabel="Tạo bộ mã mới"
-                        errorMessage={dialogError}
-                        onConfirm={() => createCodes(true)}
-                      />
+                      >
+                        Tạo bộ mới
+                      </Button>
                     ) : (
                       <Button
                         variant="ghost"
@@ -511,57 +557,61 @@ export function SecurityScreen({
                         session.current ? (
                           <span className="text-footnote font-semibold text-good">Đang dùng</span>
                         ) : (
-                          <ConfirmDialog
-                            title="Đăng xuất phiên này?"
-                            description="Thiết bị đó sẽ phải đăng nhập lại."
-                            trigger={
-                              <Button
-                                variant="ghost"
-                                className="text-err!"
-                                disabled={busy}
-                                aria-label={`Đăng xuất phiên ${session.deviceLabel ?? ''} hoạt động ${formatDayMonth(session.lastSeenAt)}`}
-                              >
-                                Đăng xuất
-                              </Button>
+                          <Button
+                            variant="ghost"
+                            className="text-err!"
+                            disabled={busy}
+                            aria-haspopup="dialog"
+                            aria-label={`Đăng xuất phiên ${session.deviceLabel ?? ''} hoạt động ${formatDayMonth(session.lastSeenAt)}`}
+                            onClick={(event) =>
+                              openConfirmation(event, {
+                                title: 'Đăng xuất phiên này?',
+                                description: 'Thiết bị đó sẽ phải đăng nhập lại.',
+                                label: 'Đăng xuất phiên',
+                                danger: true,
+                                action: () =>
+                                  run(
+                                    () => authApi.revokeSession(session.id),
+                                    'Đã đăng xuất phiên đó.',
+                                    {
+                                      confirmed: true,
+                                    },
+                                  ),
+                              })
                             }
-                            confirmLabel="Đăng xuất phiên"
-                            danger
-                            errorMessage={dialogError}
-                            onConfirm={() =>
-                              run(
-                                () => authApi.revokeSession(session.id),
-                                'Đã đăng xuất phiên đó.',
-                                {
-                                  confirmed: true,
-                                },
-                              )
-                            }
-                          />
+                          >
+                            Đăng xuất
+                          </Button>
                         )
                       }
                     />
                   ))}
                   {sessions.length > 1 && (
                     <li className="border-t border-hairline px-2 py-1">
-                      <ConfirmDialog
-                        title="Đăng xuất mọi thiết bị khác?"
-                        description="Bạn vẫn giữ phiên đăng nhập trên thiết bị này."
-                        trigger={
-                          <Button variant="ghost" className="text-err!" disabled={busy}>
-                            Đăng xuất mọi thiết bị khác
-                          </Button>
+                      <Button
+                        variant="ghost"
+                        className="text-err!"
+                        disabled={busy}
+                        aria-haspopup="dialog"
+                        onClick={(event) =>
+                          openConfirmation(event, {
+                            title: 'Đăng xuất mọi thiết bị khác?',
+                            description: 'Bạn vẫn giữ phiên đăng nhập trên thiết bị này.',
+                            label: 'Đăng xuất mọi thiết bị khác',
+                            danger: true,
+                            action: () =>
+                              run(
+                                () => authApi.revokeOtherSessions(),
+                                'Đã đăng xuất mọi thiết bị khác.',
+                                {
+                                  confirmed: true,
+                                },
+                              ),
+                          })
                         }
-                        confirmLabel="Đăng xuất mọi thiết bị khác"
-                        danger
-                        errorMessage={dialogError}
-                        onConfirm={() =>
-                          run(
-                            () => authApi.revokeOtherSessions(),
-                            'Đã đăng xuất mọi thiết bị khác.',
-                            { confirmed: true },
-                          )
-                        }
-                      />
+                      >
+                        Đăng xuất mọi thiết bị khác
+                      </Button>
                     </li>
                   )}
                 </>
@@ -585,6 +635,30 @@ export function SecurityScreen({
           </Button>
         </div>
       </div>
+      {confirmation && (
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title={confirmation.title}
+          description={
+            typeof confirmation.description === 'function'
+              ? confirmation.description(
+                  recovery && recovery !== 'error' ? recovery.remaining : undefined,
+                )
+              : confirmation.description
+          }
+          confirmLabel={confirmation.label}
+          danger={confirmation.danger}
+          onConfirm={confirmation.action}
+          errorMessage={dialogError}
+          finalFocus={() => {
+            const target = confirmTrigger.current;
+            if (target?.button.isConnected && !target.button.matches(':disabled'))
+              return target.button;
+            return target?.section ?? true;
+          }}
+        />
+      )}
     </main>
   );
 }

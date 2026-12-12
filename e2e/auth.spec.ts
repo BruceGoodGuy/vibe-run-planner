@@ -39,6 +39,122 @@ test.describe('Màn đăng nhập (MLogin)', () => {
 });
 
 test.describe('Màn bảo mật (MSecurity)', () => {
+  test('phiên hết giữa thao tác trong Cài đặt thì về màn đăng nhập', async ({
+    page,
+    context,
+    request,
+    baseURL,
+  }) => {
+    const origin = new URL(base(baseURL)).origin;
+    const { userId } = await signInForTest(context, origin);
+    const other = await request.post('/api/__test__/session', {
+      headers: { Origin: origin },
+      data: { userId },
+    });
+    expect(other.status()).toBe(200);
+
+    await page.goto('/settings/security');
+    await page.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' }).click();
+    await page.route('**/api/account/sessions/revoke-others', (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'unauthorized', message: 'Phiên đã hết.' } },
+      }),
+    );
+    const dialog = page.getByRole('alertdialog', { name: 'Đăng xuất mọi thiết bị khác?' });
+    await dialog.getByRole('button', { name: 'Đăng xuất mọi thiết bị khác' }).click();
+    await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('không có nút xoá khi còn đúng một passkey', async ({ page, context, request, baseURL }) => {
+    const origin = new URL(base(baseURL)).origin;
+    const { userId } = await signInForTest(context, origin);
+    const passkey = await (await softAuthenticator(origin)).exportForTest();
+    await addTestPasskey(request, origin, userId, passkey);
+
+    await page.goto('/settings/security');
+    const passkeys = page.getByRole('region', { name: 'Passkey' });
+    await expect(passkeys.getByText(/thêm \d{2}\/\d{2}\/\d{4}/)).toHaveCount(1);
+    await expect(passkeys.getByRole('button', { name: /Xoá passkey/ })).toHaveCount(0);
+  });
+
+  test('phản hồi /me từ lượt cũ không đăng nhập lại sau khi đăng xuất', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const { sessionId } = await signInForTest(context, base(baseURL), { displayName: 'Phiên cũ' });
+    await page.addInitScript(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const response = await fetch(...args);
+        if (response.headers.has('x-test-stale-me')) {
+          const read = response.json.bind(response);
+          response.json = async (): Promise<unknown> => {
+            const body: unknown = await read();
+            // Đợi app xử lý body và React cập nhật trước khi khẳng định vẫn ở màn đăng nhập.
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                document.documentElement.dataset.staleMeRead = '';
+              }),
+            );
+            return body;
+          };
+        }
+        return response;
+      };
+    });
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let markCaptured!: () => void;
+    const captured = new Promise<void>((resolve) => {
+      markCaptured = resolve;
+    });
+    let retries = false;
+    let hold = true;
+    await page.route('**/api/account/me', async (route) => {
+      if (!retries) {
+        await route.abort();
+      } else if (hold) {
+        hold = false;
+        const response = await route.fetch({
+          headers: { ...route.request().headers(), cookie: `__Host-session=${sessionId}` },
+        });
+        expect(response.status()).toBe(200);
+        markCaptured();
+        await pending;
+        await route.fulfill({
+          response,
+          headers: { ...response.headers(), 'x-test-stale-me': '1' },
+        });
+      } else {
+        await route.fallback();
+      }
+    });
+
+    try {
+      await page.goto('/');
+      const retry = page.getByRole('button', { name: 'Thử lại' });
+      await expect(retry).toBeVisible();
+      retries = true;
+      await retry.click();
+      await captured;
+      await retry.click();
+      await page.getByRole('link', { name: 'Cài đặt bảo mật' }).click();
+      await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+      const login = page.getByRole('button', { name: 'Đăng nhập bằng passkey' });
+      await expect(login).toBeVisible();
+      release();
+      await expect(page.locator('html')).toHaveAttribute('data-stale-me-read', '');
+      await expect(login).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+
   test('liệt kê phiên, đạt accessibility; đăng xuất thì về màn đăng nhập và phiên bị thu hồi', async ({
     page,
     context,

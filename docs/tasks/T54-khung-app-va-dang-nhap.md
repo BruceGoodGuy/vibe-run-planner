@@ -56,3 +56,9 @@ Penn đồng ý gỡ `@ncdai/react-wheel-picker` ngày 2026-12-12 ("đồng ý g
 - `security-reviewer` báo đạt sau bản sửa số mã. Gitleaks, OSV và Semgrep đạt.
 - Tổng JS gzip ở `dist/client/assets` tăng từ 226.655 lên 244.194 byte. Chunk khởi động tăng từ 179.120 lên 196.665 byte. Đo cả hai bản bằng `node:zlib`.
 - Lượt cuối `pnpm check` đạt (1.511 test và 13 golden). `pnpm test:e2e --workers=2` đạt 276 ca, 4 ca skip sẵn. Ca “dùng lại mốc có cờ và chọn mức mục tiêu” từng hết thời gian trên iPhone, đạt khi chạy riêng và ở lượt toàn bộ cuối.
+
+### Sửa sau review ngày 2026-12-13
+
+- Cài đặt tải lại trạng thái sau lỗi thao tác, trừ khi phiên hết hoặc người dùng huỷ passkey. Hộp xác nhận giữ thông báo lỗi. Nếu mất phản hồi POST tạo mã, app cảnh báo bộ cũ có thể đã hết hiệu lực. Nếu mã về sau khi rời màn, toast nhắc quay lại Cài đặt tạo lại.
+- Chặn phản hồi `/me` cũ sau lần gọi mới hoặc sau khi đăng xuất. Thêm E2E ở hai profile cho 401 giữa thao tác, token Turnstile mới, passkey cuối, mất phản hồi POST, rời màn khi chờ mã và phản hồi `/me` đến muộn.
+- Test Nhật ký xác định nút trong vùng Phiên đăng nhập. Test Crazy mode đợi tiêu đề nhận focus trước khi nhập ngày để tránh mất thao tác trên WebKit.
