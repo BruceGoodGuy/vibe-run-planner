@@ -98,12 +98,10 @@ test.describe('Crazy mode', () => {
       scheduleRegion.getByRole('listitem').filter({ hasText: 'Test thành tích' }),
     ).toContainText('tối đa 90 phút');
 
-    const approve = page.getByRole('button', { name: 'Duyệt và đẩy lên đồng hồ', exact: true });
-    await expect(approve).toBeDisabled();
-    await expect(approve).toHaveAccessibleDescription(
-      'App chưa hỗ trợ lưu plan và đẩy bài lên đồng hồ.',
-    );
-    await expectScreen(page, approve);
+    const save = page.getByRole('button', { name: 'Lưu bản nháp', exact: true });
+    await expect(save).toBeEnabled();
+    await expect(page.getByText('Chưa hỗ trợ đồng bộ đồng hồ.')).toBeVisible();
+    await expectScreen(page, save);
   });
 
   test('dùng lại mốc có cờ và chọn mức mục tiêu', async ({ page }) => {

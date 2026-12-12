@@ -27,4 +27,55 @@ html:has(.crazy-flow) {
     border-top: 0;
     border-right: 1px solid var(--color-hairline);
   }
+
+  .plan-tabs {
+    width: 220px;
+    flex: none;
+    padding: 24px 20px;
+  }
+
+  .plan-tabs::before {
+    content: 'RUN PLANNER';
+    margin: 4px 0 18px;
+    color: var(--color-ink);
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .plan-tabs > a {
+    min-height: 44px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    border-radius: 999px;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+
+  .plan-tabs > a[aria-current='page'] {
+    background: var(--color-cobalt);
+    color: var(--color-white);
+  }
+
+  .plan-tabs > a[aria-current='page']::before {
+    content: none;
+  }
+
+  .plan-tabs > a[aria-disabled='true'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 2px 10px;
+    white-space: nowrap;
+  }
+
+  .plan-tabs > a[aria-disabled='true'] > svg {
+    grid-row: span 2;
+  }
+
+  .plan-tabs > a[aria-disabled='true'] > span {
+    grid-column: 2;
+    text-align: left;
+  }
 }

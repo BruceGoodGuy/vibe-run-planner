@@ -15,7 +15,7 @@ import {
   formatNumberVi,
 } from '@run-planner/ui';
 import { useEffect, useId, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
-import { raceDistances } from '../plans';
+import { raceDistances } from '../../lib/race-format';
 import { ProfileForm, type ProfileFormKind } from './ProfileForms';
 import { profileApi } from './api';
 import { formatObservation, itemNames, sources, supplements } from './profile-text';

@@ -207,7 +207,11 @@ test('khung Hôm nay có các tab chạm được và chừa vùng an toàn', as
   await expect(page.getByRole('heading', { level: 1, name: 'Hôm nay' })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await expect(nav.getByRole('link', { name: 'Hôm nay' })).toHaveAttribute('aria-current', 'page');
-  for (const label of ['Plan', 'Chỉ số', 'Đề xuất']) {
+  await expect(nav.getByRole('link', { name: 'Plan', exact: true })).toHaveAttribute(
+    'href',
+    '/plans',
+  );
+  for (const label of ['Chỉ số', 'Đề xuất']) {
     const tab = nav.getByRole('link', { name: `${label} Chưa khả dụng`, exact: true });
     await expect(tab).toHaveAttribute('aria-disabled', 'true');
     await expect(tab).toContainText('Chưa khả dụng');

@@ -1,0 +1,291 @@
+import type { GoalTier, PlanPreview, PlanWorkout } from '@run-planner/contracts';
+import { Card, IconArrowRight, Pill, SourceTag, formatNumberVi } from '@run-planner/ui';
+import { Fragment, useId, useState } from 'react';
+import { segmentTarget, shortDate, workoutLabel } from './crazy-format';
+import { formatPlanDate, formatPlanKm, formatPlanTime, formatPlanWeekday } from './format';
+import { WorkoutWhy } from './WorkoutWhy';
+
+type Plan = PlanPreview['plan'];
+type Week = Plan['weeks'][number];
+const phases = {
+  base: { title: 'Nền', color: 'bg-data-200' },
+  build: { title: 'Xây dựng', color: 'bg-data-400' },
+  peak: { title: 'Cao điểm', color: 'bg-cobalt' },
+  taper: { title: 'Giảm tải trước race', color: 'bg-data-700' },
+};
+
+function weekTitle(week: Week) {
+  return week.recovery
+    ? 'Hồi phục'
+    : [...new Set(week.periods.map(({ phase }) => phases[phase].title))].join(' · ');
+}
+
+function WorkoutList({ week, today }: { week: Week; today: string }) {
+  return (
+    <ul className="m-0 list-none divide-y divide-hairline p-0">
+      {week.workouts.map((workout) => (
+        <WorkoutItem key={workout.date} workout={workout} today={today} />
+      ))}
+      {week.gym.length > 0 && (
+        <li className="px-4 py-3 text-sm">
+          <strong>Lịch gym</strong>
+          <span className="block text-ink-2">
+            {week.gym
+              .map(
+                ({ date, kind }) =>
+                  `${shortDate(date)} ${kind === 'legs' ? 'tập chân' : 'tập thân trên'}`,
+              )
+              .join(' · ')}
+          </span>
+        </li>
+      )}
+      {week.workouts.length === 0 && (
+        <li className="px-4 py-3 text-sm text-ink-2">Không có bài chạy trong tuần này.</li>
+      )}
+    </ul>
+  );
+}
+
+function WorkoutItem({ workout, today }: { workout: PlanWorkout; today: string }) {
+  return (
+    <li className="px-4 py-1">
+      <details>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm">
+          <strong>
+            {formatPlanWeekday(workout.date)} {shortDate(workout.date)} ·{' '}
+            {workoutLabel[workout.purpose]}
+          </strong>
+          <span className="mt-1 block text-ink-2">
+            {formatPlanKm(workout.distanceM)} · {formatPlanTime(workout.durationS)}{' '}
+            <SourceTag source="app" />
+          </span>
+          {workout.date < today && (
+            <span className="mt-1 block text-ink-2">Chưa đối chiếu buổi chạy</span>
+          )}
+        </summary>
+        <p className="m-0 text-sm">
+          <SourceTag source="app" />
+        </p>
+        <ol className="my-1 pl-5 text-sm">
+          {workout.segments.map((segment, i) => (
+            <li key={i}>
+              Vùng {segment.zone} ·{' '}
+              {segment.distanceM === null
+                ? formatPlanTime(segment.durationS)
+                : formatPlanKm(segment.distanceM)}{' '}
+              · {segmentTarget(segment)}
+            </li>
+          ))}
+        </ol>
+        <WorkoutWhy trace={workout.trace} />
+      </details>
+    </li>
+  );
+}
+
+export function PlanPhases({ plan }: { plan: Plan }) {
+  const segments = plan.weeks.flatMap(({ periods }) => periods);
+  const present = [...new Set(segments.map(({ phase }) => phase))];
+  return (
+    <Card as="div" className="gap-2 py-3">
+      <div aria-hidden="true" className="flex gap-1">
+        {segments.map(({ startDate, phase }) => (
+          <span key={startDate} className={`h-2.5 flex-1 rounded-full ${phases[phase].color}`} />
+        ))}
+        <span className="h-2.5 flex-1 rounded-full bg-ink" />
+      </div>
+      <ul
+        aria-label="Giai đoạn"
+        className="m-0 flex list-none flex-wrap justify-between gap-x-4 gap-y-1 p-0 text-xs text-ink-2"
+      >
+        {present.map((phase) => (
+          <li key={phase}>
+            <span
+              aria-hidden="true"
+              className={`mr-1 inline-block size-2 rounded-full ${phases[phase].color}`}
+            />
+            {phases[phase].title}
+          </li>
+        ))}
+        <li>Race</li>
+      </ul>
+    </Card>
+  );
+}
+
+export function PlanZones({ plan }: { plan: Plan }) {
+  const targets = new Map<string, PlanWorkout['segments'][number]>();
+  for (const week of plan.weeks) {
+    for (const workout of week.workouts) {
+      for (const segment of workout.segments) {
+        if (!targets.has(segment.zone) && segment.zone !== 'test')
+          targets.set(segment.zone, segment);
+      }
+    }
+  }
+  if (targets.size === 0) return null;
+  return (
+    <section aria-label="Vùng tập" className="grid grid-cols-3 gap-2 min-[900px]:grid-cols-5">
+      {[...targets].map(([zone, segment]) => (
+        <Card as="div" className="gap-1! p-2! min-[900px]:p-3!" key={zone}>
+          <span className="text-xs text-ink-2">Vùng {zone}</span>
+          <strong className="text-sm min-[900px]:text-base">{segmentTarget(segment)}</strong>
+          <SourceTag
+            source={segment.target.method === 'rpe' ? 'rule' : 'app'}
+            className="self-start"
+          />
+        </Card>
+      ))}
+    </section>
+  );
+}
+
+function weekState(week: Week, today: string) {
+  if (week.startDate <= today && today <= week.endDate) return 'Tuần này';
+  if (week.endDate < today) return 'Chưa đối chiếu buổi chạy';
+  return 'Sắp tới';
+}
+
+export function PlanWeeks({ plan, today }: { plan: Plan; today: string }) {
+  const [open, setOpen] = useState<number>();
+  const scheduleId = useId();
+  return (
+    <Card
+      title={`${formatNumberVi(plan.weeks.length)} tuần tập`}
+      aside={<SourceTag source="app" />}
+      className="gap-2"
+    >
+      <div className="divide-y divide-hairline min-[1050px]:hidden">
+        {plan.weeks.map((week, index) => {
+          const status = weekState(week, today);
+          return (
+            <details key={week.startDate}>
+              <summary
+                className={`flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2 ${status === 'Tuần này' ? 'bg-lime' : ''}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-subtle text-sm font-bold"
+                >
+                  {formatNumberVi(index + 1)}
+                </span>
+                <span className="min-w-0 grow">
+                  <strong className="block text-sm uppercase">
+                    Tuần {formatNumberVi(index + 1)} · {weekTitle(week)}
+                  </strong>
+                  <span className="block text-xs">
+                    {shortDate(week.startDate)} · {formatPlanKm(week.distanceM)} · {status}
+                  </span>
+                </span>
+                <IconArrowRight className="shrink-0 text-cobalt" />
+              </summary>
+              <WorkoutList week={week} today={today} />
+            </details>
+          );
+        })}
+      </div>
+      <table className="hidden w-full border-collapse text-left text-sm min-[1050px]:table">
+        <thead className="text-ink-2">
+          <tr>
+            {['Tuần', 'Bắt đầu', 'Trọng tâm', 'Khối lượng', 'Trạng thái'].map((label) => (
+              <th scope="col" key={label} className="p-2">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {plan.weeks.map((week, index) => {
+            const status = weekState(week, today);
+            const expanded = index === open;
+            return (
+              <Fragment key={week.startDate}>
+                <tr
+                  className={`border-t border-hairline ${status === 'Tuần này' ? 'bg-lime' : ''}`}
+                >
+                  <th scope="row" className="px-2">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={expanded ? scheduleId : undefined}
+                      onClick={() => setOpen(expanded ? undefined : index)}
+                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1 font-bold"
+                    >
+                      Tuần {formatNumberVi(index + 1)} <IconArrowRight size={16} />
+                    </button>
+                  </th>
+                  <td className="p-2">{formatPlanDate(week.startDate)}</td>
+                  <td className="p-2">{weekTitle(week)}</td>
+                  <td className="p-2">{formatPlanKm(week.distanceM)}</td>
+                  <td className="p-2">{status}</td>
+                </tr>
+                {expanded && (
+                  <tr id={scheduleId}>
+                    <td colSpan={5}>
+                      <WorkoutList week={week} today={today} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+const tiers = { safe: 'An toàn', target: 'Mục tiêu', ambitious: 'Tham vọng' };
+export function PlanGoalSummary({ plan, selectedTier }: { plan: Plan; selectedTier?: GoalTier }) {
+  const goal = plan.goal;
+  return (
+    <Card title="Kiểm tra mục tiêu" className="bg-warn-bg!" aside={<SourceTag source="app" />}>
+      {goal ? (
+        <>
+          <dl className="m-0 grid grid-cols-3 gap-2">
+            {goal.levels.map((level) => (
+              <div
+                key={level.tier}
+                className={selectedTier === level.tier ? 'rounded-lg bg-lime p-2 text-ink' : 'p-2'}
+              >
+                <dt className="text-xs text-ink-2">{tiers[level.tier]}</dt>
+                <dd className="m-0 font-bold">{formatPlanTime(level.timeS)}</dd>
+                {selectedTier === level.tier && (
+                  <dd className="m-0 text-xs font-semibold">Đã chọn</dd>
+                )}
+              </div>
+            ))}
+          </dl>
+          {goal.steps.some(
+            (step) => step.code === 'HEAT_NOT_APPLIED' && step.inputs.forecastTemperatureC === null,
+          ) && <p className="m-0 text-sm">Chưa có dự báo nhiệt độ lúc xuất phát.</p>}
+        </>
+      ) : (
+        <p className="m-0 text-sm">
+          {plan.advisory === 'CONSULT_DOCTOR'
+            ? 'Trao đổi với bác sĩ trước khi đặt mục tiêu thời gian hoặc tập nặng.'
+            : plan.goalUnavailableReason === 'MARATHON_BENCHMARK_DISTANCE'
+              ? 'Cần mốc ở cự ly dài hơn để tính mục tiêu marathon.'
+              : plan.goalUnavailableReason === 'CRAZY_MARATHON_FINISH_ONLY'
+                ? 'Mục tiêu hiện tại là về đích an toàn.'
+                : 'Cần mốc thành tích hợp lệ để tính mục tiêu thời gian.'}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+export function PlanRace({ plan }: { plan: Plan }) {
+  return (
+    <Card title="Ngày race" aside={<Pill>{formatPlanDate(plan.race.date)}</Pill>}>
+      <p className="m-0 text-sm">
+        {formatPlanKm(plan.race.distanceM)} <Pill>Hồ sơ</Pill>
+      </p>
+      {plan.race.notes.includes('STOP_HEAVY_LEG_GYM') && (
+        <p className="m-0 text-sm text-ink-2">
+          Dừng gym chân nặng trước race. <SourceTag source="rule" />
+        </p>
+      )}
+    </Card>
+  );
+}

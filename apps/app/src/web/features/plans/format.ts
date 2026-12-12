@@ -8,10 +8,7 @@ export function formatPlanWeekday(date: string): string {
   return weekday.format(new Date(`${date}T00:00:00Z`));
 }
 
-export function formatPlanDate(date: string): string {
-  const [year, month, day] = date.split('-');
-  return `${day}/${month}/${year}`;
-}
+export { formatPlanDate } from '../../lib/race-format';
 
 function minutesAndSeconds(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

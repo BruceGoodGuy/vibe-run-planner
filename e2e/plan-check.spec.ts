@@ -29,15 +29,11 @@ test.describe('Kiểm tra plan', () => {
     await page.clock.setFixedTime(new Date('2026-12-17T07:00:00+07:00'));
   });
 
-  test('15/15 quy tắc đạt, nút Duyệt bật và chưa gửi yêu cầu API', async ({
-    page,
-    context,
-    baseURL,
-  }) => {
+  test('15/15 quy tắc đạt, mở wizard và chưa ghi bản nháp', async ({ page, context, baseURL }) => {
     await signInForTest(context, baseURL ?? '');
     await page.goto(CHECK_PAGE);
 
-    const approve = page.getByRole('button', { name: 'Duyệt plan', exact: true });
+    const approve = page.getByRole('button', { name: 'Tạo bản nháp', exact: true });
     const back = page.getByRole('link', { name: 'Plan', exact: true });
     await expect(page.getByRole('heading', { level: 1, name: 'Kiểm tra plan' })).toBeVisible();
     await expect(page.getByText('15/15', { exact: true })).toBeVisible();
@@ -50,18 +46,15 @@ test.describe('Kiểm tra plan', () => {
       const { pathname } = new URL(request.url());
       if (pathname.startsWith('/api/')) requests.push(`${request.method()} ${pathname}`);
     });
-    const saveStatus = page.getByRole('status', { name: 'Lưu plan' });
-    await expect(saveStatus).toBeEmpty();
-    await approve.click();
-    await expect(saveStatus).toHaveText('Chưa lưu được plan ở bản này');
-    await expect(page).toHaveURL(/\/plans\/check$/);
-    await expect(approve).toBeEnabled();
     await expectNoSeriousA11yViolations(page);
-    expect(requests).toEqual([]);
 
     await expectNarrowLayout(page);
     await expectTouchTarget(back);
     await expectTouchTarget(approve);
+    await approve.click();
+    await expect(page).toHaveURL(/\/plans\/new$/);
+    await expect(page.getByRole('heading', { name: 'Tạo plan mới', exact: true })).toBeVisible();
+    expect(requests.filter((request) => request.startsWith('POST '))).toEqual([]);
   });
 
   test('quy tắc Chặn không đạt, nút Duyệt bị khoá kèm lý do', async ({
@@ -104,7 +97,7 @@ test.describe('Kiểm tra plan', () => {
     await page.route(`**${DRAFT_API}`, (route) => route.fulfill({ json: blocked }));
     await page.goto(CHECK_PAGE);
 
-    const approve = page.getByRole('button', { name: 'Duyệt plan', exact: true });
+    const approve = page.getByRole('button', { name: 'Tạo bản nháp', exact: true });
     const reason = /chặn.*không đạt/i;
     await expect(page.getByText('14/15', { exact: true })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Không đạt', exact: true })).toBeVisible();
@@ -117,7 +110,6 @@ test.describe('Kiểm tra plan', () => {
     await page.keyboard.press('Tab');
     await expect(approve).toBeFocused();
     await approve.press('Enter');
-    await expect(page.getByText('Chưa lưu được plan ở bản này')).toHaveCount(0);
     await expect(page).toHaveURL(/\/plans\/check$/);
     await expectNoSeriousA11yViolations(page);
 
