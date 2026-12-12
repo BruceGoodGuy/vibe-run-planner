@@ -111,7 +111,10 @@ export function crazyPreviewRoutes(sourcesFor: DraftSourceFor) {
       const sources = await resolveSources(c, await sourcesFor(c, session.userId), body.data.race);
       if (sources instanceof Response) return sources;
       const preview = await previewCrazyPlan(session.userId, body.data, sources);
-      if (preview.ok) return c.json(preview.value);
+      if (preview.ok) {
+        const { revision, ...body } = preview.value;
+        return c.json(body, 200, { ETag: `"${revision}"` });
+      }
       const { error } = preview;
       if (typeof error === 'object') return c.json(error, 409);
       const [status, message] = previewErrors[error];

@@ -1,6 +1,8 @@
 import {
   LocalDateSchema,
+  CrazyPreviewResponseSchema,
   PlanErrorDetailsSchema,
+  PlanIfMatchSchema,
   PlanDetailSchema,
   PlanPreviewSchema,
   PlansListSchema,
@@ -209,14 +211,15 @@ describe('Plans Worker và D1', () => {
       body: { race: { date: race.date, distanceM: race.distanceM }, benchmarkChoice: 'reuse' },
     });
     expect(response.status).toBe(200);
-    const legacy = await response.json<{ revision: string }>();
+    expect(CrazyPreviewResponseSchema.safeParse(await response.json()).success).toBe(true);
+    const revision = PlanIfMatchSchema.parse(response.headers.get('ETag'));
     const saved = await request(`${root}?attemptId=${attempt}`, {
       cookie,
       body: {
         saveId: crypto.randomUUID(),
         kind: 'crazy',
         name: 'Race gần',
-        revision: legacy.revision,
+        revision,
         benchmarkChoice: 'reuse',
       },
     });

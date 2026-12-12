@@ -24,10 +24,6 @@ const limits = z.strictObject({
 export const CrazyPreviewResponseSchema = z.strictObject({
   plan: CrazyPlanPreviewSchema,
   check: PlanCheckSchema,
-  revision: z
-    .string()
-    .regex(/^[a-f0-9]{64}$/)
-    .optional(),
   setup: z.strictObject({
     today: LocalDateSchema,
     limits,

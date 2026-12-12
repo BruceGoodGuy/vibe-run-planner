@@ -78,7 +78,7 @@ export async function previewCrazyPlan(
   userId: string,
   choices: CrazyPreviewRequest,
   sources: PlanCheckSources | null,
-): Promise<Result<CrazyPreviewResponse, PreviewError>> {
+): Promise<Result<CrazyPreviewResponse & { revision: string }, PreviewError>> {
   if (!sources) return err('plan_inputs_unavailable');
   const inputs = PlanPreparationInputSchema.safeParse(await sources.loadInputs(userId));
   if (!inputs.success) return err('plan_inputs_unavailable');
@@ -116,7 +116,6 @@ export async function previewCrazyPlan(
   const preview = CrazyPreviewResponseSchema.safeParse({
     plan: plan.value,
     check,
-    revision: await planReviewRevision(input, plan.value, check, sources.profileRevision),
     setup: {
       today: input.today,
       limits,
@@ -143,5 +142,9 @@ export async function previewCrazyPlan(
       },
     },
   });
-  return preview.success ? ok(preview.data) : err('plan_generation_failed');
+  if (!preview.success) return err('plan_generation_failed');
+  return ok({
+    ...preview.data,
+    revision: await planReviewRevision(input, plan.value, check, sources.profileRevision),
+  });
 }
