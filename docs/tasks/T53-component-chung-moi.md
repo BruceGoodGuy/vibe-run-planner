@@ -24,9 +24,9 @@ Có đủ component dùng chung để dựng các màn mới trên điện tho�
 - Phần Figma có mà app chưa có: ẩn khỏi màn, xem Ghi chú của T52.
 
 ## Tiêu chí nghiệm thu
-- [ ] Dùng được bằng bàn phím và trình đọc màn hình; vùng bấm từ 44 px.
+- [x] Dùng được bằng bàn phím và trình đọc màn hình; vùng bấm từ 44 px.
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit cho từng component; e2e `/dev/ui` kèm axe ở hai chế độ.
@@ -53,3 +53,8 @@ Penn duyệt cả chuỗi T52–T57 ngày 2026-12-12; phạm vi và quyết đ�
 - `@ncdai/react-wheel-picker` 1.2.3 tính cột cao 282 px với `visibleCount=20` và hàng 44 px, lệch tâm 31 px khi khung cao 220 px. Ép cột về 220 px chỉ sửa tâm. Trên WebKit, cột giờ vẫn dồn số và cột phút vẫn lệch lớp hiển thị khi bỏ mask và overflow. Trên Chromium, phép chiếu 3D cho hai hàng ngoài ở khoảng ±80 px so với tâm. Dùng cột scroll-snap cao 220 px, hàng 44 px và giữ ngữ nghĩa spinbutton. Giữ khai báo thư viện và chunk tải động.
 - Popover lịch rộng 340 px, dùng 15 px padding ngang và viền 1 px để đủ 308 px cho bảy cột ngày rộng 44 px.
 - Giá trị mở cho trường trống dùng prop `initialValue`, mặc định `05:00` cho TimeField và `min` cho DurationField. Sheet và ConfirmDialog hỗ trợ mở từ code khi không có trigger.
+
+### Review (Claude, 2026-12-12)
+- Chụp màn thật ở hai chế độ, hai khổ máy; sheet, lịch, bánh xe, hộp xác nhận, thông báo khớp ảnh Figma đã có. OMIN và ASKIP chưa đối chiếu được.
+- E2E cả bộ ở máy: 259 đạt, 3 trượt vì hết giờ trên iPhone. Chạy lại ba file đó trên cả T53 và bản T52 đã merge: cả hai cùng trượt một bài Crazy mode, hai bài kia đạt. Kết luận máy chậm, lấy CI làm chuẩn.
+- `security-reviewer`: ĐẠT, hai phát hiện Low. `@ncdai/react-wheel-picker` không còn được import; gỡ gói phải hỏi Penn. Bài CSP chưa mở ConfirmDialog và DurationField; kiểm trên bản build khi màn thật dùng chúng (T55, T56).
