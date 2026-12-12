@@ -61,6 +61,24 @@ export const plansApi = {
   preview(input: PlanPreviewRequest, attemptId: string) {
     return request(withPlanAttempt(root + '/preview', attemptId), PlanPreviewSchema, post(input));
   },
+  previewImport(text: string, attemptId: string) {
+    return request(withPlanAttempt(root + '/import/preview', attemptId), PlanPreviewSchema, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: text,
+    });
+  },
+  saveImport(text: string, revision: string, key: string, attemptId: string) {
+    return request(withPlanAttempt(root + '/import', attemptId), PlanDetailSchema, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'If-Match': `"${revision}"`,
+        'Idempotency-Key': key,
+      },
+      body: text,
+    });
+  },
   save(input: SavePlanRequest, attemptId: string) {
     return request(withPlanAttempt(root, attemptId), PlanDetailSchema, post(input));
   },

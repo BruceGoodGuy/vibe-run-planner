@@ -103,7 +103,7 @@ export function PlanWizardScreen({
   }
 
   async function saveDraft() {
-    if (!preview || busy) return;
+    if (!preview || preview.data.kind === 'import' || busy) return;
     setBusy(true);
     setError('');
     const { data: draft, id } = preview;

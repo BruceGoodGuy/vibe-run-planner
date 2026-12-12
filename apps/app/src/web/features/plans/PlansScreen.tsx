@@ -71,7 +71,14 @@ export function PlansScreen({
     <PlanLayout
       title="Tất cả plan"
       onLink={onLink}
-      actions={<Button onClick={() => onNew()}>Tạo plan mới</Button>}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => onNew()}>Tạo plan mới</Button>
+          <Button href="/plans/import" variant="secondary" onClick={onLink}>
+            Import JSON
+          </Button>
+        </div>
+      }
     >
       {!data && !error && <p role="status">Đang tải danh sách plan…</p>}
       {error && (

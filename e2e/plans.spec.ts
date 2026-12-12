@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { PlanDetailSchema, PlanPreviewSchema } from '../packages/contracts/src/index';
+import {
+  PLAN_IMPORT_DAYS,
+  PLAN_IMPORT_MAX_BYTES,
+  PlanDetailSchema,
+  PlanImportV1Schema,
+  PlanPreviewSchema,
+} from '../packages/contracts/src/index';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { signInForTest } from './helpers/auth';
 
@@ -160,4 +166,139 @@ test('Crazy lưu lịch đã xem và đi qua cùng cổng kích hoạt', async (
   await expect(
     page.getByRole('region', { name: 'Kiểm tra mục tiêu' }).getByText('Đã chọn'),
   ).toBeVisible();
+});
+
+async function enterImport(page: Page, baseURL: string) {
+  const { headers } = await prepare(page, baseURL, 66);
+  await page.goto('/plans/data');
+  const attempt = await ready(page);
+  await page.getByRole('button', { name: 'Tạo bản nháp', exact: true }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('link', { name: 'Import JSON', exact: true }).click();
+  await expect(page).toHaveURL(/\/plans\/import$/);
+  const response = await page.request.post(`/api/plans/preview?attemptId=${attempt}`, {
+    headers,
+    data: { kind: 'normal', name: 'Lịch mẫu cho kiểm thử' },
+  });
+  expect(response.status()).toBe(200);
+  const { plan, startDate } = PlanPreviewSchema.parse(await response.json());
+  const types: Record<string, string> = {
+    recovery: 'recovery',
+    long_endurance: 'long',
+    lactate_threshold: 'tempo',
+    vo2max: 'interval',
+    race_specific: 'race_specific',
+  };
+  return PlanImportV1Schema.parse({
+    format: 'runplanner.plan/v1',
+    name: 'Lịch import 10K',
+    start_date: startDate,
+    goal: { distance_m: plan.race.distanceM, race_date: plan.race.date },
+    weeks: plan.weeks.map(({ workouts }, i) => ({
+      week: i + 1,
+      workouts: workouts.map(({ date, purpose, segments }) => ({
+        day: PLAN_IMPORT_DAYS[(new Date(date).getUTCDay() + 6) % 7],
+        kind: types[purpose] ?? 'easy',
+        title: 'Bài nhập <thử>',
+        steps: segments.map(({ zone, distanceM }) => ({ zone, distance_m: distanceM })),
+      })),
+    })),
+  });
+}
+
+test('dán JSON lỗi, sửa, kiểm tra, xem lại nháp và kích hoạt import', async ({ page, baseURL }) => {
+  test.slow();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { readText: () => Promise.resolve('{') },
+    });
+  });
+  const doc = await enterImport(page, baseURL ?? '');
+  const text = JSON.stringify(doc);
+  const input = page.getByLabel('JSON plan');
+  const check = page.getByRole('button', { name: 'Kiểm tra', exact: true });
+  const save = page.getByRole('button', { name: 'Lưu thành bản nháp', exact: true });
+  await page.getByRole('button', { name: 'Dán từ clipboard', exact: true }).click();
+  await expect(input).toHaveValue('{');
+  await check.click();
+  await expect(page.getByRole('alert')).toContainText('JSON hoặc mã hoá UTF-8 không hợp lệ.');
+  await expect(save).toBeDisabled();
+  await input.fill(text);
+  await check.click();
+  await expect(page.getByRole('table', { name: 'Xem trước lịch tuần' })).toBeVisible();
+  await expect(page.getByText('15/15')).toBeVisible();
+  await axeAndTouch(page, 'Lưu thành bản nháp');
+  await input.fill(text + ' ');
+  await expect(save).toBeDisabled();
+  await check.click();
+  await save.click();
+  await expect(page).toHaveURL(/\/plans\/[a-f0-9-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1, name: doc.name })).toBeVisible();
+  await page.getByRole('link', { name: 'Xem lại bản nháp' }).click();
+  await expect(page).toHaveURL(/\/plans\/import\?draft=/);
+  await expect(input).toHaveValue(JSON.stringify(doc, null, 2));
+  await page.getByRole('link', { name: /Bản nháp/ }).click();
+  await page.getByRole('link', { name: 'Kiểm tra plan', exact: true }).click();
+  await page.getByRole('button', { name: 'Kích hoạt plan', exact: true }).click();
+  await expect(page.getByText('Đang áp dụng', { exact: true })).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Tuần 1', exact: true })
+    .or(page.locator('summary').filter({ hasText: 'Tuần 1 ·' }))
+    .filter({ visible: true })
+    .click();
+  await expect(
+    page
+      .getByText(/Bài nhập <thử>/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+});
+
+test('chọn file JSON, bỏ qua phản hồi cũ và tắt lưu khi có Chặn', async ({ page, baseURL }) => {
+  test.slow();
+  const doc = await enterImport(page, baseURL ?? '');
+  const input = page.getByLabel('JSON plan');
+  const check = page.getByRole('button', { name: 'Kiểm tra', exact: true });
+  async function selectFile(buffer: Buffer) {
+    const selected = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Chọn file .json', exact: true }).click();
+    await (await selected).setFiles({ name: 'plan.json', mimeType: 'application/json', buffer });
+  }
+  await selectFile(Buffer.alloc(PLAN_IMPORT_MAX_BYTES + 1));
+  await expect(page.getByText('JSON vượt quá 256 KiB.')).toBeVisible();
+  const valid = JSON.stringify(doc);
+  await selectFile(Buffer.from(valid));
+  await expect(input).toHaveValue(valid);
+  let release!: () => void;
+  const canDeliver = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let received!: () => void;
+  const oldReady = new Promise<void>((resolve) => {
+    received = resolve;
+  });
+  const pattern = '**/api/plans/import/preview?*';
+  await page.route(pattern, async (route) => {
+    if (route.request().postData() !== valid) return route.continue();
+    const response = await route.fetch();
+    received();
+    await canDeliver;
+    await route.fulfill({ response });
+  });
+  try {
+    await check.click();
+    await oldReady;
+    for (const week of doc.weeks.slice(-2)) week.workouts = [];
+    await input.fill(JSON.stringify(doc));
+    await check.click();
+    await expect(page.getByText('Có quy tắc Chặn chưa đạt.')).toBeVisible();
+    const oldResponse = page.waitForResponse((response) => response.request().postData() === valid);
+    release();
+    await oldResponse;
+    await expect(page.getByText('Có quy tắc Chặn chưa đạt.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Lưu thành bản nháp' })).toBeDisabled();
+    await expectNoSeriousA11yViolations(page);
+  } finally {
+    release();
+  }
 });

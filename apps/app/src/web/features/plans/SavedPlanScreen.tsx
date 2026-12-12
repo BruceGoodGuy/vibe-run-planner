@@ -79,13 +79,20 @@ export function SavedPlanScreen({
       actions={
         draft &&
         !checking && (
-          <Button
-            href={href + '/check'}
-            onClick={onLink}
-            variant={draft.status === 'draft' ? 'primary' : 'secondary'}
-          >
-            Kiểm tra plan
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              href={href + '/check'}
+              onClick={onLink}
+              variant={draft.status === 'draft' ? 'primary' : 'secondary'}
+            >
+              Kiểm tra plan
+            </Button>
+            {draft.status === 'draft' && draft.kind === 'import' && (
+              <Button href={`/plans/import?draft=${draft.id}`} onClick={onLink} variant="secondary">
+                Xem lại bản nháp
+              </Button>
+            )}
+          </div>
         )
       }
     >

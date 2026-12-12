@@ -42,6 +42,10 @@ Quản lý plan đầy đủ.
 - Lượt 2 import JSON và phát lại từ chỉ dẫn import.
 - Lượt 3 sửa từng bài, phát lại từ chỉ dẫn sửa và kiểm khi ghi.
 
+- Lượt 2 nhận trực tiếp JSON `runplanner.plan/v1` qua API import. Worker xác thực phiên trước khi đọc, đếm tối đa 256 KiB UTF-8 theo luồng và báo tối đa 20 lỗi theo vị trí. Giới hạn mỗi bài 24 nút và 60 bước sau khi bung lặp. Giới hạn toàn plan 3.000 bước.
+- Import chỉ dùng mốc hợp lệ, PAR-Q âm, có mốc nhịp tim, lịch rảnh và km nền. Ngày bắt đầu bằng hôm nay, race khớp hồ sơ và cách tối đa 182 ngày. Tuần theo lịch thứ Hai–Chủ nhật của engine. Bài easy trên 90 phút cũng được tính là bài nặng.
+- Worker tính pace, thời lượng hoặc quãng đường còn thiếu, tải, mục tiêu và trace. V13 phát lại từ snapshot có phiên bản riêng chứa đầu vào T11 và JSON đã parse. Dùng chung điều kiện ghi ở D1 và lưu qua `If-Match` cùng `Idempotency-Key`. API lưu được nháp có quy tắc Chặn. UI tắt lưu khi có Chặn và API kiểm lại khi kích hoạt.
+
 ### Để Penn xem lại
 
 - Thay trạng thái xếp hàng bằng bản nháp. Xác nhận thủ công khi thay plan đang áp dụng.
@@ -50,3 +54,6 @@ Quản lý plan đầy đủ.
 - Điểm vào import và sửa bài sẽ có ở lượt 2 và lượt 3.
 - Bảng desktop mở hàng tuần để xem các bài. Cột xem trước của wizard hiện sau khi tính lịch. Nút kích hoạt nằm sau các quy tắc kiểm tra.
 - Worker giới hạn plan thường trong 366 ngày để giới hạn thời gian sinh lịch và kích thước dữ liệu lưu.
+- Prompt import chỉ chứa hướng dẫn và ví dụ giả, không kèm dữ liệu cá nhân hay thể lực. Từ chối trường ngoài schema. Màn import không có nút nhờ AI của app.
+- Race quá gần cho lịch thường dẫn sang Crazy. Trần 3.000 bước sau bung lặp giữ dữ liệu lưu dưới giới hạn hàng D1.
+- `Xem lại bản nháp` mở lại JSON đã lưu để kiểm tra và lưu một bản nháp mới.
