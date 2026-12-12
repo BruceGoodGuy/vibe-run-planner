@@ -853,8 +853,8 @@ async function activePlan(cookie: string, name = 'Đang tập') {
   return PlanDetailSchema.parse(await response.json());
 }
 
-async function ownerWithBenchmarkExpiringToday() {
-  const fixture = await owner();
+async function ownerWithBenchmarkExpiringToday(race = form.race) {
+  const fixture = await owner(race);
   const { benchmark } = await fixture.repo.planProfile.readItems();
   if (!benchmark) throw new Error('Thiếu mốc mẫu');
   const candidate = {
@@ -870,6 +870,53 @@ async function ownerWithBenchmarkExpiringToday() {
 }
 
 describe('Sửa một bài qua Worker và D1', () => {
+  it('T51: không nhắc pace theo mốc cũ khi plan Crazy chọn test lại', async () => {
+    const race = { ...form.race, date: '2027-01-10' };
+    const { cookie, worker } = await ownerWithBenchmarkExpiringToday(race);
+    const preview = await request(`${root}/preview?attemptId=${attempt}`, {
+      cookie,
+      body: { kind: 'crazy', name: 'Test lại', benchmarkChoice: 'retest' },
+    });
+    expect(preview.status, await preview.clone().text()).toBe(200);
+    const { request: input, revision } = PlanPreviewSchema.parse(await preview.json());
+    const saved = await request(`${root}?attemptId=${attempt}`, {
+      cookie,
+      body: { ...input, revision, saveId: crypto.randomUUID() },
+    });
+    expect(saved.status, await saved.clone().text()).toBe(201);
+    const active = await activate(cookie, PlanDetailSchema.parse(await saved.json()), null);
+    expect(active.status, await active.clone().text()).toBe(200);
+    const plan = PlanDetailSchema.parse(await active.json());
+    expect(plan.plan.status).toBe('benchmark_pending');
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    const response = await request(workoutPath(plan, editor.workoutId), { cookie, worker });
+    expect(response.status).toBe(200);
+    expect(
+      WorkoutEditorSchema.parse(await response.json()).expiredSnapshotBenchmarkAgeDays,
+    ).toBeUndefined();
+  });
+
+  it('T51: V13 chặn sửa lịch active bị lệch dù V01 miễn mốc hết hạn', async () => {
+    const { cookie, worker } = await ownerWithBenchmarkExpiringToday();
+    const plan = await activePlan(cookie);
+    const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
+    await env.DB.prepare("UPDATE workouts SET title = 'Bài khác' WHERE id = ?")
+      .bind(editor.workoutId)
+      .run();
+    for (const preview of [true, false]) {
+      const response = await send(editor, editor.form, { cookie, worker }, preview);
+      expect(response.status).toBe(409);
+      const json: unknown = await response.json();
+      expect(json).toMatchObject({ error: { code: 'plan_blocked' } });
+      const body = PlanErrorDetailsSchema.parse(json);
+      expect(body.check?.results.find(({ code }) => code === 'V13')?.status).toBe('fail');
+      expect(body.check?.results.find(({ code }) => code === 'V01')).toMatchObject({
+        status: 'pass',
+        benchmarkAgeWaiverDays: BENCHMARK_RULES.maxAgeDays,
+      });
+    }
+  });
+
   it.each(['đổi tên', 'sửa bước'])('T51: %s trên plan active sau khi mốc hết hạn', async (edit) => {
     const { cookie, worker, repo, benchmark } = await ownerWithBenchmarkExpiringToday();
     const plan = await activePlan(cookie);

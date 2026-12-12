@@ -155,9 +155,7 @@ function WorkoutForm({
     ? preview && runsOf(preview.plan).find(({ date }) => date === draft.date)
     : runsOf(plan.plan).find(({ date }) => date === form.date);
   const check = error?.check ?? preview?.check;
-  const benchmarkAgeDays =
-    editor.expiredSnapshotBenchmarkAgeDays ??
-    check?.results.find(({ code }) => code === 'V01')?.benchmarkAgeWaiverDays;
+  const benchmarkAgeDays = editor.expiredSnapshotBenchmarkAgeDays;
   const blocked =
     check?.results.filter(({ severity, status }) => severity === 'block' && status === 'fail') ??
     [];

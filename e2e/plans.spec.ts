@@ -431,16 +431,25 @@ test('nhắc test lại khi preview miễn hạn mốc lúc sửa bài đang áp
 }) => {
   test.slow();
   const plan = await activePlan(page, baseURL ?? '', 'Plan có mốc quá hạn');
+  const paceReminder = page.getByText(
+    'Mốc chạy đã quá 6 tuần. Pace vẫn theo mốc cũ, nên test lại.',
+    { exact: true },
+  );
+  let confirmSnapshotPace = true;
   // Worker test kiểm mốc thật qua hai ngày; ở đây giả lập phản hồi để kiểm câu nhắc trên màn.
   await page.route('**/api/plans/*/workouts/*', async (route) => {
     const response = await route.fetch();
     const editor = WorkoutEditorSchema.parse(await response.json());
-    await route.fulfill({ response, json: { ...editor, expiredSnapshotBenchmarkAgeDays: 42 } });
+    await route.fulfill({
+      response,
+      json: { ...editor, expiredSnapshotBenchmarkAgeDays: confirmSnapshotPace ? 42 : undefined },
+    });
   });
   await openInterval(page, plan);
-  await expect(
-    page.getByText('Mốc chạy đã quá 6 tuần. Pace vẫn theo mốc cũ, nên test lại.', { exact: true }),
-  ).toBeVisible();
+  await expect(paceReminder).toBeVisible();
+  confirmSnapshotPace = false;
+  await page.reload();
+  await expect(page.getByLabel('Tên bài')).toBeVisible();
   await page.route('**/workouts/*/preview*', async (route) => {
     const response = await route.fetch();
     const detail = PlanDetailSchema.parse(await response.json());
@@ -452,6 +461,7 @@ test('nhắc test lại khi preview miễn hạn mốc lúc sửa bài đang áp
   });
   await page.getByLabel('Tên bài').fill('Tên mới');
   await expect(page.getByText(/Mốc thành tích quá hạn, được miễn khi sửa bài/)).toBeVisible();
+  await expect(paceReminder).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Lưu bài tập', exact: true })).toBeEnabled();
   await expectNoSeriousA11yViolations(page);
 });

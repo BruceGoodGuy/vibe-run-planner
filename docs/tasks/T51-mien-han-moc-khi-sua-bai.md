@@ -53,3 +53,9 @@ Penn duyệt ngoại lệ V01 khi chỉ sửa bài của plan đang áp dụng. 
 
 - 108 test hẹp đạt. `pnpm check` xanh với 1.407 test đạt, 1 bỏ qua có sẵn và 13 golden đạt.
 - `e2e/plans.spec.ts`: 14 test đạt trên iPhone 14 Pro Max và desktop, gồm ca câu nhắc với phản hồi giả lập. Worker test kiểm trường hợp mốc thực sự quá hạn.
+
+### Sửa sau review PR #40
+
+- Worker chỉ bật câu nhắc “Pace vẫn theo mốc cũ” khi dấu vết tính pace của plan trỏ tới mốc quá hạn trong snapshot. Màn sửa dùng cờ của Worker cho câu này. V01 vẫn hiển thị việc miễn hạn trong kết quả kiểm tra.
+- Kiểm lịch đã lưu và lịch sau khi sửa với cùng mục đích theo trạng thái plan. Khi V13 chặn sửa plan đang áp dụng, V01 vẫn áp dụng ngoại lệ tuổi mốc.
+- Vận hành: Sau khi đã lưu bản sửa được miễn hạn mốc, không rollback Worker về bản trước T51. Schema chặt của bản cũ không đọc được trường `benchmarkAgeWaiverDays` trong kết quả kiểm tra đã lưu.
