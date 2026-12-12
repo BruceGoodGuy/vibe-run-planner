@@ -20,6 +20,7 @@ type WorkoutWrite = Pick<
   | 'title'
   | 'structure'
   | 'trace'
+  | 'criteria'
   | 'plannedDistanceM'
   | 'plannedDurationS'
 >;
@@ -218,7 +219,7 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
               plannedDistanceM: sql`value ->> '$.plannedDistanceM'`.as('plannedDistanceM'),
               plannedDurationS: sql`value ->> '$.plannedDurationS'`.as('plannedDurationS'),
               trace: sql`value ->> '$.trace'`.as('trace'),
-              criteria: sql`null`.as('criteria'),
+              criteria: sql`value ->> '$.criteria'`.as('criteria'),
               externalEventId: sql`null`.as('externalEventId'),
               status: sql`'planned'`.as('status'),
             })
@@ -255,6 +256,7 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
           title: field('title'),
           structure: field('structure'),
           trace: field('trace'),
+          criteria: field('criteria'),
           plannedDistanceM: field('plannedDistanceM'),
           plannedDurationS: field('plannedDurationS'),
         })

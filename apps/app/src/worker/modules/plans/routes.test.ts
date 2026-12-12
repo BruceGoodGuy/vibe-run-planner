@@ -9,6 +9,7 @@ import {
   PlanDetailSchema,
   PlanPreviewSchema,
   PlansListSchema,
+  WorkoutCriteriaSchema,
   WorkoutEditorSchema,
   type PlanDetail,
   type PlanImportV1,
@@ -1024,11 +1025,27 @@ describe('Sửa một bài qua Worker và D1', () => {
     const draft = await save(cookie, 'Nháp để sửa');
     const week = draft.plan.weeks[1]!;
     const editor = await openEditor(cookie, draft, week.workouts[0]!.purpose, 1);
+    // Nháp tạo trước T21 có thể chưa lưu tiêu chí. V13 vẫn đọc và sửa được.
+    await env.DB.prepare('UPDATE workouts SET criteria = NULL WHERE plan_id = ? AND user_id = ?')
+      .bind(draft.id, userId)
+      .run();
     const form = { ...editor.form, title: 'Đổi tên rồi kích hoạt' };
     const saved = await send(editor, form, { cookie });
     expect(saved.status, await saved.clone().text()).toBe(200);
     const edited = PlanDetailSchema.parse(await saved.json());
     expect(edited.status).toBe('draft');
+    const scored = await env.DB.prepare(
+      'SELECT criteria FROM workouts WHERE id = ? AND user_id = ?',
+    )
+      .bind(editor.workoutId, userId)
+      .first<{ criteria: string }>();
+    expect(
+      WorkoutCriteriaSchema.parse(JSON.parse(scored?.criteria ?? 'null') as unknown).items,
+    ).not.toHaveLength(0);
+    // Tiêu chí chấm tách khỏi nội dung so khớp của V13.
+    await env.DB.prepare('UPDATE workouts SET criteria = NULL WHERE id = ? AND user_id = ?')
+      .bind(editor.workoutId, userId)
+      .run();
     expect((await activate(cookie, draft, null)).status).toBe(412);
     const active = await activate(cookie, edited, null);
     expect(active.status, await active.clone().text()).toBe(200);

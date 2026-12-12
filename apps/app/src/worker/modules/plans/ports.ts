@@ -24,6 +24,7 @@ export interface WorkoutWrite {
   readonly title: string;
   readonly structure: string;
   readonly trace: string;
+  readonly criteria: string;
   readonly plannedDistanceM: number;
   readonly plannedDurationS: number;
 }
