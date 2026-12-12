@@ -36,6 +36,7 @@ import {
   type SyncedHealthDay,
   type SyncSource,
   type SyncStateRecord,
+  type WorkoutComparisonWrite,
 } from '@run-planner/contracts';
 import {
   chunkRows,
@@ -48,6 +49,7 @@ import {
 } from '../client';
 import { activities, checkins, healthDaily, laps, profileItems, syncState } from '../schema';
 import { userPlanProfileRepo } from './plan-profile-repo';
+import { workoutComparisonGuard } from './workout-comparison-repo';
 
 type ActivityRow = typeof activities.$inferSelect;
 type LapRow = typeof laps.$inferSelect;
@@ -92,6 +94,7 @@ function toSummary(row: ActivityRow): Result<ActivitySummary, RepoError> {
     fitObjectKey: row.fitObjectKey,
     shoeId: row.shoeId,
     metricsVersion: row.metricsVersion,
+    matchedWorkoutId: row.matchedWorkoutId,
     createdAt: row.createdAt,
     localDate: date.data,
     metrics,
@@ -349,17 +352,31 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       async saveMetrics(
         id: string,
         metrics: ActivityMetricsV1,
-      ): Promise<Result<void, RepoError | 'metrics_too_large'>> {
+        comparison: WorkoutComparisonWrite,
+      ): Promise<Result<void, RepoError | 'metrics_too_large' | 'comparison_changed'>> {
         const parsed = ActivityMetricsV1Schema.safeParse(metrics);
         if (!parsed.success) return err('corrupt_row');
+        const snapshot = parsed.data.workoutComparison;
+        if (snapshot?.status === 'matched' && snapshot.workout.id !== comparison.matchedWorkoutId)
+          return err('corrupt_row');
         const json = JSON.stringify(parsed.data);
         if (!metricsFitColumn(json)) return err('metrics_too_large');
         const rows = await db
           .update(activities)
-          .set({ metrics: json, metricsVersion: parsed.data.version })
-          .where(and(eq(activities.id, id), eq(activities.userId, userId)))
+          .set({
+            metrics: json,
+            metricsVersion: parsed.data.version,
+            matchedWorkoutId: comparison.matchedWorkoutId,
+          })
+          .where(
+            and(
+              eq(activities.id, id),
+              eq(activities.userId, userId),
+              workoutComparisonGuard(db, userId, id, comparison),
+            ),
+          )
           .returning({ id: activities.id });
-        return rows.length === 1 ? ok(undefined) : err('not_found');
+        return rows.length === 1 ? ok(undefined) : err('comparison_changed');
       },
 
       /** Buổi chạy trong khoảng ngày (gồm hai đầu), không kèm vòng. */

@@ -1,6 +1,25 @@
 import './zod-config';
 
 export {
+  WorkoutCriteriaSchema,
+  WorkoutAssessmentSnapshotSchema,
+  WorkoutComparisonCandidateSchema,
+  WorkoutComparisonSchema,
+  WorkoutTypeEvidenceSchema,
+  TestConditionsSchema,
+  type WorkoutCriteria,
+  type WorkoutCriterion,
+  type WorkoutCriterionResult,
+  type WorkoutAssessmentSnapshot,
+  type WorkoutComparisonCandidate,
+  type WorkoutComparisonWrite,
+  type WorkoutComparison,
+  type WorkoutTypeEvidence,
+  type TestConditions,
+  type UnmatchedWorkoutReason,
+} from './workout-comparison';
+export { WorkoutPurposeSchema, WorkoutSegmentSchema } from './plan';
+export {
   ACTIVITY_METRICS_VERSION,
   ActivityAnalysisContextSchema,
   ActivityAnalysisHistoryEntrySchema,

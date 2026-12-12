@@ -1,17 +1,84 @@
 import { readFileSync } from 'node:fs';
 import { fitsdkDecoder } from '@run-planner/adapters';
-import { buildActivityDetail } from '@run-planner/domain';
+import {
+  LocalDateSchema,
+  type PlanWorkout,
+  type WorkoutAssessmentSnapshot,
+} from '@run-planner/contracts';
+import {
+  analyzeActivity,
+  buildActivityDetail,
+  compareWorkout,
+  deriveWorkoutCriteria,
+} from '@run-planner/domain';
 import { describe, expect, it } from 'vitest';
 import { INTERVAL_STRAVA_LAPS, KM_STEPS_STRAVA_LAPS, type DisplayedLap } from './expected';
 
 // T10, tiêu chí nghiệm thu: file FIT thật (đã ẩn danh) ra đúng số app ngoài hiển thị (Strava, xem
 // expected.ts), sai số chỉ do làm tròn hiển thị.
 
-function detailOf(file: string) {
+function fitOf(file: string) {
   const bytes = new Uint8Array(readFileSync(new URL(`../../fit/${file}`, import.meta.url)));
   const decoded = fitsdkDecoder().decode(bytes);
   if (!decoded.ok) throw new Error(decoded.error);
-  return buildActivityDetail(decoded.value);
+  return decoded.value;
+}
+
+function detailOf(file: string) {
+  return buildActivityDetail(fitOf(file));
+}
+
+function comparisonOf(file: string, zones: PlanWorkout['segments'][number]['zone'][]) {
+  const fit = fitOf(file);
+  const localDate = LocalDateSchema.parse(fit.session.startAt.slice(0, 10));
+  const type = zones.includes('I') ? 'vo2max' : 'aerobic_endurance';
+  const segments = zones.map((zone) => ({
+    zone,
+    distanceM: zone === 'E' ? null : 1500,
+    durationS: 300,
+    target: {
+      method: 'pace' as const,
+      pace: zone === 'I' ? { fastS: 260, slowS: 280 } : { fastS: 300, slowS: 450 },
+    },
+  }));
+  const criteria = deriveWorkoutCriteria(segments, {
+    purpose: type,
+    pace_source: null,
+    hr_source: null,
+    volume_rule: { weekDistanceM: 0, quality: [] },
+    placement: {
+      previousHardHours: null,
+      nextHardHours: null,
+      previousLegGymHours: null,
+      nextLegGymHours: null,
+    },
+    rules: ['V01'],
+    adjustments: [],
+  });
+  const workout: WorkoutAssessmentSnapshot = {
+    id: 'fit',
+    planId: 'plan',
+    planRevision: 'a'.repeat(64),
+    engineVersion: 1,
+    localDate,
+    type,
+    title: 'Bài đối chiếu FIT',
+    durationS: null,
+    segments,
+    criteria,
+  };
+  const metrics = analyzeActivity({
+    fit,
+    history: [],
+    activity: {
+      id: 'fit',
+      startAt: fit.session.startAt,
+      localDate,
+      source: 'fit_upload',
+      durationS: fit.session.timerS,
+    },
+  });
+  return compareWorkout({ workout, metrics, distanceM: fit.session.distanceM, fit });
 }
 
 /** Hiển thị theo cách của Strava: cắt quãng đường, làm tròn giây, pace từ giây đã làm tròn. */
@@ -97,5 +164,34 @@ describe('file FIT thật so với Strava', () => {
     expect(Math.round(summary.timerS)).toBe(51 * 60 + 55);
     expect(summary.avgHr).toBe(173);
     expect(summary.maxHr).toBe(187);
+  });
+
+  it('đối chiếu đúng rep dù auto-lap cắt bước và Garmin ghi bước hồi là active', () => {
+    const results = comparisonOf('interval.fit', [
+      'E',
+      'I',
+      'E',
+      'I',
+      'E',
+      'I',
+      'E',
+      'I',
+      'E',
+      'I',
+      'E',
+    ]);
+    expect(results).toHaveLength(11);
+    expect(results[2]).toMatchObject({
+      scope: { kind: 'segment', segmentIndex: 2 },
+      threshold: { min: 300, max: 450 },
+    });
+    expect(results[3]).toMatchObject({ status: 'pass', threshold: { min: 260, max: 280 } });
+    expect(results[3]?.actual).toBeCloseTo(270.183, 2);
+  });
+
+  it('đối chiếu đủ mười bước 1 km khi còn một lap ngoài bài', () => {
+    const results = comparisonOf('km-steps.fit', Array<'E'>(10).fill('E'));
+    expect(results).toHaveLength(10);
+    expect(results.every(({ actual }) => typeof actual === 'number')).toBe(true);
   });
 });

@@ -3,6 +3,7 @@ import { createDb, type RepoDeps } from './client';
 import { authLookupRepo, userAuthRepo } from './repositories/auth-repo';
 import { userPlanRepo } from './repositories/plan-repo';
 import { userTrainingRepo } from './repositories/training-repo';
+import { userWorkoutComparisonRepo } from './repositories/workout-comparison-repo';
 
 /**
  * Điểm vào duy nhất của tầng dữ liệu. Dữ liệu cá nhân chỉ lấy được qua `forUser(userId)`, nên mọi
@@ -24,7 +25,12 @@ export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
         ? true
         : never = true;
       void noOverlap;
-      return { ...auth, ...training, plans: userPlanRepo(db, deps, userId) };
+      return {
+        ...auth,
+        ...training,
+        plans: userPlanRepo(db, deps, userId),
+        workoutComparison: userWorkoutComparisonRepo(db, userId),
+      };
     },
   };
 }

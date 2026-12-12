@@ -139,6 +139,7 @@ export interface ActivityRecord {
   readonly shoeId: string | null;
   readonly metrics: z.infer<typeof ActivityMetricsSchema> | null;
   readonly metricsVersion: number | null;
+  readonly matchedWorkoutId: string | null;
   readonly createdAt: IsoTimestamp;
   readonly laps: readonly LapRecord[];
 }
@@ -150,7 +151,7 @@ export type ActivitySummary = Omit<ActivityRecord, 'laps'>;
  * Dữ liệu từ nguồn đồng bộ. `shoeId`, `metrics`, `metricsVersion` do app gán: khi cập nhật, `null`
  * nghĩa là giữ giá trị đang có (đồng bộ lại không xoá giày hay chỉ số đã tính).
  */
-export type NewActivity = Omit<ActivityRecord, 'id' | 'createdAt'>;
+export type NewActivity = Omit<ActivityRecord, 'id' | 'createdAt' | 'matchedWorkoutId'>;
 
 export interface HealthDailyRecord {
   readonly localDate: LocalDate;

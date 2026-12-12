@@ -24,12 +24,12 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T18 | [Đẩy bài lên intervals.icu](T18-day-bai-len-intervals-icu.md) | M4 · Đồng bộ | T14, T09 | security | todo |
 | T19 | [Đổi lịch tuần](T19-doi-lich-tuan.md) | M4 · Đồng bộ | T18, T16 | — | todo |
 | T20 | [Chỉ số sau buổi chạy](T20-chi-so-sau-buoi-chay.md) | M5 · Phân tích | T10, T12 | science | done |
-| T21 | [So với kế hoạch](T21-so-voi-ke-hoach.md) | M5 · Phân tích | T20, T14 | science | todo |
+| T21 | [So với kế hoạch](T21-so-voi-ke-hoach.md) | M5 · Phân tích | T20, T14 | science | review |
 | T22 | [Check-in sau buổi chạy](T22-check-in-sau-buoi-chay.md) | M5 · Phân tích | T21 | — | todo |
 | T23 | [Nhận xét AI có kiểm chứng](T23-nhan-xet-ai-co-kiem-chung.md) | M5 · Phân tích | T20, T21 | science security | todo |
 | T24 | [Màn Đánh giá sau buổi chạy](T24-man-danh-gia-sau-buoi-chay.md) | M5 · Phân tích | T21, T22, T23 | — | todo |
 | T25 | [Hôm nay và mức sẵn sàng](T25-hom-nay-va-muc-san-sang.md) | M6 · Màn hình | T11, T18, T20 | science | todo |
-| T26 | [Plan: xem, tạo, import, sửa bài](T26-plan-xem-tao-import-sua-bai.md) | M6 · Màn hình | T16, T15 | — | review |
+| T26 | [Plan: xem, tạo, import, sửa bài](T26-plan-xem-tao-import-sua-bai.md) | M6 · Màn hình | T16, T15 | — | done |
 | T27 | [Chỉ số và Đánh giá plan](T27-chi-so-va-danh-gia-plan.md) | M6 · Màn hình | T20 | science | todo |
 | T28 | [Hộp thư đề xuất](T28-hop-thu-de-xuat.md) | M6 · Màn hình | T16, T23 | — | todo |
 | T29 | [Cài đặt, bảo mật, kết nối](T29-cai-dat-bao-mat-ket-noi.md) | M6 · Màn hình | T07, T09, T18 | security | todo |

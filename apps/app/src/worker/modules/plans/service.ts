@@ -29,6 +29,7 @@ import {
 } from '@run-planner/contracts';
 import {
   buildImportedPlan,
+  deriveWorkoutCriteria,
   generateCrazyPlan,
   generateStandardPlan,
   importedPlanWarnings,
@@ -111,6 +112,7 @@ function projectWorkouts(
     plannedDistanceM: workout.distanceM,
     plannedDurationS: workout.durationS,
     trace: canonicalJson(workout.trace),
+    criteria: canonicalJson(deriveWorkoutCriteria(workout.segments, workout.trace)),
   }));
 }
 

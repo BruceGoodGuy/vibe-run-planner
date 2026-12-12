@@ -8,6 +8,8 @@ import type {
   ProfileFacts,
   RepoError,
   Result,
+  WorkoutComparisonCandidate,
+  WorkoutComparisonWrite,
 } from '@run-planner/contracts';
 
 /** Cả hai repo lấy từ cùng `createRepos(...).forUser(userId)`. */
@@ -22,7 +24,13 @@ export interface AnalysisDeps {
     saveMetrics(
       id: string,
       metrics: ActivityMetricsV1,
-    ): Promise<Result<void, RepoError | 'metrics_too_large'>>;
+      comparison: WorkoutComparisonWrite,
+    ): Promise<Result<void, RepoError | 'metrics_too_large' | 'comparison_changed'>>;
+  };
+  readonly workoutComparison: {
+    candidates(
+      activity: Pick<ActivityRecord, 'id' | 'localDate' | 'startAt' | 'matchedWorkoutId'>,
+    ): Promise<Result<WorkoutComparisonCandidate[], RepoError>>;
   };
   readonly planProfile: {
     readItems(): Promise<Pick<PlanProfileItems, 'lthr'>>;
