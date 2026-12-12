@@ -24,7 +24,7 @@ const workout = z.strictObject({
   kind: z.enum(['easy', 'recovery', 'long', 'tempo', 'interval', 'race_specific']),
   title: PlanImportTextSchema,
   steps: z
-    .array(z.union([step, repeat]))
+    .array(z.union([distanceStep, durationStep, repeat]))
     .min(1)
     .max(24),
 });
@@ -86,3 +86,12 @@ export const PlanImportIssueSchema = z.strictObject({
   path: z.array(z.union([z.string(), z.int().nonnegative()])),
   message: z.string(),
 });
+
+export function planImportJsonSchema() {
+  return {
+    ...z.toJSONSchema(PlanImportV1Schema, { io: 'input' }),
+    title: 'runplanner.plan/v1',
+    description:
+      'Tuần liên tiếp từ 1 theo lịch thứ Hai–Chủ nhật. Mỗi ngày một bài. Tối đa 24 nút mỗi bài (tính cả khối và bước con), 60 bước mỗi bài và 3.000 bước mỗi plan sau khi bung lặp. Máy chủ kiểm tiếp lịch, vùng tập và an toàn.',
+  };
+}

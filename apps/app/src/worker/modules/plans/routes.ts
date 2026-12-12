@@ -5,6 +5,7 @@ import {
   PlanIfMatchSchema,
   PlanPreviewRequestSchema,
   SavePlanRequestSchema,
+  err,
   type Result,
 } from '@run-planner/contracts';
 import { Hono, type Context } from 'hono';
@@ -12,6 +13,7 @@ import { bodyLimit } from 'hono/body-limit';
 import type { AppEnv } from '../../lib/app-env';
 import { apiError } from '../../lib/errors';
 import { parseProfileAttempt } from '../profile';
+import { readImportBody } from './import-body';
 import type { createPlansService } from './service';
 
 type Service = ReturnType<typeof createPlansService>;
@@ -26,6 +28,7 @@ const errors = {
   plan_generation_failed: [409, 'Chưa sinh được lịch phù hợp với dữ liệu hiện tại.'],
   plan_conflict: [409, 'Trạng thái plan đã đổi. Hãy tải lại trước khi tiếp tục.'],
   plan_blocked: [409, 'Plan có quy tắc Chặn chưa đạt.'],
+  invalid_import: [400, 'Dữ liệu import chưa hợp lệ.'],
   stale_revision: [412, 'Bản nháp đã đổi. Hãy tải lại trước khi tiếp tục.'],
 } as const;
 
@@ -50,6 +53,35 @@ export function plansRoutes(serviceFor: PlansFor) {
   const noSession = (c: Context<AppEnv>) => apiError(c, 401, 'unauthorized', 'Cần đăng nhập');
   const invalid = (c: Context<AppEnv>) =>
     apiError(c, 400, 'invalid_body', 'Dữ liệu plan chưa hợp lệ.');
+
+  for (const mode of ['preview', 'save'] as const) {
+    routes.post(mode === 'preview' ? '/import/preview' : '/import', async (c) => {
+      const session = c.get('session');
+      if (!session) return noSession(c);
+      const attempt = parseProfileAttempt(c);
+      const revision = PlanIfMatchSchema.safeParse(c.req.header('If-Match'));
+      const saveId = PlanIdSchema.safeParse(c.req.header('Idempotency-Key'));
+      if (!attempt.success || (mode === 'save' && (!revision.success || !saveId.success)))
+        return invalid(c);
+      const body = await readImportBody(c.req.raw.body);
+      if (!body.ok) {
+        const { error } = body;
+        if (error.code === 'body_too_large')
+          return apiError(c, 413, error.code, 'JSON vượt quá 256 KiB.');
+        if (error.code === 'invalid_json')
+          return apiError(c, 400, error.code, 'JSON hoặc mã hoá UTF-8 không hợp lệ.');
+        return respond(c, err(error));
+      }
+      const service = serviceFor(c, session.userId);
+      return mode === 'save' && revision.success && saveId.success
+        ? respond(
+            c,
+            await service.saveImport(body.value, saveId.data, revision.data, attempt.data),
+            201,
+          )
+        : respond(c, await service.preview({ kind: 'import', document: body.value }, attempt.data));
+    });
+  }
 
   routes.get('/', async (c) => {
     const session = c.get('session');

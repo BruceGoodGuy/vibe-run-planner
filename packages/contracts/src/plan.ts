@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { BenchmarkCandidateSchema, BenchmarkFlagSchema } from './benchmark';
 import { GOAL_INPUT_LIMITS, GoalBreakdownSchema, GoalInputSchema } from './goal';
 import { LocalDateSchema } from './local-date';
-import { PlanImportTextSchema } from './plan-import';
+import { PlanImportTextSchema, PlanImportV1Schema } from './plan-import';
 
 const { avgWeeklyKm, longestRunKm: longestRun } = GOAL_INPUT_LIMITS;
 const race = GoalInputSchema.shape.race;
@@ -48,6 +48,11 @@ export const PlanPreparationInputSchema = z.strictObject({
 
 export const PlanPreparationSnapshotSchema = PlanPreparationInputSchema.extend({
   today: LocalDateSchema,
+});
+export const ImportedPlanSnapshotSchema = z.strictObject({
+  format: z.literal('runplanner.plan-import-snapshot/v1'),
+  inputs: PlanPreparationSnapshotSchema,
+  document: PlanImportV1Schema,
 });
 
 export type PlanPreparationInput = z.input<typeof PlanPreparationInputSchema>;

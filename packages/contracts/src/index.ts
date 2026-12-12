@@ -146,6 +146,7 @@ export {
   CrazyPlanInputSchema,
   CrazyPlanPreviewSchema,
   CrazyPlanSnapshotSchema,
+  ImportedPlanSnapshotSchema,
   PlanPreparationInputSchema,
   PlanPreparationSnapshotSchema,
   WorkoutTraceSchema,

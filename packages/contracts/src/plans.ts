@@ -64,7 +64,16 @@ const storage = {
 export const StoredPlanDataSchema = z.discriminatedUnion('kind', [
   normalDraft.extend(storage),
   crazyDraft.extend(storage),
-  importDraft.extend(storage),
+  importDraft.extend({
+    ...storage,
+    // Suy lại cờ tóm tắt khi đọc. Kích hoạt vẫn chạy lại toàn bộ validator.
+    check: z.strictObject(PlanCheckSchema.shape).transform((check) => ({
+      ...check,
+      approvable: check.results.every(
+        ({ severity, status }) => severity !== 'block' || status !== 'fail',
+      ),
+    })),
+  }),
 ]);
 
 const status = z.enum(['draft', 'active', 'archived']);
