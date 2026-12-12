@@ -273,21 +273,24 @@ test('chọn file JSON, bỏ qua phản hồi cũ và tắt lưu khi có Chặn'
   const canDeliver = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let received!: () => void;
-  const oldReady = new Promise<void>((resolve) => {
+  let received!: (status: number) => void;
+  const oldReady = new Promise<number>((resolve) => {
     received = resolve;
   });
   const pattern = '**/api/plans/import/preview?*';
-  await page.route(pattern, async (route) => {
-    if (route.request().postData() !== valid) return route.continue();
-    const response = await route.fetch();
-    received();
-    await canDeliver;
-    await route.fulfill({ response });
-  });
+  await page.route(
+    pattern,
+    async (route) => {
+      const response = await route.fetch();
+      received(response.status());
+      await canDeliver;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   try {
     await check.click();
-    await oldReady;
+    expect(await oldReady).toBe(200);
     for (const week of doc.weeks.slice(-2)) week.workouts = [];
     await input.fill(JSON.stringify(doc));
     await check.click();
