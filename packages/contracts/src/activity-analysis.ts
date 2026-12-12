@@ -7,6 +7,11 @@ import {
   WorkoutStepDetailSchema,
 } from './activity-detail';
 import { LocalDateSchema } from './local-date';
+import {
+  TestConditionsSchema,
+  WorkoutComparisonSchema,
+  WorkoutTypeEvidenceSchema,
+} from './workout-comparison';
 
 export const ACTIVITY_METRICS_VERSION = 1;
 const seconds = z.number().nonnegative();
@@ -46,6 +51,8 @@ export const ActivityAnalysisContextSchema = z.strictObject({
   effort: effort.optional(),
   temperature: temperature.optional(),
   targetPaceSPerKm: pace.optional(),
+  workoutType: WorkoutTypeEvidenceSchema.optional(),
+  testConditions: TestConditionsSchema.optional(),
 });
 export type ActivityAnalysisContext = z.infer<typeof ActivityAnalysisContextSchema>;
 
@@ -106,6 +113,7 @@ function metric<I extends z.ZodType, V extends z.ZodType>(inputs: I, value: V) {
 export const ActivityMetricsV1Schema = z.object({
   kind: z.literal('activity_analysis'),
   version: z.literal(ACTIVITY_METRICS_VERSION),
+  workoutComparison: WorkoutComparisonSchema.optional(),
   /** Giữ số gốc để so pace ở lần phân tích sau. */
   kmSplits,
   segments: metric(

@@ -77,7 +77,7 @@ const phase = z.enum(['base', 'build', 'peak', 'taper']);
 const dates = { startDate: LocalDateSchema, endDate: LocalDateSchema };
 const period = z.strictObject({ ...dates, phase, volumeFraction: z.number().positive().max(1) });
 const zone = z.enum(['E', 'M', 'T', 'I', 'R', 'HM', 'test']);
-const purpose = z.enum([
+export const WorkoutPurposeSchema = z.enum([
   'aerobic_endurance',
   'long_endurance',
   'recovery',
@@ -87,6 +87,7 @@ const purpose = z.enum([
   'race_specific',
   'benchmark_test',
 ]);
+const purpose = WorkoutPurposeSchema;
 const positiveInteger = z.int().positive();
 const nonnegative = z.number().nonnegative();
 const nullableNonnegative = nonnegative.nullable();
@@ -104,6 +105,12 @@ const target = z.discriminatedUnion('method', [
   z.strictObject({ method: z.literal('heart_rate'), zone: hrZone }),
   z.strictObject({ method: z.literal('rpe'), min: positiveInteger, max: positiveInteger }),
 ]);
+export const WorkoutSegmentSchema = z.strictObject({
+  zone,
+  distanceM: nullableNonnegative,
+  durationS: positiveInteger,
+  target,
+});
 export const WorkoutTraceSchema = z.strictObject({
   purpose,
   secondary_purpose: z.literal('race_specific').optional(),
@@ -171,11 +178,7 @@ const workout = z.strictObject({
   distanceM: z.number().positive(),
   hard: z.boolean(),
   durationS: positiveInteger,
-  segments: z
-    .array(
-      z.strictObject({ zone, distanceM: nullableNonnegative, durationS: positiveInteger, target }),
-    )
-    .min(1),
+  segments: z.array(WorkoutSegmentSchema).min(1),
   trace: WorkoutTraceSchema,
   /** Tên do người dùng đặt: plan import hoặc bài đã sửa. */
   title: PlanImportTextSchema.optional(),

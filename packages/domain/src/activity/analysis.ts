@@ -132,7 +132,10 @@ function half(durationS: number) {
   return { durationS, distanceM: 0, weightedHr: 0, observedS: 0 };
 }
 
-function fitOnTimer(fit: ActivityAnalysisInput['fit'], { durationS, durationKind }: Duration) {
+export function fitOnTimer(
+  fit: ActivityAnalysisInput['fit'],
+  { durationS, durationKind }: Pick<Duration, 'durationS' | 'durationKind'>,
+) {
   if (!fit || durationS <= 0) return undefined;
   const elapsed = fit.session.elapsedS;
   if (elapsed === 0) return fit;
