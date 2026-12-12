@@ -22,7 +22,7 @@ Cho phép sửa một bài của plan đang áp dụng khi mốc thành tích ch
 ## Ngoài phạm vi
 
 - Thay đổi luồng tạo, import, sửa nháp hoặc kích hoạt plan.
-- Sửa spec, schema DB, golden, design hay `ENGINE_VERSION`.
+- Sửa schema DB, golden, design hay `ENGINE_VERSION`.
 
 ## Tiêu chí nghiệm thu
 
@@ -45,7 +45,7 @@ Cho phép sửa một bài của plan đang áp dụng khi mốc thành tích ch
 
 Penn duyệt ngoại lệ V01 khi chỉ sửa bài của plan đang áp dụng. Tạo hoặc kích hoạt plan mới vẫn bắt buộc theo quy tắc hiện có. Lượt này chỉ chạy E2E cho `e2e/plans.spec.ts`, không gọi reviewer và giữ commit ở local.
 
-### Câu đề xuất bổ sung vào đoạn V01, §7
+### Câu đã bổ sung vào đoạn V01, §7 (Claude sửa theo duyệt của Penn)
 
 > Khi xem trước hoặc lưu bản sửa một bài của plan đang áp dụng, V01 chỉ miễn trạng thái quá hạn của mốc thành tích, ghi rõ mốc quá hạn được miễn, và pace vẫn tính từ mốc trong snapshot gốc.
 
