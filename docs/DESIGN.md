@@ -68,7 +68,7 @@ Trạng thái và loại bài luôn đi kèm chữ hoặc biểu tượng, khôn
 | Số | 48/52, 34/40, 22/28 | 700 |
 
 - **Bo góc:** thẻ 18 px (web 20 px), nhóm danh sách 16 px, nút 14 px (web 12 px), ô và bước 12–14 px, sheet 22 px, chip và nút tròn bo hết.
-- **Nền trang phẳng:** không lưới, không đổ bóng thẻ. Thanh trên, thanh dưới và tab bar mờ nền.
+- **Nền trang phẳng:** không lưới, không đổ bóng thẻ. Popover được dùng bóng. Thanh trên, thanh dưới và tab bar mờ nền.
 - **Vùng bấm:** tối thiểu 44 × 44 px. Nút chính cao 50 px. Link nằm trong đoạn văn được miễn.
 - **Nút:** mỗi màn hình chỉ có một nút chính. Nút phụ nền `track` hoặc `data-50`.
 - **Focus:** viền `3px` màu `cobalt`, cách `2px`. Trên nền `cobalt` thì viền `on-tint`.
