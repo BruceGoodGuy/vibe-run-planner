@@ -120,3 +120,54 @@ it('DurationField kiểm tra số phút ngoài khoảng và lưu giá trị hợ
   await user.click(screen.getByRole('button', { name: 'Chọn 50 phút' }));
   expect(onChange).toHaveBeenCalledWith(50);
 });
+
+it.each([
+  [undefined, '05:00'],
+  ['06:13', '06:13'],
+  ['24:00', '05:00'],
+])('TimeField trống với giá trị ban đầu %s mở ở %s', async (initialValue, expected) => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(<TimeField value="" initialValue={initialValue} onChange={onChange} />);
+  await user.click(screen.getByRole('button', { name: /Giờ xuất phát.*Chọn giờ/ }));
+  expect(await screen.findByRole('spinbutton', { name: 'Phút' })).toHaveAttribute(
+    'aria-valuetext',
+    expected.slice(3),
+  );
+  const choose = screen.getByRole('button', { name: `Chọn ${expected}` });
+  expect(onChange).not.toHaveBeenCalled();
+  await user.click(choose);
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+});
+
+it.each([
+  { value: Number.NaN, initialValue: undefined, expected: 5 },
+  { value: '' as const, initialValue: 17, expected: 17 },
+  { value: Number.NaN, initialValue: 95, expected: 5 },
+])('DurationField trống mở ở $expected phút', async ({ value, initialValue, expected }) => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <DurationField
+      value={value}
+      min={5}
+      max={90}
+      initialValue={initialValue}
+      onChange={onChange}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: /Thời lượng.*Chọn thời lượng/ }));
+  expect(await screen.findByRole('spinbutton', { name: 'Phút' })).toHaveAttribute(
+    'aria-valuenow',
+    String(expected),
+  );
+  await user.click(screen.getByRole('button', { name: 'Nhập bằng bàn phím' }));
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Thời lượng (phút)' }), {
+    target: { value: '' },
+  });
+  expect(screen.getByRole('button', { name: 'Chọn thời lượng' })).toBeDisabled();
+  expect(onChange).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Dùng bánh xe' }));
+  await user.click(screen.getByRole('button', { name: `Chọn ${expected} phút` }));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+});

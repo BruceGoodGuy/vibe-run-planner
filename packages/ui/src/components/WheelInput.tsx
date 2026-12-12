@@ -9,10 +9,14 @@ export function WheelInput({
   columns,
   separator,
   input,
+  onShowWheel,
+  onScrollingChange,
 }: {
   columns: PickerWheelColumn[];
   separator?: ReactNode;
   input: () => ReactNode;
+  onShowWheel?: () => void;
+  onScrollingChange?: (scrolling: boolean) => void;
 }) {
   const [keyboard, setKeyboard] = useState(false);
   return (
@@ -21,10 +25,22 @@ export function WheelInput({
         input()
       ) : (
         <Suspense fallback={<Spinner />}>
-          <PickerWheel columns={columns} separator={separator} />
+          <PickerWheel
+            columns={columns}
+            separator={separator}
+            onScrollingChange={onScrollingChange}
+          />
         </Suspense>
       )}
-      <Button variant="ghost" onClick={() => setKeyboard(!keyboard)} aria-expanded={keyboard}>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          if (keyboard) onShowWheel?.();
+          else onScrollingChange?.(false);
+          setKeyboard(!keyboard);
+        }}
+        aria-expanded={keyboard}
+      >
         {keyboard ? 'Dùng bánh xe' : 'Nhập bằng bàn phím'}
       </Button>
     </div>

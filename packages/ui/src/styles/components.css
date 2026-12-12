@@ -85,6 +85,10 @@
   background: var(--color-card);
   box-shadow: 0 8px 24px var(--color-hairline);
 }
+.rp-date-popover {
+  width: 340px;
+  padding-inline: 15px;
+}
 .rp-toast-viewport {
   position: fixed;
   z-index: 70;
@@ -163,94 +167,66 @@
   }
 }
 
-/* WheelPicker supplies rotation and item dimensions via DOM styles. */
-.rp-wheel[data-rwp-wrapper] {
+.rp-wheel {
+  --rp-wheel-row-height: 44px;
   position: relative;
-  isolation: isolate;
   display: flex;
-  overflow: hidden;
   width: 100%;
   max-width: 440px;
-  height: 220px;
+  height: calc(5 * var(--rp-wheel-row-height));
   margin-inline: auto;
-  align-items: stretch;
   justify-content: center;
-  perspective: 2000px;
   user-select: none;
 }
-.rp-wheel[data-rwp-wrapper]::before {
+.rp-wheel-band {
   position: absolute;
-  inset: calc(50% - 22px) 0 auto;
-  height: 44px;
+  inset: calc(2 * var(--rp-wheel-row-height)) 0 auto;
+  height: var(--rp-wheel-row-height);
   border-radius: 12px;
   background: var(--color-track);
-  content: '';
+  pointer-events: none;
 }
-.rp-wheel [data-rwp] {
+.rp-wheel-column {
   position: relative;
-  overflow: hidden;
+  overflow: hidden auto;
   width: min(30%, 110px);
-  touch-action: none;
+  padding-block: calc(2 * var(--rp-wheel-row-height));
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  scroll-snap-type: y mandatory;
+  touch-action: pan-y;
+  cursor: grab;
   mask-image: linear-gradient(
     to bottom,
     transparent,
-    currentColor 32%,
-    currentColor 68%,
+    currentColor 20%,
+    currentColor 80%,
     transparent
   );
 }
-.rp-wheel [data-rwp]:focus-visible {
-  outline: none;
+.rp-wheel-column::-webkit-scrollbar {
+  display: none;
 }
-.rp-wheel [data-rwp]:focus-visible::after {
-  position: absolute;
-  inset: calc(50% - 22px) 4px auto;
-  height: 44px;
-  border: 3px solid var(--color-cobalt);
-  border-radius: 12px;
-  pointer-events: none;
-  content: '';
+.rp-wheel-column[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
 }
-.rp-wheel ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.rp-wheel-column:focus-visible {
+  outline-offset: -3px;
 }
-.rp-wheel [data-rwp-highlight-wrapper] {
-  position: absolute;
-  overflow: hidden;
-  top: 50%;
-  width: 100%;
-  transform: translateY(-50%);
-}
-.rp-wheel [data-rwp-highlight-list] {
-  position: absolute;
-  width: 100%;
-}
-.rp-wheel [data-rwp-options] {
-  position: absolute;
-  top: 50%;
-  width: 100%;
-  height: 0;
-  backface-visibility: hidden;
-  transform-style: preserve-3d;
-}
-.rp-wheel [data-rwp-option] {
-  position: absolute;
-  inset: 0 0 auto;
+.rp-wheel-row {
+  display: grid;
+  height: var(--rp-wheel-row-height);
+  place-items: center;
+  scroll-snap-align: center;
   color: var(--color-ink-2);
   font-size: 19px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.rp-wheel [data-rwp-highlight-item] {
+.rp-wheel-row[data-selected] {
   color: var(--color-ink);
   font-size: 22px;
-  font-weight: 600;
-}
-.rp-wheel :is([data-rwp-option], [data-rwp-highlight-item]) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .rp-wheel-separator {
   position: absolute;
@@ -338,8 +314,7 @@
   color: var(--color-ink-2);
 }
 .rp-calendar-desktop {
-  width: 308px;
-  max-width: 100%;
+  min-width: 0;
 }
 .rp-calendar-desktop .rp-calendar-nav button {
   background: var(--color-track);

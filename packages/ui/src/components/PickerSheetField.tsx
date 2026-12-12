@@ -9,12 +9,18 @@ export type PickerSheetFieldProps<T extends string | number> = {
   value: T;
   onChange: (value: T) => void;
   format: (value: T) => string;
+  emptyLabel: string;
+  initialValue: T;
   valid?: (value: T) => boolean;
   appearance?: PickerTriggerProps['appearance'];
   disabled?: boolean;
   quickOptions?: readonly { value: T; label: string; disabled?: boolean }[];
   note?: ReactNode | ((value: T) => ReactNode);
-  children: (draft: T, update: (value: T) => void) => ReactNode;
+  children: (
+    draft: T,
+    update: (value: T) => void,
+    onScrollingChange: (scrolling: boolean) => void,
+  ) => ReactNode;
 };
 
 export function PickerSheetField<T extends string | number>({
@@ -22,6 +28,8 @@ export function PickerSheetField<T extends string | number>({
   value,
   onChange,
   format,
+  emptyLabel,
+  initialValue,
   valid = () => true,
   appearance,
   disabled,
@@ -30,11 +38,12 @@ export function PickerSheetField<T extends string | number>({
   children,
 }: PickerSheetFieldProps<T>) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useState(initialValue);
+  const [scrolling, setScrolling] = useState(false);
   const trigger = (
     <PickerTrigger
       label={label}
-      valueLabel={format(value)}
+      valueLabel={valid(value) ? format(value) : emptyLabel}
       appearance={appearance}
       disabled={disabled}
     />
@@ -45,19 +54,25 @@ export function PickerSheetField<T extends string | number>({
       trigger={trigger}
       open={open}
       onOpenChange={(next) => {
-        if (next) setDraft(value);
+        if (next) {
+          setDraft(valid(value) ? value : initialValue);
+          setScrolling(false);
+        }
         setOpen(next);
       }}
       footer={
         <Button
           fullWidth
-          disabled={!valid(draft)}
+          disabled={scrolling || !valid(draft)}
           onClick={() => {
+            if (scrolling || !valid(draft)) return;
             onChange(draft);
             setOpen(false);
           }}
         >
-          Chọn {format(draft)}
+          {typeof draft === 'number' && !Number.isFinite(draft)
+            ? emptyLabel
+            : `Chọn ${format(draft)}`}
         </Button>
       }
     >
@@ -80,7 +95,7 @@ export function PickerSheetField<T extends string | number>({
               }}
             />
           )}
-          {children(draft, setDraft)}
+          {children(draft, setDraft, setScrolling)}
           {typeof note === 'function' ? note(draft) : note}
         </div>
       )}

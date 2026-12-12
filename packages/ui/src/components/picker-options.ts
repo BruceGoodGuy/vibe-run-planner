@@ -11,3 +11,7 @@ export function pickerOptions(min: number, max: number, step: number, value: num
 export function padTime(value: number) {
   return String(value).padStart(2, '0');
 }
+
+export function isTimeValue(value: string): boolean {
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}

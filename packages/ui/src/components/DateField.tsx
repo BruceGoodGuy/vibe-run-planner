@@ -90,7 +90,13 @@ export function DateField({
   );
   if (desktop)
     return (
-      <Popover title={label} trigger={trigger} open={open} onOpenChange={onOpenChange}>
+      <Popover
+        title={label}
+        trigger={trigger}
+        open={open}
+        onOpenChange={onOpenChange}
+        className="rp-date-popover"
+      >
         {content}
       </Popover>
     );

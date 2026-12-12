@@ -8,6 +8,7 @@ const confirmTrigger = 'Mở xác nhận';
 const toastTrigger = 'Hiện thông báo';
 const dateTrigger = /^Ngày race/;
 const timeTrigger = /^Giờ xuất phát/;
+const durationTrigger = /^Thời lượng/;
 
 async function openGallery(page: Page) {
   if (page.viewportSize()?.width === 430) {
@@ -74,8 +75,88 @@ async function expectNoHorizontalOverflow(page: Page, overlay?: Locator) {
   }
 }
 
+async function expectWheelColumn(column: Locator, labels: string[]) {
+  await expect
+    .poll(() =>
+      column.evaluate((element) => {
+        const center = (rect: DOMRect) => rect.top + rect.height / 2;
+        const wheel = element.closest('.rp-wheel')!;
+        const band = wheel.querySelector('.rp-wheel-band')!.getBoundingClientRect();
+        const axis = center(band);
+        const viewport = element.getBoundingClientRect();
+        const measured = Array.from(element.querySelectorAll('.rp-wheel-row'))
+          .map((row) => {
+            const range = document.createRange();
+            range.selectNodeContents(row);
+            return {
+              label: row.textContent,
+              offset: center(row.getBoundingClientRect()) - axis,
+              text: range.getBoundingClientRect(),
+              selected: row.hasAttribute('data-selected'),
+            };
+          })
+          .filter(({ text }) => text.bottom > viewport.top && text.top < viewport.bottom)
+          .sort((a, b) => a.text.top - b.text.top);
+        const separator = wheel.querySelector('.rp-wheel-separator');
+        return {
+          labels: measured.map(({ label }) => label),
+          aligned: measured.every(
+            ({ offset, selected }, index) =>
+              Math.abs(offset - (index - 2) * 44) <= 3 && selected === (index === 2),
+          ),
+          noOverlap: measured.every(
+            ({ text }, index) => index === 0 || measured[index - 1]!.text.bottom <= text.top,
+          ),
+          separatorAligned:
+            !separator || Math.abs(center(separator.getBoundingClientRect()) - axis) <= 3,
+        };
+      }),
+    )
+    .toEqual({ labels, aligned: true, noOverlap: true, separatorAligned: true });
+}
+
+test('bánh xe căn giữa năm hàng và cập nhật khi chọn nhanh hoặc nhấn phím', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await openGallery(page);
+  const time = await openOverlay(page, timeTrigger);
+  const hour = time.overlay.getByRole('spinbutton', { name: 'Giờ' });
+  const minute = time.overlay.getByRole('spinbutton', { name: 'Phút' });
+  await expectWheelColumn(hour, ['03', '04', '05', '06', '07']);
+  await expectWheelColumn(minute, ['00', '05', '07', '10', '15']);
+  await expect(time.overlay.getByRole('button', { name: 'Chọn 05:07' })).toBeVisible();
+  await time.overlay.getByRole('radio', { name: '06:00' }).click();
+  await expectWheelColumn(hour, ['04', '05', '06', '07', '08']);
+  await expectWheelColumn(minute, ['50', '55', '00', '05', '10']);
+  await expect(time.overlay.getByRole('button', { name: 'Chọn 06:00' })).toBeVisible();
+  await minute.press('ArrowDown');
+  await expectWheelColumn(minute, ['55', '00', '05', '10', '15']);
+  await expect(time.overlay.getByRole('button', { name: 'Chọn 06:05' })).toBeVisible();
+  await escapeOverlay(page, time.overlay, time.trigger);
+
+  const duration = await openOverlay(page, durationTrigger);
+  const minutes = duration.overlay.getByRole('spinbutton', { name: 'Phút' });
+  await expectWheelColumn(minutes, ['43', '44', '45', '46', '47']);
+  await expect(duration.overlay.getByRole('button', { name: 'Chọn 45 phút' })).toBeVisible();
+  await duration.overlay.getByRole('radio', { name: '60 phút' }).click();
+  await expectWheelColumn(minutes, ['58', '59', '60', '61', '62']);
+  await expect(duration.overlay.getByRole('button', { name: 'Chọn 60 phút' })).toBeVisible();
+  const bounds = (await minutes.boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(duration.overlay.getByRole('button', { name: 'Chọn 60 phút' })).toBeDisabled();
+  await page.mouse.move(x, y - 44, { steps: 4 });
+  await page.mouse.up();
+  await expectWheelColumn(minutes, ['59', '60', '61', '62', '63']);
+  await expect(duration.overlay.getByRole('button', { name: 'Chọn 61 phút' })).toBeVisible();
+  await minutes.evaluate((element) => element.scrollBy(0, 88));
+  await expectWheelColumn(minutes, ['61', '62', '63', '64', '65']);
+  await expect(duration.overlay.getByRole('button', { name: 'Chọn 63 phút' })).toBeEnabled();
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`Component T53 · ${colorScheme === 'light' ? 'Sáng' : 'Tối'}`, () => {
+  test.describe(`Component · ${colorScheme === 'light' ? 'Sáng' : 'Tối'}`, () => {
     test.use({
       colorScheme,
       reducedMotion: 'reduce',
@@ -111,6 +192,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const date = await openOverlay(page, dateTrigger);
       const calendar = date.overlay.getByRole('grid');
       await expect(calendar).toBeVisible();
+      if ((page.viewportSize()?.width ?? 0) >= 900) {
+        const popup = (await date.overlay.boundingBox())!;
+        const grid = (await calendar.boundingBox())!;
+        const note = date.overlay.getByText(/Chọn từ 9\/5 đến 20\/6\/2027/);
+        expect(popup.width).toBeCloseTo(340, 0);
+        expect(grid.width).toBeCloseTo(308, 0);
+        expect((await note.boundingBox())!.height).toBeGreaterThan(26);
+      }
       await expect(date.overlay.getByText('Tháng 5 năm 2027')).toBeVisible();
       await expect(calendar.locator('thead th').first()).toHaveText('T2');
       await expectNoSeriousA11yViolations(page);

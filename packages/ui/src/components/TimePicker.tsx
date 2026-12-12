@@ -1,18 +1,25 @@
 import { Field } from './Field';
-import { padTime, pickerOptions } from './picker-options';
+import { isTimeValue, padTime, pickerOptions } from './picker-options';
 import { WheelInput } from './WheelInput';
 
 export type TimePickerProps = {
   value: string;
   onChange: (value: string) => void;
   minuteStep?: number;
+  onScrollingChange?: (scrolling: boolean) => void;
 };
 
-export function TimePicker({ value, onChange, minuteStep = 5 }: TimePickerProps) {
+export function TimePicker({
+  value,
+  onChange,
+  minuteStep = 5,
+  onScrollingChange,
+}: TimePickerProps) {
   const hour = Number(value.slice(0, 2));
   const minute = Number(value.slice(3, 5));
   return (
     <WheelInput
+      onScrollingChange={onScrollingChange}
       separator=":"
       columns={[
         {
@@ -39,8 +46,7 @@ export function TimePicker({ value, onChange, minuteStep = 5 }: TimePickerProps)
           autoFocus
           value={value}
           onChange={(event) => {
-            if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.currentTarget.value))
-              onChange(event.currentTarget.value);
+            if (isTimeValue(event.currentTarget.value)) onChange(event.currentTarget.value);
           }}
         />
       )}
