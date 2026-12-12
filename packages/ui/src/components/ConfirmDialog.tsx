@@ -5,7 +5,9 @@ import { Button } from './Button';
 export type ConfirmDialogProps = {
   title: ReactNode;
   description: ReactNode;
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   confirmLabel?: string;
   danger?: boolean;
   onConfirm: () => void | Promise<void>;
@@ -16,16 +18,23 @@ export function ConfirmDialog({
   title,
   description,
   trigger,
+  open,
+  onOpenChange,
   confirmLabel = 'Xác nhận',
   danger,
   onConfirm,
   errorMessage = 'Thao tác chưa thành công. Vui lòng thử lại.',
 }: ConfirmDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [hasError, setHasError] = useState(false);
   const confirming = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
+
+  function changeOpen(next: boolean) {
+    if (open === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  }
 
   async function confirm() {
     if (confirming.current) return;
@@ -34,27 +43,31 @@ export function ConfirmDialog({
     setHasError(false);
     try {
       await onConfirm();
-      setOpen(false);
     } catch {
       setHasError(true);
+      return;
     } finally {
       confirming.current = false;
       setPending(false);
     }
+    changeOpen(false);
   }
 
   return (
     <AlertDialog.Root
-      open={open}
+      open={open ?? internalOpen}
       onOpenChange={(next, event) => {
         if (confirming.current) event.cancel();
         else {
           setHasError(false);
-          setOpen(next);
+          changeOpen(next);
         }
       }}
+      onOpenChangeComplete={(next) => {
+        if (!next) setHasError(false);
+      }}
     >
-      <AlertDialog.Trigger render={trigger} />
+      {trigger && <AlertDialog.Trigger render={trigger} />}
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="rp-overlay-backdrop" />
         <AlertDialog.Popup initialFocus={cancel} className="rp-confirm">

@@ -1,3 +1,4 @@
+import { formatNumberVi } from '../lib/format';
 import { ChartReveal } from './ChartReveal';
 import { chartLabel, chartScale, type ChartPoint } from './chart-data';
 
@@ -47,8 +48,9 @@ export function LineChart({ label, data, unit, emptyLabel = 'Chưa có dữ li�
         </ChartReveal>
       </svg>
       <figcaption aria-hidden="true" className="flex text-center text-[13px] text-ink-2">
-        {points.map(({ label: pointLabel }, index) => (
+        {points.map(({ label: pointLabel, value }, index) => (
           <span key={`${pointLabel}-${index}`} className="min-w-0 flex-1 break-words">
+            <span className="block font-medium text-ink tabular-nums">{formatNumberVi(value)}</span>
             {pointLabel}
           </span>
         ))}

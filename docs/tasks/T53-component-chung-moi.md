@@ -47,3 +47,9 @@ Penn duyệt cả chuỗi T52–T57 ngày 2026-12-12; phạm vi và quyết đ�
 - Bài kiểm CSP lấy `style-src 'self'` từ preview của bản build và áp lên HTML `/dev/ui`. CSS Vite được tải bằng link cùng origin với `?direct`, giữ nguyên JS của component. Bài test kiểm vi phạm CSP, thẻ `<style>`, và hai đường dẫn chunk trong precache của preview.
 - `rest` trên `card` đạt 1,58:1 ở chế độ sáng và 2,19:1 ở chế độ tối. Dãy cột và chú giải có nhãn chữ. Bảng màu giữ theo T52.
 - `security-reviewer` báo ĐẠT. Semgrep quét rule repo và không báo phát hiện.
+
+### Lượt sửa sau review (Codex, 2026-12-12)
+
+- `@ncdai/react-wheel-picker` 1.2.3 tính cột cao 282 px với `visibleCount=20` và hàng 44 px, lệch tâm 31 px khi khung cao 220 px. Ép cột về 220 px chỉ sửa tâm. Trên WebKit, cột giờ vẫn dồn số và cột phút vẫn lệch lớp hiển thị khi bỏ mask và overflow. Trên Chromium, phép chiếu 3D cho hai hàng ngoài ở khoảng ±80 px so với tâm. Dùng cột scroll-snap cao 220 px, hàng 44 px và giữ ngữ nghĩa spinbutton. Giữ khai báo thư viện và chunk tải động.
+- Popover lịch rộng 340 px, dùng 15 px padding ngang và viền 1 px để đủ 308 px cho bảy cột ngày rộng 44 px.
+- Giá trị mở cho trường trống dùng prop `initialValue`, mặc định `05:00` cho TimeField và `min` cho DurationField. Sheet và ConfirmDialog hỗ trợ mở từ code khi không có trigger.

@@ -27,7 +27,7 @@ import {
 } from '@run-planner/ui';
 import { useState } from 'react';
 
-export function T53Gallery() {
+export function ComponentGallery() {
   const [date, setDate] = useState('2027-05-16');
   const [time, setTime] = useState('05:07');
   const [duration, setDuration] = useState(45);

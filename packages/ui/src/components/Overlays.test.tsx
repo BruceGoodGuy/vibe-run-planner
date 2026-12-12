@@ -103,3 +103,46 @@ it('Toast đọc được và hành động Hoàn tác chỉ gọi một lần',
   expect(undo).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull());
 });
+
+it('Sheet mở từ code và yêu cầu đóng khi nhấn Escape', async () => {
+  const onOpenChange = vi.fn();
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Sheet title="Bảng" open={false} onOpenChange={onOpenChange}>
+      Nội dung
+    </Sheet>,
+  );
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  rerender(
+    <Sheet title="Bảng" open onOpenChange={onOpenChange}>
+      Nội dung
+    </Sheet>,
+  );
+  expect(screen.getByRole('dialog', { name: 'Bảng' })).toBeVisible();
+  await user.keyboard('{Escape}');
+  expect(onOpenChange).toHaveBeenCalledOnce();
+  expect(onOpenChange.mock.calls[0]?.[0]).toBe(false);
+});
+
+it.each(['Huỷ', 'Xác nhận'])(
+  'ConfirmDialog mở từ code và yêu cầu đóng khi bấm %s',
+  async (action) => {
+    const onOpenChange = vi.fn();
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    const props = {
+      title: 'Bỏ qua bài?',
+      description: 'Bài sẽ bị bỏ qua.',
+      onOpenChange,
+      onConfirm,
+    };
+    const { rerender } = render(<ConfirmDialog {...props} open={false} />);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    rerender(<ConfirmDialog {...props} open />);
+    const dialog = screen.getByRole('alertdialog', { name: 'Bỏ qua bài?' });
+    await user.click(within(dialog).getByRole('button', { name: action }));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onConfirm).toHaveBeenCalledTimes(action === 'Xác nhận' ? 1 : 0);
+    expect(dialog).toBeVisible();
+  },
+);

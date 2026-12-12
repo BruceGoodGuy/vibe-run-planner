@@ -27,7 +27,7 @@ import {
 } from '@run-planner/ui';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getTheme, setTheme, subscribeToTheme } from '../lib/theme';
-import { T53Gallery } from './T53Gallery';
+import { ComponentGallery } from './ComponentGallery';
 
 /** Chuỗi đánh dấu: scripts/assert-no-dev-ui.cjs tìm chuỗi này để chắc trang dev không lọt vào bản build. */
 export const DEV_UI_MARKER = 'rp-dev-ui-gallery';
@@ -258,7 +258,7 @@ export function UiGallery() {
           <Field label="Nguồn" defaultValue="Garmin" disabled />
         </Section>
 
-        <T53Gallery />
+        <ComponentGallery />
 
         <Section id="sec-sticky" title="StickyActionBar">
           <div className="overflow-hidden rounded-[20px] border border-hairline">

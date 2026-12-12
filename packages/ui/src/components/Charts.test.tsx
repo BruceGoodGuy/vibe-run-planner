@@ -17,6 +17,7 @@ it('biểu đồ hiện số được truyền và có hình đầy đủ khi mo
   expect(Number(column.querySelector('rect')?.getAttribute('height'))).toBeGreaterThan(0);
   const line = screen.getByRole('img', { name: /Đường.*5,5 km/ });
   expect(line.querySelector('circle')).not.toBeNull();
+  expect(line.parentElement?.querySelector('figcaption')).toHaveTextContent('5,5T2');
   const bar = screen.getByRole('img', { name: /Tiến độ.*38.*100/ });
   expect(Number(bar.querySelector('g rect')?.getAttribute('width'))).toBeCloseTo(133);
 });

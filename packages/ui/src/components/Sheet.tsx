@@ -6,7 +6,7 @@ import { IconButton } from './IconButton';
 
 export type SheetProps = {
   title: ReactNode;
-  trigger: ReactElement;
+  trigger?: ReactElement;
   children: ReactNode;
   footer?: ReactNode;
   desktop?: 'drawer' | 'dialog';
@@ -25,7 +25,7 @@ export function Sheet({
 }: SheetProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Trigger render={trigger} />
+      {trigger && <Dialog.Trigger render={trigger} />}
       <Dialog.Portal>
         <Dialog.Backdrop className="rp-overlay-backdrop" />
         <Dialog.Popup className="rp-sheet" data-desktop={desktop}>
