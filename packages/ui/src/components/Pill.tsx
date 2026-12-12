@@ -12,6 +12,7 @@ export type PillProps = {
   caps?: boolean;
   /** Chấm lime phía trước (ví dụ nguồn đồng hồ trên HeroCard). */
   dot?: boolean;
+  icon?: ReactNode;
   className?: string;
 };
 
@@ -26,17 +27,18 @@ const tones: Record<PillTone, string> = {
   lime: 'bg-lime text-ink',
 };
 
-export function Pill({ tone = 'neutral', children, caps, dot, className }: PillProps) {
+export function Pill({ tone = 'neutral', children, caps, dot, icon, className }: PillProps) {
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold leading-tight',
+        'inline-flex w-fit items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold leading-tight',
         caps && 'uppercase tracking-[0.04em]',
         tones[tone],
         className,
       )}
     >
       {dot && <span aria-hidden="true" className="size-[7px] rounded-full bg-lime" />}
+      {icon}
       {children}
     </span>
   );

@@ -20,7 +20,7 @@ export function SelectField({ label, id, className, disabled, ...rest }: SelectF
         id={selectId}
         disabled={disabled}
         className={cn(
-          'box-border min-h-12 w-full rounded-xl border border-input-border px-3 text-base',
+          'box-border min-h-[50px] w-full min-w-0 rounded-xl border border-input-border px-3 text-[17px]',
           disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-card text-ink',
         )}
       />

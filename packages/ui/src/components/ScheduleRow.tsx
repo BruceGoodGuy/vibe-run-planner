@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconArrowRight } from '../icons/Icon';
+import { IconChevronRight } from '../icons/Icon';
 import { cn } from '../lib/cn';
 
 export type ScheduleRowProps = {
@@ -48,8 +48,8 @@ export function ScheduleRow({
   const content = (
     <>
       {leading}
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold uppercase tracking-[0.01em]">{title}</span>
+      <span className="rp-schedule-text relative flex min-w-0 flex-1 flex-col justify-center self-stretch">
+        <span className="block text-[17px] font-semibold">{title}</span>
         {description !== undefined && (
           <span
             className={cn(
@@ -61,24 +61,8 @@ export function ScheduleRow({
           </span>
         )}
       </span>
-      {trailing !== undefined && (
-        <span className="text-xs font-bold uppercase tracking-[0.04em]">{trailing}</span>
-      )}
-      {interactive && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-9 flex-none items-center justify-center rounded-full border-[1.5px]',
-            active === 'selected'
-              ? 'border-on-tint text-on-tint'
-              : active === 'today'
-                ? 'border-ink text-ink'
-                : 'border-cobalt text-cobalt',
-          )}
-        >
-          <IconArrowRight size={18} />
-        </span>
-      )}
+      {trailing !== undefined && <span className="text-[13px] font-semibold">{trailing}</span>}
+      {interactive && <IconChevronRight size={18} className="shrink-0" />}
     </>
   );
 
@@ -86,7 +70,7 @@ export function ScheduleRow({
   // Trạng thái không chỉ thể hiện bằng màu (DESIGN.md §1): hôm nay là aria-current="date".
   const current = active === 'today' ? 'date' : undefined;
   return (
-    <li className="border-t border-hairline first:border-t-0">
+    <li className="rp-schedule-item">
       {href !== undefined ? (
         <a
           href={disabled ? undefined : href}
@@ -129,10 +113,8 @@ export function ScheduleList({ children, className, ...rest }: ScheduleListProps
   return (
     <ul
       {...rest}
-      className={cn(
-        'm-0 list-none overflow-hidden rounded-[20px] border border-hairline bg-card p-0',
-        className,
-      )}
+      role="list"
+      className={cn('m-0 list-none overflow-hidden rounded-2xl bg-card p-0', className)}
     >
       {children}
     </ul>

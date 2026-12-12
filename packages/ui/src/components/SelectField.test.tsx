@@ -11,7 +11,7 @@ it('nối nhãn với ô chọn và cho đổi ngày', async () => {
     </SelectField>,
   );
   const select = screen.getByRole('combobox', { name: 'Ngày chạy dài' });
-  expect(select).toHaveClass('min-h-12', 'border-input-border', 'text-base');
+  expect(select).toHaveClass('min-h-[50px]', 'border-input-border', 'text-[17px]');
   expect(select).toHaveValue('7');
   await userEvent.selectOptions(select, '6');
   expect(select).toHaveValue('6');

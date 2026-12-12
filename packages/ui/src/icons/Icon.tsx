@@ -43,6 +43,24 @@ export const IconShield = createIcon(
 );
 export const IconArrowRight = createIcon(<path d="M5 12h14M13 6l6 6-6 6" />, 'IconArrowRight');
 export const IconChevronLeft = createIcon(<path d="M15 5l-7 7 7 7" />, 'IconChevronLeft');
+export const IconChevronRight = createIcon(<path d="M9 5l7 7-7 7" />, 'IconChevronRight');
+export const IconClose = createIcon(<path d="m6 6 12 12M18 6 6 18" />, 'IconClose');
+export const IconMinus = createIcon(<path d="M6 12h12" />, 'IconMinus');
+export const IconPlus = createIcon(<path d="M6 12h12M12 6v12" />, 'IconPlus');
+export const IconInfo = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5m0-8h.01" />
+  </>,
+  'IconInfo',
+);
+export const IconClock = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </>,
+  'IconClock',
+);
 export const IconSwap = createIcon(
   <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />,
   'IconSwap',
