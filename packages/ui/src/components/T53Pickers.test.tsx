@@ -2,8 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { UiProvider } from '../UiProvider';
-import { TZDate } from 'react-day-picker';
-import { calendarValue } from './calendar-date';
+import { calendarDate, calendarValue } from './calendar-date';
 import { DateField } from './DateField';
 import { DatePicker } from './DatePicker';
 import { DurationField } from './DurationField';
@@ -18,7 +17,7 @@ it.each(['Pacific/Kiritimati', 'Pacific/Honolulu', 'Asia/Ho_Chi_Minh'])(
     const original = process.env.TZ;
     try {
       process.env.TZ = zone;
-      const day = new TZDate('2027-05-16T12:00:00Z', 'UTC');
+      const day = calendarDate('2027-05-16');
       expect(calendarValue(day)).toBe('2027-05-16');
     } finally {
       if (original === undefined) delete process.env.TZ;

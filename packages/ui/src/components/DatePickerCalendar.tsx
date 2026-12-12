@@ -1,13 +1,8 @@
-import { DayPicker, TZDate } from 'react-day-picker';
+import { DayPicker } from 'react-day-picker';
 import { vi } from 'react-day-picker/locale/vi';
 import { IconChevronLeft, IconChevronRight } from '../icons/Icon';
 import { cn } from '../lib/cn';
-import { calendarValue } from './calendar-date';
-import type { DatePickerProps } from './DatePicker';
-
-function calendarDate(value: string) {
-  return new TZDate(`${value}T12:00:00Z`, 'UTC');
-}
+import { calendarDate, calendarValue, type DatePickerProps } from './calendar-date';
 
 export default function DatePickerCalendar({
   value,
@@ -26,7 +21,6 @@ export default function DatePickerCalendar({
       required
       locale={vi}
       weekStartsOn={1}
-      timeZone="UTC"
       today={calendarDate(today)}
       selected={selected}
       defaultMonth={selected ?? first ?? calendarDate(today)}

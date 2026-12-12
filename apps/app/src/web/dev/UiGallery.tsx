@@ -8,6 +8,8 @@ import {
   HeroCard,
   IconCalendar,
   IconChart,
+  IconInfo,
+  IconButton,
   IconHome,
   IconInbox,
   IconShield,
@@ -23,7 +25,9 @@ import {
   type CapsuleBar,
   type TabItem,
 } from '@run-planner/ui';
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { getTheme, setTheme, subscribeToTheme } from '../lib/theme';
+import { T53Gallery } from './T53Gallery';
 
 /** Chuỗi đánh dấu: scripts/assert-no-dev-ui.cjs tìm chuỗi này để chắc trang dev không lọt vào bản build. */
 export const DEV_UI_MARKER = 'rp-dev-ui-gallery';
@@ -75,6 +79,10 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export function UiGallery() {
   const [period, setPeriod] = useState<'4w' | '12w' | 'all'>('4w');
   const [picked, setPicked] = useState(false);
+  const theme = useSyncExternalStore(subscribeToTheme, getTheme);
+  const isDark =
+    theme === 'dark' ||
+    (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   return (
     <div data-dev-ui={DEV_UI_MARKER} className="mx-auto flex min-h-dvh max-w-[430px] flex-col">
@@ -83,6 +91,9 @@ export function UiGallery() {
         <header>
           <p className="m-0 text-sm text-ink-2">Chỉ có khi chạy dev</p>
           <h1 className="m-0 mt-0.5 text-[28px] font-bold">Bộ component</h1>
+          <Button variant="secondary" onClick={() => setTheme(isDark ? 'light' : 'dark')}>
+            {isDark ? 'Chế độ sáng' : 'Chế độ tối'}
+          </Button>
         </header>
 
         <Section id="sec-button" title="Button">
@@ -91,6 +102,9 @@ export function UiGallery() {
             Đổi lịch tuần
           </Button>
           <Button variant="ghost">Bỏ qua</Button>
+          <IconButton aria-label="Thông tin component">
+            <IconInfo size={18} />
+          </IconButton>
           <Button href="/plans" variant="secondary">
             Xem plan
           </Button>
@@ -234,10 +248,17 @@ export function UiGallery() {
             disabled
           />
           <Field label="Mục tiêu" defaultValue="1:35:00" inputMode="numeric" />
-          <Field label="Ngày race" type="date" defaultValue="2027-05-16" hint="Ngày diễn ra giải" />
+          <Field
+            label="Ngày ghi nhận"
+            type="date"
+            defaultValue="2027-05-16"
+            hint="Ngày dữ liệu được ghi nhận"
+          />
           <Field label="Km tuần" defaultValue="-5" error="Km tuần phải lớn hơn 0" />
           <Field label="Nguồn" defaultValue="Garmin" disabled />
         </Section>
+
+        <T53Gallery />
 
         <Section id="sec-sticky" title="StickyActionBar">
           <div className="overflow-hidden rounded-[20px] border border-hairline">

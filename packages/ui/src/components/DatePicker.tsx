@@ -1,14 +1,8 @@
 import { lazy, Suspense } from 'react';
+import type { DatePickerProps } from './calendar-date';
 import { Spinner } from './Spinner';
 
-export type DatePickerProps = {
-  value: string;
-  onChange: (value: string) => void;
-  today: string;
-  min?: string;
-  max?: string;
-  desktop?: boolean;
-};
+export type { DatePickerProps } from './calendar-date';
 
 const Calendar = lazy(() => import('./DatePickerCalendar'));
 
