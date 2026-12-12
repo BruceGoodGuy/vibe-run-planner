@@ -41,6 +41,7 @@ export interface PaceContext {
 
 export interface WorkoutDraft {
   readonly date: LocalDate;
+  readonly title?: string;
   readonly phase: TrainingPhase;
   readonly purpose: Purpose;
   readonly hard: boolean;
@@ -109,6 +110,21 @@ export interface RunSlot {
 
 const EASY_RPE = { method: 'rpe', min: 2, max: 3 } as const;
 const ZONES = ['E', 'M', 'T', 'I', 'R', 'HM', 'test'] as const;
+export const HARD_ZONES: readonly Zone[] = ['T', 'I', 'test', 'M', 'HM'];
+
+/** The stored hard flag can add to the zone and long-run rules. */
+export function isHardWorkout(
+  workout: Pick<StandardWorkout, 'hard' | 'date' | 'durationS' | 'segments' | 'purpose'>,
+  longRunWeekday: number,
+): boolean {
+  const longRun =
+    workout.purpose === 'long_endurance' || weekdayIndex(workout.date) + 1 === longRunWeekday;
+  return (
+    workout.hard ||
+    workout.segments.some(({ zone }) => HARD_ZONES.includes(zone)) ||
+    (longRun && workout.durationS > rules.heavyLongMinutes * 60)
+  );
+}
 
 export function paceFor({ paces }: PaceContext, zone: Exclude<Zone, 'test'>): PaceRange {
   switch (zone) {
@@ -252,7 +268,7 @@ export function benchmarkWorkout(
   ]);
 }
 
-function pacedSegment(
+export function pacedSegment(
   zone: Exclude<Zone, 'test'>,
   distanceM: number,
   pace: PaceContext,

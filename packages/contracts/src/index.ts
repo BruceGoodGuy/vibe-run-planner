@@ -157,6 +157,7 @@ export {
   type WorkoutTrace,
 } from './plan';
 export * from './plans';
+export * from './plan-import';
 export {
   PlanCheckSchema,
   RequiredDataCodeSchema,

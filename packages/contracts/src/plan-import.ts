@@ -1,0 +1,88 @@
+import { z } from 'zod';
+import { LocalDateSchema } from './local-date';
+
+export const PLAN_IMPORT_MAX_BYTES = 256 * 1024;
+export const PLAN_IMPORT_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+export const PlanImportTextSchema = z
+  .string()
+  .regex(/^[^\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/u)
+  .trim()
+  .min(1)
+  .max(100);
+
+const zone = z.enum(['E', 'M', 'T', 'I', 'R', 'HM']);
+const distanceStep = z.strictObject({ zone, distance_m: z.int().min(1).max(100_000) });
+const durationStep = z.strictObject({ zone, duration_s: z.int().min(1).max(86_400) });
+const step = z.union([distanceStep, durationStep]);
+const repeat = z.strictObject({
+  repeat: z.int().min(2).max(12),
+  steps: z.array(step).min(1).max(23),
+});
+const workout = z.strictObject({
+  day: z.enum(PLAN_IMPORT_DAYS),
+  kind: z.enum(['easy', 'recovery', 'long', 'tempo', 'interval', 'race_specific']),
+  title: PlanImportTextSchema,
+  steps: z
+    .array(z.union([step, repeat]))
+    .min(1)
+    .max(24),
+});
+
+export const PlanImportV1Schema = z
+  .strictObject({
+    format: z.literal('runplanner.plan/v1'),
+    name: PlanImportTextSchema,
+    goal: z.strictObject({
+      distance_m: z.literal([5000, 10000, 21097.5, 42195]),
+      race_date: LocalDateSchema,
+    }),
+    start_date: LocalDateSchema,
+    weeks: z
+      .array(z.strictObject({ week: z.int().min(1).max(27), workouts: z.array(workout).max(7) }))
+      .min(1)
+      .max(27),
+  })
+  .superRefine(({ weeks }, ctx) => {
+    let totalSteps = 0;
+    for (const [i, week] of weeks.entries()) {
+      if (week.week !== i + 1) {
+        ctx.addIssue({ code: 'custom', path: ['weeks', i, 'week'], message: 'week_sequence' });
+      }
+      const days = new Set<string>();
+      for (const [j, run] of week.workouts.entries()) {
+        const path = ['weeks', i, 'workouts', j];
+        if (days.has(run.day)) {
+          ctx.addIssue({ code: 'custom', path: [...path, 'day'], message: 'duplicate_day' });
+        }
+        days.add(run.day);
+        let nodes = 0;
+        let expanded = 0;
+        for (const node of run.steps) {
+          nodes += 'repeat' in node ? 1 + node.steps.length : 1;
+          expanded += 'repeat' in node ? node.repeat * node.steps.length : 1;
+        }
+        if (nodes > 24 || expanded > 60) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'steps'],
+            message: nodes > 24 ? 'too_many_nodes' : 'too_many_workout_steps',
+          });
+        }
+        totalSteps += expanded;
+      }
+    }
+    if (totalSteps > 3000) {
+      ctx.addIssue({ code: 'custom', path: ['weeks'], message: 'too_many_plan_steps' });
+    }
+  });
+
+export type PlanImportV1 = z.infer<typeof PlanImportV1Schema>;
+export type PlanImportWorkout = PlanImportV1['weeks'][number]['workouts'][number];
+export type PlanImportStep = z.infer<typeof step>;
+export type PlanImportIssue = z.infer<typeof PlanImportIssueSchema>;
+
+export const PlanImportIssueSchema = z.strictObject({
+  path: z.array(z.union([z.string(), z.int().nonnegative()])),
+  message: z.string(),
+});

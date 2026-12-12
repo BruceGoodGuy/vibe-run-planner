@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { BenchmarkCandidateSchema, BenchmarkFlagSchema } from './benchmark';
 import { GOAL_INPUT_LIMITS, GoalBreakdownSchema, GoalInputSchema } from './goal';
 import { LocalDateSchema } from './local-date';
+import { PlanImportTextSchema } from './plan-import';
 
 const { avgWeeklyKm, longestRunKm: longestRun } = GOAL_INPUT_LIMITS;
 const race = GoalInputSchema.shape.race;
@@ -244,4 +245,9 @@ export const StandardPlanPreviewSchema = CrazyPlanPreviewSchema.omit({
   status: z.enum(['standard', 'benchmark_pending', 'easy_only']),
   benchmarkFlags: z.array(BenchmarkFlagSchema),
   goalUnavailableReason: z.literal('MARATHON_BENCHMARK_DISTANCE').nullable(),
+  weeks: z.array(
+    CrazyPlanPreviewSchema.shape.weeks.element.extend({
+      workouts: z.array(workout.extend({ title: PlanImportTextSchema.optional() })),
+    }),
+  ),
 });

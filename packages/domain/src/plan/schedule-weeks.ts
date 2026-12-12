@@ -70,7 +70,7 @@ export interface StandardPlanWeek extends ScheduledWeek {
   readonly trace: { readonly rules: readonly ['V04'] };
 }
 
-interface WeekDraft extends ScheduledWeek {
+export interface WeekDraft extends ScheduledWeek {
   readonly workouts: readonly WorkoutDraft[];
 }
 
@@ -86,7 +86,7 @@ interface ScheduledBenchmark {
   readonly runs: RunAllocation[];
 }
 
-function gymSchedule(
+export function gymSchedule(
   week: CalendarWeek,
   snapshot: PlanPreparationSnapshot,
   rules: ScheduleRules,
@@ -310,8 +310,25 @@ function assignQuality(
     if (strides) workouts[index] = strides;
   }
   const heavyLong = workouts.some(({ purpose, hard }) => purpose === 'long_endurance' && hard);
-  if (raceSpecificWeek && !shortWeek) return delivered > 0 && racePacePlaced;
-  return delivered > 0 && delivered + Number(heavyLong) >= kinds.length;
+  return meetsQualityWeek(
+    delivered,
+    heavyLong,
+    kinds.length,
+    raceSpecificWeek && !shortWeek,
+    racePacePlaced,
+  );
+}
+
+export function meetsQualityWeek(
+  delivered: number,
+  heavyLong: boolean,
+  expected: number,
+  needsRacePace: boolean,
+  racePacePlaced: boolean,
+): boolean {
+  return (
+    delivered > 0 && (needsRacePace ? racePacePlaced : delivered + Number(heavyLong) >= expected)
+  );
 }
 
 function assignRacePaceLong(
