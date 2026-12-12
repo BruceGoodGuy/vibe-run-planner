@@ -19,7 +19,7 @@ export type HeroCardProps = {
   className?: string;
 };
 
-/** Hero Telemetry Card: nền cobalt, chữ trắng. Class `on-cobalt` đổi viền focus sang trắng. */
+/** Hero Telemetry Card: nền cobalt, chữ và viền focus dùng on-tint. */
 export function HeroCard({
   label,
   source,
@@ -34,7 +34,7 @@ export function HeroCard({
     <section
       aria-label={label}
       className={cn(
-        'on-cobalt flex flex-col gap-3.5 rounded-[20px] bg-cobalt p-5 text-white',
+        'on-cobalt flex flex-col gap-3.5 rounded-[20px] bg-cobalt p-5 text-on-tint',
         className,
       )}
     >
@@ -51,7 +51,7 @@ export function HeroCard({
             {value}
           </div>
           {unit !== undefined && (
-            <span className="mt-2.5 inline-block rounded-full bg-white px-2.5 py-1 text-xs font-bold text-cobalt">
+            <span className="mt-2.5 inline-block rounded-full bg-on-tint px-2.5 py-1 text-xs font-bold text-cobalt">
               {unit}
             </span>
           )}

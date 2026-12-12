@@ -176,10 +176,11 @@ export function PlanWeeks({ plan, today, editLink }: ListProps & { plan: Plan })
       <div className="divide-y divide-hairline min-[1050px]:hidden">
         {plan.weeks.map((week, index) => {
           const status = weekState(week, today);
+          const current = status === 'Tuần này';
           return (
             <details key={week.startDate}>
               <summary
-                className={`flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2 ${status === 'Tuần này' ? 'bg-lime' : ''}`}
+                className={`flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2 ${current ? 'bg-lime focus-visible:outline-ink' : ''}`}
               >
                 <span
                   aria-hidden="true"
@@ -195,7 +196,7 @@ export function PlanWeeks({ plan, today, editLink }: ListProps & { plan: Plan })
                     {shortDate(week.startDate)} · {formatWeekKm(week.distanceM)} · {status}
                   </span>
                 </span>
-                <IconArrowRight className="shrink-0 text-cobalt" />
+                <IconArrowRight className={`shrink-0 ${current ? 'text-ink' : 'text-cobalt'}`} />
               </summary>
               <WorkoutList week={week} today={today} editLink={editLink} />
             </details>

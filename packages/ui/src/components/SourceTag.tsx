@@ -15,7 +15,7 @@ export function SourceTag({ source, detail, onCobalt, className }: SourceTagProp
     <span
       className={cn(
         'inline-flex w-fit items-center rounded-md px-[7px] py-0.5 text-xs font-bold',
-        onCobalt ? 'bg-on-cobalt-surface text-white' : 'bg-track text-ink',
+        onCobalt ? 'bg-on-cobalt-surface text-on-tint' : 'bg-track text-ink',
         className,
       )}
     >

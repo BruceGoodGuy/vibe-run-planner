@@ -21,7 +21,7 @@ function Step({
         <span
           aria-hidden="true"
           className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold ${
-            number === 1 ? 'bg-good-bg text-good' : active ? 'bg-cobalt text-white' : 'bg-track'
+            number === 1 ? 'bg-good-bg text-good' : active ? 'bg-cobalt text-on-tint' : 'bg-track'
           }`}
         >
           {number === 1 ? '✓' : number}

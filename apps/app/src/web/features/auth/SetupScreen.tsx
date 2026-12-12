@@ -39,7 +39,7 @@ export function SetupScreen({ onSignedIn }: { onSignedIn: () => void }) {
       title="Thiết lập"
       lead="Tạo passkey đầu tiên bằng mã thiết lập. Chỉ làm được một lần, khi app chưa có tài khoản."
     >
-      {/* Card trắng trong `.on-cobalt`: viền focus trả về cobalt, không thì trắng trên nền trắng. */}
+      {/* Các trường nằm trên bề mặt card nên dùng viền focus cobalt. */}
       <Card as="div" className="text-ink [&_:focus-visible]:outline-cobalt">
         <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
           <Field

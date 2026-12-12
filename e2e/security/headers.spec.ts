@@ -60,7 +60,7 @@ function expectSecurityHeaders(res: APIResponse): void {
 /** Lấy JS và CSS mà chính trang chủ (bản build) tham chiếu. */
 async function assetsFromHome(request: APIRequestContext) {
   const html = await (await request.get('/')).text();
-  const script = /<script[^>]*\ssrc="([^"]+\.js)"/.exec(html)?.[1];
+  const script = /<script[^>]*\stype="module"[^>]*\ssrc="([^"]+\.js)"/.exec(html)?.[1];
   const style =
     /<link[^>]*rel="stylesheet"[^>]*href="([^"]+\.css)"|<link[^>]*href="([^"]+\.css)"[^>]*rel="stylesheet"/.exec(
       html,
@@ -79,7 +79,7 @@ test.describe('Header bảo mật (SECURITY §2)', () => {
 
   test('file JS và CSS của bản build', async ({ request }) => {
     const { script, style } = await assetsFromHome(request);
-    expect(script, 'HTML trang chủ phải có <script src="...js">').toBeTruthy();
+    expect(script, 'HTML trang chủ phải có <script type="module" src="...js">').toBeTruthy();
     expect(style, 'HTML trang chủ phải có <link rel="stylesheet" href="...css">').toBeTruthy();
     expect(script).toMatch(/^\/assets\//);
     expect(style).toMatch(/^\/assets\//);
@@ -123,6 +123,7 @@ test.describe('Header bảo mật (SECURITY §2)', () => {
 
   for (const [path, contentType] of [
     ['/sw.js', 'javascript'],
+    ['/theme-init.js', 'javascript'],
     ['/manifest.webmanifest', 'application/manifest+json'],
     ['/assets/khong-ton-tai.js', 'text/html'],
   ] as const) {

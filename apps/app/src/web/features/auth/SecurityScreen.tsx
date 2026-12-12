@@ -4,8 +4,9 @@ import type {
   RecoveryStatusResponse,
   SessionDto,
 } from '@run-planner/contracts';
-import { Card } from '@run-planner/ui';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Card, Segmented, type SegmentedOption } from '@run-planner/ui';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { getTheme, setTheme, subscribeToTheme, type Theme } from '../../lib/theme';
 import { authApi } from './api';
 import { formatDate, formatDayMonth, formatLoginTime } from './format';
 
@@ -32,7 +33,7 @@ const linkButton = (color: string) =>
 
 /** Nút viền của màn mẫu (`.btn`): cao 44 px, bo 10 px, viền `#D9E0EC`, chữ 14 px. */
 const ROW_BUTTON =
-  'min-h-11 shrink-0 cursor-pointer rounded-[10px] border border-track bg-white px-3.5 text-sm text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60';
+  'min-h-11 shrink-0 cursor-pointer rounded-[10px] border border-track bg-card px-3.5 text-sm text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60';
 
 /** Khối của màn mẫu: tiêu đề in hoa nằm ngoài, phía trên card. */
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -49,6 +50,11 @@ function Block({ id, title, children }: { id: string; title: string; children: R
 }
 
 const NOTICE = 'm-0 mt-3 rounded-xl px-3.5 py-3 text-sm font-semibold';
+const THEME_OPTIONS: readonly SegmentedOption<Theme>[] = [
+  { value: 'light', label: 'Sáng' },
+  { value: 'dark', label: 'Tối' },
+  { value: 'system', label: 'Theo hệ thống' },
+];
 
 const loadLists = () => Promise.all([authApi.listPasskeys(), authApi.listSessions()]);
 
@@ -183,6 +189,7 @@ export function SecurityScreen({
   onSignedOut: () => void;
   children: ReactNode;
 }) {
+  const theme = useSyncExternalStore(subscribeToTheme, getTheme);
   const [passkeys, setPasskeys] = useState<PasskeyDto[] | null>(null);
   const [sessions, setSessions] = useState<SessionDto[] | null>(null);
   const [loginLog, setLoginLog] = useState<LoginLogResponse | 'error' | null>(null);
@@ -297,6 +304,16 @@ export function SecurityScreen({
           )}
         </div>
       </div>
+
+      <Block id="settings-theme" title="Giao diện">
+        <Segmented
+          label="Giao diện"
+          hideLabel
+          options={THEME_OPTIONS}
+          value={theme}
+          onChange={setTheme}
+        />
+      </Block>
 
       {children}
 
@@ -444,7 +461,7 @@ export function SecurityScreen({
         type="button"
         disabled={busy}
         onClick={() => void signOut()}
-        className="min-h-[52px] cursor-pointer rounded-[14px] border border-track bg-white text-base font-semibold text-err"
+        className="min-h-[52px] cursor-pointer rounded-[14px] border border-track bg-card text-base font-semibold text-err"
       >
         Đăng xuất
       </button>

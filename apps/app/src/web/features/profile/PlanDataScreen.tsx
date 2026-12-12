@@ -270,7 +270,7 @@ export function PlanDataScreen({
           <>
             <section
               aria-label="Tình trạng dữ liệu"
-              className="on-cobalt flex items-start gap-3 rounded-[20px] bg-cobalt p-[18px] text-white"
+              className="on-cobalt flex items-start gap-3 rounded-[20px] bg-cobalt p-[18px] text-on-tint"
             >
               <ArcRing
                 label="Mục bắt buộc đã đủ"
@@ -279,7 +279,7 @@ export function PlanDataScreen({
                 centerText={`${formatNumberVi(count)}/${formatNumberVi(data.requiredItems.length)}`}
                 subText="bắt buộc"
                 size={100}
-                className="[&_.stroke-cobalt]:stroke-white [&_.stroke-track]:stroke-on-cobalt-line [&_.text-ink-2]:text-white"
+                className="[&_.stroke-cobalt]:stroke-on-tint [&_.stroke-track]:stroke-on-cobalt-line [&_.text-ink-2]:text-on-tint"
               />
               <div id={blockerId} aria-live="polite" className="min-w-0 self-center">
                 <p className="m-0 text-xs font-bold tracking-wider uppercase">

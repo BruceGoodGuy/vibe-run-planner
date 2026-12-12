@@ -11,7 +11,7 @@ describe('Card', () => {
     );
     const region = screen.getByRole('region', { name: 'Tuần này' });
     expect(region.tagName).toBe('SECTION');
-    expect(region).toHaveClass('bg-white', 'border-hairline', 'rounded-[20px]');
+    expect(region).toHaveClass('bg-card', 'border-hairline', 'rounded-[20px]');
     expect(screen.getByRole('heading', { level: 2, name: 'Tuần này' })).toBeInTheDocument();
     expect(screen.getByText('1 / 4 buổi')).toBeInTheDocument();
   });

@@ -22,13 +22,13 @@ function RecoveryShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="on-cobalt min-h-[100dvh] bg-cobalt text-white">
+    <div className="on-cobalt min-h-[100dvh] bg-cobalt text-on-tint">
       <main className="mx-auto box-border flex min-h-[100dvh] w-full max-w-[430px] flex-col gap-6 px-6 pt-[max(16px,env(safe-area-inset-top))] pb-[max(40px,env(safe-area-inset-bottom))]">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex min-h-12 cursor-pointer items-center self-start border-0 bg-transparent p-0 text-[15px] font-semibold text-white"
+            className="inline-flex min-h-12 cursor-pointer items-center self-start border-0 bg-transparent p-0 text-[15px] font-semibold text-on-tint"
           >
             <span aria-hidden="true">← </span>Quay lại
           </button>
@@ -126,7 +126,7 @@ function CodeStep({
             placeholder="XXXX-XXXX-XXXX-…"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className="box-border min-h-14 w-full resize-none rounded-[14px] border border-on-cobalt-line bg-on-cobalt-surface px-4 py-3 font-mono text-lg leading-snug text-white placeholder:text-on-cobalt-deco"
+            className="box-border min-h-14 w-full resize-none rounded-[14px] border border-on-cobalt-line bg-on-cobalt-surface px-4 py-3 font-mono text-lg leading-snug text-on-tint placeholder:text-on-cobalt"
           />
         </div>
         {siteKey && (

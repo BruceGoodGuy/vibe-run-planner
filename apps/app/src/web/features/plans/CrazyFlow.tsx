@@ -224,7 +224,7 @@ export function CrazyFlow({
           <h1
             ref={heading}
             tabIndex={-1}
-            className="m-0 mt-1 text-[30px] leading-tight font-bold tracking-tight uppercase focus:outline-none"
+            className="m-0 mt-1 text-[30px] font-bold focus:outline-none"
           >
             {details.title}
           </h1>

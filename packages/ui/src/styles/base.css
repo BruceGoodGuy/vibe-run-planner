@@ -10,10 +10,6 @@
     font-family: var(--font-sans);
     color: var(--color-ink);
     background-color: var(--color-canvas);
-    background-image:
-      linear-gradient(to right, var(--color-grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px);
-    background-size: 32px 32px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -49,27 +45,12 @@
   }
 
   .on-cobalt :focus-visible {
-    outline-color: var(--color-white);
+    outline-color: var(--color-on-tint);
   }
 
   h1 {
-    text-transform: uppercase;
-    letter-spacing: -0.02em;
-    line-height: 1.05;
-  }
-
-  h1::after {
-    content: '';
-    display: block;
-    width: 36px;
-    height: 4px;
-    margin-top: 12px;
-    border-radius: 2px;
-    background: var(--color-cobalt);
-  }
-
-  .on-cobalt h1::after {
-    background: var(--color-lime);
+    letter-spacing: -0.005em;
+    line-height: normal;
   }
 
   a {

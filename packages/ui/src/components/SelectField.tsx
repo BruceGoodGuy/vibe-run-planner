@@ -21,7 +21,7 @@ export function SelectField({ label, id, className, disabled, ...rest }: SelectF
         disabled={disabled}
         className={cn(
           'box-border min-h-12 w-full rounded-xl border border-input-border px-3 text-base',
-          disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-white text-ink',
+          disabled ? 'cursor-not-allowed bg-subtle text-ink-2' : 'bg-card text-ink',
         )}
       />
     </div>

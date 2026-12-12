@@ -41,9 +41,9 @@ describe('ScheduleRow', () => {
     const button = screen.getByRole('button', { name: /Plan HM/ });
     expect(button).toHaveClass(
       'bg-cobalt',
-      'text-white',
+      'text-on-tint',
       'on-cobalt',
-      'focus-visible:outline-white',
+      'focus-visible:outline-on-tint',
       'focus-visible:outline-offset-[-6px]',
     );
     expect(button).not.toHaveClass('focus-visible:outline-offset-[-3px]');

@@ -12,7 +12,7 @@ const evidenceTone: Record<RuleResult['evidence'], PillTone> = {
 function StatusIcon({ status, severity }: Pick<RuleResult, 'status' | 'severity'>) {
   const tone =
     status === 'pass'
-      ? 'bg-cobalt text-white'
+      ? 'bg-cobalt text-on-tint'
       : status === 'not_applicable'
         ? 'bg-subtle text-ink-2'
         : severity === 'block'

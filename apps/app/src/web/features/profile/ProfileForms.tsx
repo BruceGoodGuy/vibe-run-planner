@@ -71,7 +71,7 @@ function RaceFields({
                   defaultChecked={race?.distanceM === distanceM}
                   className="peer sr-only"
                 />
-                <span className="grid min-h-11 place-items-center rounded-xl border border-input-border bg-white px-1 text-sm font-bold peer-checked:border-cobalt peer-checked:bg-cobalt peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt">
+                <span className="grid min-h-11 place-items-center rounded-xl border border-input-border bg-card px-1 text-sm font-bold peer-checked:border-cobalt peer-checked:bg-cobalt peer-checked:text-on-tint peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt">
                   {label}
                 </span>
               </label>

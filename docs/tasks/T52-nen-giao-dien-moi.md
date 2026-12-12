@@ -54,3 +54,8 @@
 - `motion` ghim 15.0.1 (phát hành 2026-12-04) để qua được mốc 7 ngày khi `minimumReleaseAge` nâng lên.
 - Màu khai báo bằng `light-dark()` cùng `color-scheme`, nên "Theo hệ thống" không cần JS.
 - Figma không có giá trị tối cho `input-border`, `cobalt-hover` và dải `data-*`; Claude chọn, có test tương phản.
+- Hai thẻ `theme-color` trong HTML giữ màu canvas cho chế độ hệ thống qua `data-system-color`. Script đồng bộ `/theme-init.js` áp dụng trước CSS. Khi đổi trong app hoặc nhận sự kiện `storage`, `theme.ts` cập nhật thuộc tính trên `<html>` và hai thẻ meta. Lựa chọn thuộc về trình duyệt nên đăng xuất vẫn giữ.
+- Bản build dùng biến do Lightning CSS sinh từ `light-dark()`. Bài E2E preview kiểm màu tính được khi theo hệ thống, ép sáng và ép tối trên cả hai profile.
+- Plugin service worker đã precache tất cả chunk, gồm chunk tính năng Motion nạp động. Thêm `/theme-init.js` vào precache của file public. Bài offline kiểm cả hai đường dẫn trong cache.
+- Các bài axe và đổi giao diện giữa hai tab chạy trên máy chủ dev, nơi helper phiên của WebKit còn bắt được request API qua Playwright. Bài CSP và lưu lựa chọn offline chạy trên preview với service worker thật.
+- Icon và viền focus trên nền lime dùng `ink` ở lịch tập. Cặp `cobalt` trên `lime` trong chế độ tối đạt 2,70:1, dưới ngưỡng 3:1 cho icon; giữ nguyên bảng màu và đổi vai trò của icon.

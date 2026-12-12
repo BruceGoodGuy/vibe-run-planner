@@ -20,12 +20,12 @@ describe('HeroCard', () => {
       </HeroCard>,
     );
     const region = screen.getByRole('region', { name: 'Bài gốc · threshold' });
-    expect(region).toHaveClass('on-cobalt', 'bg-cobalt', 'text-white');
+    expect(region).toHaveClass('on-cobalt', 'bg-cobalt', 'text-on-tint');
     expect(
       screen.getByRole('heading', { name: '3 × 1,6 km · khoảng 55 phút' }),
     ).toBeInTheDocument();
     expect(screen.getByText('4:12–4:20')).toHaveClass('tabular-nums');
-    expect(screen.getByText('pace / km')).toHaveClass('bg-white', 'text-cobalt');
+    expect(screen.getByText('pace / km')).toHaveClass('bg-on-tint', 'text-cobalt');
     expect(screen.getByText('Garmin · 06:12')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Chi tiết bài' })).toBeInTheDocument();
   });

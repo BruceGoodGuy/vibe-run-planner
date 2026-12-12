@@ -62,7 +62,7 @@ export function LoginScreen({
       <a
         href={RECOVERY_PATH}
         onClick={onUseRecoveryCode}
-        className="flex min-h-12 items-center justify-center text-[15px] font-semibold text-white no-underline"
+        className="flex min-h-12 items-center justify-center text-[15px] font-semibold text-on-tint no-underline"
       >
         Dùng mã khôi phục
       </a>

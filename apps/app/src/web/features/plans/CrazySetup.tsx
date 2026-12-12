@@ -105,7 +105,7 @@ function Countdown({ plan, distance }: { plan: CrazyPlan; distance: string }) {
       }
     >
       <div aria-hidden="true" className="flex items-center gap-1">
-        {test && <span className="size-3.5 rounded-full bg-white" />}
+        {test && <span className="size-3.5 rounded-full bg-on-tint" />}
         {build && <span className="h-3.5 flex-1 rounded-full bg-data-200" />}
         <span className="h-3.5 flex-1 rounded-full bg-data-400" />
         <span className="size-3.5 rounded-full bg-lime" />

@@ -57,7 +57,7 @@ export function Segmented<T extends string>({
             <span
               className={cn(
                 'pointer-events-none flex min-h-11 w-full items-center justify-center rounded-full px-3 text-center text-sm font-semibold text-ink-2',
-                'peer-checked:bg-cobalt peer-checked:text-white',
+                'peer-checked:bg-cobalt peer-checked:text-on-tint',
                 'peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt',
                 'peer-disabled:opacity-60',
               )}
