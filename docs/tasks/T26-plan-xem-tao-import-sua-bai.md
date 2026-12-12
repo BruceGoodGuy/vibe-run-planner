@@ -31,4 +31,22 @@ Quản lý plan đầy đủ.
 - Unit test schema import
 
 ## Ghi chú
-_Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+### Claude duyệt thay Penn ngày 2026-12-12 (Penn uỷ quyền)
+
+1. V13 phát lại từ snapshot gồm cả chỉ dẫn import hoặc sửa. Spec §0 đã định nghĩa snapshot là toàn bộ đầu vào.
+2. Import v1 dùng mốc hợp lệ, bắt đầu hôm nay, tối đa 182 ngày, nhận chỉ dẫn theo vùng và từ chối trường ngoài schema.
+3. Khi đầu vào đổi, phải xem lại nháp. Khi sửa plan đang áp dụng, giữ mốc lịch sử của snapshot và kiểm lại điều kiện an toàn hiện hành.
+4. Kích hoạt thủ công. Có thể dời một bài trong cùng tuần và giai đoạn. Xếp hàng, tạm dừng, sửa hàng loạt và xoá bài ngoài T26.
+
+- Lượt 1 tạo, lưu, xem và kích hoạt plan từ engine, gồm Crazy.
+- Lượt 2 import JSON và phát lại từ chỉ dẫn import.
+- Lượt 3 sửa từng bài, phát lại từ chỉ dẫn sửa và kiểm khi ghi.
+
+### Để Penn xem lại
+
+- Thay trạng thái xếp hàng bằng bản nháp. Xác nhận thủ công khi thay plan đang áp dụng.
+- Wizard dùng bốn cự ly của engine, lịch rảnh và gym từ hồ sơ. Các mức thời gian mục tiêu do engine tính.
+- Trạng thái đồng hồ là “Chưa hỗ trợ đồng bộ đồng hồ”. Ngày đã qua hiển thị “Chưa đối chiếu buổi chạy”.
+- Điểm vào import và sửa bài sẽ có ở lượt 2 và lượt 3.
+- Bảng desktop mở hàng tuần để xem các bài. Cột xem trước của wizard hiện sau khi tính lịch. Nút kích hoạt nằm sau các quy tắc kiểm tra.
+- Worker giới hạn plan thường trong 366 ngày để giới hạn thời gian sinh lịch và kích thước dữ liệu lưu.
