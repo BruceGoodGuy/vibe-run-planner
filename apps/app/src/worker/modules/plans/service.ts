@@ -1,5 +1,6 @@
 import {
   CrazyPlanSnapshotSchema,
+  ImportedPlanSnapshotSchema,
   LocalDateSchema,
   PlanPreparationSnapshotSchema,
   PlanPreviewSchema,
@@ -9,6 +10,8 @@ import {
   type LocalDate,
   type PlanCheck,
   type PlanDetail,
+  type PlanImportIssue,
+  type PlanImportV1,
   type PlanPreview,
   type PlanPreviewRequest,
   type PlansList,
@@ -19,8 +22,10 @@ import {
   type StoredPlanData,
 } from '@run-planner/contracts';
 import {
+  buildImportedPlan,
   generateCrazyPlan,
   generateStandardPlan,
+  importedPlanWarnings,
   validatePlan,
   type PlanUnderCheck,
 } from '@run-planner/domain';
@@ -33,9 +38,12 @@ import {
   standardPlanTooFar,
 } from '../engine';
 import type { ProfileService } from '../profile';
+import { importMessages } from './import-body';
 import type { PlanRepo, StoredPlan, WorkoutWrite } from './ports';
 
 type Profile = Awaited<ReturnType<ProfileService['inspect']>>;
+type PlanSource = PlanPreviewRequest | { kind: 'import'; document: PlanImportV1 };
+const sourceRequest = (source: PlanSource) => (source.kind === 'import' ? source.document : source);
 type PlanError = {
   code:
     | 'not_found'
@@ -45,6 +53,7 @@ type PlanError = {
     | 'plan_generation_failed'
     | 'plan_conflict'
     | 'plan_blocked'
+    | 'invalid_import'
     | 'stale_revision';
   requiredItems?: readonly ProfileRequiredItem[];
   check?: PlanCheck;
@@ -52,6 +61,7 @@ type PlanError = {
   suggestion?: 'crazy' | 'standard';
   minimumWeeks?: number;
   maximumDays?: number;
+  issues?: PlanImportIssue[];
 };
 
 const workoutTitles: Record<PlanWorkout['purpose'], string> = {
@@ -66,18 +76,20 @@ const workoutTitles: Record<PlanWorkout['purpose'], string> = {
 };
 
 function projectWorkouts(plan: PlanPreview['plan']): WorkoutWrite[] {
-  return plan.weeks
-    .flatMap(({ workouts }) => workouts)
-    .map((workout, index) => ({
-      seq: index + 1,
-      localDate: workout.date,
-      type: workout.purpose,
-      title: workoutTitles[workout.purpose],
-      structure: canonicalJson(workout.segments),
-      plannedDistanceM: workout.distanceM,
-      plannedDurationS: workout.durationS,
-      trace: canonicalJson(workout.trace),
-    }));
+  const workouts: PlanWorkout[] = plan.weeks.flatMap(({ workouts }) => workouts);
+  return workouts.map((workout, index) => ({
+    seq: index + 1,
+    localDate: workout.date,
+    type: workout.purpose,
+    title:
+      'title' in workout && typeof workout.title === 'string'
+        ? workout.title
+        : workoutTitles[workout.purpose],
+    structure: canonicalJson(workout.segments),
+    plannedDistanceM: workout.distanceM,
+    plannedDurationS: workout.durationS,
+    trace: canonicalJson(workout.trace),
+  }));
 }
 
 function sameWorkouts(plan: PlanPreview['plan'], projection: string) {
@@ -102,7 +114,7 @@ function unavailable(profile: Profile): PlanError {
   };
 }
 
-function snapshotFor(profile: Profile, request: PlanPreviewRequest) {
+function snapshotFor(profile: Profile, request: PlanSource) {
   if (!profile.inputs) return err(unavailable(profile));
   if (request.kind === 'crazy') {
     const snapshot = prepareCrazySnapshot(
@@ -122,6 +134,8 @@ function snapshotFor(profile: Profile, request: PlanPreviewRequest) {
     ...profile.inputs,
     today: profile.today,
   });
+  if (snapshot.success && request.kind === 'import')
+    return ok({ kind: 'import' as const, snapshot: snapshot.data, document: request.document });
   return snapshot.success
     ? ok({ kind: 'standard' as const, snapshot: snapshot.data })
     : err(unavailable(profile));
@@ -129,9 +143,37 @@ function snapshotFor(profile: Profile, request: PlanPreviewRequest) {
 
 type EngineInput =
   | Omit<Extract<PlanUnderCheck, { kind: 'standard' }>, 'plan'>
-  | Omit<Extract<PlanUnderCheck, { kind: 'crazy' }>, 'plan'>;
+  | Omit<Extract<PlanUnderCheck, { kind: 'crazy' }>, 'plan'>
+  | Omit<Extract<PlanUnderCheck, { kind: 'import' }>, 'plan'>;
+
+function storageSnapshot(input: EngineInput) {
+  return input.kind === 'import'
+    ? {
+        format: 'runplanner.plan-import-snapshot/v1',
+        inputs: input.snapshot,
+        document: input.document,
+      }
+    : input.snapshot;
+}
 
 function generate(input: EngineInput): Result<PlanUnderCheck, PlanError> {
+  if (input.kind === 'import') {
+    const generated = buildImportedPlan(input.snapshot, input.document);
+    if (generated.ok) return ok({ ...input, plan: generated.value });
+    const { code, path, suggestion, minimumWeeks } = generated.error;
+    const issues = [{ path: [...path], message: importMessages[code] }];
+    return err({
+      code: suggestion
+        ? 'plan_generation_failed'
+        : path.length
+          ? 'invalid_import'
+          : 'plan_inputs_unavailable',
+      issues,
+      reason: code,
+      suggestion,
+      minimumWeeks,
+    });
+  }
   if (input.kind === 'crazy') {
     const generated = generateCrazyPlan(input.snapshot);
     if (generated.ok) return ok({ ...input, plan: generated.value });
@@ -157,20 +199,27 @@ function generate(input: EngineInput): Result<PlanUnderCheck, PlanError> {
   });
 }
 
-async function prepare(profile: Profile, request: PlanPreviewRequest) {
+async function prepare(profile: Profile, request: PlanSource) {
   const scoped = snapshotFor(profile, request);
   if (!scoped.ok) return scoped;
   const generated = generate(scoped.value);
-  if (!generated.ok) return generated;
-  const { snapshot, plan } = generated.value;
+  if (!generated.ok)
+    return generated.error.code === 'plan_inputs_unavailable'
+      ? err({ ...unavailable(profile), ...generated.error })
+      : generated;
+  const { snapshot: inputs, plan } = generated.value;
+  const snapshot = storageSnapshot(generated.value);
   const check = validatePlan(generated.value, { requiredItems: profile.readiness.requiredItems });
   const profileRevision = await hashPlanJson(profile.verificationInputs);
   const preview = PlanPreviewSchema.parse({
     kind: request.kind,
-    request,
+    request: sourceRequest(request),
     plan,
     check,
-    startDate: snapshot.today,
+    ...(generated.value.kind === 'import'
+      ? { warnings: importedPlanWarnings(generated.value.plan, inputs) }
+      : {}),
+    startDate: inputs.today,
     revision: await planReviewRevision(snapshot, plan, check, profileRevision),
   });
   return ok({ preview, snapshot, profileRevision });
@@ -178,6 +227,17 @@ async function prepare(profile: Profile, request: PlanPreviewRequest) {
 
 function restore(stored: StoredPlan): Result<PlanUnderCheck, 'corrupt_row'> {
   const { inputsSnapshot } = stored.row;
+  if (stored.data.kind === 'import') {
+    const parsed = parseSnapshot(ImportedPlanSnapshotSchema, inputsSnapshot);
+    return parsed
+      ? ok({
+          kind: 'import',
+          snapshot: parsed.inputs,
+          document: parsed.document,
+          plan: stored.data.plan,
+        })
+      : err('corrupt_row');
+  }
   if (stored.data.kind === 'crazy') {
     const snapshot = parseSnapshot(CrazyPlanSnapshotSchema, inputsSnapshot);
     return snapshot ? ok({ kind: 'crazy', snapshot, plan: stored.data.plan }) : err('corrupt_row');
@@ -227,16 +287,18 @@ function ref(active: StoredPlan['active']) {
 }
 
 function detail(stored: StoredPlan, today: LocalDate): PlanDetail {
-  const { startDate, revision, check } = stored.data;
+  const { data } = stored;
   const preview =
-    stored.data.kind === 'crazy'
-      ? { kind: 'crazy' as const, request: stored.data.request, plan: stored.data.plan }
-      : { kind: 'normal' as const, request: stored.data.request, plan: stored.data.plan };
+    data.kind === 'import'
+      ? { kind: data.kind, request: data.request, plan: data.plan, warnings: data.warnings }
+      : data.kind === 'crazy'
+        ? { kind: data.kind, request: data.request, plan: data.plan }
+        : { kind: data.kind, request: data.request, plan: data.plan };
   return {
     ...preview,
-    startDate,
-    revision,
-    check,
+    startDate: data.startDate,
+    revision: data.revision,
+    check: data.check,
     id: stored.row.id,
     status: stored.row.status,
     active: ref(stored.active),
@@ -255,21 +317,63 @@ export function createPlansService(
     return found.ok ? ok(detail(found.value, today())) : err({ code: found.error });
   }
 
-  async function replaySave(
-    id: string,
-    revision: string,
-    request: PlanPreviewRequest,
-    attemptId?: string,
-  ) {
+  async function replaySave(id: string, revision: string, request: PlanSource, attemptId?: string) {
     const found = await repo.get(id);
     if (!found.ok) return err({ code: found.error } satisfies PlanError);
     if (
       found.value.data.revision !== revision ||
-      canonicalJson(found.value.data.request) !== canonicalJson(request) ||
+      found.value.data.kind !== request.kind ||
+      canonicalJson(found.value.data.request) !== canonicalJson(sourceRequest(request)) ||
       found.value.data.attemptId !== attemptId
     )
       return err({ code: 'plan_conflict' } satisfies PlanError);
     return ok(detail(found.value, today()));
+  }
+
+  async function saveDraft(
+    request: PlanSource,
+    saveId: string,
+    revision: string,
+    attemptId?: string,
+  ): Promise<Result<PlanDetail, PlanError>> {
+    // UUID v8 từ khoá của lần lưu và chủ. Cùng khoá gửi lại cho cùng plan,
+    // còn hai người dùng có thể chọn cùng khoá mà không đụng PK.
+    const key = await hashPlanJson([userId, saveId]);
+    const id = `${key.slice(0, 8)}-${key.slice(8, 12)}-8${key.slice(13, 16)}-8${key.slice(17, 20)}-${key.slice(20, 32)}`;
+    // Lần lưu đã ghi xong có thể được trả lại sau khi trình duyệt mất phản hồi.
+    const previous = await replaySave(id, revision, request, attemptId);
+    if (previous.ok || previous.error.code !== 'not_found') return previous;
+
+    const profile = await inspect(attemptId, undefined, 'guarded');
+    const { today: checkedOn, sourceRevision } = profile;
+    if (sourceRevision === undefined) return err({ code: 'corrupt_row' });
+    const prepared = await prepare(profile, request);
+    if (!prepared.ok) return prepared;
+    const { preview, snapshot, profileRevision } = prepared.value;
+    if (preview.revision !== revision)
+      return err({ code: 'plan_inputs_changed', check: preview.check });
+
+    const stored: StoredPlanData = { ...preview, attemptId, profileRevision, format: 1 };
+    const saved = await repo.save(
+      {
+        id,
+        kind: request.kind,
+        name: sourceRequest(request).name,
+        raceDate: preview.plan.race.date,
+        engineVersion: preview.plan.engineVersion,
+        inputsSnapshot: canonicalJson(snapshot),
+        inputsHash: await hashPlanJson(snapshot),
+        validation: canonicalJson(stored),
+      },
+      projectWorkouts(preview.plan),
+      sourceRevision,
+      checkedOn,
+    );
+    if (!saved.ok && saved.error !== 'plan_conflict') return err({ code: saved.error });
+    const result = await replaySave(id, revision, request, attemptId);
+    if (!saved.ok && !result.ok && result.error.code === 'not_found')
+      return err({ code: saved.error });
+    return result;
   }
 
   return {
@@ -280,55 +384,19 @@ export function createPlansService(
     },
 
     async preview(
-      request: PlanPreviewRequest,
+      request: PlanSource,
       attemptId?: string,
     ): Promise<Result<PlanPreview, PlanError>> {
       const prepared = await prepare(await inspect(attemptId), request);
       return prepared.ok ? ok(prepared.value.preview) : prepared;
     },
 
-    async save(
-      { saveId, revision, ...request }: SavePlanRequest,
-      attemptId?: string,
-    ): Promise<Result<PlanDetail, PlanError>> {
-      // UUID v8 từ khoá của lần lưu và chủ. Cùng khoá gửi lại cho cùng plan,
-      // còn hai người dùng có thể chọn cùng khoá mà không đụng PK.
-      const key = await hashPlanJson([userId, saveId]);
-      const id = `${key.slice(0, 8)}-${key.slice(8, 12)}-8${key.slice(13, 16)}-8${key.slice(17, 20)}-${key.slice(20, 32)}`;
-      // Lần lưu đã ghi xong có thể được trả lại sau khi trình duyệt mất phản hồi.
-      const previous = await replaySave(id, revision, request, attemptId);
-      if (previous.ok || previous.error.code !== 'not_found') return previous;
+    save({ saveId, revision, ...request }: SavePlanRequest, attemptId?: string) {
+      return saveDraft(request, saveId, revision, attemptId);
+    },
 
-      const profile = await inspect(attemptId, undefined, 'guarded');
-      const { today: checkedOn, sourceRevision } = profile;
-      if (sourceRevision === undefined) return err({ code: 'corrupt_row' });
-      const prepared = await prepare(profile, request);
-      if (!prepared.ok) return prepared;
-      const { preview, snapshot, profileRevision } = prepared.value;
-      if (preview.revision !== revision)
-        return err({ code: 'plan_inputs_changed', check: preview.check });
-
-      const stored: StoredPlanData = { ...preview, attemptId, profileRevision, format: 1 };
-      const saved = await repo.save(
-        {
-          id,
-          kind: request.kind,
-          name: request.name,
-          raceDate: preview.plan.race.date,
-          engineVersion: preview.plan.engineVersion,
-          inputsSnapshot: canonicalJson(snapshot),
-          inputsHash: await hashPlanJson(snapshot),
-          validation: canonicalJson(stored),
-        },
-        projectWorkouts(preview.plan),
-        sourceRevision,
-        checkedOn,
-      );
-      if (!saved.ok && saved.error !== 'plan_conflict') return err({ code: saved.error });
-      const result = await replaySave(id, revision, request, attemptId);
-      if (!saved.ok && !result.ok && result.error.code === 'not_found')
-        return err({ code: saved.error });
-      return result;
+    saveImport(document: PlanImportV1, saveId: string, revision: string, attemptId?: string) {
+      return saveDraft({ kind: 'import', document }, saveId, revision, attemptId);
     },
 
     async activate(
@@ -355,17 +423,25 @@ export function createPlansService(
       if (!restored.ok) return err({ code: restored.error });
       // V13 tái sinh lịch từ snapshot và so với lịch đã lưu. V01 dùng dữ liệu vừa đọc.
       let check = validatePlan(restored.value, { requiredItems: profile.readiness.requiredItems });
+      const snapshot = storageSnapshot(restored.value);
       if (
-        canonicalJson(restored.value.snapshot) !== stored.row.inputsSnapshot ||
-        (await hashPlanJson(restored.value.snapshot)) !== stored.row.inputsHash ||
+        canonicalJson(snapshot) !== stored.row.inputsSnapshot ||
+        (await hashPlanJson(snapshot)) !== stored.row.inputsHash ||
+        (restored.value.kind === 'import' &&
+          canonicalJson(restored.value.document) !== canonicalJson(stored.data.request)) ||
         !sameWorkouts(stored.data.plan, stored.projection)
       )
         check = markProjectionMismatch(check);
       if (!check.approvable) return err({ ...unavailable(profile), code: 'plan_blocked', check });
-      const current = snapshotFor(profile, stored.data.request);
+      const current = snapshotFor(
+        profile,
+        stored.data.kind === 'import'
+          ? { kind: 'import', document: stored.data.request }
+          : stored.data.request,
+      );
       if (
         !current.ok ||
-        canonicalJson(current.value.snapshot) !== stored.row.inputsSnapshot ||
+        canonicalJson(storageSnapshot(current.value)) !== stored.row.inputsSnapshot ||
         (await hashPlanJson(profile.verificationInputs)) !== stored.data.profileRevision
       )
         return err({ code: 'plan_inputs_changed', check });

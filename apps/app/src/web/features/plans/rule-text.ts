@@ -1,5 +1,6 @@
 import type {
   EvidenceLevel,
+  PlanWarning,
   RuleCode,
   RuleResult,
   RuleSource,
@@ -8,7 +9,7 @@ import type {
   RuleViolationReason,
 } from '@run-planner/contracts';
 import { formatNumberVi } from '@run-planner/ui';
-import { formatPlanDate, formatPlanKm } from './format';
+import { formatPlanDate, formatPlanKm, formatPlanTime } from './format';
 
 const titles: Record<RuleCode, string> = {
   V01: 'Đủ dữ liệu bắt buộc',
@@ -279,4 +280,26 @@ export function ruleText(rule: RuleResult) {
       .map((source) => ruleSourceText[source]),
     violations: rule.violations.map((violation) => violationText(rule, violation)),
   };
+}
+
+export function planWarningText({ code, weekIndex, date, actual, threshold }: PlanWarning) {
+  const at = [`Tuần ${formatNumberVi(weekIndex + 1)}`, date && formatPlanDate(date)]
+    .filter(Boolean)
+    .join(' · ');
+  const min = threshold.min ?? 0;
+  const max = threshold.max ?? 0;
+  switch (code) {
+    case 'LONG_RUN_SHARE':
+      return `${at}: chạy dài chiếm ${measuredPercent(actual, threshold, 'above')} km tuần, nên tối đa ${formatNumberVi(max)}%.`;
+    case 'LONG_RUN_DURATION':
+      return `${at}: chạy dài ${formatPlanTime(actual)}, nên tối đa ${formatPlanTime(max)}.`;
+    case 'RECOVERY_REDUCTION': {
+      const measured =
+        actual < min
+          ? measuredPercent(actual, { min, max: null }, 'below')
+          : measuredPercent(actual, { min: null, max }, 'above');
+      const change = actual > 0 ? `giảm ${measured} km` : 'không giảm km';
+      return `${at}: tuần hồi phục ${change} so với tuần thường trước, nên giảm ${formatNumberVi(min)}–${formatNumberVi(max)}%.`;
+    }
+  }
 }

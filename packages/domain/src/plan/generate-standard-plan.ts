@@ -2,6 +2,7 @@ import {
   err,
   ok,
   type GoalBreakdown,
+  type GoalProgressSuppressionReason,
   type LocalDate,
   type PlanPreparationSnapshot,
   type Result,
@@ -25,9 +26,11 @@ import {
   traceWeeks,
   type ScheduleError,
   type StandardPlanWeek,
+  type WeekDraft,
 } from './schedule-weeks';
 import { averageWeeklyKm } from './standard-plan';
 import type { PaceContext } from './workouts';
+import type { HrZones } from '../zones/hr-zones';
 
 export type { StandardPlanWeek } from './schedule-weeks';
 
@@ -96,13 +99,10 @@ export function generateStandardPlan(
   const hr = zones.ok ? zones.value : null;
   let pace: PaceContext | null = null;
   if (benchmark && validity?.usable) {
-    const vdot = vdotFromPerformance(benchmark);
-    if (!vdot.ok && !parQPositive) return err({ code: vdot.error });
-    if (vdot.ok) {
-      const paces = trainingPaces(vdot.value.vdot);
-      if (!paces.ok) return err({ code: paces.error });
-      pace = { benchmark, paces: paces.value };
-    }
+    const prepared = benchmarkPaces(benchmark);
+    if (prepared.ok) pace = prepared.value;
+    else if (!parQPositive || prepared.error.stage === 'paces')
+      return err({ code: prepared.error.code });
   }
   if (pace && !hr && !parQPositive) return err({ code: 'MISSING_HR_REFERENCE' });
   const testDistanceM =
@@ -122,6 +122,49 @@ export function generateStandardPlan(
   const { weeks, referenceWeekM } = scheduled.value;
   if (weeks.every(({ workouts }) => workouts.length === 0))
     return err({ code: 'NO_TRAINING_VOLUME' });
+  return finishStandardPlan(snapshot, {
+    weeks,
+    referenceWeekM,
+    taper,
+    avgWeeklyKm,
+    benchmarkFlags,
+    pace,
+    hr,
+  });
+}
+
+export function benchmarkPaces(benchmark: NonNullable<PlanPreparationSnapshot['benchmark']>) {
+  const vdot = vdotFromPerformance(benchmark);
+  if (!vdot.ok) return err({ code: vdot.error, stage: 'vdot' as const });
+  const paces = trainingPaces(vdot.value.vdot);
+  return paces.ok
+    ? ok({ benchmark, paces: paces.value })
+    : err({ code: paces.error, stage: 'paces' as const });
+}
+
+export function finishStandardPlan(
+  snapshot: PlanPreparationSnapshot,
+  {
+    weeks,
+    referenceWeekM,
+    taper,
+    avgWeeklyKm,
+    benchmarkFlags,
+    pace,
+    hr,
+    progressSuppressionReason,
+  }: {
+    weeks: readonly WeekDraft[];
+    referenceWeekM: number;
+    taper: readonly TrainingPeriod[];
+    avgWeeklyKm: number;
+    benchmarkFlags: readonly BenchmarkFlag[];
+    pace: PaceContext | null;
+    hr: HrZones | null;
+    progressSuppressionReason?: GoalProgressSuppressionReason;
+  },
+): Result<StandardPlan, { code: GoalError }> {
+  const { today, race, parQPositive } = snapshot;
   const qualityWeeks = weeks.filter(({ qualityWeek }) => qualityWeek).length;
   let goal: GoalBreakdown | null = null;
   let goalUnavailableReason: StandardPlan['goalUnavailableReason'] = null;
@@ -132,6 +175,7 @@ export function generateStandardPlan(
         race,
         mode: 'standard',
         training4w: { avgWeeklyKm, longestRunKm: snapshot.longestRunKm },
+        ...(progressSuppressionReason ? { progressSuppressionReason } : {}),
       },
       today,
       qualityWeeks,

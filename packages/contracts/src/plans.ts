@@ -3,7 +3,8 @@ import { CrazyPreviewRequestSchema } from './crazy-preview';
 import { LocalDateSchema } from './local-date';
 import { GoalTierSchema } from './goal';
 import { CrazyPlanPreviewSchema, StandardPlanPreviewSchema } from './plan';
-import { PlanCheckSchema } from './plan-check';
+import { PlanCheckSchema, PlanWarningSchema } from './plan-check';
+import { PlanImportIssueSchema, PlanImportV1Schema } from './plan-import';
 import { ProfileAttemptIdSchema, ProfileRequiredItemSchema } from './profile';
 
 export const PlanIdSchema = z.uuid();
@@ -45,7 +46,17 @@ const crazyDraft = draft.extend({
   request: crazy,
   plan: CrazyPlanPreviewSchema,
 });
-export const PlanPreviewSchema = z.discriminatedUnion('kind', [normalDraft, crazyDraft]);
+const importDraft = draft.extend({
+  kind: z.literal('import'),
+  request: PlanImportV1Schema,
+  plan: StandardPlanPreviewSchema,
+  warnings: z.array(PlanWarningSchema),
+});
+export const PlanPreviewSchema = z.discriminatedUnion('kind', [
+  normalDraft,
+  crazyDraft,
+  importDraft,
+]);
 const storage = {
   format: z.literal(1),
   attemptId: ProfileAttemptIdSchema.optional(),
@@ -54,6 +65,16 @@ const storage = {
 export const StoredPlanDataSchema = z.discriminatedUnion('kind', [
   normalDraft.extend(storage),
   crazyDraft.extend(storage),
+  importDraft.extend({
+    ...storage,
+    // Suy lại cờ tóm tắt khi đọc. Kích hoạt vẫn chạy lại toàn bộ validator.
+    check: z.strictObject(PlanCheckSchema.shape).transform((check) => ({
+      ...check,
+      approvable: check.results.every(
+        ({ severity, status }) => severity !== 'block' || status !== 'fail',
+      ),
+    })),
+  }),
 ]);
 
 const status = z.enum(['draft', 'active', 'archived']);
@@ -66,10 +87,11 @@ const saved = {
 export const PlanDetailSchema = z.discriminatedUnion('kind', [
   normalDraft.extend(saved),
   crazyDraft.extend(saved),
+  importDraft.extend(saved),
 ]);
 export const PlanSummarySchema = planRef.extend({
   name: PlanNameSchema,
-  kind: z.enum(['normal', 'crazy']),
+  kind: z.enum(['normal', 'crazy', 'import']),
   status,
   startDate: LocalDateSchema,
   raceDate: LocalDateSchema,
@@ -89,6 +111,7 @@ export const PlanErrorDetailsSchema = z.object({
   suggestion: z.enum(['crazy', 'standard']).optional(),
   minimumWeeks: z.int().positive().optional(),
   maximumDays: z.int().positive().optional(),
+  issues: z.array(PlanImportIssueSchema).max(20).optional(),
 });
 
 export type PlanPreviewRequest = z.infer<typeof PlanPreviewRequestSchema>;

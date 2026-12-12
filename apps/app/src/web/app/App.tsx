@@ -24,6 +24,7 @@ import {
   CrazyFlow,
   PLAN_CHECK_PATH,
   PlanCheckScreen,
+  PlanImportScreen,
   PlansScreen,
   PlanWizardScreen,
   SavedPlanScreen,
@@ -55,19 +56,20 @@ type View =
 
 /** Đường dẫn hiện tại, đổi bằng `navigate` cho luồng đăng nhập và đăng xuất. */
 function usePath() {
-  const [path, setPath] = useState(() => window.location.pathname);
+  const location = () => ({ path: window.location.pathname, search: window.location.search });
+  const [current, setCurrent] = useState(location);
   useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
+    const onPop = () => setCurrent(location());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const navigate = useCallback((to: string, replace = false) => {
     if (replace) window.history.replaceState(null, '', to);
     else window.history.pushState(null, '', to);
-    setPath(to);
+    setCurrent(location());
     window.scrollTo(0, 0);
   }, []);
-  return { path, navigate };
+  return { ...current, navigate };
 }
 
 async function loadView(): Promise<View> {
@@ -81,7 +83,7 @@ async function loadView(): Promise<View> {
 
 /** Cổng đăng nhập: chưa có phiên thì hiện màn đăng nhập (hoặc thiết lập ở `/setup`). */
 export function App() {
-  const { path, navigate } = usePath();
+  const { path, search, navigate } = usePath();
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [attemptId, setAttemptId] = useState(() => crypto.randomUUID());
   const [checkFromData, setCheckFromData] = useState(false);
@@ -172,8 +174,8 @@ export function App() {
     )
       return;
     event.preventDefault();
-    const to = event.currentTarget.pathname;
-    if (to !== path) navigate(to);
+    const to = event.currentTarget.pathname + event.currentTarget.search;
+    if (to !== path + search) navigate(to);
   }
   function startWizard(distance?: number, name?: string) {
     setWizard({ distance, name });
@@ -304,8 +306,13 @@ export function App() {
   const inSettings = path === SECURITY_PATH && view.kind !== 'offline';
   const planPath = /^\/plans\/([^/]+)(\/check)?$/.exec(path);
   const planId = PlanIdSchema.safeParse(planPath?.[1]).data;
+  const importDraftId =
+    path === '/plans/import'
+      ? PlanIdSchema.safeParse(new URLSearchParams(search).get('draft')).data
+      : undefined;
   const inPlans =
-    view.kind === 'signed-in' && (path === '/plans' || path === '/plans/new' || !!planId);
+    view.kind === 'signed-in' &&
+    (path === '/plans' || path === '/plans/new' || path === '/plans/import' || !!planId);
 
   return (
     <div className="app-shell flex min-h-[100dvh] flex-col">
@@ -318,6 +325,16 @@ export function App() {
               onLink={onNavigationClick}
               onNew={startWizard}
               onCrazy={() => startCrazy()}
+            />
+          ) : path === '/plans/import' ? (
+            <PlanImportScreen
+              key={importDraftId ?? 'new'}
+              attemptId={attemptId}
+              draftId={importDraftId}
+              navigate={navigate}
+              onLink={onNavigationClick}
+              onWizard={() => startWizard()}
+              onCrazy={(race) => startCrazy(race, undefined, true)}
             />
           ) : path === '/plans/new' ? (
             <PlanWizardScreen
@@ -346,6 +363,7 @@ export function App() {
                 onLink={onNavigationClick}
                 onReview={(draft) => {
                   if (draft.kind === 'crazy') startCrazy(draft.plan.race, draft);
+                  else if (draft.kind === 'import') navigate(`/plans/import?draft=${draft.id}`);
                   else startWizard(undefined, draft.request.name);
                 }}
               />

@@ -57,9 +57,11 @@ function WorkoutItem({ workout, today }: { workout: PlanWorkout; today: string }
     <li className="px-4 py-1">
       <details>
         <summary className="min-h-11 cursor-pointer py-2 text-sm">
-          <strong>
+          <strong className="wrap-anywhere">
             {formatPlanWeekday(workout.date)} {shortDate(workout.date)} ·{' '}
-            {workoutLabel[workout.purpose]}
+            {'title' in workout && typeof workout.title === 'string'
+              ? workout.title
+              : workoutLabel[workout.purpose]}
           </strong>
           <span className="mt-1 block text-ink-2">
             {formatPlanKm(workout.distanceM)} · {formatPlanTime(workout.durationS)}{' '}
@@ -272,6 +274,11 @@ export function PlanGoalSummary({ plan, selectedTier }: { plan: Plan; selectedTi
           {goal.steps.some(
             (step) => step.code === 'HEAT_NOT_APPLIED' && step.inputs.forecastTemperatureC === null,
           ) && <p className="m-0 text-sm">Chưa có dự báo nhiệt độ lúc xuất phát.</p>}
+          {goal.steps.some(
+            (step) =>
+              step.code === 'PROGRESS' &&
+              step.inputs.suppressionReason === 'PROGRESS_SUPPRESSED_IMPORTED_PLAN',
+          ) && <p className="m-0 text-sm">Plan nhập từ file không được cộng phần tiến bộ.</p>}
         </>
       ) : (
         <p className="m-0 text-sm">

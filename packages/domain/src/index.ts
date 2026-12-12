@@ -88,3 +88,5 @@ export {
 } from './zones/hr-zones';
 export { ACTIVITY_SPLIT_RULES, buildActivityDetail } from './activity/activity-detail';
 export { analyzeActivity, paceHistoryFrom } from './activity/analysis';
+export { buildImportedPlan, type ImportError } from './plan/build-imported-plan';
+export { importedPlanWarnings } from './plan/import-warnings';

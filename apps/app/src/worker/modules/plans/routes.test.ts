@@ -1,5 +1,8 @@
 import {
   LocalDateSchema,
+  PLAN_IMPORT_DAYS,
+  PLAN_IMPORT_MAX_BYTES,
+  PlanImportV1Schema,
   CrazyPreviewResponseSchema,
   PlanErrorDetailsSchema,
   PlanIfMatchSchema,
@@ -7,6 +10,7 @@ import {
   PlanPreviewSchema,
   PlansListSchema,
   type PlanDetail,
+  type PlanImportV1,
 } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
 import { env } from 'cloudflare:workers';
@@ -514,5 +518,275 @@ describe('Plans Worker và D1', () => {
     });
     const archived = await request(`${root}/${current.id}`, { cookie });
     expect(PlanDetailSchema.parse(await archived.json())).toMatchObject({ status: 'archived' });
+  });
+});
+
+const importRoot = root + '/import';
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+async function importDocument(cookie: string): Promise<PlanImportV1> {
+  const normal = PlanPreviewSchema.parse(
+    await (
+      await request(`${root}/preview?attemptId=${attempt}`, {
+        cookie,
+        body: { kind: 'normal', name: 'Mẫu' },
+      })
+    ).json(),
+  );
+  return PlanImportV1Schema.parse({
+    format: 'runplanner.plan/v1',
+    name: 'Lịch nhập thử',
+    start_date: normal.startDate,
+    goal: { distance_m: normal.plan.race.distanceM, race_date: normal.plan.race.date },
+    weeks: normal.plan.weeks.map(({ workouts }, i) => ({
+      week: i + 1,
+      workouts: workouts.map((run) => ({
+        day: PLAN_IMPORT_DAYS[
+          (weekdays.indexOf(new Date(run.date).toUTCString().slice(0, 3)) + 6) % 7
+        ],
+        kind:
+          (
+            {
+              long_endurance: 'long',
+              recovery: 'recovery',
+              lactate_threshold: 'tempo',
+              vo2max: 'interval',
+              race_specific: 'race_specific',
+            } as Partial<Record<typeof run.purpose, string>>
+          )[run.purpose] ?? 'easy',
+        title: 'Bài nhập thử',
+        steps: run.segments.map(({ zone, distanceM }) => ({ zone, distance_m: distanceM })),
+      })),
+    })),
+  });
+}
+
+function importRequest(
+  cookie: string | undefined,
+  body: string | Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array>,
+  options?: { revision: string; key: string } | { origin: string } | { length: string },
+) {
+  const saving = options && 'key' in options;
+  const headers = new Headers({
+    Origin: options && 'origin' in options ? options.origin : ORIGIN,
+    'Content-Type': 'application/json',
+  });
+  if (cookie) headers.set('Cookie', cookie);
+  if (saving) {
+    headers.set('If-Match', `"${options.revision}"`);
+    headers.set('Idempotency-Key', options.key);
+  }
+  if (options && 'length' in options) headers.set('Content-Length', options.length);
+  return app.request(
+    url(`${importRoot}${saving ? '' : '/preview'}?attemptId=${attempt}`),
+    { method: 'POST', headers, body },
+    fakeEnv({ DB: env.DB }),
+  );
+}
+
+async function importPreview(cookie: string, doc: PlanImportV1) {
+  const response = await importRequest(cookie, JSON.stringify(doc));
+  expect(response.status, await response.clone().text()).toBe(200);
+  return PlanPreviewSchema.parse(await response.json());
+}
+
+async function saveImport(cookie: string, doc: PlanImportV1, key = crypto.randomUUID()) {
+  const { revision } = await importPreview(cookie, doc);
+  const response = await importRequest(cookie, JSON.stringify(doc), { revision, key });
+  expect(response.status, await response.clone().text()).toBe(201);
+  return PlanDetailSchema.parse(await response.json());
+}
+
+describe('Import JSON qua Worker và D1', () => {
+  it('đếm byte UTF-8 thực từ luồng và kiểm phiên, Origin trước khi đọc', async () => {
+    const { cookie } = await owner();
+    const doc = JSON.stringify(await importDocument(cookie));
+    const encoder = new TextEncoder();
+    const padding = PLAN_IMPORT_MAX_BYTES - encoder.encode(doc).byteLength;
+    const exact = encoder.encode(doc + ' '.repeat(padding));
+    function stream(bytes: Uint8Array) {
+      return new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(bytes.subarray(0, 64));
+          controller.enqueue(bytes.subarray(64));
+          controller.close();
+        },
+      });
+    }
+    expect((await importRequest(undefined, stream(exact))).status).toBe(401);
+    expect(
+      (await importRequest(cookie, stream(exact), { origin: 'https://outside.test' })).status,
+    ).toBe(403);
+    expect((await importRequest(cookie, stream(exact))).status).toBe(200);
+    const tooBig = encoder.encode(doc + ' '.repeat(padding + 1));
+    for (const options of [undefined, { length: '1' }]) {
+      const response = await importRequest(cookie, stream(tooBig), options);
+      expect(response.status).toBe(413);
+      expect(await response.json()).toMatchObject({ error: { code: 'body_too_large' } });
+    }
+    const badUtf8 = await importRequest(cookie, new Uint8Array([34, 255, 34]));
+    expect(badUtf8.status).toBe(400);
+    expect(await badUtf8.json()).toMatchObject({ error: { code: 'invalid_json' } });
+    const badJson = await importRequest(cookie, '{');
+    expect(await badJson.json()).toMatchObject({ error: { code: 'invalid_json' } });
+  });
+
+  it('từ chối JSON lồng sâu và khoá lạ, chỉ báo vị trí thuộc schema', async () => {
+    const { cookie } = await owner();
+    const doc = await importDocument(cookie);
+    for (const value of [
+      '['.repeat(10000) + '0' + ']'.repeat(10000),
+      JSON.stringify(doc).replace('{', '{"__proto__":{"marker":"private-field"},'),
+      JSON.stringify(doc).replace('{', '{"constructor":"private-field",'),
+      JSON.stringify(doc).replace('"zone"', '"private-field":"private-value","zone"'),
+      JSON.stringify({ ...doc, weeks: Array<number>(100_000).fill(0) }),
+    ]) {
+      const response = await importRequest(cookie, value);
+      expect(response.status).toBe(400);
+      const raw = await response.text();
+      expect(raw).not.toMatch(/private-field|private-value|__proto__|constructor/);
+      const failure: unknown = JSON.parse(raw);
+      expect(failure).toMatchObject({ error: { code: 'invalid_import' } });
+      expect(PlanErrorDetailsSchema.parse(failure).issues?.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('dừng ở trần số nút trước khi kiểm từng bước sai', async () => {
+    const { cookie } = await owner();
+    const doc = await importDocument(cookie);
+    const wrong = (count: number) => Array<number>(count).fill(0);
+    for (const { steps, issue } of [
+      // 27 × 7 × 24 bước sai: từng bài trong trần, cả plan vượt 3.000.
+      {
+        steps: wrong(24),
+        issue: { path: ['weeks'], message: 'Mỗi plan tối đa 3.000 bước sau khi bung lặp.' },
+      },
+      {
+        steps: [{ steps: wrong(23) }, { steps: wrong(23) }],
+        issue: {
+          path: ['weeks', 0, 'workouts', 0, 'steps'],
+          message: 'Mỗi bài tối đa 24 nút, tính cả bước trong khối lặp.',
+        },
+      },
+    ]) {
+      const weeks = Array.from({ length: 27 }, () => ({ workouts: Array(7).fill({ steps }) }));
+      const response = await importRequest(cookie, JSON.stringify({ ...doc, weeks }));
+      expect(response.status).toBe(400);
+      // Một lỗi duy nhất: Zod chưa chạy nên không báo từng bước sai hay trường còn thiếu.
+      expect(PlanErrorDetailsSchema.parse(await response.json()).issues).toEqual([issue]);
+    }
+  });
+
+  it('trả và lưu cảnh báo chạy dài mà vẫn cho kích hoạt', async () => {
+    const { cookie } = await owner();
+    const doc = await importDocument(cookie);
+    const clean = await importPreview(cookie, doc);
+    expect(clean).toMatchObject({ warnings: [] });
+    const weekIndex = clean.plan.weeks.findIndex(
+      ({ partial, workouts }) =>
+        !partial && workouts.some(({ purpose }) => purpose === 'long_endurance'),
+    );
+    const shift = (kind: string, meters: number) => {
+      const step = doc.weeks[weekIndex]?.workouts.find(
+        (run) => run.kind === kind && run.steps.length === 1,
+      )?.steps[0];
+      if (!step || !('distance_m' in step)) throw new Error('Thiếu bài để dời km');
+      step.distance_m += meters;
+    };
+    shift('long', 100);
+    shift('easy', -100);
+    const draft = await saveImport(cookie, doc);
+    const warnings = [{ code: 'LONG_RUN_SHARE', weekIndex }];
+    expect(draft).toMatchObject({ warnings, check: { approvable: true } });
+    const response = await activate(cookie, draft, null);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: 'active', warnings });
+  });
+
+  it('lưu, thử lại cùng khoá, cách ly chủ và thay thế plan đang áp dụng', async () => {
+    const [a, b] = await Promise.all([owner(), owner()]);
+    const active = await save(a.cookie, 'Plan cũ');
+    expect((await activate(a.cookie, active, null)).status).toBe(200);
+    const doc = await importDocument(a.cookie);
+    const key = crypto.randomUUID();
+    const draft = await saveImport(a.cookie, doc, key);
+    expect(draft).toMatchObject({
+      kind: 'import',
+      status: 'draft',
+      request: doc,
+      check: { approvable: true },
+    });
+    expect(await saveImport(a.cookie, doc, key)).toEqual(draft);
+    expect((await request(root + '/' + draft.id, { cookie: b.cookie })).status).toBe(404);
+    expect((await activate(b.cookie, draft, null)).status).toBe(404);
+    expect((await activate(a.cookie, draft, active)).status).toBe(200);
+    expect(await a.repo.plans.list(undefined)).toMatchObject({
+      value: {
+        active: { id: draft.id, kind: 'import' },
+        items: [{ id: active.id, status: 'archived' }],
+      },
+    });
+  });
+
+  it('giữ nháp có Chặn dù sửa cờ approvable trong D1', async () => {
+    const { cookie, repo } = await owner();
+    const doc = await importDocument(cookie);
+    doc.weeks.at(-1)!.workouts = [];
+    const draft = await saveImport(cookie, doc);
+    expect(draft.check.approvable).toBe(false);
+    const initial = await activate(cookie, draft, null);
+    expect(initial.status).toBe(409);
+    expect(await initial.json()).toMatchObject({ error: { code: 'plan_blocked' } });
+    await env.DB.prepare(
+      "UPDATE plans SET validation = json_set(validation, '$.check.approvable', json('true')) WHERE id = ?",
+    )
+      .bind(draft.id)
+      .run();
+    const blocked = await activate(cookie, draft, null);
+    expect(blocked.status).toBe(409);
+    expect(await blocked.json()).toMatchObject({ error: { code: 'plan_blocked' } });
+    expect(await repo.plans.list(undefined)).toMatchObject({
+      value: { active: null, items: [{ status: 'draft' }] },
+    });
+  });
+
+  it.each([
+    "UPDATE plans SET inputs_snapshot = json_replace(inputs_snapshot, '$.document.weeks[0].workouts[0].title', 'Bài khác') WHERE id = ?",
+    "UPDATE plans SET validation = json_replace(validation, '$.request.weeks[0].workouts[0].title', 'Bài khác') WHERE id = ?",
+    "UPDATE workouts SET title = 'Bài khác' WHERE plan_id = ? AND seq = 1",
+  ])('V13 chặn dữ liệu đã bị đổi trong D1 %#', async (sql) => {
+    const { cookie } = await owner();
+    const draft = await saveImport(cookie, await importDocument(cookie));
+    await env.DB.prepare(sql).bind(draft.id).run();
+    const response = await activate(cookie, draft, null);
+    expect(response.status).toBe(409);
+    const failure: unknown = await response.json();
+    expect(failure).toMatchObject({ error: { code: 'plan_blocked' } });
+    expect(PlanErrorDetailsSchema.parse(failure).check?.results[12]).toMatchObject({
+      code: 'V13',
+      status: 'fail',
+    });
+  });
+
+  it('kiểm lại V01 giữa preview, lưu và kích hoạt', async () => {
+    const { cookie, repo } = await owner();
+    const doc = await importDocument(cookie);
+    const draft = await saveImport(cookie, doc);
+    await repo.planProfile.saveItems(
+      { pain: { confirmedOn: today, attemptId: otherAttempt, locations: {} } },
+      'user',
+    );
+    const rejected = await importRequest(cookie, JSON.stringify(doc), {
+      revision: draft.revision,
+      key: crypto.randomUUID(),
+    });
+    expect(rejected.status).toBe(409);
+    expect(await rejected.json()).toMatchObject({ error: { code: 'plan_inputs_unavailable' } });
+    const blocked = await activate(cookie, draft, null);
+    expect(blocked.status).toBe(409);
+    expect(PlanErrorDetailsSchema.parse(await blocked.json()).check?.results[0]).toMatchObject({
+      code: 'V01',
+      status: 'fail',
+    });
   });
 });

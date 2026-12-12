@@ -5,6 +5,7 @@ import {
   type CrazyPlanSnapshot,
   type LocalDate,
   type PlanCheck,
+  type PlanImportV1,
   type PlanPreparationSnapshot,
   type RequiredDataCode,
   type ProfileRequiredItem,
@@ -19,15 +20,26 @@ import { progressCapFraction } from '../goal/goal';
 import { HALF_MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
 import { CRAZY_PROGRESS_SUPPRESS_FLAGS } from '../plan/crazy-benchmark-flags';
+import { buildImportedPlan } from '../plan/build-imported-plan';
 import { generateCrazyPlan, type CrazyPlan } from '../plan/generate-crazy-plan';
 import {
   generateStandardPlan,
   type StandardPlan,
   type StandardPlanWeek,
 } from '../plan/generate-standard-plan';
-import { distanceRules, STANDARD_PLAN_RULES as rules } from '../plan/plan-calendar';
+import {
+  distanceRules,
+  STANDARD_PLAN_RULES as rules,
+  taperWeekAverage,
+} from '../plan/plan-calendar';
 import { averageWeeklyKm, weekdayIndex } from '../plan/standard-plan';
-import type { Purpose, StandardWorkout, Zone } from '../plan/workouts';
+import {
+  HARD_ZONES,
+  isHardWorkout,
+  type Purpose,
+  type StandardWorkout,
+  type Zone,
+} from '../plan/workouts';
 import { waivedReadinessItem } from '../profile/readiness';
 import { trainingPaces, type PaceRange, type TrainingPaces } from '../vdot/training-paces';
 import { timeAtVdot, vdotFromPerformance } from '../vdot/vdot';
@@ -47,6 +59,12 @@ export type PlanUnderCheck =
       readonly plan: StandardPlan;
       readonly snapshot: PlanPreparationSnapshot;
     }
+  | {
+      readonly kind: 'import';
+      readonly plan: StandardPlan;
+      readonly snapshot: PlanPreparationSnapshot;
+      readonly document: PlanImportV1;
+    }
   | { readonly kind: 'crazy'; readonly plan: CrazyPlan; readonly snapshot: CrazyPlanSnapshot };
 
 const PURPOSES = [
@@ -60,7 +78,6 @@ const PURPOSES = [
   'benchmark_test',
 ] as const satisfies readonly Purpose[];
 
-const HARD_ZONES: readonly Zone[] = ['T', 'I', 'test', 'M', 'HM'];
 const HOURS_PER_DAY = 24;
 
 interface Outcome {
@@ -110,23 +127,7 @@ function availableSlots(snapshot: PlanPreparationSnapshot, start: LocalDate, end
   return count;
 }
 
-/**
- * Bài nặng tính lại theo spec §4, §7 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
- * chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. Cờ `hard`
- * của bộ sinh chỉ có thể thêm, không bớt.
- */
-export function isHardWorkout(
-  workout: Pick<StandardWorkout, 'hard' | 'date' | 'durationS' | 'segments' | 'purpose'>,
-  longRunWeekday: number,
-): boolean {
-  const longRun =
-    workout.purpose === 'long_endurance' || weekdayIndex(workout.date) + 1 === longRunWeekday;
-  return (
-    workout.hard ||
-    workout.segments.some(({ zone }) => HARD_ZONES.includes(zone)) ||
-    (longRun && workout.durationS > rules.heavyLongMinutes * 60)
-  );
-}
+export { isHardWorkout };
 
 function context(input: PlanUnderCheck, readiness: PlanReadiness): Context {
   const { kind, plan, snapshot } = input;
@@ -450,15 +451,12 @@ function taperReferenceM(ctx: Context): number {
     if (
       !week.recovery &&
       slots > 0 &&
-      (kind === 'standard' || (meters > 0 && (!recoveryEnd || week.endDate > recoveryEnd)))
+      (kind !== 'crazy' || (meters > 0 && (!recoveryEnd || week.endDate > recoveryEnd)))
     ) {
       normal.push(meters);
     }
   }
-  const recent = normal.slice(-2);
-  return recent.length
-    ? recent.reduce((sum, meters) => sum + meters, 0) / recent.length
-    : Math.floor(averageWeeklyKm(snapshot.weeklyKm) * 1000);
+  return taperWeekAverage(normal, Math.floor(averageWeeklyKm(snapshot.weeklyKm) * 1000));
 }
 
 function isTaperWeek(week: StandardPlanWeek): boolean {
@@ -652,7 +650,8 @@ function v12({ kind, plan, snapshot }: Context): Outcome {
   };
 }
 
-function v13({ kind, plan, snapshot }: Context): Outcome {
+function v13(ctx: Context): Outcome {
+  const { kind, plan, snapshot } = ctx;
   const threshold = { min: ENGINE_VERSION, max: ENGINE_VERSION };
   if (plan.engineVersion !== ENGINE_VERSION) {
     return {
@@ -664,7 +663,11 @@ function v13({ kind, plan, snapshot }: Context): Outcome {
     };
   }
   const regenerated =
-    kind === 'crazy' ? generateCrazyPlan(snapshot) : generateStandardPlan(snapshot);
+    kind === 'import'
+      ? buildImportedPlan(snapshot, ctx.document)
+      : kind === 'crazy'
+        ? generateCrazyPlan(snapshot)
+        : generateStandardPlan(snapshot);
   return {
     actual: plan.engineVersion,
     threshold,

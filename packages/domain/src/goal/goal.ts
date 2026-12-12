@@ -48,7 +48,7 @@ export interface GoalInput {
     readonly forecastTemperatureC?: number;
   };
   readonly mode: GoalMode;
-  /** Crazy chỉ còn taper hoặc dùng mốc thiếu ngủ/gym chân (§3.4). */
+  /** Crazy chỉ còn taper hoặc dùng mốc thiếu ngủ/gym chân (§3.4), hoặc plan import. */
   readonly progressSuppressionReason?: GoalProgressSuppressionReason;
   /** 4 tuần gần nhất (spec §1.1). Thiếu thì app không đoán (nguyên tắc 3). */
   readonly training4w?: {
@@ -289,7 +289,9 @@ export function computeGoal(
 
   const cap = progressCapFraction(mode, daysToRace, qualityWeeks);
   if (cap === 0 && qualityWeeks === undefined) notes.push('PROGRESS_RULE_PENDING');
-  const suppressionReason = mode === 'crazy' ? input.progressSuppressionReason : undefined;
+  const reason = input.progressSuppressionReason;
+  const suppressionReason =
+    mode === 'crazy' || reason === 'PROGRESS_SUPPRESSED_IMPORTED_PLAN' ? reason : undefined;
   const capFraction = suppressionReason ? 0 : cap;
   // Làm tròn xuống tới giây: không vượt trần, và mốc chậm hơn không bao giờ ra mục tiêu nhanh hơn
   // (làm tròn 5 s làm phần tiến bộ nhảy 5 s một lần, phá tính đơn điệu).

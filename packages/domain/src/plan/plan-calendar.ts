@@ -81,6 +81,13 @@ export function taperStages(raceDate: LocalDate, days: number): TrainingPeriod[]
   ];
 }
 
+export function taperWeekAverage(normalWeeks: readonly number[], baselineM: number): number {
+  const recent = normalWeeks.slice(-2);
+  return recent.length
+    ? recent.reduce((sum, meters) => sum + meters, 0) / recent.length
+    : baselineM;
+}
+
 export function* planCalendar(
   snapshot: PlanPreparationSnapshot,
   taper: readonly TrainingPeriod[],

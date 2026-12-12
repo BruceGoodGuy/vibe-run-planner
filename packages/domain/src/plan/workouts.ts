@@ -41,6 +41,7 @@ export interface PaceContext {
 
 export interface WorkoutDraft {
   readonly date: LocalDate;
+  readonly title?: string;
   readonly phase: TrainingPhase;
   readonly purpose: Purpose;
   readonly hard: boolean;
@@ -109,6 +110,31 @@ export interface RunSlot {
 
 const EASY_RPE = { method: 'rpe', min: 2, max: 3 } as const;
 const ZONES = ['E', 'M', 'T', 'I', 'R', 'HM', 'test'] as const;
+export const HARD_ZONES: readonly Zone[] = ['T', 'I', 'test', 'M', 'HM'];
+
+/** Spec §7: buổi chạy dài hay rơi vào ngày chạy dài. */
+export function isLongRun(
+  { purpose, date }: Pick<StandardWorkout, 'purpose' | 'date'>,
+  longRunWeekday: number,
+): boolean {
+  return purpose === 'long_endurance' || weekdayIndex(date) + 1 === longRunWeekday;
+}
+
+/**
+ * Bài nặng tính lại theo spec §4, §7 (Penn duyệt 2026-12-10): có đoạn T, I, test, M hoặc HM, hoặc
+ * chạy dài (buổi chạy dài hay rơi vào ngày chạy dài) trên 90 phút. Strides không tính. Cờ `hard`
+ * của bộ sinh chỉ có thể thêm, không bớt.
+ */
+export function isHardWorkout(
+  workout: Pick<StandardWorkout, 'hard' | 'date' | 'durationS' | 'segments' | 'purpose'>,
+  longRunWeekday: number,
+): boolean {
+  return (
+    workout.hard ||
+    workout.segments.some(({ zone }) => HARD_ZONES.includes(zone)) ||
+    (isLongRun(workout, longRunWeekday) && workout.durationS > rules.heavyLongMinutes * 60)
+  );
+}
 
 export function paceFor({ paces }: PaceContext, zone: Exclude<Zone, 'test'>): PaceRange {
   switch (zone) {
@@ -252,7 +278,7 @@ export function benchmarkWorkout(
   ]);
 }
 
-function pacedSegment(
+export function pacedSegment(
   zone: Exclude<Zone, 'test'>,
   distanceM: number,
   pace: PaceContext,

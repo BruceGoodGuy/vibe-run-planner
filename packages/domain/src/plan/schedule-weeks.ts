@@ -70,7 +70,7 @@ export interface StandardPlanWeek extends ScheduledWeek {
   readonly trace: { readonly rules: readonly ['V04'] };
 }
 
-interface WeekDraft extends ScheduledWeek {
+export interface WeekDraft extends ScheduledWeek {
   readonly workouts: readonly WorkoutDraft[];
 }
 
@@ -86,7 +86,7 @@ interface ScheduledBenchmark {
   readonly runs: RunAllocation[];
 }
 
-function gymSchedule(
+export function gymSchedule(
   week: CalendarWeek,
   snapshot: PlanPreparationSnapshot,
   rules: ScheduleRules,
