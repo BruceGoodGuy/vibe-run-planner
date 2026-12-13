@@ -20,9 +20,9 @@ Các màn Plan hiện có theo giao diện mới.
 - Phần Figma có mà app chưa có: ẩn khỏi màn, xem Ghi chú của T52.
 
 ## Tiêu chí nghiệm thu
-- [ ] Giữ đủ hành vi và cảnh báo hiện có.
-- [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Giữ đủ hành vi và cảnh báo hiện có.
+- [x] `pnpm check` và `pnpm test:e2e` xanh
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - E2E `plans.spec.ts`, `plan-check.spec.ts` ở hai profile.
