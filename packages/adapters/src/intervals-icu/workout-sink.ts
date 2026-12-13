@@ -12,6 +12,12 @@ import { workoutText } from './workout-text';
 // Vận động viên `0` là chủ của API key.
 const EVENTS_URL = 'https://intervals.icu/api/v1/athlete/0/events';
 
+function shiftDate(date: string, days: number): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
 /** Lịch intervals.icu của chủ API key. Chỉ ghi, xoá sự kiện mang `uid` của app. */
 export function intervalsWorkoutSink(input: { apiKey: string; fetcher?: typeof fetch }) {
   const fetcher = input.fetcher ?? fetch;
@@ -71,15 +77,16 @@ export function intervalsWorkoutSink(input: { apiKey: string; fetcher?: typeof f
       return ok(found);
     },
 
-    /** Xoá theo ID. Bài chưa có ID thì tìm `uid` trong đúng các ngày đó trước. */
+    /** Xoá theo ID. Bài chưa có ID thì tìm theo `uid` trước. */
     async remove(workouts: readonly PushedWorkout[]): Promise<Result<void, WorkoutPushError>> {
       const ids = workouts.flatMap(({ eventId }) => (eventId === null ? [] : [Number(eventId)]));
       const unknown = workouts.filter(({ eventId }) => eventId === null);
       if (unknown.length) {
         const dates = unknown.map(({ date }) => date).sort();
         const query = new URLSearchParams({
-          oldest: dates[0]!,
-          newest: dates.at(-1)!,
+          // Bài có thể đã dời trong tuần sau lần gửi mất phản hồi.
+          oldest: shiftDate(dates[0]!, -6),
+          newest: shiftDate(dates.at(-1)!, 6),
           category: 'WORKOUT',
         });
         const response = await call(`?${query.toString()}`);

@@ -82,7 +82,7 @@ async function addPlan(userId: string, dates: readonly string[]) {
 /** Như `plans.update`: đổi nội dung và đánh dấu cần gửi lại. */
 const edit = (planId: string, seq: number, title: string) =>
   env.DB.prepare(
-    `update workouts set title = ?, push_attempts = 0, push_error = null,
+    `update workouts set title = ?, push_attempts = min(push_attempts, 1), push_error = null,
        push_status = case push_status when 'sending' then 'sending' else 'pending' end
      where plan_id = ? and seq = ?`,
   )
@@ -253,6 +253,99 @@ describe('gửi bài tới intervals.icu', () => {
     const calls = intervals.calls.length;
     await cron();
     expect(intervals.calls).toHaveLength(calls);
+  });
+
+  it('lô bị từ chối rồi gặp lỗi chung khi gửi lẻ: dừng, không gọi tiếp', async () => {
+    const planId = await addPlan(userId, [today, '2026-12-19', '2026-12-20']);
+    intervals.before = (body) => new Response(null, { status: body.length > 1 ? 422 : 429 });
+    await cron();
+    expect(intervals.calls).toHaveLength(2);
+    expect((await statuses(planId)).map(({ error }) => error)).toEqual(
+      Array(3).fill('rate_limited'),
+    );
+  });
+
+  it('xoá bài plan cũ: lỗi tạm thời thì lượt sau xoá lại', async () => {
+    await addPlan(userId, [today]);
+    await cron();
+    await addPlan(userId, []);
+    intervals.before = () => new Response(null, { status: 503 });
+    await cron();
+    expect(intervals.events.size).toBe(1);
+    intervals.before = undefined;
+    await cron();
+    expect(intervals.events.size).toBe(0);
+  });
+
+  it('key hỏng lúc xoá bài plan cũ: đổi key rồi gửi được plan mới thì bài cũ được dọn', async () => {
+    await addPlan(userId, [today]);
+    await cron();
+    await addPlan(userId, ['2026-12-18']);
+    intervals.before = () => new Response(null, { status: 401 });
+    await cron();
+    const calls = intervals.calls.length;
+    await cron();
+    expect(intervals.calls).toHaveLength(calls);
+
+    // Penn đổi key và kích hoạt luôn plan khác, không bấm Gửi lại.
+    intervals.before = undefined;
+    await addPlan(userId, ['2026-12-21']);
+    await cron();
+    await cron();
+    expect([...intervals.events.values()].map((event) => event.start_date_local)).toEqual([
+      '2026-12-21T00:00:00',
+    ]);
+  });
+
+  it('thay plan khi bài cũ đang gửi: bài cũ vẫn được dọn', async () => {
+    await addPlan(userId, [today]);
+    intervals.before = async () => {
+      intervals.before = undefined;
+      await addPlan(userId, ['2026-12-18']);
+      return undefined;
+    };
+    await cron();
+    await cron();
+    expect([...intervals.events.values()].map((event) => event.start_date_local)).toEqual([
+      '2026-12-18T00:00:00',
+    ]);
+  });
+
+  it('mất phản hồi rồi dời bài ra ngoài cửa sổ: vẫn sửa đúng sự kiện', async () => {
+    const planId = await addPlan(userId, ['2026-12-30']);
+    intervals.loseResponse = true;
+    await cron();
+    intervals.loseResponse = false;
+    await edit(planId, 1, 'Đã dời');
+    await env.DB.prepare(`update workouts set local_date = '2027-01-02' where plan_id = ?`)
+      .bind(planId)
+      .run();
+    await cron();
+    expect([...intervals.events.values()]).toMatchObject([
+      { id: 1, name: 'Đã dời', start_date_local: '2027-01-02T00:00:00' },
+    ]);
+  });
+
+  it('lượt gửi chết giữa chừng: chờ 5 phút rồi nhận lại, hết 5 lần thì báo lỗi', async () => {
+    const planId = await addPlan(userId, [today]);
+    const hang = (attempts: number) =>
+      env.DB.prepare(
+        `update workouts set push_status = 'sending', push_attempts = ?, push_at = ? where plan_id = ?`,
+      )
+        .bind(attempts, new Date(nowMs).toISOString(), planId)
+        .run();
+    await hang(1);
+    nowMs += 4 * 60_000;
+    await scheduled(workerEnv());
+    expect(intervals.calls).toEqual([]);
+    nowMs += 2 * 60_000;
+    await scheduled(workerEnv());
+    expect(await statuses(planId)).toMatchObject([{ status: 'sent' }]);
+
+    await hang(5);
+    await cron();
+    expect(await statuses(planId)).toMatchObject([{ status: 'error', error: 'network' }]);
+    expect(intervals.calls).toHaveLength(1);
   });
 
   it('cấu trúc bài hỏng trong DB: báo lỗi riêng bài đó, không gửi', async () => {

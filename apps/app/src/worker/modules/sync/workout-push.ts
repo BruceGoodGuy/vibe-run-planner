@@ -64,30 +64,43 @@ export function createWorkoutPush({ store, sink, today, nowMs, log }: WorkoutPus
     }
     await store.markFailed(broken, 'invalid_workout', true);
 
-    async function send(batch: readonly PlannedWorkout[]): Promise<boolean> {
+    async function send(batch: readonly PlannedWorkout[]) {
       const result = await to.upsert(batch);
-      if (result.ok) {
-        log.info('workout_push_sent', { count: batch.length });
-        return store.markSent(
-          [...result.value].map(([uid, eventId]) => ({ content: contents.get(uid)!, eventId })),
-        );
-      }
-      const code: WorkoutPushError = result.error;
-      if (code === 'rejected' && batch.length > 1) {
-        // Một bài hỏng làm cả lô bị từ chối: gửi lẻ để các bài còn lại vẫn lên.
-        let changed = false;
-        for (const workout of batch) changed = (await send([workout])) || changed;
-        return changed;
-      }
+      if (!result.ok) return { error: result.error, changed: false };
+      log.info('workout_push_sent', { count: batch.length });
+      const changed = await store.markSent(
+        [...result.value].map(([uid, eventId]) => ({ content: contents.get(uid)!, eventId })),
+      );
+      return { error: null, changed };
+    }
+    async function fail(batch: readonly PlannedWorkout[], code: WorkoutPushError) {
       log.warn('workout_push_failed', { code, count: batch.length });
       await store.markFailed(
         batch.map(({ uid }) => uid),
         code,
         code === 'unauthorized',
       );
-      return false;
     }
-    return planned.length > 0 && send(planned);
+
+    if (!planned.length) return false;
+    const all = await send(planned);
+    if (all.error !== 'rejected' || planned.length === 1) {
+      if (all.error) await fail(planned, all.error);
+      return all.changed;
+    }
+    // Một bài hỏng làm cả lô bị từ chối: gửi lẻ để các bài còn lại vẫn lên.
+    let changed = false;
+    for (const [index, workout] of planned.entries()) {
+      const one = await send([workout]);
+      changed ||= one.changed;
+      if (one.error === 'rejected') await fail([workout], one.error);
+      else if (one.error) {
+        // Lỗi chung (key, mạng, giới hạn): các bài sau cũng sẽ lỗi nên dừng.
+        await fail(planned.slice(index), one.error);
+        break;
+      }
+    }
+    return changed;
   }
 
   async function run(): Promise<void> {

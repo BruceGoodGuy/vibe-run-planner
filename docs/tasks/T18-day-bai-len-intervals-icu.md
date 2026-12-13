@@ -23,10 +23,11 @@ Bài đã duyệt tự lên đồng hồ qua intervals.icu.
 - Không có
 
 ## Tiêu chí nghiệm thu
-- [ ] Đẩy 2 lần không tạo bài trùng
-- [ ] Đổi bài thì bản trên intervals.icu đổi theo
+- [x] Đẩy 2 lần không tạo bài trùng
+- [x] Đổi bài thì bản trên intervals.icu đổi theo
+  (hai mục trên kiểm với intervals.icu giả lập; bản thật chờ Penn thử)
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Unit test chuyển `Workout` → định dạng intervals.icu
@@ -62,7 +63,12 @@ Nguồn: [OpenAPI](https://intervals.icu/api/v1/docs), [hướng dẫn cú pháp
 - Bài bị sửa trong lúc đang gửi: nội dung không khớp lúc ghi kết quả thì gửi lại ngay.
 - Thay plan: xoá khỏi intervals.icu các bài của plan cũ từ hôm nay trở đi; bài đã qua ngày giữ làm lịch sử. Xoá lỗi tạm thời thì thử lại ở các lượt sau cho tới khi bài qua ngày.
 - intervals.icu từ chối cả lô (4xx) thì gửi lẻ từng bài để bài hỏng không cản bài khác.
+  Gặp lỗi chung (key, mạng, giới hạn) khi đang gửi lẻ thì dừng, không gọi tiếp.
+- `push_attempts` lớn hơn 0 cũng là dấu "có thể đã gửi mà mất phản hồi". Sửa bài hoặc bấm "Gửi lại" giữ dấu này bằng cách đặt về tối đa 1, nên còn 4 lượt thử.
+- Key bị từ chối thì dừng cả việc xoá bài của plan cũ; gửi được bài nào là mở khoá lại, lượt sau xoá tiếp.
+- Key sai định dạng thì coi như chưa kết nối, không làm hỏng app.
 - Nút "Gửi lại" ở chi tiết bài mở khoá mọi bài lỗi. Màn Kết nối đầy đủ để T29.
+- Giới hạn để T29 xử lý: app coi chỉ có một tài khoản intervals.icu. Đổi sang key của tài khoản khác thì phải đặt lại trạng thái gửi.
 
 ### Bài mẫu để Penn thử
 

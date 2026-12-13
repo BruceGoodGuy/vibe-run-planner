@@ -7,7 +7,21 @@ import {
   type WorkoutPushError,
   type WorkoutPushItem,
 } from '@run-planner/contracts';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import { parseJson, runBatch, type Db, type RepoDeps } from '../client';
 import { plans, workouts } from '../schema';
@@ -41,6 +55,8 @@ export function userWorkoutPushRepo(db: Db, deps: RepoDeps, userId: string) {
           ),
         ),
     );
+  /** intervals.icu có thể đang giữ bài: đã có ID, hoặc đã thử gửi mà chưa rõ kết quả. */
+  const mayExist = or(isNotNull(workouts.externalEventId), gt(workouts.pushAttempts, 0));
   const isStale = (before: string) =>
     and(
       eq(workouts.pushStatus, 'sending'),
@@ -91,7 +107,7 @@ export function userWorkoutPushRepo(db: Db, deps: RepoDeps, userId: string) {
               planIs(true),
               eq(workouts.status, 'planned'),
               gte(workouts.localDate, window.from),
-              or(lte(workouts.localDate, window.to), isNotNull(workouts.externalEventId)),
+              or(lte(workouts.localDate, window.to), mayExist),
               lt(workouts.pushAttempts, WORKOUT_PUSH_MAX_ATTEMPTS),
               or(eq(workouts.pushStatus, 'pending'), stale),
             ),
@@ -109,26 +125,34 @@ export function userWorkoutPushRepo(db: Db, deps: RepoDeps, userId: string) {
       });
     },
 
-    /** Ghi ID sự kiện. Trả `true` khi có bài đã bị sửa trong lúc gửi nên cần gửi lại. */
+    /**
+     * Ghi ID sự kiện. Trả `true` khi có bài đã bị sửa trong lúc gửi nên cần gửi lại. Gửi được nghĩa
+     * là key dùng được, nên cũng mở khoá việc xoá bài của plan cũ.
+     */
     async markSent(sent: readonly { content: Content; eventId: string }[]): Promise<boolean> {
-      const now = deps.now();
-      let changed = false;
-      for (const { content, eventId } of sent) {
-        const same = sql`${workouts.localDate} = ${content.localDate} and ${workouts.title} = ${content.title} and ${workouts.structure} = ${content.structure}`;
-        const [row] = await db
+      const values = JSON.stringify(sent.map(({ content, eventId }) => ({ ...content, eventId })));
+      const match = sql`from json_each(${values}) where value ->> '$.id' = ${workouts.id}`;
+      const [rows] = await db.batch([
+        db
           .update(workouts)
           .set({
-            externalEventId: eventId,
-            pushStatus: sql`case when ${same} then 'sent' else 'pending' end`,
+            externalEventId: sql`(select value ->> '$.eventId' ${match})`,
+            pushStatus: sql`case when exists (select 1 ${match}
+              and value ->> '$.localDate' = ${workouts.localDate}
+              and value ->> '$.title' = ${workouts.title}
+              and value ->> '$.structure' = ${workouts.structure}) then 'sent' else 'pending' end`,
             pushAttempts: 0,
             pushError: null,
-            pushAt: now,
+            pushAt: deps.now(),
           })
-          .where(and(owned, eq(workouts.id, content.id)))
-          .returning({ status: workouts.pushStatus });
-        changed ||= row?.status === 'pending';
-      }
-      return changed;
+          .where(and(owned, sql`exists (select 1 ${match})`))
+          .returning({ status: workouts.pushStatus }),
+        db
+          .update(workouts)
+          .set({ pushError: null })
+          .where(and(owned, planIs(false), eq(workouts.pushError, 'unauthorized'))),
+      ]);
+      return rows.some(({ status }) => status === 'pending');
     },
 
     /** `stop`: lỗi không tự hết, chờ Penn bấm gửi lại. */
@@ -163,7 +187,7 @@ export function userWorkoutPushRepo(db: Db, deps: RepoDeps, userId: string) {
             owned,
             planIs(false),
             gte(workouts.localDate, window.from),
-            or(isNotNull(workouts.externalEventId), sql`${workouts.pushAttempts} > 0`),
+            mayExist,
             or(ne(workouts.pushStatus, 'sending'), isStale(window.staleBefore)),
             or(isNull(workouts.pushError), ne(workouts.pushError, 'unauthorized')),
           ),
@@ -201,7 +225,11 @@ export function userWorkoutPushRepo(db: Db, deps: RepoDeps, userId: string) {
       await runBatch(db, [
         db
           .update(workouts)
-          .set({ pushStatus: 'pending', pushAttempts: 0, pushError: null })
+          .set({
+            pushStatus: 'pending',
+            pushAttempts: sql`min(${workouts.pushAttempts}, 1)`,
+            pushError: null,
+          })
           .where(and(owned, planIs(true), blocked, ne(workouts.pushStatus, 'sending'))),
         db
           .update(workouts)

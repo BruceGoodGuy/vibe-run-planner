@@ -94,7 +94,7 @@ describe('intervalsWorkoutSink', () => {
       ]),
     ).toEqual({ ok: true, value: undefined });
     expect(fetcher.mock.calls[0]![0]).toBe(
-      'https://intervals.icu/api/v1/athlete/0/events?oldest=2026-12-20&newest=2026-12-20&category=WORKOUT',
+      'https://intervals.icu/api/v1/athlete/0/events?oldest=2026-12-14&newest=2026-12-26&category=WORKOUT',
     );
     const [url, init] = fetcher.mock.calls[1]!;
     expect(url).toBe('https://intervals.icu/api/v1/athlete/0/events/bulk-delete');

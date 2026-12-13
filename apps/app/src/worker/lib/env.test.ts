@@ -71,6 +71,15 @@ describe('parseEnv', () => {
     });
   });
 
+  it('INTERVALS_API_KEY (T18): bỏ khoảng trắng hai đầu; sai định dạng thì coi như chưa có', () => {
+    const keyOf = (INTERVALS_API_KEY?: string) => {
+      const result = parseEnv(fakeEnv({ INTERVALS_API_KEY }));
+      return result.ok ? result.value.intervalsApiKey : 'misconfigured';
+    };
+    expect(keyOf('  khoa-thu-khong-phai-that\n')).toBe('khoa-thu-khong-phai-that');
+    for (const bad of [undefined, '', 'ngan', 'co dau cach o giua']) expect(keyOf(bad)).toBeNull();
+  });
+
   it('email (T07): đủ ba biến mới có Resend; địa chỉ sai định dạng thì lỗi', () => {
     const mail = {
       RESEND_API_KEY: 're_x', // gitleaks:allow
