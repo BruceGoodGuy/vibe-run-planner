@@ -7,6 +7,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "upload_source_maps": true,
+  // Gửi bài tới intervals.icu và thử lại bài lỗi (T18, Penn duyệt 2026-12-13).
+  "triggers": { "crons": ["*/30 * * * *"] },
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
@@ -48,6 +50,7 @@
     "test": {
       "workers_dev": false,
       "preview_urls": false,
+      "triggers": { "crons": [] },
       // SETUP_TOKEN ở đây chỉ là giá trị cho e2e (T06), không phải secret: production đặt bằng
       // `wrangler secret put` và xoá sau khi thiết lập. Phải trùng e2e/helpers/auth.ts.
       "vars": {

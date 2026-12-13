@@ -377,7 +377,8 @@ function WorkoutForm({
           )}
           <Card title="Xem trước thay đổi" className="workout-edit-card">
             <p className="m-0 text-sm text-ink-2">
-              Chỉ đổi bài này. App tính lại pace, km tuần và mục tiêu. Chưa hỗ trợ đồng bộ đồng hồ.
+              Chỉ đổi bài này. App tính lại pace, km tuần và mục tiêu. Bài đã gửi lên intervals.icu
+              được cập nhật theo.
             </p>
             {benchmarkAgeDays !== undefined && (
               <div className="grid justify-items-start gap-2 rounded-xl bg-warn-bg p-3 text-sm text-warn">

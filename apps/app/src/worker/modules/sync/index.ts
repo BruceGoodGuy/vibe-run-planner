@@ -1,4 +1,12 @@
-export type { ActivitySource, BlobStore, FitDecoder, HealthSource, SyncStore } from './ports';
+export type {
+  ActivitySource,
+  BlobStore,
+  FitDecoder,
+  HealthSource,
+  SyncStore,
+  WorkoutSink,
+} from './ports';
+export { createWorkoutPush, type WorkoutPush } from './workout-push';
 export { createActivityDetailReader, type ActivityDetailError } from './activity-detail';
 export { syncRoutes } from './routes';
 export { createScheduledSync } from './scheduled';

@@ -23,6 +23,8 @@ type EditLink = (workout: PlanWorkout) => ReactNode;
 type DayOptions = {
   today: string;
   editLink?: EditLink;
+  /** Trạng thái gửi bài lên intervals.icu, hiện trong chi tiết bài. */
+  pushStatus?: EditLink;
   /** Thay dòng mô tả mặc định (km và thời gian) của bài. */
   describe?: (workout: PlanWorkout) => string;
 };
@@ -163,7 +165,7 @@ export function WeekChart({
   );
 }
 
-function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
+function WorkoutDetail({ workout, push }: { workout: PlanWorkout; push?: ReactNode }) {
   const seconds = workout.segments.reduce((total, segment) => total + segment.durationS, 0);
   let end = 0;
   const segments = [];
@@ -195,6 +197,7 @@ function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
           <dd>{formatPlanKm(workout.distanceM)}</dd>
         </div>
       </dl>
+      {push}
       <Card title="Cấu trúc bài" aside={<SourceTag source="app" />} className="plan-workout-card">
         <svg
           role="img"
@@ -282,7 +285,13 @@ function DayDate({ date }: { date: string }) {
   );
 }
 
-function WorkoutRow({ workout, today, editLink, describe }: DayOptions & { workout: PlanWorkout }) {
+function WorkoutRow({
+  workout,
+  today,
+  editLink,
+  pushStatus,
+  describe,
+}: DayOptions & { workout: PlanWorkout }) {
   const title = workout.title ?? workoutLabel[workout.purpose];
   const current = workout.date === today;
   const subtype =
@@ -309,7 +318,7 @@ function WorkoutRow({ workout, today, editLink, describe }: DayOptions & { worko
           </button>
         }
       >
-        <WorkoutDetail workout={workout} />
+        <WorkoutDetail workout={workout} push={pushStatus?.(workout)} />
       </Sheet>
     </li>
   );
@@ -390,7 +399,15 @@ export function WeekDays({
   );
 }
 
-export function SavedPlanSchedule({ draft, editLink }: { draft: PlanDetail; editLink: EditLink }) {
+export function SavedPlanSchedule({
+  draft,
+  editLink,
+  pushStatus,
+}: {
+  draft: PlanDetail;
+  editLink: EditLink;
+  pushStatus: EditLink;
+}) {
   const { plan, today } = draft;
   const currentWeek = plan.weeks.findIndex(
     ({ startDate, endDate }) => startDate <= today && today <= endDate,
@@ -442,7 +459,9 @@ export function SavedPlanSchedule({ draft, editLink }: { draft: PlanDetail; edit
                   {currentWeek === index && <Pill tone="cobalt">Tuần này</Pill>}
                   <IconChevronRight size={16} className="shrink-0 text-ink-2" />
                 </button>
-                {expanded === index && <WeekDays week={week} today={today} editLink={editLink} />}
+                {expanded === index && (
+                  <WeekDays week={week} today={today} editLink={editLink} pushStatus={pushStatus} />
+                )}
               </li>
             ))}
           </ul>

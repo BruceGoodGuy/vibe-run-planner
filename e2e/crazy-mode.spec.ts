@@ -114,7 +114,7 @@ test.describe('Crazy mode', () => {
 
     const save = page.getByRole('button', { name: 'Lưu bản nháp', exact: true });
     await expect(save).toBeEnabled();
-    await expect(page.getByText('Chưa hỗ trợ đồng bộ đồng hồ.')).toBeVisible();
+    await expect(page.getByText(/app gửi bài sau khi bạn kích hoạt plan/)).toBeVisible();
     await page.getByRole('button', { name: /quy tắc/ }).click();
     const rules = page.getByRole('dialog', { name: 'Kiểm tra quy tắc' });
     await expect(rules.getByText('Dữ liệu và mốc')).toBeVisible();

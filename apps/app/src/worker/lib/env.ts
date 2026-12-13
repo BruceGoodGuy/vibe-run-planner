@@ -15,6 +15,8 @@ export interface AppConfig {
   readonly recovery: RecoveryConfig | null;
   /** Resend (T07). `null` khi thiếu cấu hình: gửi email coi như lỗi. */
   readonly mail: MailConfig | null;
+  /** API key intervals.icu (T18). `null`: không gửi bài. */
+  readonly intervalsApiKey: string | null;
 }
 
 export interface RecoveryConfig {
@@ -70,5 +72,6 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
       v.RESEND_API_KEY && v.MAIL_FROM && v.MAIL_TO
         ? { resendApiKey: v.RESEND_API_KEY, from: v.MAIL_FROM, to: v.MAIL_TO }
         : null,
+    intervalsApiKey: v.INTERVALS_API_KEY ?? null,
   });
 }

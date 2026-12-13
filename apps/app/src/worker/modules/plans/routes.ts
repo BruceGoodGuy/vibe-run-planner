@@ -54,7 +54,11 @@ function respond<T extends object>(
   return c.json({ error: { code, message }, ...details }, status);
 }
 
-export function plansRoutes(serviceFor: PlansFor) {
+/** `onScheduleChanged` chạy sau khi lịch của plan đang áp dụng đã đổi, không giữ phản hồi lại. */
+export function plansRoutes(
+  serviceFor: PlansFor,
+  onScheduleChanged: (c: Context<AppEnv>, userId: string) => void,
+) {
   const routes = new Hono<AppEnv>();
   const limited = bodyLimit({
     maxSize: 16 * 1024,
@@ -136,14 +140,13 @@ export function plansRoutes(serviceFor: PlansFor) {
     const body = ActivatePlanRequestSchema.safeParse(await c.req.json<unknown>().catch(() => null));
     const revision = PlanIfMatchSchema.safeParse(c.req.header('If-Match'));
     if (!body.success || !revision.success) return invalid(c);
-    return respond(
-      c,
-      await serviceFor(c, session.userId).activate(
-        id.data,
-        revision.data,
-        body.data.expectedActive,
-      ),
+    const activated = await serviceFor(c, session.userId).activate(
+      id.data,
+      revision.data,
+      body.data.expectedActive,
     );
+    if (activated.ok) onScheduleChanged(c, session.userId);
+    return respond(c, activated);
   });
 
   const workoutIds = (c: Context<AppEnv>) => {
@@ -169,16 +172,16 @@ export function plansRoutes(serviceFor: PlansFor) {
     const body = WorkoutEditSchema.safeParse(await c.req.json<unknown>().catch(() => null));
     const revision = PlanIfMatchSchema.safeParse(c.req.header('If-Match'));
     if (!attempt.success || !body.success || !revision.success) return invalid(c);
-    return respond(
-      c,
-      await serviceFor(c, session.userId)[mode](
-        ids.id,
-        ids.workoutId,
-        revision.data,
-        body.data,
-        attempt.data,
-      ),
+    const edited = await serviceFor(c, session.userId)[mode](
+      ids.id,
+      ids.workoutId,
+      revision.data,
+      body.data,
+      attempt.data,
     );
+    if (mode === 'saveWorkout' && edited.ok && edited.value.status === 'active')
+      onScheduleChanged(c, session.userId);
+    return respond(c, edited);
   }
   routes.post('/:id/workouts/:workoutId/preview', limited, (c) => editWorkout(c, 'previewWorkout'));
   routes.patch('/:id/workouts/:workoutId', limited, (c) => editWorkout(c, 'saveWorkout'));

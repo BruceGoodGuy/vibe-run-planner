@@ -1,11 +1,16 @@
 import type {
   FitActivity,
   FitDecodeError,
+  PlannedWorkout,
+  PushedWorkout,
   Result,
   SourceActivity,
   SyncedActivity,
   SyncedHealthDay,
   SyncSource,
+  WorkoutPushError,
+  WorkoutPushItem,
+  WorkoutSegment,
 } from '@run-planner/contracts';
 
 export const INTERVALS_SYNC_SOURCE = 'intervals_icu';
@@ -71,4 +76,37 @@ export interface SyncStore {
     get(source: SyncSource): Promise<{ readonly lastSyncedAt: string } | null>;
     advance(source: SyncSource, through: string): Promise<void>;
   };
+}
+
+/** Nơi nhận bài đã lên lịch. Cài đặt: `intervalsWorkoutSink()` trong `@run-planner/adapters`. */
+export interface WorkoutSink {
+  upsert(
+    workouts: readonly PlannedWorkout[],
+  ): Promise<Result<ReadonlyMap<string, string>, WorkoutPushError>>;
+  remove(workouts: readonly PushedWorkout[]): Promise<Result<void, WorkoutPushError>>;
+}
+
+interface PushContent {
+  readonly id: string;
+  readonly localDate: string;
+  readonly title: string;
+  readonly structure: string;
+}
+
+/** Trạng thái gửi bài của một người dùng. */
+export interface WorkoutPushStore {
+  list(from: string): Promise<WorkoutPushItem[]>;
+  claimUpserts(window: { from: string; to: string; staleBefore: string }): Promise<
+    {
+      readonly content: PushContent;
+      /** `null` khi cấu trúc bài trong DB không đọc được. */
+      readonly segments: readonly WorkoutSegment[] | null;
+    }[]
+  >;
+  markSent(sent: readonly { content: PushContent; eventId: string }[]): Promise<boolean>;
+  markFailed(ids: readonly string[], error: WorkoutPushError, stop: boolean): Promise<void>;
+  findRemovals(window: { from: string; staleBefore: string }): Promise<PushedWorkout[]>;
+  markRemoved(ids: readonly string[]): Promise<void>;
+  blockRemovals(ids: readonly string[]): Promise<void>;
+  retry(): Promise<void>;
 }

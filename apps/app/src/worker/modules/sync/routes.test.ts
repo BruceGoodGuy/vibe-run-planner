@@ -1,10 +1,12 @@
 import { SyncStatusSchema } from '@run-planner/contracts';
 import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
-import app from '../../index';
+import { createApp } from '../../index';
 import { fakeEnv, ORIGIN, url } from '../../testing/fake-env';
 import { twoUsers } from '../../testing/repos';
 import { INTERVALS_SYNC_SOURCE } from './ports';
+
+const app = createApp();
 
 async function sessionCookie(userId: string, testEnv: ReturnType<typeof fakeEnv>) {
   const session = await app.request(

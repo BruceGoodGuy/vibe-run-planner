@@ -37,6 +37,8 @@ export const WorkerVarsSchema = z.object({
   RESEND_API_KEY: optional(z.string().min(1).max(256)),
   MAIL_FROM: optional(z.email().max(254)),
   MAIL_TO: optional(z.email().max(254)),
+  /** API key cá nhân của intervals.icu (T18), Penn tự đặt. Thiếu thì không gửi bài. */
+  INTERVALS_API_KEY: optional(z.string().regex(/^[\x21-\x7e]{8,256}$/)),
 });
 
 export type WorkerVars = z.infer<typeof WorkerVarsSchema>;

@@ -17,11 +17,14 @@ import {
   type WorkoutEditor,
 } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
+import { resetAllUsers } from '@run-planner/db/testing';
 import { addDays, BENCHMARK_RULES } from '@run-planner/domain';
+import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { createApp, realDeps } from '../../index';
 import { fakeEnv, ORIGIN, url } from '../../testing/fake-env';
+import { fakeIntervals } from '../../testing/fake-intervals';
 import { createProfileService } from '../profile';
 import { seedPlanTraining } from '../test-support';
 import { createPlansService } from './service';
@@ -1492,5 +1495,57 @@ describe('Sửa một bài qua Worker và D1', () => {
       }),
     ).toMatchObject({ error: { code: 'plan_inputs_changed' } });
     expect(await repo.plans.get(plan.id)).toEqual(before);
+  });
+});
+
+describe('Gửi bài lên intervals.icu sau khi lịch đổi (T18)', () => {
+  it('kích hoạt thì gửi 14 ngày tới; sửa bài thì sự kiện đổi theo, không tạo bài trùng', async () => {
+    await resetAllUsers(env.DB);
+    const { cookie } = await owner();
+    const draft = await save(cookie, 'Plan gửi bài');
+    const intervals = fakeIntervals();
+    const worker = createApp({ ...realDeps(), clock, fetcher: intervals.fetcher });
+    async function call(path: string, method: string, revision: string, body: unknown) {
+      const ctx = createExecutionContext();
+      const response = await worker.request(
+        url(path),
+        {
+          method,
+          headers: {
+            Origin: ORIGIN,
+            Cookie: cookie,
+            'Content-Type': 'application/json',
+            'If-Match': `"${revision}"`,
+          },
+          body: JSON.stringify(body),
+        },
+        fakeEnv({ DB: env.DB, INTERVALS_API_KEY: 'khoa-thu-khong-phai-that' }),
+        ctx,
+      );
+      expect(response.status, await response.clone().text()).toBe(200);
+      await waitOnExecutionContext(ctx);
+      return PlanDetailSchema.parse(await response.json());
+    }
+
+    const plan = await call(`${root}/${draft.id}/activate`, 'POST', draft.revision, {
+      expectedActive: null,
+    });
+    const due = plan.workouts.filter(({ date }) => date <= addDays(today, 13));
+    expect(due.length).toBeGreaterThan(0);
+    expect([...intervals.events.keys()].sort()).toEqual(due.map(({ id }) => id).sort());
+    for (const event of intervals.events.values())
+      expect(event.description).toMatch(/^- Vùng E \d+mtr \d:\d\d-\d:\d\d\/km Pace/);
+
+    const { id } = due[0]!;
+    const before = intervals.events.get(id)!;
+    const editor = WorkoutEditorSchema.parse(
+      await (await request(`${root}/${plan.id}/workouts/${id}`, { cookie })).json(),
+    );
+    const path = `${root}/${plan.id}/workouts/${id}`;
+    await call(path + '/preview', 'POST', plan.revision, { ...editor.form, title: 'Chỉ xem' });
+    expect(intervals.events.get(id)).toEqual(before);
+    await call(path, 'PATCH', plan.revision, { ...editor.form, title: 'Tên đã sửa' });
+    expect(intervals.events.get(id)).toMatchObject({ id: before.id, name: 'Tên đã sửa' });
+    expect(intervals.events.size).toBe(due.length);
   });
 });

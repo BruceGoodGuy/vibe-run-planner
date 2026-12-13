@@ -88,6 +88,15 @@ export function authLookupRepo(db: Db, deps: RepoDeps) {
       return row ? toCredential(row) : ok(null);
     },
 
+    /**
+     * Người dùng duy nhất, hoặc `null` khi chưa có ai hay có nhiều hơn một. API key intervals.icu là
+     * của một người nên không bao giờ dùng nó khi chưa chắc dữ liệu thuộc về ai (T18).
+     */
+    async soleUserId(): Promise<string | null> {
+      const rows = await db.select({ id: users.id }).from(users).limit(2);
+      return rows.length === 1 ? rows[0]!.id : null;
+    },
+
     /** Đã có người dùng nào chưa (màn thiết lập đóng khi đã có). */
     async hasUsers(): Promise<boolean> {
       const rows = await db.select({ id: users.id }).from(users).limit(1);

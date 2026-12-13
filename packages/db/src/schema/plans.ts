@@ -1,3 +1,4 @@
+import { WORKOUT_PUSH_STATUSES } from '@run-planner/contracts';
 import { sql } from 'drizzle-orm';
 import {
   foreignKey,
@@ -64,6 +65,12 @@ export const workouts = sqliteTable(
     criteria: jsonText('criteria'),
     /** ID sự kiện bên intervals.icu (T18). */
     externalEventId: text('external_event_id'),
+    /** Trạng thái gửi (T18). `sending` là lượt đang giữ bài, quá hạn thì lượt sau nhận lại. */
+    pushStatus: text('push_status', { enum: WORKOUT_PUSH_STATUSES }).notNull().default('pending'),
+    pushAttempts: integer('push_attempts').notNull().default(0),
+    pushError: text('push_error'),
+    /** Lần gần nhất trạng thái gửi đổi. */
+    pushAt: isoTime('push_at'),
     status: text('status', { enum: ['planned', 'done', 'skipped', 'moved'] }).notNull(),
   },
   (t) => [

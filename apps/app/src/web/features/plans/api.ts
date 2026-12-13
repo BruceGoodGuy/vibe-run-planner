@@ -5,6 +5,7 @@ import {
   PlanPreviewSchema,
   PlansListSchema,
   WorkoutEditorSchema,
+  WorkoutPushOverviewSchema,
   type ActivePlanRef,
   type PlanDetail,
   type PlanErrorDetails,
@@ -116,6 +117,14 @@ export const plansApi = {
       PlanDetailSchema,
       workoutInit('PATCH', input),
     );
+  },
+  /** Trạng thái gửi bài của plan đang áp dụng tới intervals.icu. */
+  pushOverview(signal?: AbortSignal) {
+    return request('/api/sync/workouts', WorkoutPushOverviewSchema, { signal });
+  },
+  /** Mở khoá các bài lỗi và gửi ngay. */
+  retryPush() {
+    return request('/api/sync/workouts/retry', WorkoutPushOverviewSchema, { method: 'POST' });
   },
   activate(draft: PlanDetail) {
     const expectedActive: ActivePlanRef | null = draft.active && {

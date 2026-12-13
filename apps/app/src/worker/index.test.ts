@@ -1,7 +1,9 @@
 import { ApiErrorSchema, type WorkerMode } from '@run-planner/contracts';
 import { describe, expect, it, vi } from 'vitest';
-import app from './index';
+import { createApp } from './index';
 import { ASSET_BODY, ORIGIN, fakeEnv, fakeRateLimit, url } from './testing/fake-env';
+
+const app = createApp();
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 

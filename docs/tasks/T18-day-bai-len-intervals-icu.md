@@ -54,3 +54,44 @@ Nguồn: [OpenAPI](https://intervals.icu/api/v1/docs), [hướng dẫn cú pháp
 - Mỗi bước: `- <ghi chú> <độ dài> <mục tiêu>`. Mét là `mtr` (`m` là phút). Pace tuyệt đối: `5:56-5:24/km Pace`. Khối lặp `3x` cần dòng trống trước và sau, không lồng nhau.
 - **Nhịp tim chỉ nhận theo %** của HRmax/LTHR cài trong intervals.icu, không nhận bpm. Đổi sang % có thể lệch với dải bpm của app (mức cài khác, làm tròn khác, dải Friel không có cận dưới). Vì vậy bước theo nhịp tim gửi dải bpm dưới dạng ghi chú chữ, không có mục tiêu trên đồng hồ. Bước theo pace không bị ảnh hưởng.
 - `external_id` chỉ dùng được với OAuth. Với API key cá nhân: `POST /athlete/0/events/bulk?upsertOnUid=true`, `uid` là ID bài. Xoá bằng `PUT /athlete/0/events/bulk-delete` theo ID sự kiện.
+
+### Cách làm
+
+- Bốn cột mới ở `workouts`: `push_status` (pending, sending, sent, error), `push_attempts`, `push_error`, `push_at`. Migration 0003 chỉ thêm cột nullable hoặc có default.
+- Mỗi lượt nhận bài bằng một câu `UPDATE … RETURNING` (chuyển sang `sending`), nên lượt sau khi sửa plan và lượt cron không gửi chung một bài. Lượt chết giữa chừng thì bài được nhận lại sau 5 phút.
+- Bài bị sửa trong lúc đang gửi: nội dung không khớp lúc ghi kết quả thì gửi lại ngay.
+- Thay plan: xoá khỏi intervals.icu các bài của plan cũ từ hôm nay trở đi; bài đã qua ngày giữ làm lịch sử. Xoá lỗi tạm thời thì thử lại ở các lượt sau cho tới khi bài qua ngày.
+- intervals.icu từ chối cả lô (4xx) thì gửi lẻ từng bài để bài hỏng không cản bài khác.
+- Nút "Gửi lại" ở chi tiết bài mở khoá mọi bài lỗi. Màn Kết nối đầy đủ để T29.
+
+### Bài mẫu để Penn thử
+
+Dán từng khối vào ô mô tả của một bài Run mới trên lịch intervals.icu, rồi xem trên đồng hồ.
+
+Bài 1, pace liền mạch:
+
+```
+- Vùng E 3000mtr 5:56-5:24/km Pace
+```
+
+Bài 2, biến tốc có khối lặp:
+
+```
+- Vùng E 1500mtr 5:56-5:24/km Pace
+
+3x
+- Vùng I 700mtr 4:13-4:09/km Pace
+- Vùng E 700mtr 5:56-5:24/km Pace
+
+- Vùng E 1500mtr 5:56-5:24/km Pace
+```
+
+Bài 3, không có mục tiêu pace:
+
+```
+- Vùng E nhịp tim 124-150 10m
+- Test RPE 9-10 3000mtr
+- Vùng E RPE 2-3 10m30s
+```
+
+Cần đúng: số bước, cự ly hoặc thời gian, dải pace, số lần lặp, và chữ ghi chú hiện trên đồng hồ. Các số trên chỉ là số mẫu.

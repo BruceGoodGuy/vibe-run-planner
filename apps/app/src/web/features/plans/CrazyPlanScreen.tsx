@@ -204,7 +204,7 @@ export function CrazyPlanScreen({
               </p>
             )}
             <p className="m-0 text-footnote text-ink-2 min-[900px]:text-end">
-              Chưa hỗ trợ đồng bộ đồng hồ.
+              Khi đã kết nối intervals.icu, app gửi bài sau khi bạn kích hoạt plan.
             </p>
           </>
         }

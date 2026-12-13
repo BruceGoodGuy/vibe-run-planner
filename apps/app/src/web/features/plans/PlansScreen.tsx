@@ -167,7 +167,6 @@ export function PlansScreen({
                   </span>
                   <IconChevronRight size={16} className="mt-1 shrink-0 text-ink-2" />
                 </a>
-                <p className="m-0 text-footnote text-ink-2">Chưa hỗ trợ đồng bộ đồng hồ</p>
                 <Button
                   href={`/plans/${data.active.id}/check`}
                   onClick={onLink}

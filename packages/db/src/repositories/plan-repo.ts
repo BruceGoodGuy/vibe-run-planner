@@ -221,6 +221,10 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
               trace: sql`value ->> '$.trace'`.as('trace'),
               criteria: sql`value ->> '$.criteria'`.as('criteria'),
               externalEventId: sql`null`.as('externalEventId'),
+              pushStatus: sql`'pending'`.as('pushStatus'),
+              pushAttempts: sql`0`.as('pushAttempts'),
+              pushError: sql`null`.as('pushError'),
+              pushAt: sql`null`.as('pushAt'),
               status: sql`'planned'`.as('status'),
             })
             .from(sql`json_each(${JSON.stringify(values)})`)
@@ -259,6 +263,10 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
           criteria: field('criteria'),
           plannedDistanceM: field('plannedDistanceM'),
           plannedDurationS: field('plannedDurationS'),
+          // Bài đổi thì gửi lại. Lượt đang gửi tự thấy nội dung đã khác khi ghi kết quả.
+          pushStatus: sql`case ${workouts.pushStatus} when 'sending' then 'sending' else 'pending' end`,
+          pushAttempts: 0,
+          pushError: null,
         })
         .where(
           and(

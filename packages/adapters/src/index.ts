@@ -4,3 +4,4 @@ export { simpleWebAuthn } from './webauthn';
 export { resendMailer } from './resend';
 export { turnstileSiteverify } from './turnstile';
 export { fitsdkDecoder } from './fit/decode-fit';
+export { intervalsWorkoutSink } from './intervals-icu/workout-sink';
