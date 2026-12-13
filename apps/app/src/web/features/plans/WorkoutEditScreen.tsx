@@ -15,10 +15,11 @@ import {
   StickyActionBar,
   formatNumberVi,
 } from '@run-planner/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { plansApi } from './api';
-import { formatCrazyDuration, shortDate } from './crazy-format';
+import { shortDate } from './crazy-format';
 import {
+  formatMinutesSeconds,
   formatPlanDate,
   formatPlanKm,
   formatPlanTime,
@@ -170,6 +171,12 @@ function WorkoutForm({
     result: Awaited<ReturnType<typeof plansApi.previewWorkout>>;
   }>();
   const [saving, setSaving] = useState(false);
+  const lifetime = useRef<AbortSignal>(undefined);
+  useLayoutEffect(() => {
+    const abort = new AbortController();
+    lifetime.current = abort.signal;
+    return () => abort.abort();
+  }, []);
   const [retry, setRetry] = useState(0);
   const update = (part: Partial<WorkoutDraft>) => setDraft((value) => ({ ...value, ...part }));
 
@@ -214,7 +221,8 @@ function WorkoutForm({
   const mustReload = error?.code === 'stale_revision' || error?.code === 'plan_conflict';
 
   async function save() {
-    if (!canSave || body === undefined) return;
+    const signal = lifetime.current;
+    if (!signal || signal.aborted || !canSave || body === undefined) return;
     setSaving(true);
     const response = await plansApi.saveWorkout({
       planId,
@@ -223,11 +231,13 @@ function WorkoutForm({
       body,
       attemptId,
     });
+    if (signal.aborted) return;
     // Mất phản hồi sau khi D1 đã ghi: plan đang lưu mang đúng revision vừa xem trước.
     const reread =
       response.error?.code === 'network' || response.error?.code === 'internal'
-        ? await plansApi.get(planId)
+        ? await plansApi.get(planId, signal)
         : undefined;
+    if (signal.aborted) return;
     if (response.data || reread?.data?.revision === preview.revision) {
       navigate(planHref);
       return;
@@ -252,13 +262,7 @@ function WorkoutForm({
   const fast = run && fastDistance(run);
   const totals = run
     ? [
-        [
-          'Thời gian',
-          formatCrazyDuration(
-            run.durationS,
-            run.segments.some(({ target }) => target.method === 'pace'),
-          ),
-        ],
+        ['Thời gian', formatMinutesSeconds(run.durationS)],
         ['Quãng đường', formatPlanKm(run.distanceM)],
         ...(fast === undefined ? [] : [['Chạy nhanh', formatPlanKm(fast)]]),
       ]
@@ -280,6 +284,7 @@ function WorkoutForm({
       actions={
         <Button
           onClick={() => navigate(planHref)}
+          disabled={saving}
           variant="ghost"
           className="workout-edit-mobile-cancel"
         >
@@ -449,6 +454,7 @@ function WorkoutForm({
         </p>
         <Button
           onClick={() => navigate(planHref)}
+          disabled={saving}
           variant="secondary"
           className="workout-edit-cancel"
         >

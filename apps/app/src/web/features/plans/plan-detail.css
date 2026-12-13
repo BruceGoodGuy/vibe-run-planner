@@ -66,6 +66,28 @@
 
 .plan-schedule-zones {
   grid-area: zones;
+  min-width: 0;
+}
+
+.plan-schedule-main,
+.plan-schedule-side {
+  display: contents;
+}
+
+.plan-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 4px;
+}
+
+.plan-section-heading :is(h2, h3) {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 24px;
 }
 
 .plan-schedule-weeks {
@@ -203,6 +225,7 @@ button.plan-day-row {
   color: var(--color-ink-2);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .plan-day-marker {
@@ -291,9 +314,29 @@ button.plan-day-row {
 
 @media (min-width: 900px) {
   .saved-plan-schedule {
-    grid-template-areas: 'chart chart' 'weeks race' 'phases zones';
-    grid-template-columns: minmax(0, 720fr) minmax(0, 368fr);
+    grid-template-areas: 'chart chart' 'main side';
+    grid-template-columns: minmax(0, 720fr) minmax(272px, 368fr);
     align-items: start;
+  }
+
+  .plan-schedule-main,
+  .plan-schedule-side {
+    display: grid;
+    min-width: 0;
+    gap: 16px;
+  }
+
+  .plan-schedule-main {
+    grid-area: main;
+  }
+
+  .plan-schedule-side {
+    grid-area: side;
+  }
+
+  .plan-schedule-main > *,
+  .plan-schedule-side > * {
+    grid-area: auto;
   }
 
   .plan-week-chart,
@@ -316,10 +359,6 @@ button.plan-day-row {
 
   .plan-chart-web-title {
     display: inline;
-  }
-
-  .plan-schedule-race {
-    margin-top: 40px;
   }
 
   .plan-day-date {

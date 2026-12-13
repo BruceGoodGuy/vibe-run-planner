@@ -3,11 +3,15 @@ import { Card, IconArrowRight, Pill, SourceTag, formatNumberVi } from '@run-plan
 import { Fragment, useId, useState, type ReactNode } from 'react';
 import { segmentTarget, shortDate, workoutLabel } from './crazy-format';
 import {
+  formatMinutesSeconds,
   formatPlanDate,
   formatPlanKm,
   formatPlanTime,
   formatPlanWeekday,
+  formatStepDistance,
   formatWeekKm,
+  PLAN_DAY_MS,
+  planDateMs,
   planPhases as phases,
   weekTitle,
 } from './format';
@@ -55,8 +59,7 @@ function WorkoutItem({ workout, today, editLink }: ListProps & { workout: PlanWo
             {workout.title ?? workoutLabel[workout.purpose]}
           </strong>
           <span className="mt-1 block text-ink-2">
-            {formatPlanKm(workout.distanceM)} · {formatPlanTime(workout.durationS)}{' '}
-            <SourceTag source="app" />
+            {formatPlanKm(workout.distanceM)} · {formatMinutesSeconds(workout.durationS)}
           </span>
           {workout.date < today && (
             <span className="mt-1 block text-ink-2">Chưa đối chiếu buổi chạy</span>
@@ -70,9 +73,15 @@ function WorkoutItem({ workout, today, editLink }: ListProps & { workout: PlanWo
             <li key={i}>
               Vùng {segment.zone} ·{' '}
               {segment.distanceM === null
-                ? formatPlanTime(segment.durationS)
-                : formatPlanKm(segment.distanceM)}{' '}
+                ? formatMinutesSeconds(segment.durationS)
+                : formatStepDistance(segment.distanceM)}{' '}
               · {segmentTarget(segment)}
+              {segment.target.method === 'rpe' && (
+                <>
+                  {' '}
+                  <SourceTag source="rule" />
+                </>
+              )}
             </li>
           ))}
         </ol>
@@ -83,9 +92,26 @@ function WorkoutItem({ workout, today, editLink }: ListProps & { workout: PlanWo
   );
 }
 
+const phaseStyles = {
+  base: { ...phases.base, fill: 'fill-rest' },
+  build: { ...phases.build, fill: 'fill-cobalt' },
+  peak: { ...phases.peak, fill: 'fill-quality' },
+  taper: { ...phases.taper, fill: 'fill-lime' },
+  race: { title: 'Race', color: 'bg-ink', fill: 'fill-ink' },
+};
+
 export function PlanPhases({ plan, currentWeek }: { plan: Plan; currentWeek?: number }) {
-  const segments = plan.weeks.flatMap(({ periods }) => periods);
+  const segments: { phase: keyof typeof phaseStyles; days: number }[] = [];
+  for (const { phase, startDate, endDate } of plan.weeks.flatMap(({ periods }) => periods)) {
+    const days = 1 + (planDateMs(endDate) - planDateMs(startDate)) / PLAN_DAY_MS;
+    const previous = segments.at(-1);
+    if (previous?.phase === phase) previous.days += days;
+    else segments.push({ phase, days });
+  }
+  segments.push({ phase: 'race', days: 1 });
+  const dayCount = segments.reduce((total, { days }) => total + days, 0);
   const present = [...new Set(segments.map(({ phase }) => phase))];
+  let start = 0;
   return (
     <Card
       title="Giai đoạn"
@@ -98,12 +124,29 @@ export function PlanPhases({ plan, currentWeek }: { plan: Plan; currentWeek?: nu
         )
       }
     >
-      <div aria-hidden="true" className="flex gap-1">
-        {segments.map(({ startDate, phase }) => (
-          <span key={startDate} className={`h-2.5 flex-1 rounded-full ${phases[phase].color}`} />
-        ))}
-        <span className="h-2.5 flex-1 rounded-full bg-ink" />
-      </div>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 400 10"
+        preserveAspectRatio="none"
+        className="h-2.5 w-full"
+      >
+        {segments.map(({ days, phase }, index) => {
+          const width = (400 * days) / dayCount;
+          const gap = index === segments.length - 1 ? 0 : Math.min(4, width / 4);
+          const x = start;
+          start += width;
+          return (
+            <rect
+              key={index}
+              x={x}
+              width={width - gap}
+              height={10}
+              rx={Math.min(5, (width - gap) / 2)}
+              className={phaseStyles[phase].fill}
+            />
+          );
+        })}
+      </svg>
       <ul
         aria-label="Giai đoạn"
         className="m-0 flex list-none flex-wrap justify-between gap-x-4 gap-y-1 p-0 text-xs text-ink-2"
@@ -112,15 +155,11 @@ export function PlanPhases({ plan, currentWeek }: { plan: Plan; currentWeek?: nu
           <li key={phase}>
             <span
               aria-hidden="true"
-              className={`mr-1 inline-block size-2 rounded-full ${phases[phase].color}`}
+              className={`mr-1 inline-block size-2 rounded-full ${phaseStyles[phase].color}`}
             />
-            {phases[phase].title}
+            {phaseStyles[phase].title}
           </li>
         ))}
-        <li>
-          <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-ink" />
-          Race
-        </li>
       </ul>
     </Card>
   );
@@ -144,10 +183,14 @@ export function PlanZones({ plan }: { plan: Plan }) {
   const title = ordered.some(([, segment]) => segment.target.method === 'pace')
     ? 'Pace của bạn'
     : 'Vùng tập';
+  const source = ordered.every(([, segment]) => segment.target.method === 'rpe') ? 'rule' : 'app';
   return (
-    <section aria-label="Vùng tập" className="grid gap-3">
-      <h2 className="m-0 px-1 text-[19px] leading-6 font-semibold">{title}</h2>
-      <div className="grid grid-cols-3 gap-2">
+    <section aria-label={title} className="grid gap-3">
+      <div className="plan-section-heading">
+        <h2>{title}</h2>
+        <SourceTag source={source} />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
         {ordered.map(([zone, segment]) => (
           <Card as="div" className="gap-1! p-2! min-[900px]:p-3!" key={zone}>
             <span className="flex items-center gap-1.5 text-[13px] text-ink-2">
@@ -157,13 +200,18 @@ export function PlanZones({ plan }: { plan: Plan }) {
               />
               Vùng {zone}
             </span>
-            <strong className="text-sm wrap-anywhere min-[900px]:text-base">
+            <strong
+              className={
+                segment.target.method === 'pace'
+                  ? 'text-sm whitespace-nowrap max-[899px]:text-base min-[1100px]:text-base'
+                  : 'text-sm wrap-anywhere'
+              }
+            >
               {segmentTarget(segment)}
             </strong>
-            <SourceTag
-              source={segment.target.method === 'rpe' ? 'rule' : 'app'}
-              className="self-start"
-            />
+            {source === 'app' && segment.target.method === 'rpe' && (
+              <SourceTag source="rule" className="self-start" />
+            )}
           </Card>
         ))}
       </div>

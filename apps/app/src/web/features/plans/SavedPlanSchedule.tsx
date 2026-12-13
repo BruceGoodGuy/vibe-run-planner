@@ -3,10 +3,12 @@ import { Card, IconChevronRight, Pill, Sheet, SourceTag, formatNumberVi } from '
 import { useState, type ReactNode } from 'react';
 import { segmentTarget, shortDate, workoutLabel } from './crazy-format';
 import {
+  formatMinutesSeconds,
   formatPlanDate,
   formatPlanKm,
-  formatPlanTime,
   formatPlanWeekday,
+  formatShortWeekday,
+  formatStepDistance,
   formatWeekKm,
   planDateMs,
   PLAN_DAY_MS,
@@ -141,7 +143,7 @@ function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
       <dl className="plan-workout-stats">
         <div>
           <dt>Thời gian</dt>
-          <dd>{formatPlanTime(workout.durationS)}</dd>
+          <dd>{formatMinutesSeconds(workout.durationS)}</dd>
         </div>
         <div>
           <dt>Quãng đường</dt>
@@ -152,7 +154,7 @@ function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
         <svg
           role="img"
           aria-label={workout.segments
-            .map(({ zone, durationS }) => `${segmentName(zone)} ${formatPlanTime(durationS)}`)
+            .map(({ zone, durationS }) => `${segmentName(zone)} ${formatMinutesSeconds(durationS)}`)
             .join('; ')}
           viewBox="0 0 400 70"
           preserveAspectRatio="none"
@@ -186,7 +188,10 @@ function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
         </ul>
       </Card>
       <section aria-label="Các bước" className="grid gap-3">
-        <h3 className="m-0 px-1 text-[19px] leading-6 font-semibold">Các bước</h3>
+        <div className="plan-section-heading">
+          <h3>Các bước</h3>
+          <SourceTag source="app" />
+        </div>
         <ol className="plan-workout-segments" role="list">
           {workout.segments.map((segment, index) => (
             <li key={index}>
@@ -198,10 +203,15 @@ function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
                 <strong>{segmentName(segment.zone)}</strong>
                 <p>
                   {segment.distanceM === null
-                    ? formatPlanTime(segment.durationS)
-                    : formatPlanKm(segment.distanceM)}{' '}
-                  · {segmentTarget(segment)}{' '}
-                  <SourceTag source={segment.target.method === 'rpe' ? 'rule' : 'app'} />
+                    ? formatMinutesSeconds(segment.durationS)
+                    : formatStepDistance(segment.distanceM)}{' '}
+                  · {segmentTarget(segment)}
+                  {segment.target.method === 'rpe' && (
+                    <>
+                      {' '}
+                      <SourceTag source="rule" />
+                    </>
+                  )}
                 </p>
               </div>
             </li>
@@ -210,6 +220,20 @@ function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
       </section>
       <WorkoutWhy trace={workout.trace} />
     </div>
+  );
+}
+
+function DayDate({ date }: { date: string }) {
+  const day = shortDate(date);
+  return (
+    <time className="plan-day-date" dateTime={date}>
+      <span aria-hidden="true">
+        {formatShortWeekday(date)} {day}
+      </span>
+      <span className="sr-only">
+        {formatPlanWeekday(date, true)} {day}
+      </span>
+    </time>
   );
 }
 
@@ -223,7 +247,6 @@ function WorkoutRow({
   editLink: EditLink;
 }) {
   const title = workout.title ?? workoutLabel[workout.purpose];
-  const date = `${formatPlanWeekday(workout.date)} ${shortDate(workout.date)}`;
   const current = workout.date === today;
   const subtype =
     workout.purpose === 'long_endurance' ? 'bg-long' : workout.hard ? 'bg-quality' : 'bg-easy';
@@ -235,14 +258,13 @@ function WorkoutRow({
         footer={editLink(workout)}
         trigger={
           <button type="button" className={`plan-day-row ${current ? 'plan-day-current' : ''}`}>
-            <span className="plan-day-date">{date}</span>
+            <DayDate date={workout.date} />
             <span aria-hidden="true" className={`plan-day-marker ${subtype}`} />
             <span className="min-w-0 grow">
               <span className="block wrap-anywhere">{title}</span>
               <span className="plan-day-description">
-                {formatPlanKm(workout.distanceM)} · {formatPlanTime(workout.durationS)}{' '}
-                {current && '· Hôm nay'} {workout.date < today && '· Chưa đối chiếu buổi chạy'}{' '}
-                <SourceTag source="app" />
+                {formatPlanKm(workout.distanceM)} · {formatMinutesSeconds(workout.durationS)}{' '}
+                {current && '· Hôm nay'} {workout.date < today && '· Chưa đối chiếu buổi chạy'}
               </span>
             </span>
             <IconChevronRight size={16} className="shrink-0 text-ink-2" />
@@ -275,9 +297,7 @@ function WeekDays({ week, today, editLink }: { week: Week; today: string; editLi
         const gym = week.gym.filter((item) => item.date === date);
         return (
           <li key={date} className="plan-day-row plan-day-rest">
-            <span className="plan-day-date">
-              {formatPlanWeekday(date)} {shortDate(date)}
-            </span>
+            <DayDate date={date} />
             <span aria-hidden="true" className="plan-day-marker bg-rest" />
             <span>
               {gym.length
@@ -317,59 +337,65 @@ export function SavedPlanSchedule({ draft, editLink }: { draft: PlanDetail; edit
   );
   return (
     <div className="saved-plan-schedule">
-      <div className="plan-schedule-phases">
-        <PlanPhases plan={plan} currentWeek={currentWeek < 0 ? undefined : currentWeek} />
-      </div>
       <WeekChart draft={draft} />
-      <div className="plan-schedule-zones">
-        <PlanZones plan={plan} />
-      </div>
-      <section className="plan-schedule-weeks" aria-label="Các tuần">
-        <h2 className="m-0 px-1 text-[19px] leading-6 font-semibold">Các tuần</h2>
-        <ul role="list" className="plan-week-list">
-          {plan.weeks.map((week, index) => (
-            <li key={week.startDate}>
-              <button
-                type="button"
-                aria-expanded={expanded === index}
-                className="plan-week-toggle"
-                onClick={() => setExpanded(expanded === index ? undefined : index)}
-              >
-                <span
-                  className={`plan-week-index ${currentWeek === index ? 'bg-cobalt text-on-tint' : 'bg-track text-ink'}`}
-                  aria-hidden="true"
+      <div className="plan-schedule-main">
+        <div className="plan-schedule-phases">
+          <PlanPhases plan={plan} currentWeek={currentWeek < 0 ? undefined : currentWeek} />
+        </div>
+        <section className="plan-schedule-weeks" aria-label="Các tuần">
+          <div className="plan-section-heading">
+            <h2>Các tuần</h2>
+            <SourceTag source="app" />
+          </div>
+          <ul role="list" className="plan-week-list">
+            {plan.weeks.map((week, index) => (
+              <li key={week.startDate}>
+                <button
+                  type="button"
+                  aria-expanded={expanded === index}
+                  className="plan-week-toggle"
+                  onClick={() => setExpanded(expanded === index ? undefined : index)}
                 >
-                  {formatNumberVi(index + 1)}
-                </span>
-                <span className="min-w-0 grow">
-                  <span className="block">
-                    Tuần {formatNumberVi(index + 1)} ·{' '}
-                    {expanded === index
-                      ? `${shortDate(week.startDate)} đến ${shortDate(week.endDate)}`
-                      : weekTitle(week)}
+                  <span
+                    className={`plan-week-index ${currentWeek === index ? 'bg-cobalt text-on-tint' : 'bg-track text-ink'}`}
+                    aria-hidden="true"
+                  >
+                    {formatNumberVi(index + 1)}
                   </span>
-                  <span className="plan-day-description">
-                    {expanded === index ? weekTitle(week) : shortDate(week.startDate)} ·{' '}
-                    {formatWeekKm(week.distanceM)}{' '}
-                    {week.endDate < today && '· Chưa đối chiếu buổi chạy'}{' '}
-                    {expanded === index && `· ${formatNumberVi(week.workouts.length)} buổi`}{' '}
-                    <SourceTag source="app" />
+                  <span className="min-w-0 grow">
+                    <span className="block">
+                      Tuần {formatNumberVi(index + 1)} ·{' '}
+                      {expanded === index
+                        ? `${shortDate(week.startDate)} đến ${shortDate(week.endDate)}`
+                        : weekTitle(week)}
+                    </span>
+                    <span className="plan-day-description">
+                      {expanded === index ? weekTitle(week) : shortDate(week.startDate)} ·{' '}
+                      {formatWeekKm(week.distanceM)}{' '}
+                      {week.endDate < today && '· Chưa đối chiếu buổi chạy'}{' '}
+                      {expanded === index && `· ${formatNumberVi(week.workouts.length)} buổi`}
+                    </span>
                   </span>
-                </span>
-                {currentWeek === index && <Pill tone="cobalt">Tuần này</Pill>}
-                <IconChevronRight size={16} className="shrink-0 text-ink-2" />
-              </button>
-              {expanded === index && <WeekDays week={week} today={today} editLink={editLink} />}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <aside className="plan-schedule-race">
-        <PlanRace plan={plan} daysToRace={planDaysRemaining(draft)} dark />
-        <PlanGoalSummary
-          plan={plan}
-          selectedTier={draft.kind === 'crazy' ? draft.request.goalTier : undefined}
-        />
+                  {currentWeek === index && <Pill tone="cobalt">Tuần này</Pill>}
+                  <IconChevronRight size={16} className="shrink-0 text-ink-2" />
+                </button>
+                {expanded === index && <WeekDays week={week} today={today} editLink={editLink} />}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <aside className="plan-schedule-side">
+        <div className="plan-schedule-race">
+          <PlanRace plan={plan} daysToRace={planDaysRemaining(draft)} dark />
+          <PlanGoalSummary
+            plan={plan}
+            selectedTier={draft.kind === 'crazy' ? draft.request.goalTier : undefined}
+          />
+        </div>
+        <div className="plan-schedule-zones">
+          <PlanZones plan={plan} />
+        </div>
       </aside>
     </div>
   );

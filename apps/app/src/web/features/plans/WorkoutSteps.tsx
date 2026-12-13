@@ -4,6 +4,7 @@ import {
   Card,
   Field,
   IconButton,
+  IconMinus,
   IconPlus,
   IconSwap,
   SelectField,
@@ -32,9 +33,9 @@ export type ZoneTargets = ReadonlyMap<string, PlanWorkout['segments'][number]>;
 const easyRoles = { first: 'Khởi động', last: 'Thả lỏng', repeat: 'Nghỉ', middle: 'Chạy nhẹ' };
 const unitDefaults = { m: '1000', min: '5', s: '30' } satisfies Record<DraftStep['unit'], string>;
 const amountControls = {
-  m: { label: 'quãng đường (mét)', increment: 100, max: 100_000, amount: 'Quãng đường' },
-  min: { label: 'thời gian (phút)', increment: 1, max: 1_440, amount: 'Thời gian' },
-  s: { label: 'thời gian (giây)', increment: 1, max: 86_400, amount: 'Thời gian' },
+  m: { label: 'Quãng đường (mét)', increment: 100, max: 100_000 },
+  min: { label: 'Thời gian (phút)', increment: 1, max: 1_440 },
+  s: { label: 'Thời gian (giây)', increment: 1, max: 86_400 },
 } satisfies Record<DraftStep['unit'], object>;
 
 function PencilIcon() {
@@ -137,6 +138,8 @@ function StepRow({
   const draftValid = stepAmount(draft) !== null;
   const zones: readonly string[] = PLAN_WORKOUT_ZONES[kind];
   const amount = amountControls[draft.unit];
+  const value = draftValid ? Number(draft.amount) : 1;
+  const buttonLabel = amount.label.toLocaleLowerCase('vi');
   const update = (part: Partial<DraftStep>) => setEdited({ ...draft, ...part });
 
   function changeOpen(open: boolean) {
@@ -159,6 +162,12 @@ function StepRow({
           <span className="text-[13px] text-ink-2">
             Vùng {step.zone}
             {target && ` · ${segmentTarget(target)}`}
+            {target?.target.method === 'rpe' && (
+              <>
+                {' '}
+                <SourceTag source="rule" />
+              </>
+            )}
           </span>
         </div>
         {editable && (
@@ -227,35 +236,43 @@ function StepRow({
                   </option>
                 ))}
               </SelectField>
-              <div className="workout-step-amount" data-invalid={!draftValid ? '' : undefined}>
-                <span className="text-[15px]">{amount.amount}</span>
-                <Stepper
+              <div className="workout-step-amount">
+                <IconButton
+                  aria-label={`Giảm ${buttonLabel}`}
+                  disabled={value <= 1}
+                  onClick={() => update({ amount: String(Math.max(1, value - amount.increment)) })}
+                >
+                  <IconMinus />
+                </IconButton>
+                <Field
+                  className="workout-step-amount-field"
                   label={amount.label}
-                  value={draftValid ? Number(draft.amount) : 1}
-                  min={1}
-                  max={amount.max}
-                  step={amount.increment}
-                  onChange={(value) => update({ amount: String(value) })}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={draft.amount}
+                  onChange={(event) => update({ amount: event.currentTarget.value.trim() })}
+                  error={
+                    !draftValid &&
+                    `Nhập số nguyên, tối đa ${draft.unit === 'm' ? '100.000 mét' : '24 giờ'}.`
+                  }
                 />
+                <IconButton
+                  aria-label={`Tăng ${buttonLabel}`}
+                  disabled={value >= amount.max}
+                  onClick={() =>
+                    update({ amount: String(Math.min(amount.max, value + amount.increment)) })
+                  }
+                >
+                  <IconPlus />
+                </IconButton>
               </div>
-              <Field
-                label="Số lượng"
-                inputMode="numeric"
-                autoComplete="off"
-                value={draft.amount}
-                onChange={(event) => update({ amount: event.currentTarget.value.trim() })}
-                error={
-                  !draftValid &&
-                  `Nhập số nguyên, tối đa ${draft.unit === 'm' ? '100.000 mét' : '24 giờ'}.`
-                }
-              />
               {draftTarget && (
                 <div className="grid justify-items-start gap-2">
                   <p className="m-0 text-sm text-ink-2">
                     {draftTarget.target.method === 'pace' ? 'Pace mục tiêu' : 'Cường độ mục tiêu'} ·{' '}
                     {segmentTarget(draftTarget)}
                   </p>
-                  <SourceTag source="app" />
+                  <SourceTag source={draftTarget.target.method === 'rpe' ? 'rule' : 'app'} />
                 </div>
               )}
             </div>
@@ -335,9 +352,12 @@ export function WorkoutSteps({
   return (
     <Card as="div" className="workout-edit-steps">
       <div className="workout-steps-heading">
-        <h2 ref={heading} tabIndex={-1} className="m-0 text-[19px] font-semibold">
-          Các bước
-        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 ref={heading} tabIndex={-1} className="m-0 text-[19px] font-semibold">
+            Các bước
+          </h2>
+          <SourceTag source="app" />
+        </div>
         {editable && (
           <Button
             variant="ghost"
@@ -435,7 +455,6 @@ export function WorkoutSteps({
             </Button>
           </>
         )}
-        <SourceTag source="app" />
       </div>
     </Card>
   );

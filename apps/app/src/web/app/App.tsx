@@ -179,7 +179,7 @@ export function App() {
   const serviceWorker = useServiceWorker();
   const refreshRevision = useRef(0);
   const planList = usePlanList(
-    view.kind === 'signed-in' ? view.me.user.id : undefined,
+    view.kind === 'signed-in' ? view.me.user : undefined,
     path === '/plans',
   );
   const clearPlanList = planList.clear;

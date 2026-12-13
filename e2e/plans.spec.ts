@@ -179,7 +179,7 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
   expect(activationRequests).toEqual([]);
   await expect(page.getByRole('button', { name: 'Kích hoạt plan', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Kích hoạt plan', exact: true }).click();
-  await confirmation.getByRole('button', { name: 'Xác nhận thay plan đang áp dụng' }).click();
+  await confirmation.getByRole('button', { name: 'Thay plan', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/plans/${draft.id}$`));
   expect(activationRequests).toEqual(['POST']);
   if (testInfo.project.name === 'desktop') {
@@ -506,7 +506,7 @@ test('sửa một bài của plan đang áp dụng, chỉ lưu được khi đ�
   await edit.click();
   const sheet = page.getByRole('dialog', { name: 'Sửa bước', exact: true });
   const saveStep = sheet.getByRole('button', { name: 'Lưu bước', exact: true });
-  const amount = sheet.getByLabel('Số lượng');
+  const amount = sheet.getByLabel('Quãng đường (mét)', { exact: true });
   await sheet.getByLabel('Đơn vị').selectOption('m');
   await amount.fill('9000');
   await expect(saveStep).toBeInViewport({ ratio: 1 });
@@ -525,13 +525,34 @@ test('sửa một bài của plan đang áp dụng, chỉ lưu được khi đ�
   await expect(saveStep).toBeDisabled();
 
   await amount.fill('400');
+  await sheet.getByRole('button', { name: 'Tăng quãng đường (mét)', exact: true }).click();
+  await expect(amount).toHaveValue('500');
+  await sheet.getByRole('button', { name: 'Giảm quãng đường (mét)', exact: true }).click();
+  await expect(amount).toHaveValue('400');
   await saveStep.click();
   await page.getByLabel('Tên bài').fill('Biến tốc nhẹ hơn');
   await expect(page.getByText('Có thể lưu.')).toBeVisible();
   await expect(results.getByText('15/15')).toBeVisible();
   await axeAndTouch(page, 'Lưu thay đổi');
   await expectNarrowLayout(page);
-  await save.click();
+  let releaseSave!: () => void;
+  const saving = new Promise<void>((resolve) => {
+    releaseSave = resolve;
+  });
+  await page.route('**/api/plans/*/workouts/*', async (route) => {
+    if (route.request().method() === 'PATCH') await saving;
+    await route.fallback();
+  });
+  try {
+    await save.click();
+    await expect(page.getByText('Đang lưu bài tập…', { exact: true })).toBeVisible();
+    const cancels = page.locator('button').filter({ hasText: /^Huỷ$/ });
+    await expect(cancels).toHaveCount(2);
+    await expect(cancels.nth(0)).toBeDisabled();
+    await expect(cancels.nth(1)).toBeDisabled();
+  } finally {
+    releaseSave();
+  }
   await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
   await expect(page.getByText('Đang áp dụng', { exact: true })).toBeVisible();
   const reread = PlanDetailSchema.parse(
@@ -739,7 +760,7 @@ test('kích hoạt kiểm revision, tải lại sau xung đột và xác minh kh
   await page.goto(`/plans/${candidate.id}/check`);
   const activate = page.getByRole('button', { name: 'Kích hoạt plan', exact: true });
   const confirmation = page.getByRole('alertdialog', { name: 'Thay plan đang áp dụng?' });
-  const confirm = confirmation.getByRole('button', { name: 'Xác nhận thay plan đang áp dụng' });
+  const confirm = confirmation.getByRole('button', { name: 'Thay plan', exact: true });
   await activate.click();
   await expect(confirmation.getByText(new RegExp(plan.request.name))).toBeVisible();
 

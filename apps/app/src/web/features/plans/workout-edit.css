@@ -53,8 +53,7 @@
 }
 
 .workout-steps-heading,
-.workout-repeat-heading,
-.workout-step-amount {
+.workout-repeat-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -98,17 +97,32 @@
 }
 
 .workout-step-amount {
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: var(--color-track);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
 }
 
-.workout-step-amount button {
-  background: var(--color-card);
+.workout-step-amount-field {
+  display: contents;
 }
 
-.workout-step-amount[data-invalid] output {
-  visibility: hidden;
+.workout-step-amount label,
+.workout-step-amount p {
+  grid-column: 1 / -1;
+}
+
+.workout-step-amount input {
+  grid-area: 2 / 2;
+  text-align: center;
+}
+
+.workout-step-amount button:first-of-type {
+  grid-area: 2 / 1;
+}
+
+.workout-step-amount button:last-of-type {
+  grid-area: 2 / 3;
 }
 
 .workout-step-actions {

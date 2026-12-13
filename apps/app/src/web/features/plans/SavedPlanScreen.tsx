@@ -125,6 +125,14 @@ export function SavedPlanScreen({
       )}
     </>
   );
+  const status = draft && (
+    <div className="flex flex-wrap items-center gap-2">
+      <Pill tone={draft.status === 'active' ? 'good' : 'neutral'}>
+        {statusLabels[draft.status]}
+      </Pill>
+      <span className="text-sm text-ink-2">Chưa hỗ trợ đồng bộ đồng hồ</span>
+    </div>
+  );
 
   return (
     <PlanLayout
@@ -208,7 +216,7 @@ export function SavedPlanScreen({
                         </span>
                       }
                       trigger={<Button disabled={working}>Kích hoạt plan</Button>}
-                      confirmLabel="Xác nhận thay plan đang áp dụng"
+                      confirmLabel="Thay plan"
                       onConfirm={activate}
                     />
                   ) : (
@@ -220,14 +228,12 @@ export function SavedPlanScreen({
               )}
             </>
           ) : (
-            <SavedPlanSchedule draft={draft} editLink={editLink} />
+            <>
+              {status}
+              <SavedPlanSchedule draft={draft} editLink={editLink} />
+            </>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone={draft.status === 'active' ? 'good' : 'neutral'}>
-              {statusLabels[draft.status]}
-            </Pill>
-            <span className="text-sm text-ink-2">Chưa hỗ trợ đồng bộ đồng hồ</span>
-          </div>
+          {checking && status}
         </>
       )}
     </PlanLayout>

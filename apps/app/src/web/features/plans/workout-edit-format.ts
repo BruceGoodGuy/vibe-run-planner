@@ -1,5 +1,5 @@
 import type { WorkoutEdit } from '@run-planner/contracts';
-import { formatNumberVi } from '@run-planner/ui';
+import { formatMinutesSeconds, formatStepDistance } from './format';
 
 /** Trạng thái form: số lượng giữ dạng chữ để ô nhập được phép trống khi đang gõ. */
 export type DraftStep = {
@@ -99,8 +99,7 @@ export function fromDraft({ title, kind, date, steps }: WorkoutDraft) {
 export function amountText(step: DraftStep): string {
   const value = stepAmount(step);
   if (value === null) return 'chưa nhập';
-  if (step.unit === 'm' && value >= 1000) return `${formatNumberVi(value / 1000, 3)} km`;
-  return `${formatNumberVi(Number(step.amount))} ${step.unit === 'm' ? 'm' : unitLabels[step.unit]}`;
+  return step.unit === 'm' ? formatStepDistance(value) : formatMinutesSeconds(value);
 }
 
 /** Đổi chỗ với phần tử kế bên. Ra ngoài danh sách thì giữ nguyên. */

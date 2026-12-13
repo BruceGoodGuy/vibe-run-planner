@@ -17,14 +17,14 @@ function subscribeDesktop(callback: () => void) {
 }
 
 /** The sidebar and the list share the first page for the current signed-in user. */
-export function usePlanList(userId: string | undefined, showingList: boolean) {
+export function usePlanList(user: { id: string } | undefined, showingList: boolean) {
   const desktop = useSyncExternalStore(subscribeDesktop, matchesDesktop);
   const [request, setRequest] = useState<{
-    userId: string;
+    user: NonNullable<typeof user>;
     result?: Awaited<ReturnType<typeof plansApi.list>>;
   }>();
   const active = useRef<AbortController | undefined>(undefined);
-  const owner = useRef<string | undefined>(undefined);
+  const owner = useRef<typeof user>(undefined);
   const cancel = useCallback(() => {
     active.current?.abort();
     active.current = undefined;
@@ -35,30 +35,31 @@ export function usePlanList(userId: string | undefined, showingList: boolean) {
     setRequest(undefined);
   }, [cancel]);
   const load = useCallback(() => {
-    if (!userId || owner.current !== userId || active.current) return;
+    if (!user || owner.current !== user || active.current) return;
     const controller = new AbortController();
     active.current = controller;
-    setRequest({ userId });
+    setRequest({ user });
     void plansApi.list(undefined, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       active.current = undefined;
-      setRequest({ userId, result });
+      setRequest({ user, result });
     });
-  }, [userId]);
+  }, [user]);
 
   useLayoutEffect(() => {
-    owner.current = userId;
+    // Mỗi phản hồi /me thành công xác nhận lại phiên, kể cả khi id giữ nguyên.
+    owner.current = user;
     return () => {
       owner.current = undefined;
       cancel();
     };
-  }, [cancel, userId]);
+  }, [cancel, user]);
   useListOnEntry(desktop, load);
   useListOnEntry(showingList, load);
 
-  const result = request?.userId === userId ? request?.result : undefined;
+  const result = request?.user === user ? request?.result : undefined;
   function activated() {
-    if (!userId || owner.current !== userId) return;
+    if (!user || owner.current !== user) return;
     cancel();
     setRequest(undefined);
     if (matchesDesktop()) load();
