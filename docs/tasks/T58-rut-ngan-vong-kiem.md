@@ -22,10 +22,10 @@ Giảm thời gian từ lúc bắt đầu task tới lúc merge mà vẫn giữ 
 - Bỏ hoặc nới test.
 
 ## Tiêu chí nghiệm thu
-- [ ] Tổng số ca e2e ba phần khớp với khi chạy một máy
+- [x] Tổng số ca e2e ba phần khớp với khi chạy một máy
 - [ ] Check `e2e` đỏ khi có phần đỏ, bị huỷ hoặc bị bỏ qua
 - [ ] `pnpm check` xanh, CI xanh toàn bộ
-- [ ] Qua `security-reviewer`
+- [x] Qua `security-reviewer`
 
 ## Test bắt buộc
 - Đếm ca bằng `playwright test --list --shard`; đo thời gian CI trước và sau.
