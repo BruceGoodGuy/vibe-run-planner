@@ -2,16 +2,19 @@ import { PlanCheckDraftSchema, type PlanCheckDraft, type RuleCode } from '@run-p
 import {
   Button,
   Card,
-  HeroCard,
+  IconShield,
+  InfoNote,
+  ListGroup,
+  Pill,
   SourceTag,
   StickyActionBar,
-  StickyHeader,
   formatNumberVi,
 } from '@run-planner/ui';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { PLAN_DATA_PATH, withPlanAttempt } from '../../lib/plan-attempt';
 import { RuleRow } from './RuleRow';
 import { formatPlanKm } from './format';
+import { PlanLayout } from './PlanLayout';
 
 export const PLAN_CHECK_PATH = '/plans/check';
 
@@ -54,9 +57,15 @@ async function loadDraft(signal: AbortSignal, attemptId?: string): Promise<Loadi
 export function PlanCheckResult({
   check,
   onContinue,
+  notices,
+  context,
+  showAiNote,
 }: {
   readonly check: PlanCheckDraft['check'];
   readonly onContinue?: () => void;
+  readonly notices?: ReactNode;
+  readonly context?: ReactNode;
+  readonly showAiNote?: boolean;
 }) {
   const blockedReasonId = useId();
   const passed = check.results.filter(({ status }) => status === 'pass').length;
@@ -64,39 +73,78 @@ export function PlanCheckResult({
     ({ severity, status }) => severity === 'block' && status === 'fail',
   );
   const byCode = new Map(check.results.map((rule) => [rule.code, rule]));
+  const total = check.results.length;
+  const allPassed = passed === total;
+  const tone = allPassed
+    ? 'bg-good-bg text-good'
+    : check.approvable
+      ? 'bg-warn-bg text-warn'
+      : 'bg-err-bg text-err';
 
   return (
     <>
-      <HeroCard
-        label="Kết quả"
-        source={<SourceTag source="app" onCobalt className="rounded-full" />}
-        value={
-          <span className="flex flex-wrap items-baseline gap-2.5">
-            <span className="text-[48px]">
-              {passed}/{check.results.length}
+      <Card as="div" className="plan-check-hero">
+        <span className={`mx-auto grid size-16 place-items-center rounded-full ${tone}`}>
+          <IconShield size={32} />
+        </span>
+        <h2 className="m-0 text-[22px] leading-7 font-semibold">
+          Plan đạt{' '}
+          {allPassed ? (
+            `cả ${formatNumberVi(total)}`
+          ) : (
+            <span>
+              {passed}/{total}
             </span>
-            <span className="text-base font-semibold tracking-normal">quy tắc đạt</span>
-          </span>
-        }
-        className="p-[18px]"
-      >
-        <p className="m-0 text-sm leading-relaxed text-on-cobalt">
+          )}{' '}
+          quy tắc an toàn
+        </h2>
+        <p className="m-0 text-[15px] leading-5 text-ink-2">
           Cùng dữ liệu đầu vào và phiên bản engine luôn cho cùng một plan.
         </p>
-      </HeroCard>
+        {context && (
+          <p className="m-0 text-[13px] leading-[18px] text-ink-2 min-[900px]:hidden">{context}</p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <SourceTag source="app" />
+          <Pill>Engine v{check.engineVersion}</Pill>
+          {allPassed && (
+            <Pill>
+              {passed}/{total}
+            </Pill>
+          )}
+        </div>
+      </Card>
+      {showAiNote && (
+        <div className="plan-check-note">
+          <InfoNote title="AI chỉ viết nhận xét">
+            Bài tập và số km do công thức tính. AI không tự xếp bài.
+          </InfoNote>
+        </div>
+      )}
+      {notices}
       {groups.map(({ title, codes }) => (
-        <Card key={title} title={title} className="gap-1">
-          <ul role="list" className="m-0 p-0">
+        <section
+          key={title}
+          aria-labelledby={`${blockedReasonId}-${codes[0]}`}
+          className="plan-check-group"
+        >
+          <h2
+            id={`${blockedReasonId}-${codes[0]}`}
+            className="m-0 text-[19px] leading-6 font-semibold"
+          >
+            {title}
+          </h2>
+          <ListGroup>
             {codes.map((code) => {
               // PlanCheckSchema đã kiểm DTO có đủ từng mã đúng một lần.
               const rule = byCode.get(code)!;
-              return <RuleRow key={code} rule={rule} />;
+              return <RuleRow key={code} rule={rule} grouped />;
             })}
-          </ul>
-        </Card>
+          </ListGroup>
+        </section>
       ))}
       {onContinue && (
-        <StickyActionBar className="z-[1] -mx-5 mt-auto">
+        <StickyActionBar className="z-[1] -mx-4 mt-auto min-[900px]:-mx-10">
           <div>
             <Button
               aria-disabled={!check.approvable || undefined}
@@ -142,51 +190,46 @@ export function PlanCheckScreen({
     return () => request.abort();
   }, [attemptId]);
 
+  const context = state.status === 'ready' && (
+    <>
+      Plan {formatPlanKm(state.draft.plan.distanceM)} ·{' '}
+      {formatNumberVi(state.draft.plan.daysToRace)} ngày
+    </>
+  );
+
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-[640px] flex-col">
-      <StickyHeader
-        backHref={backToData ? PLAN_DATA_PATH : '/plans'}
-        backLabel={backToData ? 'Dữ liệu lập plan' : 'Plan'}
-        onBackClick={
-          backToData &&
-          ((event) => {
-            if (
-              event.button !== 0 ||
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey
-            )
-              return;
-            event.preventDefault();
-            backToData();
-          })
-        }
-      />
-      <main className="flex grow flex-col gap-4 px-5 pt-5">
-        <div>
-          {state.status === 'ready' && (
-            <p className="m-0 text-sm text-ink-2 tabular-nums">
-              Plan {formatPlanKm(state.draft.plan.distanceM)} ·{' '}
-              {formatNumberVi(state.draft.plan.daysToRace)} ngày · engine v
-              {state.draft.check.engineVersion}
-            </p>
-          )}
-          <h1 className="m-0 mt-1 text-[30px] font-bold">Kiểm tra plan</h1>
-        </div>
-        {children}
-        {state.status === 'loading' && <p role="status">Đang kiểm tra plan…</p>}
-        {state.status === 'failed' && (
-          <Card as="div">
-            <p role="alert" className="m-0 text-ink-2">
-              {state.message}
-            </p>
-          </Card>
-        )}
-        {state.status === 'ready' && (
-          <PlanCheckResult check={state.draft.check} onContinue={onContinue} />
-        )}
-      </main>
-    </div>
+    <PlanLayout
+      title="Kiểm tra plan"
+      back={{
+        href: backToData ? PLAN_DATA_PATH : '/plans',
+        label: backToData ? 'Dữ liệu lập plan' : 'Plan',
+      }}
+      onLink={(event) => {
+        if (!backToData) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return;
+        event.preventDefault();
+        backToData();
+      }}
+      context={context}
+    >
+      {children}
+      {state.status === 'loading' && <p role="status">Đang kiểm tra plan…</p>}
+      {state.status === 'failed' && (
+        <Card as="div">
+          <p role="alert" className="m-0 text-ink-2">
+            {state.message}
+          </p>
+        </Card>
+      )}
+      {state.status === 'ready' && (
+        <PlanCheckResult
+          check={state.draft.check}
+          onContinue={onContinue}
+          context={context}
+          showAiNote
+        />
+      )}
+    </PlanLayout>
   );
 }

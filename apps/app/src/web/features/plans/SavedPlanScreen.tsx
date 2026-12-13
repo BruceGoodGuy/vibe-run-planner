@@ -1,12 +1,20 @@
 import type { PlanDetail, PlanWorkout } from '@run-planner/contracts';
-import { Button, Card, Pill } from '@run-planner/ui';
-import { useEffect, useState } from 'react';
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  IconButton,
+  Pill,
+  Popover,
+  formatNumberVi,
+} from '@run-planner/ui';
+import { useEffect, useRef, useState } from 'react';
 import { plansApi } from './api';
-import { formatPlanDate, formatPlanKm, formatPlanWeekday } from './format';
+import { formatPlanDate, formatPlanKm, formatPlanWeekday, planDaysRemaining } from './format';
 import { PlanCheckResult } from './PlanCheckScreen';
 import { PlanLayout, type PlanNavigation } from './PlanLayout';
-import { PlanGoalSummary, PlanPhases, PlanRace, PlanWeeks, PlanZones } from './PlanSchedule';
 import { PlanWarnings } from './PlanWarnings';
+import { SavedPlanSchedule } from './SavedPlanSchedule';
 
 const statusLabels = { draft: 'Bản nháp', active: 'Đang áp dụng', archived: 'Lưu trữ' } as const;
 
@@ -14,21 +22,33 @@ export function SavedPlanScreen({
   id,
   checking,
   onReview,
+  onActivated,
   navigate,
   onLink,
-}: PlanNavigation & { id: string; checking: boolean; onReview: (draft: PlanDetail) => void }) {
+}: PlanNavigation & {
+  id: string;
+  checking: boolean;
+  onReview: (draft: PlanDetail) => void;
+  onActivated?: () => void;
+}) {
   const [result, setResult] = useState<Awaited<ReturnType<typeof plansApi.get>>>();
   const [retry, setRetry] = useState(0);
-  const [confirmed, setConfirmed] = useState(false);
   const [working, setWorking] = useState(false);
+  const activating = useRef(false);
+  const lifetime = useRef<AbortSignal>(undefined);
   const [failure, setFailure] = useState<Awaited<ReturnType<typeof plansApi.activate>>['error']>();
   const href = `/plans/${id}`;
   const draft = result?.data;
   const check = failure?.check ?? draft?.check;
   const needsReview = failure?.code === 'plan_inputs_changed' || failure?.code === 'plan_blocked';
+  const days = draft ? planDaysRemaining(draft) : undefined;
+  const dates =
+    draft &&
+    `${formatPlanDate(draft.startDate)} → race ${formatPlanWeekday(draft.plan.race.date)} ${formatPlanDate(draft.plan.race.date)} · ${formatPlanKm(draft.plan.race.distanceM)}${days !== undefined && days >= 0 ? ` · còn ${formatNumberVi(days)} ngày` : ''}`;
 
   useEffect(() => {
     const abort = new AbortController();
+    lifetime.current = abort.signal;
     void plansApi.get(id, abort.signal).then((data) => {
       if (!abort.signal.aborted) setResult(data);
     });
@@ -36,26 +56,27 @@ export function SavedPlanScreen({
   }, [id, retry]);
 
   async function activate() {
-    if (!draft || working || !check?.approvable || needsReview) return;
-    if (draft.active && !confirmed) {
-      setConfirmed(true);
-      return;
-    }
+    const signal = lifetime.current;
+    if (!signal || !draft || activating.current || !check?.approvable || needsReview) return;
+    activating.current = true;
     setWorking(true);
     setFailure(undefined);
     const response = await plansApi.activate(draft);
+    if (signal.aborted) return;
     // Xác minh trạng thái sau khi mất phản hồi. Lệnh kích hoạt thứ hai sẽ
     // bị CAS từ chối nếu lệnh trước đã áp dụng.
     const reread =
       response.error?.code === 'network' || response.error?.code === 'internal'
-        ? await plansApi.get(id)
+        ? await plansApi.get(id, signal)
         : undefined;
+    if (signal.aborted) return;
     if (response.data || reread?.data?.status === 'active') {
+      onActivated?.();
       navigate(href);
       return;
     }
+    activating.current = false;
     setWorking(false);
-    setConfirmed(false);
     setFailure(response.error);
   }
 
@@ -71,8 +92,8 @@ export function SavedPlanScreen({
       return null;
     return (
       <Button
-        variant="ghost"
-        className="-ml-3"
+        variant="primary"
+        fullWidth
         href={`${href}/workouts/${item.id}/edit`}
         aria-label={`Sửa bài ${formatPlanWeekday(date)} ${formatPlanDate(date)}`}
         onClick={onLink}
@@ -85,38 +106,55 @@ export function SavedPlanScreen({
   function reload() {
     setResult(undefined);
     setFailure(undefined);
-    setConfirmed(false);
     setRetry((value) => value + 1);
   }
+
+  const actionLinks = draft && (
+    <>
+      <Button
+        href={href + '/check'}
+        onClick={onLink}
+        variant={draft.status === 'draft' ? 'primary' : 'secondary'}
+      >
+        Kiểm tra plan
+      </Button>
+      {draft.status === 'draft' && draft.kind === 'import' && (
+        <Button href={`/plans/import?draft=${draft.id}`} onClick={onLink} variant="secondary">
+          Xem lại bản nháp
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <PlanLayout
       title={checking ? 'Kiểm tra plan' : (draft?.request.name ?? 'Plan')}
+      titleBelowBar={!checking}
       onLink={onLink}
-      back={checking ? { href, label: 'Lịch plan' } : { href: '/plans', label: 'Tất cả plan' }}
-      context={
-        draft &&
-        (checking
-          ? draft.request.name
-          : `${formatPlanDate(draft.startDate)} → race ${formatPlanDate(draft.plan.race.date)} · ${formatPlanKm(draft.plan.race.distanceM)}`)
+      back={
+        checking
+          ? { href, label: draft?.request.name ?? 'Lịch plan' }
+          : { href: '/plans', label: 'Plan' }
       }
+      context={checking ? draft?.request.name : dates}
       actions={
         draft &&
         !checking && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              href={href + '/check'}
-              onClick={onLink}
-              variant={draft.status === 'draft' ? 'primary' : 'secondary'}
-            >
-              Kiểm tra plan
-            </Button>
-            {draft.status === 'draft' && draft.kind === 'import' && (
-              <Button href={`/plans/import?draft=${draft.id}`} onClick={onLink} variant="secondary">
-                Xem lại bản nháp
-              </Button>
-            )}
-          </div>
+          <>
+            <div className="flex min-[900px]:hidden">
+              <Popover
+                title="Tuỳ chọn plan"
+                trigger={
+                  <IconButton aria-label="Tuỳ chọn plan" className="bg-card text-cobalt">
+                    <span aria-hidden="true">•••</span>
+                  </IconButton>
+                }
+              >
+                <div className="grid gap-2">{actionLinks}</div>
+              </Popover>
+            </div>
+            <div className="hidden flex-wrap gap-2 min-[900px]:flex">{actionLinks}</div>
+          </>
         )
       }
     >
@@ -133,29 +171,24 @@ export function SavedPlanScreen({
       )}
       {draft && (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone={draft.status === 'active' ? 'good' : 'neutral'}>
-              {statusLabels[draft.status]}
-            </Pill>
-            <span className="text-sm text-ink-2">Chưa hỗ trợ đồng bộ đồng hồ</span>
-          </div>
           {checking && check ? (
             <>
-              {failure && (
-                <p role="alert" className="m-0 rounded-xl bg-err-bg p-3 text-sm text-err">
-                  {failure.message}
-                </p>
-              )}
-              <PlanWarnings warnings={draft.warnings ?? []} />
-              <PlanCheckResult check={check} />
+              <PlanCheckResult
+                check={check}
+                showAiNote
+                notices={
+                  <>
+                    {failure && (
+                      <p role="alert" className="m-0 rounded-xl bg-err-bg p-3 text-sm text-err">
+                        {failure.message}
+                      </p>
+                    )}
+                    <PlanWarnings warnings={draft.warnings ?? []} />
+                  </>
+                }
+              />
               {draft.status === 'draft' && (
                 <Card title="Kích hoạt thủ công">
-                  {confirmed && draft.active && (
-                    <p role="status" className="m-0 text-sm">
-                      Plan “{draft.active.name}” sẽ chuyển vào Lưu trữ khi bạn kích hoạt “
-                      {draft.request.name}”.
-                    </p>
-                  )}
                   {!check.approvable || needsReview ? (
                     <>
                       <p className="m-0 text-sm text-err">
@@ -165,35 +198,36 @@ export function SavedPlanScreen({
                     </>
                   ) : failure?.code === 'plan_conflict' || failure?.code === 'stale_revision' ? (
                     <Button onClick={reload}>Tải lại plan</Button>
+                  ) : draft.active ? (
+                    <ConfirmDialog
+                      title="Thay plan đang áp dụng?"
+                      description={
+                        <span className="wrap-anywhere">
+                          Plan “{draft.active.name}” sẽ chuyển vào Lưu trữ khi bạn kích hoạt “
+                          {draft.request.name}”.
+                        </span>
+                      }
+                      trigger={<Button disabled={working}>Kích hoạt plan</Button>}
+                      confirmLabel="Xác nhận thay plan đang áp dụng"
+                      onConfirm={activate}
+                    />
                   ) : (
                     <Button disabled={working} onClick={() => void activate()}>
-                      {confirmed ? 'Xác nhận thay plan đang áp dụng' : 'Kích hoạt plan'}
-                    </Button>
-                  )}
-                  {confirmed && (
-                    <Button
-                      variant="secondary"
-                      disabled={working}
-                      onClick={() => setConfirmed(false)}
-                    >
-                      Huỷ
+                      Kích hoạt plan
                     </Button>
                   )}
                 </Card>
               )}
             </>
           ) : (
-            <>
-              <PlanPhases plan={draft.plan} />
-              <PlanZones plan={draft.plan} />
-              <PlanWeeks plan={draft.plan} today={draft.today} editLink={editLink} />
-              <PlanRace plan={draft.plan} />
-              <PlanGoalSummary
-                plan={draft.plan}
-                selectedTier={draft.kind === 'crazy' ? draft.request.goalTier : undefined}
-              />
-            </>
+            <SavedPlanSchedule draft={draft} editLink={editLink} />
           )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Pill tone={draft.status === 'active' ? 'good' : 'neutral'}>
+              {statusLabels[draft.status]}
+            </Pill>
+            <span className="text-sm text-ink-2">Chưa hỗ trợ đồng bộ đồng hồ</span>
+          </div>
         </>
       )}
     </PlanLayout>

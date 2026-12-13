@@ -1,0 +1,329 @@
+.plan-check-hero {
+  padding: 20px 16px;
+  text-align: center;
+}
+
+.plan-check-note > div {
+  align-items: start;
+  background: var(--color-data-50);
+}
+
+.plan-check-group {
+  display: grid;
+  gap: 16px;
+}
+
+.plan-check-group > h2 {
+  padding-inline: 4px;
+}
+
+.plan-rule-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.plan-rule-row + .plan-rule-row::before {
+  position: absolute;
+  inset: 0 0 auto 56px;
+  border-top: 1px solid var(--color-hairline);
+  content: '';
+}
+
+.plan-rule-row > span {
+  align-self: center;
+}
+
+.plan-rule-row > span:last-child {
+  max-width: 100px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.plan-rule-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved-plan-schedule {
+  display: grid;
+  gap: 24px;
+  grid-template-areas: 'phases' 'chart' 'zones' 'weeks' 'race';
+}
+
+.plan-week-chart {
+  grid-area: chart;
+}
+
+.plan-schedule-phases {
+  grid-area: phases;
+}
+
+.plan-schedule-zones {
+  grid-area: zones;
+}
+
+.plan-schedule-weeks {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  grid-area: weeks;
+  min-width: 0;
+}
+
+.plan-schedule-race {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  grid-area: race;
+  min-width: 0;
+}
+
+.plan-race-card {
+  background: var(--color-hero);
+  color: var(--color-on-hero);
+}
+
+.plan-race-card h2 {
+  color: var(--color-on-hero-2);
+}
+
+.plan-chart-web-title {
+  display: none;
+}
+
+.plan-week-bars {
+  width: 100%;
+  height: 116px;
+}
+
+.plan-week-axis {
+  display: flex;
+  color: var(--color-ink-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+.plan-week-axis > span {
+  min-width: 0;
+  flex: 1;
+}
+
+.plan-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 4px 0 0;
+  padding: 0;
+  color: var(--color-ink-2);
+  font-size: 13px;
+  list-style: none;
+}
+
+.plan-week-list,
+.plan-week-days {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-week-list {
+  border-radius: 16px;
+  background: var(--color-card);
+}
+
+.plan-week-list > li + li {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.plan-week-days {
+  margin: 0 8px 8px;
+  padding: 4px 0;
+  border-radius: 14px;
+  background: var(--color-subtle);
+}
+
+.plan-week-toggle,
+.plan-day-row {
+  display: flex;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  text-align: start;
+}
+
+button.plan-week-toggle,
+button.plan-day-row {
+  cursor: pointer;
+}
+
+.plan-week-toggle:focus-visible,
+.plan-day-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.plan-week-toggle[aria-expanded='true'] > svg {
+  rotate: 90deg;
+}
+
+.plan-week-index {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.plan-day-description {
+  display: block;
+  color: var(--color-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.plan-day-row {
+  border-radius: 12px;
+  font-size: 17px;
+}
+
+.plan-day-date {
+  width: 68px;
+  flex: 0 0 auto;
+  color: var(--color-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.plan-day-marker {
+  width: 4px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+}
+
+.plan-day-current {
+  background: var(--color-data-50);
+}
+
+.plan-day-current .plan-day-date {
+  color: var(--color-cobalt);
+}
+
+.plan-day-rest {
+  color: var(--color-ink-2);
+  font-size: 15px;
+}
+
+.plan-day-rest .plan-day-marker {
+  height: 16px;
+}
+
+.plan-workout-detail {
+  display: grid;
+  gap: 16px;
+}
+
+.plan-workout-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.plan-workout-stats > div,
+.plan-workout-card,
+.plan-workout-segments {
+  border-radius: 14px;
+  background: var(--color-subtle);
+}
+
+.plan-workout-stats > div {
+  padding: 12px 14px;
+}
+
+.plan-workout-stats dt,
+.plan-workout-segments p {
+  color: var(--color-ink-2);
+  font-size: 13px;
+}
+
+.plan-workout-stats dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.plan-workout-segments {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+}
+
+.plan-workout-segments > li {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plan-workout-segments > li > span {
+  width: 4px;
+  flex: 0 0 auto;
+  border-radius: 3px;
+}
+
+.plan-workout-segments p {
+  margin: 2px 0 0;
+}
+
+@media (min-width: 900px) {
+  .saved-plan-schedule {
+    grid-template-areas: 'chart chart' 'weeks race' 'phases zones';
+    grid-template-columns: minmax(0, 720fr) minmax(0, 368fr);
+    align-items: start;
+  }
+
+  .plan-week-chart,
+  .plan-week-list {
+    border: 1px solid var(--color-hairline);
+    border-radius: 20px;
+  }
+
+  .plan-week-chart {
+    padding: 24px;
+  }
+
+  .plan-week-bars {
+    height: 154px;
+  }
+
+  .plan-chart-mobile-title {
+    display: none;
+  }
+
+  .plan-chart-web-title {
+    display: inline;
+  }
+
+  .plan-schedule-race {
+    margin-top: 40px;
+  }
+
+  .plan-day-date {
+    width: 78px;
+    font-size: 15px;
+  }
+}

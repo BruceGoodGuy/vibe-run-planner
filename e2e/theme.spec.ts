@@ -123,7 +123,7 @@ test('Hôm nay, Plan và Cài đặt qua axe ở chế độ tối', async ({ pa
 
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await nav.getByRole('link', { name: 'Plan', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Tất cả plan' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Plan', exact: true })).toBeVisible();
   await expect(page.getByText('Chưa có plan đang áp dụng.')).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 

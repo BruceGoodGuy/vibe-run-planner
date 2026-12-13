@@ -8,24 +8,13 @@ import {
   formatPlanTime,
   formatPlanWeekday,
   formatWeekKm,
+  planPhases as phases,
+  weekTitle,
 } from './format';
 import { WorkoutWhy } from './WorkoutWhy';
 
 type Plan = PlanPreview['plan'];
 type Week = Plan['weeks'][number];
-const phases = {
-  base: { title: 'Nền', color: 'bg-data-200' },
-  build: { title: 'Xây dựng', color: 'bg-data-400' },
-  peak: { title: 'Cao điểm', color: 'bg-cobalt' },
-  taper: { title: 'Giảm tải trước race', color: 'bg-data-700' },
-};
-
-function weekTitle(week: Week) {
-  return week.recovery
-    ? 'Hồi phục'
-    : [...new Set(week.periods.map(({ phase }) => phases[phase].title))].join(' · ');
-}
-
 /** Liên kết sửa một bài, hoặc `null` khi bài không sửa được. */
 type EditLink = (workout: PlanWorkout) => ReactNode;
 type ListProps = { today: string; editLink?: EditLink };
@@ -94,11 +83,21 @@ function WorkoutItem({ workout, today, editLink }: ListProps & { workout: PlanWo
   );
 }
 
-export function PlanPhases({ plan }: { plan: Plan }) {
+export function PlanPhases({ plan, currentWeek }: { plan: Plan; currentWeek?: number }) {
   const segments = plan.weeks.flatMap(({ periods }) => periods);
   const present = [...new Set(segments.map(({ phase }) => phase))];
   return (
-    <Card as="div" className="gap-2 py-3">
+    <Card
+      title="Giai đoạn"
+      className="gap-2"
+      aside={
+        currentWeek !== undefined && (
+          <span className="text-[13px] font-semibold text-cobalt">
+            Bạn ở tuần {formatNumberVi(currentWeek + 1)}
+          </span>
+        )
+      }
+    >
       <div aria-hidden="true" className="flex gap-1">
         {segments.map(({ startDate, phase }) => (
           <span key={startDate} className={`h-2.5 flex-1 rounded-full ${phases[phase].color}`} />
@@ -142,18 +141,32 @@ export function PlanZones({ plan }: { plan: Plan }) {
   }
   if (targets.size === 0) return null;
   const ordered = [...targets].sort(([a], [b]) => zoneOrder.indexOf(a) - zoneOrder.indexOf(b));
+  const title = ordered.some(([, segment]) => segment.target.method === 'pace')
+    ? 'Pace của bạn'
+    : 'Vùng tập';
   return (
-    <section aria-label="Vùng tập" className="grid grid-cols-3 gap-2 min-[900px]:grid-cols-5">
-      {ordered.map(([zone, segment]) => (
-        <Card as="div" className="gap-1! p-2! min-[900px]:p-3!" key={zone}>
-          <span className="text-xs text-ink-2">Vùng {zone}</span>
-          <strong className="text-sm min-[900px]:text-base">{segmentTarget(segment)}</strong>
-          <SourceTag
-            source={segment.target.method === 'rpe' ? 'rule' : 'app'}
-            className="self-start"
-          />
-        </Card>
-      ))}
+    <section aria-label="Vùng tập" className="grid gap-3">
+      <h2 className="m-0 px-1 text-[19px] leading-6 font-semibold">{title}</h2>
+      <div className="grid grid-cols-3 gap-2">
+        {ordered.map(([zone, segment]) => (
+          <Card as="div" className="gap-1! p-2! min-[900px]:p-3!" key={zone}>
+            <span className="flex items-center gap-1.5 text-[13px] text-ink-2">
+              <span
+                aria-hidden="true"
+                className={`size-2 shrink-0 rounded-full ${zone === 'E' ? 'bg-easy' : zone === 'M' || zone === 'HM' ? 'bg-long' : 'bg-quality'}`}
+              />
+              Vùng {zone}
+            </span>
+            <strong className="text-sm wrap-anywhere min-[900px]:text-base">
+              {segmentTarget(segment)}
+            </strong>
+            <SourceTag
+              source={segment.target.method === 'rpe' ? 'rule' : 'app'}
+              className="self-start"
+            />
+          </Card>
+        ))}
+      </div>
     </section>
   );
 }
@@ -308,14 +321,30 @@ export function PlanGoalSummary({ plan, selectedTier }: { plan: Plan; selectedTi
   );
 }
 
-export function PlanRace({ plan }: { plan: Plan }) {
+export function PlanRace({
+  plan,
+  daysToRace,
+  dark,
+}: {
+  plan: Plan;
+  daysToRace?: number;
+  dark?: boolean;
+}) {
   return (
-    <Card title="Ngày race" aside={<Pill>{formatPlanDate(plan.race.date)}</Pill>}>
+    <Card title="Ngày race" className={dark ? 'plan-race-card' : undefined}>
+      <p className="m-0 text-[22px] font-semibold">
+        {formatPlanWeekday(plan.race.date)} {formatPlanDate(plan.race.date)}
+      </p>
+      {daysToRace !== undefined && daysToRace >= 0 && (
+        <p className="m-0 text-[15px]">
+          <strong className="text-[34px] leading-10">{formatNumberVi(daysToRace)}</strong> ngày nữa
+        </p>
+      )}
       <p className="m-0 text-sm">
         {formatPlanKm(plan.race.distanceM)} <Pill>Hồ sơ</Pill>
       </p>
       {plan.race.notes.includes('STOP_HEAVY_LEG_GYM') && (
-        <p className="m-0 text-sm text-ink-2">
+        <p className={`m-0 text-sm ${dark ? 'text-on-hero-2' : 'text-ink-2'}`}>
           Dừng gym chân nặng trước race. <SourceTag source="rule" />
         </p>
       )}

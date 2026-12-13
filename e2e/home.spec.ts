@@ -85,7 +85,7 @@ test.describe('Trang chủ', () => {
     const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
     await nav.getByRole('link', { name: 'Plan', exact: true }).click();
     await expect(page).toHaveURL('/plans');
-    await expect(page.getByRole('heading', { level: 1, name: 'Tất cả plan' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan', exact: true })).toBeFocused();
     await expect(nav.getByRole('link', { name: 'Plan', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
@@ -152,7 +152,7 @@ test.describe('Trang chủ', () => {
     await expect(nav).toBeInViewport({ ratio: 1 });
     await expectNoHorizontalOverflow(page);
     await nav.getByRole('link', { name: 'Plan', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Tất cả plan' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan', exact: true })).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     await nav.getByRole('link', { name: 'Cài đặt' }).click();

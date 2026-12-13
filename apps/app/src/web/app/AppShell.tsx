@@ -1,3 +1,4 @@
+import type { PlanSummary } from '@run-planner/contracts';
 import {
   IconCalendar,
   IconChart,
@@ -9,6 +10,7 @@ import {
   type TabItem,
 } from '@run-planner/ui';
 import type { MouseEventHandler, ReactNode } from 'react';
+import { formatPlanDate } from '../features/plans';
 
 export const SECURITY_PATH = '/settings/security';
 
@@ -23,12 +25,14 @@ const tabs: readonly TabItem[] = [
 export function AppShell({
   currentHref,
   displayName,
+  activePlan,
   desktopOnly,
   onNavigate,
   children,
 }: {
   currentHref: string;
   displayName?: string;
+  activePlan?: PlanSummary | null;
   desktopOnly?: boolean;
   onNavigate: MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
@@ -52,15 +56,30 @@ export function AppShell({
         account={
           displayName && (
             <>
-              <span
-                aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-data-50 font-semibold text-cobalt"
-              >
-                {Array.from(displayName.trim())[0]?.toLocaleUpperCase('vi')}
-              </span>
-              <div className="min-w-0 wrap-anywhere">
-                <p className="text-subhead font-semibold">{displayName}</p>
-                <p className="text-footnote text-ink-2">Đăng nhập bằng passkey</p>
+              {activePlan && (
+                <a
+                  href={`/plans/${activePlan.id}`}
+                  onClick={onNavigate}
+                  className="grid min-w-0 gap-1 rounded-2xl bg-subtle p-3.5 text-ink no-underline hover:text-cobalt focus-visible:outline-offset-[-4px]"
+                >
+                  <span className="text-footnote text-ink-2">Plan đang chạy</span>
+                  <strong className="text-headline wrap-anywhere">{activePlan.name}</strong>
+                  <span className="text-footnote text-ink-2">
+                    {activePlan.weeks} tuần · race {formatPlanDate(activePlan.raceDate)}
+                  </span>
+                </a>
+              )}
+              <div className="flex min-w-0 items-center gap-2.5 px-2">
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-data-50 font-semibold text-cobalt"
+                >
+                  {Array.from(displayName.trim())[0]?.toLocaleUpperCase('vi')}
+                </span>
+                <div className="min-w-0 wrap-anywhere">
+                  <p className="text-subhead font-semibold">{displayName}</p>
+                  <p className="text-footnote text-ink-2">Đăng nhập bằng passkey</p>
+                </div>
               </div>
             </>
           )

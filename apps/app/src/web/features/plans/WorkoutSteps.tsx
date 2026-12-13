@@ -1,6 +1,19 @@
 import { PLAN_WORKOUT_ZONES, type PlanWorkout } from '@run-planner/contracts';
-import { Button, Card, Field, SelectField, SourceTag, cn, formatNumberVi } from '@run-planner/ui';
-import { useRef, useState, type ReactNode } from 'react';
+import {
+  Button,
+  Card,
+  Field,
+  IconButton,
+  IconPlus,
+  IconSwap,
+  SelectField,
+  Sheet,
+  SourceTag,
+  Stepper,
+  cn,
+  formatNumberVi,
+} from '@run-planner/ui';
+import { useRef, useState } from 'react';
 import { segmentTarget } from './crazy-format';
 import {
   REPEAT_LIMITS,
@@ -10,274 +23,253 @@ import {
   stepAmount,
   unitLabels,
   type DraftNode,
-  type DraftRepeat,
   type DraftStep,
   type WorkoutDraft,
 } from './workout-edit-format';
 
 export type ZoneTargets = ReadonlyMap<string, PlanWorkout['segments'][number]>;
 
-const dashed =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-dashed border-cobalt bg-card px-4 text-sm font-bold text-cobalt hover:bg-data-50';
-const round =
-  'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-hairline bg-card text-xl disabled:cursor-not-allowed disabled:opacity-60';
-
-/** Vai trò của bước E quanh đoạn nhanh: khởi động, nghỉ, thả lỏng. */
 const easyRoles = { first: 'Khởi động', last: 'Thả lỏng', repeat: 'Nghỉ', middle: 'Chạy nhẹ' };
+const unitDefaults = { m: '1000', min: '5', s: '30' } satisfies Record<DraftStep['unit'], string>;
+const amountControls = {
+  m: { label: 'quãng đường (mét)', increment: 100, max: 100_000, amount: 'Quãng đường' },
+  min: { label: 'thời gian (phút)', increment: 1, max: 1_440, amount: 'Thời gian' },
+  s: { label: 'thời gian (giây)', increment: 1, max: 86_400, amount: 'Thời gian' },
+} satisfies Record<DraftStep['unit'], object>;
+
+function PencilIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m13.5 6.5 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z" />
+    </svg>
+  );
+}
 
 function OrderActions({
   index,
   count,
   name,
   onMove,
-  onRemove,
-  children,
 }: {
   index: number;
   count: number;
   name: string;
   onMove: (by: -1 | 1) => void;
-  onRemove: () => void;
-  children?: ReactNode;
 }) {
   return (
-    <div className="-mx-2 flex flex-wrap">
-      {children}
-      {index > 0 && (
-        <Button variant="ghost" onClick={() => onMove(-1)}>
-          Đưa lên
-        </Button>
-      )}
-      {index < count - 1 && (
-        <Button variant="ghost" onClick={() => onMove(1)}>
-          Đưa xuống
-        </Button>
-      )}
-      {count > 1 && (
-        <Button variant="ghost" onClick={onRemove}>
-          Xoá {name}
-        </Button>
-      )}
+    <div className="flex flex-wrap">
+      <Button
+        variant="ghost"
+        aria-label={`Đưa ${name} lên`}
+        disabled={index === 0}
+        onClick={() => onMove(-1)}
+      >
+        Đưa lên
+      </Button>
+      <Button
+        variant="ghost"
+        aria-label={`Đưa ${name} xuống`}
+        disabled={index === count - 1}
+        onClick={() => onMove(1)}
+      >
+        Đưa xuống
+      </Button>
     </div>
   );
 }
 
-type RowProps<T extends DraftNode> = {
+type StepRowProps = {
+  step: DraftStep;
+  inRepeat?: boolean;
   kind: WorkoutDraft['kind'];
   targets: ZoneTargets;
   editable: boolean;
-  /** Có đoạn nhanh trong bài hay không. */
   mixed: boolean;
-  open: string | undefined;
-  onOpen: (key: string | undefined) => void;
-  siblings: readonly T[];
+  expanded: boolean;
+  ordering: boolean;
   index: number;
-  onChange: (next: readonly T[]) => void;
+  count: number;
+  onOpen: (open: boolean) => void;
+  onSave: (step: DraftStep) => void;
+  onMove: (by: -1 | 1) => void;
   onRemove: () => void;
 };
 
-function StepRow<T extends DraftNode>({
+function StepRow({
   step,
-  inRepeat = false,
+  inRepeat,
   kind,
   targets,
   editable,
   mixed,
-  open,
-  onOpen,
-  siblings,
+  expanded,
+  ordering,
   index,
-  onChange,
+  count,
+  onOpen,
+  onSave,
+  onMove,
   onRemove,
-}: RowProps<T | DraftStep> & { step: DraftStep; inRepeat?: boolean }) {
-  const easy = step.zone === 'E';
+}: StepRowProps) {
+  const [edited, setEdited] = useState<DraftStep>();
+  const draft = edited ?? step;
   const place = inRepeat
     ? 'repeat'
     : index === 0
       ? 'first'
-      : index === siblings.length - 1
+      : index === count - 1
         ? 'last'
         : 'middle';
+  const easy = step.zone === 'E';
   const name = `${easy && mixed ? easyRoles[place] : 'Chạy'} ${amountText(step)}`;
   const target = targets.get(step.zone);
-  const expanded = open === step.key;
+  const draftTarget = targets.get(draft.zone);
+  const draftValid = stepAmount(draft) !== null;
   const zones: readonly string[] = PLAN_WORKOUT_ZONES[kind];
-  const update = (part: Partial<DraftStep>) =>
-    onChange(siblings.map((value, i) => (i === index ? { ...step, ...part } : value)));
+  const amount = amountControls[draft.unit];
+  const update = (part: Partial<DraftStep>) => setEdited({ ...draft, ...part });
+
+  function changeOpen(open: boolean) {
+    if (!open) setEdited(undefined);
+    onOpen(open);
+  }
 
   return (
-    <li className={cn('rounded-xl px-3 py-2', easy ? 'bg-subtle' : 'bg-data-50')}>
-      <div className="flex items-center gap-2.5">
+    <li className="workout-step">
+      <div className="workout-step-row">
         <span
           aria-hidden="true"
-          className={cn('w-1.5 self-stretch rounded-full', easy ? 'bg-ink-2' : 'bg-cobalt')}
+          className={cn(
+            'my-1 w-1.5 shrink-0 self-stretch rounded-full',
+            !easy ? 'bg-quality' : inRepeat && mixed ? 'bg-rest' : 'bg-easy',
+          )}
         />
         <div className="min-w-0 grow">
-          <strong className="block text-[15px]">{name}</strong>
+          <strong className="block text-[17px] font-semibold">{name}</strong>
           <span className="text-[13px] text-ink-2">
             Vùng {step.zone}
             {target && ` · ${segmentTarget(target)}`}
           </span>
         </div>
         {editable && (
-          <Button
-            variant="ghost"
-            aria-expanded={expanded}
-            aria-label={`${expanded ? 'Xong' : 'Sửa'} bước ${name}`}
-            onClick={() => onOpen(expanded ? undefined : step.key)}
+          <Sheet
+            title="Sửa bước"
+            open={expanded}
+            onOpenChange={changeOpen}
+            trigger={
+              <IconButton aria-label={`Sửa bước ${name}`} className="workout-step-edit">
+                <PencilIcon />
+              </IconButton>
+            }
+            footer={
+              <>
+                <Button
+                  fullWidth
+                  disabled={!draftValid}
+                  onClick={() => {
+                    onSave(draft);
+                    changeOpen(false);
+                  }}
+                >
+                  Lưu bước
+                </Button>
+                {count > 1 && (
+                  <Button
+                    variant="ghost"
+                    fullWidth
+                    className="workout-step-delete"
+                    onClick={() => {
+                      changeOpen(false);
+                      onRemove();
+                    }}
+                  >
+                    Xoá bước này
+                  </Button>
+                )}
+              </>
+            }
           >
-            {expanded ? 'Xong' : 'Sửa'}
-          </Button>
+            <div className="grid min-w-0 gap-4 pt-2">
+              <h3 className="m-0 text-[19px] font-semibold">{name}</h3>
+              <SelectField
+                label="Vùng"
+                value={draft.zone}
+                onChange={(event) => update({ zone: event.currentTarget.value })}
+              >
+                {[...new Set([...zones, draft.zone])].map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                    {zones.includes(value) ? '' : ' (không hợp loại bài)'}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
+                label="Đơn vị"
+                value={draft.unit}
+                onChange={(event) => {
+                  const unit = event.currentTarget.value as DraftStep['unit'];
+                  update({ unit, amount: unitDefaults[unit] });
+                }}
+              >
+                {Object.entries(unitLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </SelectField>
+              <div className="workout-step-amount" data-invalid={!draftValid ? '' : undefined}>
+                <span className="text-[15px]">{amount.amount}</span>
+                <Stepper
+                  label={amount.label}
+                  value={draftValid ? Number(draft.amount) : 1}
+                  min={1}
+                  max={amount.max}
+                  step={amount.increment}
+                  onChange={(value) => update({ amount: String(value) })}
+                />
+              </div>
+              <Field
+                label="Số lượng"
+                inputMode="numeric"
+                autoComplete="off"
+                value={draft.amount}
+                onChange={(event) => update({ amount: event.currentTarget.value.trim() })}
+                error={
+                  !draftValid &&
+                  `Nhập số nguyên, tối đa ${draft.unit === 'm' ? '100.000 mét' : '24 giờ'}.`
+                }
+              />
+              {draftTarget && (
+                <div className="grid justify-items-start gap-2">
+                  <p className="m-0 text-sm text-ink-2">
+                    {draftTarget.target.method === 'pace' ? 'Pace mục tiêu' : 'Cường độ mục tiêu'} ·{' '}
+                    {segmentTarget(draftTarget)}
+                  </p>
+                  <SourceTag source="app" />
+                </div>
+              )}
+            </div>
+          </Sheet>
         )}
       </div>
-      {editable && expanded && (
-        <div className="mt-2 grid gap-2">
-          <div className="grid grid-cols-3 gap-2">
-            <Field
-              label="Số lượng"
-              inputMode="numeric"
-              autoComplete="off"
-              value={step.amount}
-              onChange={(event) => update({ amount: event.currentTarget.value.trim() })}
-            />
-            <SelectField
-              label="Đơn vị"
-              value={step.unit}
-              onChange={(event) => {
-                const unit = event.currentTarget.value as DraftStep['unit'];
-                update({ unit, amount: { m: '1000', min: '5', s: '30' }[unit] });
-              }}
-            >
-              {Object.entries(unitLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              label="Vùng"
-              value={step.zone}
-              onChange={(event) => update({ zone: event.currentTarget.value })}
-            >
-              {[...new Set([...zones, step.zone])].map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                  {zones.includes(value) ? '' : ' (không hợp loại bài)'}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          {stepAmount(step) === null && (
-            <p role="alert" className="m-0 text-[13px] font-semibold text-err">
-              Nhập số nguyên, tối đa {step.unit === 'm' ? '100.000 mét' : '24 giờ'}.
-            </p>
-          )}
-          <OrderActions
-            index={index}
-            count={siblings.length}
-            name="bước"
-            onMove={(by) => onChange(moved(siblings, index, by))}
-            onRemove={onRemove}
-          />
-        </div>
+      {ordering && count > 1 && (
+        <OrderActions index={index} count={count} name={name} onMove={onMove} />
       )}
     </li>
   );
 }
 
-function RepeatRow({
-  block,
-  ...row
-}: RowProps<DraftNode> & {
-  block: DraftRepeat;
-}) {
-  const { editable, open, onOpen, siblings, index, onChange, onRemove } = row;
-  const expanded = open === block.key;
-  const replace = (part: Partial<DraftRepeat>) =>
-    onChange(siblings.map((value, i) => (i === index ? { ...block, ...part } : value)));
-
-  return (
-    <li className="rounded-xl border-2 border-cobalt p-2.5">
-      <div className="mb-2 flex items-center gap-2">
-        <strong className="grow text-sm">Lặp lại</strong>
-        {editable && (
-          <button
-            type="button"
-            aria-label="Giảm số lần lặp"
-            className={round}
-            disabled={block.repeat <= REPEAT_LIMITS.min}
-            onClick={() => replace({ repeat: block.repeat - 1 })}
-          >
-            −
-          </button>
-        )}
-        <strong role="status" className="min-w-11 text-center text-xl">
-          {formatNumberVi(block.repeat)}×
-        </strong>
-        {editable && (
-          <button
-            type="button"
-            aria-label="Tăng số lần lặp"
-            className={round}
-            disabled={block.repeat >= REPEAT_LIMITS.max}
-            onClick={() => replace({ repeat: block.repeat + 1 })}
-          >
-            +
-          </button>
-        )}
-      </div>
-      <ul role="list" className="m-0 grid list-none gap-2 p-0">
-        {block.steps.map((step, i) => (
-          <StepRow<DraftStep>
-            {...row}
-            key={step.key}
-            step={step}
-            inRepeat
-            siblings={block.steps}
-            index={i}
-            onChange={(steps) => replace({ steps })}
-            onRemove={() => {
-              replace({ steps: block.steps.filter((_, j) => j !== i) });
-              onOpen(block.key);
-            }}
-          />
-        ))}
-      </ul>
-      {editable && (
-        <Button
-          variant="ghost"
-          className="-ml-1 mt-1"
-          aria-expanded={expanded}
-          onClick={() => onOpen(expanded ? undefined : block.key)}
-        >
-          {expanded ? 'Xong' : 'Sửa khối'}
-        </Button>
-      )}
-      {editable && expanded && (
-        <OrderActions
-          index={index}
-          count={siblings.length}
-          name="khối"
-          onMove={(by) => onChange(moved(siblings, index, by))}
-          onRemove={onRemove}
-        >
-          <Button
-            variant="ghost"
-            onClick={() => {
-              const step = newStep();
-              replace({ steps: [...block.steps, step] });
-              onOpen(step.key);
-            }}
-          >
-            + Bước trong khối
-          </Button>
-        </OrderActions>
-      )}
-    </li>
-  );
-}
-
-/** Danh sách bước và khối lặp. Pace hiện ở đây lấy từ lịch do máy chủ tính. */
+/** Danh sách bước và khối lặp. Pace lấy từ lịch do máy chủ tính. */
 export function WorkoutSteps({
   kind,
   steps,
@@ -290,6 +282,8 @@ export function WorkoutSteps({
   onChange: (steps: readonly DraftNode[]) => void;
 }) {
   const [open, setOpen] = useState<string>();
+  const [repeatOpen, setRepeatOpen] = useState<string>();
+  const [ordering, setOrdering] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const mixed = steps.some((node) =>
     ('repeat' in node ? node.steps : [node]).some(({ zone }) => zone !== 'E'),
@@ -307,49 +301,142 @@ export function WorkoutSteps({
     add({ key: crypto.randomUUID(), repeat: 2, steps: [fast, rest] }, fast.key);
   }
 
+  function stepRow<T extends DraftNode>(
+    step: DraftStep,
+    index: number,
+    siblings: readonly T[],
+    setSiblings: (next: readonly (T | DraftStep)[]) => void,
+    inRepeat = false,
+  ) {
+    return (
+      <StepRow
+        key={step.key}
+        step={step}
+        inRepeat={inRepeat}
+        kind={kind}
+        targets={targets}
+        editable={editable}
+        mixed={mixed}
+        expanded={open === step.key}
+        ordering={editable && ordering}
+        index={index}
+        count={siblings.length}
+        onOpen={(isOpen) => setOpen(isOpen ? step.key : undefined)}
+        onSave={(value) => setSiblings(siblings.map((item, i) => (i === index ? value : item)))}
+        onMove={(by) => setSiblings(moved(siblings, index, by))}
+        onRemove={() => {
+          setSiblings(siblings.filter((_, i) => i !== index));
+          heading.current?.focus();
+        }}
+      />
+    );
+  }
+
   return (
-    <Card as="div" className="gap-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 ref={heading} tabIndex={-1} className="m-0 text-base font-bold">
+    <Card as="div" className="workout-edit-steps">
+      <div className="workout-steps-heading">
+        <h2 ref={heading} tabIndex={-1} className="m-0 text-[19px] font-semibold">
           Các bước
         </h2>
-        <SourceTag source="app" />
+        {editable && (
+          <Button
+            variant="ghost"
+            aria-pressed={ordering}
+            onClick={() => setOrdering((value) => !value)}
+          >
+            <IconSwap size={17} />
+            {ordering ? 'Xong' : 'Sắp xếp'}
+          </Button>
+        )}
       </div>
       <ul role="list" className="m-0 grid list-none gap-2.5 p-0">
         {steps.map((node, index) => {
-          const row = {
-            kind,
-            targets,
-            editable,
-            mixed,
-            open,
-            onOpen: setOpen,
-            siblings: steps,
-            index,
-            onChange,
-            onRemove: () => {
-              onChange(steps.filter((_, i) => i !== index));
-              // Nút vừa bấm biến mất: đưa tiêu điểm về đầu danh sách.
-              heading.current?.focus();
-            },
-          };
-          return 'repeat' in node ? (
-            <RepeatRow {...row} key={node.key} block={node} />
-          ) : (
-            <StepRow<DraftNode> {...row} key={node.key} step={node} />
+          if (!('repeat' in node)) return stepRow<DraftNode>(node, index, steps, onChange);
+          const replace = (part: Partial<typeof node>) =>
+            onChange(steps.map((value, i) => (i === index ? { ...node, ...part } : value)));
+          const repeatExpanded = repeatOpen === node.key;
+          return (
+            <li key={node.key} className="workout-step-repeat">
+              <div className="workout-repeat-heading">
+                <strong className="text-[17px] font-semibold">Lặp lại</strong>
+                {editable ? (
+                  <Stepper
+                    label="số lần lặp"
+                    value={node.repeat}
+                    min={REPEAT_LIMITS.min}
+                    max={REPEAT_LIMITS.max}
+                    onChange={(repeat) => replace({ repeat })}
+                  />
+                ) : (
+                  <span>{formatNumberVi(node.repeat)}×</span>
+                )}
+              </div>
+              <ul role="list" className="m-0 grid list-none gap-2 p-0">
+                {node.steps.map((step, i) =>
+                  stepRow(step, i, node.steps, (next) => replace({ steps: next }), true),
+                )}
+              </ul>
+              {editable && ordering && steps.length > 1 && (
+                <OrderActions
+                  index={index}
+                  count={steps.length}
+                  name="khối lặp"
+                  onMove={(by) => onChange(moved(steps, index, by))}
+                />
+              )}
+              {editable && (
+                <Button
+                  variant="ghost"
+                  className="justify-self-start"
+                  aria-expanded={repeatExpanded}
+                  onClick={() => setRepeatOpen(repeatExpanded ? undefined : node.key)}
+                >
+                  {repeatExpanded ? 'Xong' : 'Sửa khối'}
+                </Button>
+              )}
+              {editable && repeatExpanded && (
+                <div className="flex flex-wrap">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      const step = newStep();
+                      replace({ steps: [...node.steps, step] });
+                      setOpen(step.key);
+                    }}
+                  >
+                    + Bước trong khối
+                  </Button>
+                  {steps.length > 1 && (
+                    <Button
+                      variant="ghost"
+                      className="workout-step-delete"
+                      onClick={() => {
+                        onChange(steps.filter((_, i) => i !== index));
+                        heading.current?.focus();
+                      }}
+                    >
+                      Xoá khối
+                    </Button>
+                  )}
+                </div>
+              )}
+            </li>
           );
         })}
       </ul>
-      {editable && (
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className={dashed} onClick={() => add(newStep())}>
-            + Bước
-          </button>
-          <button type="button" className={dashed} onClick={addRepeat}>
-            + Khối lặp
-          </button>
-        </div>
-      )}
+      <div className="workout-step-actions">
+        {editable && (
+          <>
+            <Button variant="secondary" onClick={() => add(newStep())}>
+              <IconPlus size={17} /> Bước
+            </Button>
+            <Button variant="secondary" onClick={addRepeat}>
+              <IconPlus size={17} /> Khối lặp
+            </Button>
+          </>
+        )}
+        <SourceTag source="app" />
+      </div>
     </Card>
   );
 }

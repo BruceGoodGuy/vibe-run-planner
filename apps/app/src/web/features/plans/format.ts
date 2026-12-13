@@ -1,4 +1,23 @@
 import { formatNumberVi } from '@run-planner/ui';
+import type { PlanDetail, PlanPreview } from '@run-planner/contracts';
+
+export const PLAN_DAY_MS = 86_400_000;
+export const planDateMs = (date: string) => Date.parse(`${date}T00:00:00Z`);
+export const planDaysRemaining = (draft: PlanDetail) =>
+  (planDateMs(draft.plan.race.date) - planDateMs(draft.today)) / PLAN_DAY_MS;
+
+export const planPhases = {
+  base: { title: 'Nền', color: 'bg-rest' },
+  build: { title: 'Xây dựng', color: 'bg-cobalt' },
+  peak: { title: 'Cao điểm', color: 'bg-quality' },
+  taper: { title: 'Giảm tải trước race', color: 'bg-lime' },
+};
+
+export function weekTitle(week: PlanPreview['plan']['weeks'][number]) {
+  return week.recovery
+    ? 'Hồi phục'
+    : [...new Set(week.periods.map(({ phase }) => planPhases[phase].title))].join(' · ');
+}
 
 export const formatPlanKm = (meters: number) => `${formatNumberVi(meters / 1000, 3)} km`;
 /** Tổng km tuần: một số lẻ là đủ để đọc. */
