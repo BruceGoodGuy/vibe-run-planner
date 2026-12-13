@@ -6,7 +6,8 @@
 
 ## Kiểm tra
 - [ ] `pnpm check` xanh
-- [ ] `pnpm test:e2e` xanh (iphone-14-pro-max + desktop, axe sạch)
+- [ ] E2E liên quan tới phần vừa sửa xanh ở máy (iphone-14-pro-max + desktop, axe sạch)
+- [ ] Toàn bộ e2e xanh trên CI (xem check `e2e` trước khi merge)
 - [ ] security-reviewer: ĐẠT — phát hiện còn lại và lý do chấp nhận:
 - [ ] science-checker: KHỚP SPEC (task có nhãn science)
 - [ ] ui-reviewer: ĐẠT (task có giao diện)

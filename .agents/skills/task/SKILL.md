@@ -27,7 +27,7 @@ Làm task **$ARGUMENTS** theo `docs/WORKFLOW.md`. Không bỏ bước, không g�
 - Cần thư viện mới, sửa schema DB hay đụng secret ngoài plan đã duyệt thì hỏi Penn trước.
 
 ## 4. Test
-- `pnpm check` rồi `pnpm test:e2e`. Giao subagent `e2e-tester` viết test e2e còn thiếu.
+- `pnpm check` rồi `pnpm test:e2e e2e/<file>.spec.ts` cho các file liên quan tới phần vừa sửa (cả hai profile). Toàn bộ e2e chạy trên CI và phải xanh trước khi merge. Giao subagent `e2e-tester` viết test e2e còn thiếu.
 - Task có giao diện: giao subagent `ui-reviewer` soát (nhắc Penn chạy `pnpm dev` nếu cần).
 - Lặp lại cho tới khi xanh. Không skip, không xoá test, không nới assertion để cho qua.
 

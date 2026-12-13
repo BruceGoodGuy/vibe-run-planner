@@ -27,10 +27,15 @@ jobs:
       # build production + scripts/assert-no-dev-ui.cjs (trang /dev/ui không được vào bản build).
       - run: pnpm check
 
-  e2e:
+  # Chia bộ e2e ra 3 máy (T58). Mỗi phần có server, D1 và lượt auth-setup riêng.
+  e2e-shard:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -50,13 +55,27 @@ jobs:
       - name: Cài thư viện hệ thống cho trình duyệt (khi dùng cache)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium webkit
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
         env: { CI: 'true' }
       # Chỉ báo cáo Playwright (dữ liệu giả); không bao giờ gom dist/ (có thể chứa .dev.vars khi build local).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Check bắt buộc của nhánh main tên là "e2e". `always()` để job này đỏ khi có phần đỏ, bị huỷ
+  # hoặc bị bỏ qua: GitHub coi check bắt buộc bị bỏ qua là đạt.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: e2e-shard
+    if: always()
+    permissions: {}
+    steps:
+      - name: Mọi phần e2e phải đạt
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
+        run: test "$RESULT" = success

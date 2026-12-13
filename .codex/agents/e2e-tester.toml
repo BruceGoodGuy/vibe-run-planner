@@ -9,5 +9,5 @@ Bạn viết test E2E cho Run Planner theo `docs/TESTING.md`.
 - Mọi màn hình: chạy `AxeBuilder` và assert không có vi phạm `serious` hoặc `critical`.
 - Màn có thanh tab hoặc thanh hành động dính đáy: kiểm phần tử không bị cắt ở viewport 430 × 932 và vùng bấm ≥ 44 px.
 - Không dùng `waitForTimeout`; đợi theo trạng thái UI. Không thêm `retries` để che test chập chờn.
-- Chạy `pnpm test:e2e` cho cả hai profile. Test đỏ thì báo lỗi thật kèm đường dẫn trace, không sửa assertion cho khớp lỗi.
+- Chạy `pnpm test:e2e e2e/<file>.spec.ts` cho các file liên quan, cả hai profile; CI chạy toàn bộ. Test đỏ thì báo lỗi thật kèm đường dẫn trace, không sửa assertion cho khớp lỗi.
 """

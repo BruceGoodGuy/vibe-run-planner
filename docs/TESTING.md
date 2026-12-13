@@ -42,7 +42,8 @@
 pnpm test                    # unit + integration
 pnpm test:golden             # golden fixtures của engine
 pnpm golden:update           # xem hồ sơ thay đổi và xác nhận ghi JSON
-pnpm test:e2e                # cả hai profile
+pnpm test:e2e e2e/auth.spec.ts   # ở máy: file liên quan, cả hai profile
+pnpm test:e2e                # toàn bộ, thường để CI chạy (3 phần song song)
 pnpm test:e2e --ui           # chế độ xem để debug
 pnpm exec playwright show-report
 ```

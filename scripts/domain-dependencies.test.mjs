@@ -11,7 +11,8 @@ const cli = fileURLToPath(
   new URL('../node_modules/dependency-cruiser/bin/dependency-cruiser.mjs', import.meta.url),
 );
 
-it('depcruise chặn test domain import db và cho phép import domain', () => {
+// Test chạy depcruise ở tiến trình con: riêng lẻ khoảng 1 s, máy tải nặng có thể quá 5 s mặc định.
+it('depcruise chặn test domain import db và cho phép import domain', { timeout: 30_000 }, () => {
   const root = mkdtempSync(join(tmpdir(), 'run-planner-domain-deps-'));
   const domainTest = 'packages/domain/src/probe.test.ts';
   const db = 'packages/db/src/index.ts';
