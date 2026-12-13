@@ -21,7 +21,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T15 | [Crazy mode](T15-crazy-mode.md) | M3 · Engine | T14 | science | done |
 | T16 | [Bộ kiểm tra V01–V15 và màn Kiểm tra plan](T16-bo-kiem-tra-v01-v15-va-man-kiem-tra-plan.md) | M3 · Engine | T14 | science | done |
 | T17 | [Golden fixtures và test tất định](T17-golden-fixtures-va-test-tat-dinh.md) | M3 · Engine | T15, T16 | science | done |
-| T18 | [Đẩy bài lên intervals.icu](T18-day-bai-len-intervals-icu.md) | M4 · Đồng bộ | T14, T09 | security | todo |
+| T18 | [Đẩy bài lên intervals.icu](T18-day-bai-len-intervals-icu.md) | M4 · Đồng bộ | T14, T09 | security | doing |
 | T19 | [Đổi lịch tuần](T19-doi-lich-tuan.md) | M4 · Đồng bộ | T18, T16 | — | todo |
 | T20 | [Chỉ số sau buổi chạy](T20-chi-so-sau-buoi-chay.md) | M5 · Phân tích | T10, T12 | science | done |
 | T21 | [So với kế hoạch](T21-so-voi-ke-hoach.md) | M5 · Phân tích | T20, T14 | science | done |
@@ -51,7 +51,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T54 | [Khung app, đăng nhập và cài đặt bảo mật](T54-khung-app-va-dang-nhap.md) | M8 · Giao diện mới | T53 | ui security | done |
 | T55 | [Màn Plan: danh sách, chi tiết, kiểm tra, nhập, sửa bài](T55-man-plan-moi.md) | M8 · Giao diện mới | T53 | ui | done |
 | T56 | [Tạo plan 4 bước và dữ liệu lập plan](T56-tao-plan-moi.md) | M8 · Giao diện mới | T53 | ui | done |
-| T57 | [Crazy mode theo giao diện mới](T57-crazy-mode-moi.md) | M8 · Giao diện mới | T53 | ui | review |
+| T57 | [Crazy mode theo giao diện mới](T57-crazy-mode-moi.md) | M8 · Giao diện mới | T53 | ui | done |
 | T58 | [Rút ngắn vòng kiểm](T58-rut-ngan-vong-kiem.md) | M0 · Nền tảng | T05 | security | done |
 
 ## Việc còn mở cần xác nhận trước khi code
