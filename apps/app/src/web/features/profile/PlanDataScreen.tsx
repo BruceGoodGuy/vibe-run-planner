@@ -6,15 +6,19 @@ import type {
   ProfileTemperatureItem,
 } from '@run-planner/contracts';
 import {
-  ArcRing,
   Button,
   Card,
+  IconCalendar,
+  IconPulse,
+  ListGroup,
+  ListRow,
   Pill,
+  Sheet,
   StickyActionBar,
   StickyHeader,
   formatNumberVi,
 } from '@run-planner/ui';
-import { useEffect, useId, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEventHandler } from 'react';
 import { raceDistances } from '../../lib/race-format';
 import { ProfileForm, type ProfileFormKind } from './ProfileForms';
 import { profileApi } from './api';
@@ -26,7 +30,8 @@ const groups: { title: string; codes: Item['code'][] }[] = [
   { title: 'Race', codes: ['race', 'race_forecast'] },
   { title: 'Lịch sử tập', codes: ['weekly_km', 'weekly_run_count', 'longest_run'] },
   { title: 'Thành tích và nhịp tim', codes: ['benchmark', 'heart_rate', 'resting_hr'] },
-  { title: 'Cuộc sống và cơ thể', codes: ['availability', 'gym', 'pain', 'injury', 'par_q'] },
+  { title: 'Lịch tập', codes: ['availability', 'gym'] },
+  { title: 'Sức khoẻ', codes: ['injury', 'par_q'] },
   {
     title: 'Không bắt buộc, giúp plan chính xác hơn',
     codes: ['night_hrv', 'sleep', 'run_checkin', 'shoe_distance', 'personal_best'],
@@ -39,15 +44,6 @@ const forms: Partial<Record<Item['code'], ProfileFormKind>> = {
   gym: 'gym',
   injury: 'injury',
   par_q: 'par_q',
-};
-
-const actionNames: Record<Item['code'], string> = {
-  ...itemNames,
-  race: 'cự ly, ngày giờ và tổng leo dốc',
-  availability: 'ngày chạy được, thời gian tối đa',
-  gym: 'lịch gym',
-  injury: 'chấn thương 6 tháng',
-  par_q: 'bảng câu hỏi sức khoẻ PAR-Q+',
 };
 
 const statuses = {
@@ -66,12 +62,12 @@ const actions = {
 function ItemRow({
   item,
   value,
-  form,
+  onEdit,
   optional,
 }: {
   item: Item;
   value?: string;
-  form?: ReactNode;
+  onEdit?: MouseEventHandler<HTMLButtonElement>;
   optional: boolean;
 }) {
   const status =
@@ -83,28 +79,25 @@ function ItemRow({
     item.source && sources[item.source],
     item.observedAt && `Ghi nhận ${formatObservation(item.observedAt)}`,
     item.expiresAt && `Hạn dùng ${formatObservation(item.expiresAt)}`,
+    item.status !== 'ok' && supplements[item.supplement],
   ]
     .filter(Boolean)
     .join(' · ');
 
   return (
-    <li className="list-none border-b border-hairline py-3 last:border-b-0">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="m-0 text-sm font-bold">{itemNames[item.code]}</h3>
-          {details && <p className="m-0 text-[13px] leading-relaxed text-ink-2">{details}</p>}
-          {item.status !== 'ok' && (
-            <p className="mt-0.5 mb-0 text-[13px] leading-relaxed text-ink-2">
-              {supplements[item.supplement]}
-            </p>
-          )}
-        </div>
-        <Pill tone={status.tone} className="shrink-0">
-          {status.label}
-        </Pill>
-      </div>
-      {form}
-    </li>
+    <ListRow
+      title={<strong className="font-medium">{itemNames[item.code]}</strong>}
+      description={details || undefined}
+      value={<Pill tone={status.tone}>{status.label}</Pill>}
+      icon={
+        item.code === 'race' ? (
+          <IconCalendar size={17} />
+        ) : item.code === 'heart_rate' ? (
+          <IconPulse size={17} />
+        ) : undefined
+      }
+      onClick={onEdit}
+    />
   );
 }
 
@@ -160,7 +153,10 @@ export function PlanDataScreen({
   const saving = useRef(false);
   const mounted = useRef(false);
   const blockerId = useId();
-  const painId = useId();
+  const editorId = useId();
+  const editorTrigger = useRef<HTMLButtonElement>(null);
+  const [editor, setEditor] = useState<ProfileFormKind>();
+  const [painLevel, setPainLevel] = useState<number>();
 
   useEffect(() => {
     mounted.current = true;
@@ -185,6 +181,13 @@ export function PlanDataScreen({
     if (!updated.data) return updated.error;
     setResult(updated);
     if (patch.race) onSaveRace(patch.race);
+    if (patch.pain) setPainLevel(Math.max(0, ...Object.values(patch.pain.locations)));
+  }
+
+  async function saveEditor(patch: ProfilePatch) {
+    const error = await save(patch);
+    if (!error && mounted.current) setEditor(undefined);
+    return error;
   }
 
   const data = result?.data;
@@ -203,6 +206,7 @@ export function PlanDataScreen({
     .map(({ code }) => itemNames[code]);
   if (raceNeedsSave && !blockers.includes(itemNames.race)) blockers.unshift(itemNames.race);
   const count = data ? data.requiredItems.length - missing.length : 0;
+  const pain = data?.requiredItems.find(({ code }) => code === 'pain');
   const items = new Map<Item['code'], Item>(
     data
       ? [...data.requiredItems, data.raceTemperature, ...data.optionalItems].map((item) => [
@@ -212,43 +216,25 @@ export function PlanDataScreen({
       : [],
   );
 
-  function formFor(code: Item['code']) {
-    if (code === 'pain') {
-      return (
-        <a
-          className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-cobalt"
-          href={`#${painId}`}
-        >
-          Xác nhận mức đau
-        </a>
-      );
-    }
-    const kind = forms[code];
-    if (!kind) return null;
-    return (
-      <details open={raceNeedsSave && code === 'race' ? true : undefined}>
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-cobalt">
-          {items.get(code)?.status === 'ok' ? 'Cập nhật' : 'Bổ sung'} {actionNames[code]}
-        </summary>
-        <ProfileForm
-          kind={kind}
-          initialValues={data?.saved}
-          proposedRace={raceNeedsSave ? proposedRace : undefined}
-          busy={busy}
-          save={save}
-        />
-      </details>
-    );
+  const editorCode = groups.flatMap(({ codes }) => codes).find((code) => forms[code] === editor);
+  const editorTitle =
+    editor === 'effort' ? 'Xác nhận buổi hết sức' : editorCode ? itemNames[editorCode] : '';
+
+  function openEditor(kind: ProfileFormKind, button: HTMLButtonElement) {
+    editorTrigger.current = button;
+    setEditor(kind);
   }
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-[640px] flex-col">
-      <StickyHeader backHref={backHref} backLabel={backLabel} onBackClick={onBackClick} />
-      <main className="flex min-w-0 grow flex-col gap-4 px-5 pt-5 tabular-nums [&_input]:scroll-mb-28 [&_select]:scroll-mb-28 [&_summary]:scroll-mb-28 [&_button]:scroll-mb-28">
-        <header>
-          <p className="m-0 text-sm text-ink-2">Kiểm tra các mục bắt buộc trước khi lập plan</p>
-          <h1 className="mt-1 mb-0 text-[30px] font-bold">Dữ liệu lập plan</h1>
-        </header>
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-[820px] flex-col">
+      <StickyHeader
+        backHref={backHref}
+        backLabel={backLabel}
+        onBackClick={onBackClick}
+        className="grid! grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] [&>a]:justify-self-start [&>a]:text-[15px]"
+        aside={<h1 className="m-0 text-headline font-bold">Dữ liệu lập plan</h1>}
+      />
+      <main className="flex min-w-0 grow flex-col gap-4 px-4 pt-4 tabular-nums [&_input]:scroll-mb-28 [&_select]:scroll-mb-28 [&_button]:scroll-mb-28">
         {!result && <p role="status">Đang tải dữ liệu lập plan…</p>}
         {result?.error && (
           <Card as="div">
@@ -270,20 +256,19 @@ export function PlanDataScreen({
           <>
             <section
               aria-label="Tình trạng dữ liệu"
-              className="on-cobalt flex items-start gap-3 rounded-[20px] bg-cobalt p-[18px] text-on-tint"
+              className={`grid gap-3 rounded-[20px] p-[18px] ${blocked ? 'bg-warn-bg text-warn' : 'bg-good-bg text-good'}`}
             >
-              <ArcRing
-                label="Mục bắt buộc đã đủ"
-                value={count}
-                max={data.requiredItems.length}
-                centerText={`${formatNumberVi(count)}/${formatNumberVi(data.requiredItems.length)}`}
-                subText="bắt buộc"
-                size={100}
-                className="[&_.stroke-cobalt]:stroke-on-tint [&_.stroke-track]:stroke-on-cobalt-line [&_.text-ink-2]:text-on-tint"
-              />
-              <div id={blockerId} aria-live="polite" className="min-w-0 self-center">
-                <p className="m-0 text-xs font-bold tracking-wider uppercase">
-                  {blocked ? 'Chưa lập plan được' : actions[data.decision]}
+              <div id={blockerId} aria-live="polite" className="min-w-0">
+                <h2 className="m-0 text-title-3 font-semibold">
+                  {blocked
+                    ? 'Chưa lập plan được'
+                    : data.decision === 'ready'
+                      ? 'Đủ dữ liệu, sẵn sàng tạo plan'
+                      : actions[data.decision]}
+                </h2>
+                <p className="m-0 text-subhead text-ink">
+                  {formatNumberVi(count)} trên {formatNumberVi(data.requiredItems.length)} mục bắt
+                  buộc đã đủ
                 </p>
                 {blocked ? (
                   <p className="mt-1 mb-0 text-sm leading-relaxed">
@@ -293,12 +278,14 @@ export function PlanDataScreen({
                   <p className="mt-1 mb-0 text-sm leading-relaxed">
                     Cần một mốc hợp lệ để lập plan đầy đủ.
                   </p>
-                ) : (
-                  <p className="mt-1 mb-0 text-sm leading-relaxed">
-                    Đã đủ dữ liệu cho phương án này.
-                  </p>
-                )}
+                ) : null}
               </div>
+              <progress
+                aria-label="Mục bắt buộc đã đủ"
+                value={count}
+                max={data.requiredItems.length}
+                className="h-2 w-full overflow-hidden rounded-full bg-card [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-card [&::-webkit-progress-value]:bg-current"
+              />
             </section>
             {data.advisory === 'CONSULT_DOCTOR' && (
               <p
@@ -309,11 +296,29 @@ export function PlanDataScreen({
                 {data.easyIntensity?.method === 'rpe' && ' Cảm nhận gắng sức 2–3/10.'}
               </p>
             )}
+            <Card
+              title="Đau hiện tại"
+              aside={
+                pain && <Pill tone={statuses[pain.status].tone}>{statuses[pain.status].label}</Pill>
+              }
+            >
+              <p className="m-0 text-headline font-semibold">
+                7 ngày qua, bạn đau khi chạy ở mức nào?
+              </p>
+              {pain?.status === 'ok' && painLevel !== undefined && painLevel >= 3 && (
+                <p className="m-0 rounded-xl bg-warn-bg p-3 text-footnote text-warn">
+                  Đã ghi nhận mức đau từ 3/10.
+                </p>
+              )}
+              <ProfileForm kind="pain" save={save} busy={busy} />
+            </Card>
             {groups.map(({ title, codes }) => (
-              <Card key={title} title={title} className="gap-1">
-                <ul role="list" className="m-0 p-0">
+              <section key={title} className="grid gap-3">
+                <h2 className="m-0 px-1 text-title-3 font-semibold">{title}</h2>
+                <ListGroup>
                   {codes.map((code) => {
                     const item = items.get(code);
+                    const kind = forms[code];
                     return (
                       item && (
                         <ItemRow
@@ -321,28 +326,51 @@ export function PlanDataScreen({
                           item={item}
                           optional={data.optionalItems.some((optional) => optional.code === code)}
                           value={measurement(data, code, race)}
-                          form={formFor(code)}
+                          onEdit={
+                            kind ? (event) => openEditor(kind, event.currentTarget) : undefined
+                          }
                         />
                       )
                     );
                   })}
-                </ul>
-                {codes.includes('benchmark') && (
-                  <details className="border-t border-hairline">
-                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-cobalt">
-                      Xác nhận activity hết sức
-                    </summary>
-                    <ProfileForm kind="effort" save={save} busy={busy} />
-                  </details>
-                )}
-              </Card>
+                  {codes.includes('benchmark') && (
+                    <ListRow
+                      title="Xác nhận buổi hết sức"
+                      onClick={(event) => openEditor('effort', event.currentTarget)}
+                    />
+                  )}
+                </ListGroup>
+              </section>
             ))}
-            <div id={painId} className="scroll-mt-20 pb-2">
-              <Card title="Đau hiện tại">
-                <ProfileForm kind="pain" save={save} busy={busy} />
-              </Card>
-            </div>
-            <StickyActionBar className="z-[1] -mx-5 mt-auto">
+            <Sheet
+              title={editorTitle}
+              desktop="drawer"
+              open={Boolean(editor)}
+              closeDisabled={busy}
+              finalFocus={() => editorTrigger.current ?? true}
+              onOpenChange={(open) => {
+                if (!open && !busy) setEditor(undefined);
+              }}
+              footer={
+                <Button type="submit" form={editorId} fullWidth disabled={busy}>
+                  {editor === 'effort' ? 'Xác nhận buổi hết sức' : 'Lưu xác nhận'}
+                </Button>
+              }
+            >
+              {editor && (
+                <ProfileForm
+                  key={editor}
+                  formId={editorId}
+                  insideSheet
+                  kind={editor}
+                  initialValues={data.saved}
+                  proposedRace={raceNeedsSave ? proposedRace : undefined}
+                  busy={busy}
+                  save={saveEditor}
+                />
+              )}
+            </Sheet>
+            <StickyActionBar className="z-[1] -mx-4 mt-auto">
               <Button
                 fullWidth
                 className="min-h-[52px] disabled:bg-subtle disabled:text-ink-2 disabled:opacity-100"

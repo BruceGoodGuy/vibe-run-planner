@@ -26,10 +26,12 @@ const weekColors = {
   current: { label: 'Tuần này', color: 'fill-cobalt bg-cobalt' },
   upcoming: { label: 'Sắp tới', color: 'fill-rest bg-rest' },
   race: { label: 'Tuần race', color: 'fill-quality bg-quality' },
+  training: { label: 'Tuần tập', color: 'fill-cobalt bg-cobalt' },
+  recovery: { label: 'Tuần giảm tải', color: 'fill-rest bg-rest' },
+  taper: { label: 'Giảm dần trước race', color: 'fill-lime bg-lime' },
 };
 
-function WeekChart({ draft }: { draft: PlanDetail }) {
-  const { plan, today } = draft;
+export function WeekChart({ plan, today }: Pick<PlanDetail, 'plan'> & { today?: string }) {
   const maximum = Math.max(1, ...plan.weeks.map(({ distanceM }) => distanceM));
   const bars = plan.weeks.map(
     (week, index) =>
@@ -37,13 +39,19 @@ function WeekChart({ draft }: { draft: PlanDetail }) {
         label: `T${formatNumberVi(index + 1)}`,
         meters: week.distanceM,
         kind:
-          week.endDate < today
-            ? 'past'
-            : week.startDate <= today
-              ? 'current'
-              : week.startDate <= plan.race.date && plan.race.date <= week.endDate
-                ? 'race'
-                : 'upcoming',
+          today === undefined
+            ? week.periods.some(({ phase }) => phase === 'taper')
+              ? 'taper'
+              : week.recovery
+                ? 'recovery'
+                : 'training'
+            : week.endDate < today
+              ? 'past'
+              : week.startDate <= today
+                ? 'current'
+                : week.startDate <= plan.race.date && plan.race.date <= week.endDate
+                  ? 'race'
+                  : 'upcoming',
       }) as const,
   );
   const slot = 480 / Math.max(1, bars.length);
@@ -85,7 +93,7 @@ function WeekChart({ draft }: { draft: PlanDetail }) {
                   width={width}
                   height={height}
                   rx={Math.min(3, height / 2)}
-                  className={`${weekColors[kind].color} ${kind === 'upcoming' ? 'stroke-input-border' : ''}`}
+                  className={`${weekColors[kind].color} ${kind === 'upcoming' || kind === 'recovery' ? 'stroke-input-border' : ''}`}
                   vectorEffect="non-scaling-stroke"
                 />
               );
@@ -337,7 +345,7 @@ export function SavedPlanSchedule({ draft, editLink }: { draft: PlanDetail; edit
   );
   return (
     <div className="saved-plan-schedule">
-      <WeekChart draft={draft} />
+      <WeekChart plan={draft.plan} today={draft.today} />
       <div className="plan-schedule-main">
         <div className="plan-schedule-phases">
           <PlanPhases plan={plan} currentWeek={currentWeek < 0 ? undefined : currentWeek} />

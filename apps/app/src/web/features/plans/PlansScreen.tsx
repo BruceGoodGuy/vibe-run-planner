@@ -15,7 +15,7 @@ import {
 } from '@run-planner/ui';
 import { useState } from 'react';
 import { plansApi } from './api';
-import { crazyPaths, raceDistances } from './crazy-format';
+import { crazyPaths } from './crazy-format';
 import { formatPlanDate, formatPlanKm, formatPlanWeekday } from './format';
 import { PlanLayout, type PlanNavigation } from './PlanLayout';
 import type { usePlanList } from './use-plan-list';
@@ -41,7 +41,7 @@ export function PlansScreen({
   list,
 }: {
   onLink: PlanNavigation['onLink'];
-  onNew: (distance?: number) => void;
+  onNew: () => void;
   onCrazy: () => void;
   list: Pick<ReturnType<typeof usePlanList>, 'data' | 'error' | 'load'>;
 }) {
@@ -69,11 +69,6 @@ export function PlansScreen({
     }
   }
 
-  function start(distance?: number) {
-    setCreating(false);
-    onNew(distance);
-  }
-
   return (
     <PlanLayout
       title="Plan"
@@ -94,20 +89,36 @@ export function PlansScreen({
             </button>
           }
         >
-          <div className="grid gap-3">
-            <Button onClick={() => start()}>Tạo plan</Button>
-            <Button href="/plans/import" variant="secondary" onClick={onLink}>
-              Nhập plan từ JSON
-            </Button>
-            <h3 className="m-0 text-headline font-semibold">Cự ly hỗ trợ</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {raceDistances.map(({ value, label }) => (
-                <Button variant="secondary" key={value} onClick={() => start(Number(value))}>
-                  {label}
-                </Button>
-              ))}
-            </div>
-          </div>
+          <ListGroup className="grid gap-4 overflow-visible!">
+            <ListRow
+              className="rounded-2xl bg-subtle py-2 before:hidden!"
+              icon={<IconCalendar size={20} />}
+              title={<strong>Plan chuẩn</strong>}
+              description="5K đến marathon · cần đủ số tuần theo cự ly"
+              onClick={() => {
+                setCreating(false);
+                onNew();
+              }}
+            />
+            <ListRow
+              className="rounded-2xl bg-subtle py-2 before:hidden!"
+              icon={<IconSparkles size={20} />}
+              title={<strong>Crazy mode</strong>}
+              description="Race gần · chỉ giảm tải khi còn dưới 7 ngày"
+              onClick={() => {
+                setCreating(false);
+                onCrazy();
+              }}
+            />
+            <ListRow
+              className="rounded-2xl bg-subtle py-2 before:hidden!"
+              icon={<IconArrowRight size={20} />}
+              title={<strong>Nhập plan có sẵn</strong>}
+              description="Tệp hoặc nội dung JSON theo mẫu"
+              href="/plans/import"
+              onClick={onLink}
+            />
+          </ListGroup>
         </Sheet>
       }
     >

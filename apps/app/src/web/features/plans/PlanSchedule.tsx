@@ -21,7 +21,7 @@ type Plan = PlanPreview['plan'];
 type Week = Plan['weeks'][number];
 /** Liên kết sửa một bài, hoặc `null` khi bài không sửa được. */
 type EditLink = (workout: PlanWorkout) => ReactNode;
-type ListProps = { today: string; editLink?: EditLink };
+type ListProps = { today?: string; editLink?: EditLink };
 
 function WorkoutList({ week, today, editLink }: ListProps & { week: Week }) {
   return (
@@ -61,13 +61,10 @@ function WorkoutItem({ workout, today, editLink }: ListProps & { workout: PlanWo
           <span className="mt-1 block text-ink-2">
             {formatPlanKm(workout.distanceM)} · {formatMinutesSeconds(workout.durationS)}
           </span>
-          {workout.date < today && (
+          {today !== undefined && workout.date < today && (
             <span className="mt-1 block text-ink-2">Chưa đối chiếu buổi chạy</span>
           )}
         </summary>
-        <p className="m-0 text-sm">
-          <SourceTag source="app" />
-        </p>
         <ol className="my-1 pl-5 text-sm">
           {workout.segments.map((segment, i) => (
             <li key={i}>
@@ -219,13 +216,19 @@ export function PlanZones({ plan }: { plan: Plan }) {
   );
 }
 
-function weekState(week: Week, today: string) {
+function weekState(week: Week, today?: string) {
+  if (today === undefined) return undefined;
   if (week.startDate <= today && today <= week.endDate) return 'Tuần này';
   if (week.endDate < today) return 'Chưa đối chiếu buổi chạy';
   return 'Sắp tới';
 }
 
-export function PlanWeeks({ plan, today, editLink }: ListProps & { plan: Plan }) {
+export function PlanWeeks({
+  plan,
+  today,
+  editLink,
+  compact,
+}: ListProps & { plan: Plan; compact?: boolean }) {
   const [open, setOpen] = useState<number>();
   const scheduleId = useId();
   return (
@@ -234,7 +237,7 @@ export function PlanWeeks({ plan, today, editLink }: ListProps & { plan: Plan })
       aside={<SourceTag source="app" />}
       className="gap-2"
     >
-      <div className="divide-y divide-hairline min-[1050px]:hidden">
+      <div className={`divide-y divide-hairline ${compact ? '' : 'min-[1050px]:hidden'}`}>
         {plan.weeks.map((week, index) => {
           const status = weekState(week, today);
           const current = status === 'Tuần này';
@@ -254,7 +257,8 @@ export function PlanWeeks({ plan, today, editLink }: ListProps & { plan: Plan })
                     Tuần {formatNumberVi(index + 1)} · {weekTitle(week)}
                   </strong>
                   <span className="block text-xs">
-                    {shortDate(week.startDate)} · {formatWeekKm(week.distanceM)} · {status}
+                    {shortDate(week.startDate)} · {formatWeekKm(week.distanceM)}
+                    {status && ` · ${status}`}
                   </span>
                 </span>
                 <IconArrowRight className={`shrink-0 ${current ? 'text-ink' : 'text-cobalt'}`} />
@@ -264,53 +268,55 @@ export function PlanWeeks({ plan, today, editLink }: ListProps & { plan: Plan })
           );
         })}
       </div>
-      <table className="hidden w-full border-collapse text-left text-sm min-[1050px]:table">
-        <thead className="text-ink-2">
-          <tr>
-            {['Tuần', 'Bắt đầu', 'Trọng tâm', 'Khối lượng', 'Trạng thái'].map((label) => (
-              <th scope="col" key={label} className="p-2">
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {plan.weeks.map((week, index) => {
-            const status = weekState(week, today);
-            const expanded = index === open;
-            return (
-              <Fragment key={week.startDate}>
-                <tr
-                  className={`border-t border-hairline ${status === 'Tuần này' ? 'bg-lime' : ''}`}
-                >
-                  <th scope="row" className="px-2">
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-controls={expanded ? scheduleId : undefined}
-                      onClick={() => setOpen(expanded ? undefined : index)}
-                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1 font-bold"
-                    >
-                      Tuần {formatNumberVi(index + 1)} <IconArrowRight size={16} />
-                    </button>
-                  </th>
-                  <td className="p-2">{formatPlanDate(week.startDate)}</td>
-                  <td className="p-2">{weekTitle(week)}</td>
-                  <td className="p-2">{formatWeekKm(week.distanceM)}</td>
-                  <td className="p-2">{status}</td>
-                </tr>
-                {expanded && (
-                  <tr id={scheduleId}>
-                    <td colSpan={5}>
-                      <WorkoutList week={week} today={today} editLink={editLink} />
-                    </td>
+      {!compact && (
+        <table className="hidden w-full border-collapse text-left text-sm min-[1050px]:table">
+          <thead className="text-ink-2">
+            <tr>
+              {['Tuần', 'Bắt đầu', 'Trọng tâm', 'Khối lượng', 'Trạng thái'].map((label) => (
+                <th scope="col" key={label} className="p-2">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {plan.weeks.map((week, index) => {
+              const status = weekState(week, today);
+              const expanded = index === open;
+              return (
+                <Fragment key={week.startDate}>
+                  <tr
+                    className={`border-t border-hairline ${status === 'Tuần này' ? 'bg-lime' : ''}`}
+                  >
+                    <th scope="row" className="px-2">
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={expanded ? scheduleId : undefined}
+                        onClick={() => setOpen(expanded ? undefined : index)}
+                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1 font-bold"
+                      >
+                        Tuần {formatNumberVi(index + 1)} <IconArrowRight size={16} />
+                      </button>
+                    </th>
+                    <td className="p-2">{formatPlanDate(week.startDate)}</td>
+                    <td className="p-2">{weekTitle(week)}</td>
+                    <td className="p-2">{formatWeekKm(week.distanceM)}</td>
+                    <td className="p-2">{status}</td>
                   </tr>
-                )}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+                  {expanded && (
+                    <tr id={scheduleId}>
+                      <td colSpan={5}>
+                        <WorkoutList week={week} today={today} editLink={editLink} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </Card>
   );
 }

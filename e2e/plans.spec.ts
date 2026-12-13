@@ -45,16 +45,13 @@ async function prepare(page: Page, baseURL: string, raceInDays: number) {
 async function ready(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Dữ liệu lập plan' })).toBeVisible();
   const injury = page.getByRole('listitem').filter({
-    has: page.getByRole('heading', { name: 'Chấn thương 6 tháng', exact: true }),
+    has: page.getByText('Chấn thương 6 tháng', { exact: true }),
   });
-  await injury
-    .getByText(/Bổ sung/, { exact: false })
-    .filter({ hasText: /chấn thương/i })
-    .last()
-    .click();
-  await injury.getByRole('button', { name: 'Lưu xác nhận' }).click();
+  await injury.getByRole('button').click();
+  const editor = page.getByRole('dialog', { name: 'Chấn thương 6 tháng' });
+  await editor.getByRole('button', { name: 'Lưu xác nhận' }).click();
+  await expect(editor).toBeHidden();
   await expect(injury.getByText('Đủ', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Xác nhận mức đau' }).click();
   const pain = page.getByRole('region', { name: 'Đau hiện tại', exact: true });
   const confirm = page.waitForResponse(
     (response) =>
@@ -117,17 +114,21 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
   await expect(tab).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('Chưa có plan đang áp dụng.')).toBeVisible();
   await axeAndTouch(page, 'Tạo plan mới');
-  await (await openNewPlan(page)).getByRole('button', { name: 'Tạo plan', exact: true }).click();
+  await (await openNewPlan(page)).getByRole('button', { name: /^Plan chuẩn/ }).click();
   await expect(page).toHaveURL(/\/plans\/new$/);
   await page.getByLabel('Tên plan').fill('Mùa chạy 10K');
   await expect(page.getByRole('radio', { name: '10K', exact: true })).toBeChecked();
-  if (testInfo.project.name === 'iphone-14-pro-max') {
-    await axeAndTouch(page, 'Tiếp tục đến lịch tuần');
-    await page.getByRole('button', { name: 'Tiếp tục đến lịch tuần' }).click();
+  await axeAndTouch(page, 'Tiếp tục');
+  for (const step of [2, 3, 4]) {
+    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await expect(page.getByText(`Bước ${step}/4`, { exact: true })).toBeVisible();
   }
   await axeAndTouch(page, 'Kiểm tra dữ liệu lập plan');
   await page.getByRole('button', { name: 'Kiểm tra dữ liệu lập plan' }).click();
   const attempt = await ready(page);
+  await expect(page.getByText('Bước 4/4', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mùa chạy 10K', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cự ly 10K' })).toBeVisible();
   await page.getByRole('button', { name: 'Xem trước plan', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kiểm tra mục tiêu' })).toBeVisible();
   await axeAndTouch(page, 'Lưu bản nháp');
@@ -196,7 +197,7 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
 test('Crazy lưu lịch đã xem và đi qua cùng cổng kích hoạt', async ({ page, baseURL }) => {
   const { date } = await prepare(page, baseURL ?? '', 24);
   await page.goto('/plans');
-  await page.getByRole('link', { name: /Crazy mode/ }).click();
+  await (await openNewPlan(page)).getByRole('button', { name: /^Crazy mode/ }).click();
   await page.getByRole('radio', { name: '10K', exact: true }).check();
   await page.getByLabel('Ngày race').fill(date);
   await page.getByRole('button', { name: 'Bổ sung dữ liệu lập plan', exact: true }).click();
@@ -217,17 +218,110 @@ test('Crazy lưu lịch đã xem và đi qua cùng cổng kích hoạt', async (
   ).toBeVisible();
 });
 
+test('quay lại bước mục tiêu giữ tên và lựa chọn, qua axe tối ở 375 px', async ({
+  page,
+  baseURL,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await prepare(page, baseURL ?? '', 74);
+  await page.goto('/plans/new');
+  const next = page.getByRole('button', { name: 'Tiếp tục', exact: true });
+  await page.getByLabel('Tên plan').fill('Plan mùa xuân');
+  await page.getByRole('radio', { name: '5K', exact: true }).check();
+  await expectNoSeriousA11yViolations(page);
+  await next.click();
+  await expect(page.getByText('Bước 2/4')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Thứ Hai' }).check();
+  await page.getByRole('button', { name: 'Thứ Hai Chọn thời lượng' }).click();
+  const duration = page.getByRole('dialog', { name: 'Thứ Hai' });
+  await duration.getByRole('radio', { name: '45', exact: true }).check();
+  await expectNoSeriousA11yViolations(page);
+  await duration.getByRole('button', { name: 'Chọn 45 phút' }).click();
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole('button', { name: 'Mục tiêu', exact: true }).click();
+  await expect(page.getByLabel('Tên plan')).toHaveValue('Plan mùa xuân');
+  await expect(page.getByRole('radio', { name: '5K', exact: true })).toBeChecked();
+  await next.click();
+  await expect(page.getByRole('button', { name: 'Thứ Hai 45 phút' })).toBeVisible();
+  await next.click();
+  await expect(page.getByText('Bước 3/4')).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await next.click();
+  await expect(page.getByText('Bước 4/4')).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await expectNarrowLayout(page);
+});
+
+test('lưu nháp: mất mạng gửi lại cùng mã, xung đột thì khoá tới khi có hồ sơ mới', async ({
+  page,
+  baseURL,
+}) => {
+  test.slow();
+  const { headers, date } = await prepare(page, baseURL ?? '', 66);
+  await page.goto('/plans/new');
+  await page.getByLabel('Tên plan').fill('Plan xung đột');
+  for (const step of [2, 3, 4]) {
+    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await expect(page.getByText(`Bước ${step}/4`, { exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Kiểm tra dữ liệu lập plan' }).click();
+  const attempt = await ready(page);
+  const preview = page.getByRole('button', { name: 'Xem trước plan', exact: true });
+  await preview.click();
+  const save = page.getByRole('button', { name: 'Lưu bản nháp', exact: true });
+  await expect(save).toBeVisible();
+
+  const sent: unknown[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/plans')
+      sent.push(request.postDataJSON());
+  });
+  await page.route('**/api/plans?*', (route) => route.abort(), { times: 1 });
+  await save.click();
+  await expect(page.getByRole('alert')).toBeVisible();
+
+  const changed = await page.request.patch(`/api/profile?attemptId=${attempt}`, {
+    headers,
+    data: { race: { distanceM: 10000, date, startTime: '05:30', elevationGainM: 55 } },
+  });
+  expect(changed.status()).toBe(200);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/api/profile/plan-data?*',
+    async (route) => {
+      const response = await route.fetch({ headers: { ...route.request().headers(), ...headers } });
+      expect(response.status()).toBe(200);
+      await gate;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const conflict = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/plans',
+  );
+  await save.click();
+  expect((await conflict).status()).toBe(409);
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+  await expect(preview).toBeDisabled();
+  release();
+  await expect(preview).toBeEnabled();
+  await expect(page.getByText('05:30 · 55 m leo dốc')).toBeVisible();
+  await page.getByRole('button', { name: /^Cự ly/ }).click();
+  await expect(page.getByLabel('Tổng leo dốc (m)')).toHaveValue('55');
+});
+
 async function enterImport(page: Page, baseURL: string) {
   const { headers } = await prepare(page, baseURL, 66);
   await page.goto('/plans/data');
   const attempt = await ready(page);
   await page.getByRole('button', { name: 'Tạo bản nháp', exact: true }).click();
-  await page.getByRole('main').getByRole('link', { name: 'Plan', exact: true }).click();
-  await (
-    await openNewPlan(page)
-  )
-    .getByRole('link', { name: 'Nhập plan từ JSON', exact: true })
-    .click();
+  await page.getByRole('main').locator('a[href="/plans"]:visible').click();
+  await (await openNewPlan(page)).getByRole('link', { name: /^Nhập plan có sẵn/ }).click();
   await expect(page).toHaveURL(/\/plans\/import$/);
   const response = await page.request.post(`/api/plans/preview?attemptId=${attempt}`, {
     headers,
@@ -812,6 +906,39 @@ test('kích hoạt kiểm revision, tải lại sau xung đột và xác minh kh
 
 test.describe('tương tác trên bản build', () => {
   test.use({ serviceWorkers: 'block' });
+
+  test('CSP cho phép lịch, chọn giờ và chọn thời lượng trong wizard', async ({ page }) => {
+    await prepare(page, PREVIEW_URL, 66);
+    const violations: string[] = [];
+    await page.exposeFunction('reportWizardCspViolation', (violation: string) => {
+      violations.push(violation);
+    });
+    await page.addInitScript(() => {
+      const report = Reflect.get(window, 'reportWizardCspViolation') as (detail: string) => void;
+      document.addEventListener('securitypolicyviolation', ({ violatedDirective }) =>
+        report(violatedDirective),
+      );
+    });
+    const response = await page.goto(`${PREVIEW_URL}/plans/new`);
+    expect(response?.headers()['content-security-policy']).toContain("style-src 'self'");
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.getByLabel('Tên plan').fill('Plan CSP');
+    await page.getByRole('button', { name: /^Ngày race/ }).click();
+    await expect(page.getByRole('grid')).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Giờ xuất phát/ }).click();
+    const time = page.getByRole('dialog', { name: 'Giờ xuất phát' });
+    await expect(time.getByRole('button', { name: 'Chọn 05:30' })).toBeInViewport({ ratio: 1 });
+    await expect(time).toHaveCSS('opacity', '1');
+    await expectNoSeriousA11yViolations(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+    await page.getByRole('button', { name: /^Thứ Ba 100 phút/ }).click();
+    await expect(page.getByRole('spinbutton', { name: 'Thời lượng (phút)' })).toHaveValue('100');
+    await expect(page.locator('style')).toHaveCount(0);
+    expect(violations).toEqual([]);
+  });
 
   test('CSP cho phép ConfirmDialog và sheet sửa bước, không chèn thẻ style', async ({ page }) => {
     const violations: string[] = [];

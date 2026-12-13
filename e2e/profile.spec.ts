@@ -95,7 +95,19 @@ function attemptOf(url: string) {
 }
 
 function readinessRow(page: Page, heading: string) {
-  return page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: heading }) });
+  return page.getByRole('listitem').filter({ has: page.getByText(heading, { exact: true }) });
+}
+
+async function editRow(page: Page, heading: string) {
+  await readinessRow(page, heading).getByRole('button').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+async function dismiss(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
 async function expectNoAxeViolations(page: Page) {
@@ -113,45 +125,71 @@ const profileTest = test.extend<{ sessionId: string }>({
   },
 });
 
-profileTest(
-  'điền sẵn hồ sơ đã lưu và báo ngay khi ngày race là hôm nay',
-  async ({ page, sessionId }) => {
-    await mockReadiness({ page, sessionId }, { decision: 'ready', saved: savedForms });
-    await page.goto(DATA_PAGE);
-    const race = readinessRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
-    await expect(race.getByText(/HM · 06\/01\/2027 · 05:30 · 42 m leo dốc/)).toBeVisible();
-    await expect(readinessRow(page, 'HRV ban đêm').getByText('Không bắt buộc')).toBeVisible();
-    await race.getByText('Cập nhật cự ly, ngày giờ và tổng leo dốc').click();
-    await expect(race.getByLabel('Cự ly race (km)')).toHaveValue('21.0975');
-    await expect(race.getByLabel('Ngày race')).toHaveValue('2027-01-06');
-    await expect(race.getByLabel('Giờ xuất phát')).toHaveValue('05:30');
-    await expect(race.getByLabel('Tổng leo dốc (m)')).toHaveValue('42');
-    await race.getByLabel('Ngày race').fill('2026-12-17');
-    await expect(race.getByText('Ngày race phải sau hôm nay.')).toBeVisible();
-    await expect(race.getByLabel('Ngày race')).toHaveAttribute('aria-invalid', 'true');
-    await race.getByLabel('Ngày race').fill('2026-12-18');
-    await expect(race.getByText('Ngày race phải sau hôm nay.')).toBeHidden();
+profileTest('điền sẵn hồ sơ đã lưu và chặn ngày race là hôm nay', async ({ page, sessionId }) => {
+  await mockReadiness({ page, sessionId }, { decision: 'ready', saved: savedForms });
+  await page.goto(DATA_PAGE);
+  const race = readinessRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
+  await expect(race.getByText(/HM · 06\/01\/2027 · 05:30 · 42 m leo dốc/)).toBeVisible();
+  await expect(readinessRow(page, 'HRV ban đêm').getByText('Không bắt buộc')).toBeVisible();
+  const form = await editRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
+  await expect(form.getByLabel('Cự ly race (km)')).toHaveValue('21.0975');
+  await expect(form.getByRole('button', { name: /Ngày race.*6\/1\/2027/ })).toBeVisible();
+  await expect(form.getByRole('button', { name: /Giờ xuất phát.*05:30/ })).toBeVisible();
+  await expect(form.getByLabel('Tổng leo dốc (m)')).toHaveValue('42');
+  await form.getByRole('button', { name: /Ngày race/ }).click();
+  const calendar = page.getByRole('grid');
+  await expect(calendar.getByRole('gridcell', { selected: true })).toHaveText('6');
+  await page.locator('.rp-calendar-nav').getByRole('button').first().click();
+  await expect(calendar.getByRole('button', { name: /17.*12.*2026/ })).toBeDisabled();
+  await calendar.getByRole('button', { name: /18.*12.*2026/ }).click();
+  if ((page.viewportSize()?.width ?? 0) < 900) {
+    await page.getByRole('button', { name: 'Chọn 18/12/2026', exact: true }).click();
+  }
+  await expect(form.getByRole('button', { name: /Ngày race.*18\/12\/2026/ })).toBeVisible();
+  await dismiss(page);
 
-    const schedule = readinessRow(page, 'Ngày chạy được, thời gian tối đa');
-    await schedule.getByText('Cập nhật ngày chạy được, thời gian tối đa').click();
-    await expect(schedule.getByLabel('Thứ Ba (phút)')).toHaveValue('75');
-    await expect(schedule.getByLabel('Ngày chạy dài')).toHaveValue('2');
-    const gym = readinessRow(page, 'Lịch gym');
-    await gym.getByText('Cập nhật lịch gym').click();
-    await expect(gym.getByRole('group', { name: 'Tập chân' }).getByLabel('Thứ Tư')).toBeChecked();
-    await expect(
-      gym.getByRole('group', { name: 'Tập thân trên' }).getByLabel('Thứ Ba'),
-    ).toBeChecked();
-    const parQ = readinessRow(page, 'Bảng câu hỏi sức khoẻ PAR-Q+');
-    await parQ.getByText('Cập nhật bảng câu hỏi sức khoẻ PAR-Q+').click();
-    await expect(parQ.getByRole('combobox').first()).toHaveValue('yes');
-    await expect(parQ.getByRole('combobox').last()).toHaveValue('no');
-  },
-);
+  const schedule = await editRow(page, 'Ngày chạy được, thời gian tối đa');
+  await expect(schedule.getByRole('button', { name: 'Thứ Ba 75 phút' })).toBeVisible();
+  await expect(schedule.getByLabel('Ngày chạy dài')).toHaveValue('2');
+  await dismiss(page);
+  const gym = await editRow(page, 'Lịch gym');
+  await expect(gym.getByRole('group', { name: 'Tập chân' }).getByLabel('Thứ Tư')).toBeChecked();
+  await expect(
+    gym.getByRole('group', { name: 'Tập thân trên' }).getByLabel('Thứ Ba'),
+  ).toBeChecked();
+  await dismiss(page);
+  const parQ = await editRow(page, 'Bảng câu hỏi sức khoẻ PAR-Q+');
+  await expect(parQ.getByRole('combobox').first()).toHaveValue('yes');
+  await expect(parQ.getByRole('combobox').last()).toHaveValue('no');
+});
+
+profileTest('hồ sơ có ngày race đã qua thì báo lỗi và không lưu', async ({ page, sessionId }) => {
+  await mockReadiness(
+    { page, sessionId },
+    {
+      decision: 'blocked',
+      status: { race: 'expired' },
+      saved: {
+        ...savedForms,
+        race: { ...savedForms.race!, date: LocalDateSchema.parse('2026-12-17') },
+      },
+    },
+  );
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH') writes.push(request.url());
+  });
+  await page.goto(DATA_PAGE);
+  const form = await editRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
+  await form.getByRole('button', { name: 'Lưu xác nhận' }).click();
+  await expect(form.getByRole('alert')).toHaveText('Ngày race phải sau hôm nay.');
+  expect(writes).toEqual([]);
+});
 
 profileTest(
   'thiết lập hiện tình trạng đồng bộ, cách bổ sung nhiệt và dẫn tới dữ liệu lập plan',
   async ({ page, sessionId }) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
     await mockReadiness({ page, sessionId }, { decision: 'blocked', status: { pain: 'missing' } });
     let synced = false;
     await page.route(
@@ -172,6 +210,7 @@ profileTest(
     await page.getByRole('button', { name: 'Dữ liệu lập plan' }).click();
     await expect(page.getByRole('heading', { name: 'Dữ liệu lập plan', level: 1 })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Tình trạng dữ liệu' })).toBeVisible();
+    await expectNoAxeViolations(page);
   },
 );
 
@@ -184,9 +223,13 @@ profileTest(
     await expect(action).toBeDisabled();
     await expect(action).toHaveAccessibleDescription(/Đau hiện tại/);
     await expect(
-      readinessRow(page, 'Đau hiện tại').getByText('Thiếu', { exact: true }),
+      page.getByRole('region', { name: 'Đau hiện tại' }).getByText('Thiếu', { exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Mục bắt buộc đã đủ 11 trên 12' })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Mục bắt buộc đã đủ' })).toHaveAttribute(
+      'value',
+      '11',
+    );
+    await expect(page.getByText('11 trên 12 mục bắt buộc đã đủ')).toBeVisible();
     await expectNoAxeViolations(page);
   },
 );
@@ -212,15 +255,16 @@ profileTest(
       },
     );
     await page.goto(DATA_PAGE);
-    const pain = readinessRow(page, 'Đau hiện tại');
+    const pain = page.getByRole('region', { name: 'Đau hiện tại' });
     await expect(pain.getByText('Cần cập nhật', { exact: true })).toBeVisible();
-    await pain.getByRole('link', { name: 'Xác nhận mức đau' }).click();
     const form = page.getByRole('region', { name: 'Đau hiện tại' });
     await form.getByRole('button', { name: 'Thêm vị trí đau' }).click();
     await form.getByLabel('Vị trí 1', { exact: true }).fill('Gối trái');
     await form.getByLabel('Mức đau (0–10) cho vị trí 1').fill('3');
     await form.getByRole('button', { name: 'Lưu xác nhận' }).click();
     await expect(pain.getByText('Đủ', { exact: true })).toBeVisible();
+    await expect(pain.getByText(/mức đau từ 3\/10/)).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('');
     const action = page.getByRole('button', { name: 'Xếp buổi test' });
     await expect(action).toBeEnabled();
     const nextDraft = page.waitForRequest(
@@ -234,10 +278,12 @@ profileTest(
 profileTest(
   'PAR-Q+ có câu Có chỉ mở phương án chạy nhẹ và khuyên hỏi bác sĩ',
   async ({ page, sessionId }) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
     const api = await mockReadiness(
       { page, sessionId },
       { decision: 'blocked', status: { par_q: 'missing' } },
     );
+    let failOnce = true;
     await page.route(
       (url) => url.pathname === PATCH_API,
       async (route) => {
@@ -245,6 +291,11 @@ profileTest(
         expect(ProfilePatchSchema.parse(route.request().postDataJSON())).toEqual({
           parQ: { version: '2023', answers: [true, false, false, false, false, false, false] },
         });
+        if (failOnce) {
+          failOnce = false;
+          await route.fulfill({ status: 503 });
+          return;
+        }
         await route.fulfill({
           json: api.response({
             decision: 'easy_only',
@@ -255,13 +306,19 @@ profileTest(
     );
     await page.goto(DATA_PAGE);
     const row = readinessRow(page, 'Bảng câu hỏi sức khoẻ PAR-Q+');
-    await row.getByText('Bổ sung bảng câu hỏi sức khoẻ PAR-Q+', { exact: true }).click();
-    const answers = row.getByRole('combobox');
+    const sheet = await editRow(page, 'Bảng câu hỏi sức khoẻ PAR-Q+');
+    const answers = sheet.getByRole('combobox');
     await expect(answers).toHaveCount(7);
     for (let index = 0; index < 7; index += 1) {
       await answers.nth(index).selectOption(index === 0 ? 'yes' : 'no');
     }
-    await row.getByRole('button', { name: 'Lưu xác nhận' }).click();
+    const save = sheet.getByRole('button', { name: 'Lưu xác nhận' });
+    await save.click();
+    await expect(sheet.getByText('Chưa thực hiện được yêu cầu. Hãy thử lại.')).toBeVisible();
+    await expect(answers.first()).toHaveValue('yes');
+    await expectNoAxeViolations(page);
+    await save.click();
+    await expect(sheet).toBeHidden();
     await expect(row.getByText('Đủ', { exact: true })).toBeVisible();
     await expect(page.getByText(/Hãy hỏi bác sĩ trước khi tập/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Lập plan chạy nhẹ' })).toBeEnabled();
@@ -275,9 +332,8 @@ profileTest(
   async ({ page, sessionId }) => {
     expect(sessionId).toBeTruthy();
     await page.goto(DATA_PAGE);
-    const pain = readinessRow(page, 'Đau hiện tại');
+    const pain = page.getByRole('region', { name: 'Đau hiện tại' });
     await expect(pain.getByText('Thiếu', { exact: true })).toBeVisible();
-    await pain.getByRole('link', { name: 'Xác nhận mức đau' }).click();
     const patchResponse = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === PATCH_API && response.request().method() === 'PATCH',
@@ -356,11 +412,15 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
   await page.goto('/plans/crazy/setup');
   await page.getByLabel('Ngày race').fill('2027-01-10');
   await page.getByRole('button', { name: 'Bổ sung dữ liệu lập plan' }).click();
-  const race = readinessRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
-  await expect(race.getByLabel('Ngày race')).toHaveValue('2027-01-10');
-  await expect(race.getByLabel('Giờ xuất phát')).toHaveValue('');
+  const race = await editRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
+  await expect(race.getByRole('button', { name: /Ngày race.*10\/1\/2027/ })).toBeVisible();
+  await expect(race.getByRole('button', { name: /Giờ xuất phát.*Chọn giờ/ })).toBeVisible();
   await expect(race.getByLabel('Tổng leo dốc (m)')).toHaveValue('');
-  await race.getByLabel('Giờ xuất phát').fill('05:30');
+  await race.getByRole('button', { name: /Giờ xuất phát/ }).click();
+  const time = page.getByRole('dialog', { name: 'Giờ xuất phát' });
+  await time.getByRole('button', { name: 'Nhập bằng bàn phím' }).click();
+  await time.getByLabel('Giờ (giờ và phút)').fill('05:30');
+  await time.getByRole('button', { name: 'Chọn 05:30' }).click();
   await race.getByLabel('Tổng leo dốc (m)').fill('42');
   await race.getByRole('button', { name: 'Lưu xác nhận' }).click();
   const preview = page.waitForResponse((response) => new URL(response.url()).pathname === path);

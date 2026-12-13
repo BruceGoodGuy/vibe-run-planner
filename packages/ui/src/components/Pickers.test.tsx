@@ -111,12 +111,13 @@ it('DurationField kiểm tra số phút ngoài khoảng và lưu giá trị hợ
     </UiProvider>,
   );
   await user.click(screen.getByRole('button', { name: /Thời lượng/ }));
-  await user.click(await screen.findByRole('button', { name: 'Nhập bằng bàn phím' }));
   const input = screen.getByRole('spinbutton', { name: 'Thời lượng (phút)' });
   fireEvent.change(input, { target: { value: '95' } });
   expect(screen.getByRole('button', { name: 'Chọn 95 phút' })).toBeDisabled();
   expect(input).toHaveAccessibleDescription('Nhập từ 5 đến 90 phút.');
-  fireEvent.change(input, { target: { value: '50' } });
+  fireEvent.change(input, { target: { value: '45' } });
+  await user.click(screen.getByRole('button', { name: 'Tăng 5 phút' }));
+  expect(input).toHaveValue(50);
   await user.click(screen.getByRole('button', { name: 'Chọn 50 phút' }));
   expect(onChange).toHaveBeenCalledWith(50);
 });
@@ -157,17 +158,14 @@ it.each([
     />,
   );
   await user.click(screen.getByRole('button', { name: /Thời lượng.*Chọn thời lượng/ }));
-  expect(await screen.findByRole('spinbutton', { name: 'Phút' })).toHaveAttribute(
-    'aria-valuenow',
-    String(expected),
-  );
-  await user.click(screen.getByRole('button', { name: 'Nhập bằng bàn phím' }));
-  fireEvent.change(screen.getByRole('spinbutton', { name: 'Thời lượng (phút)' }), {
+  const input = await screen.findByRole('spinbutton', { name: 'Thời lượng (phút)' });
+  expect(input).toHaveValue(expected);
+  fireEvent.change(input, {
     target: { value: '' },
   });
   expect(screen.getByRole('button', { name: 'Chọn thời lượng' })).toBeDisabled();
   expect(onChange).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Dùng bánh xe' }));
+  fireEvent.change(input, { target: { value: String(expected) } });
   await user.click(screen.getByRole('button', { name: `Chọn ${expected} phút` }));
   expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
 });

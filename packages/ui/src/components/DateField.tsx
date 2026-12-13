@@ -13,6 +13,7 @@ export type DateFieldProps = Omit<DatePickerProps, 'desktop'> & {
   disabled?: boolean;
   quickOptions?: readonly { value: string; label: string; disabled?: boolean }[];
   note?: ReactNode | ((value: string) => ReactNode);
+  insideSheet?: boolean;
 };
 
 const desktopQuery = '(min-width: 900px)';
@@ -28,6 +29,7 @@ export function DateField({
   disabled,
   quickOptions,
   note,
+  insideSheet,
   ...props
 }: DateFieldProps) {
   const desktop = useSyncExternalStore(
@@ -96,6 +98,7 @@ export function DateField({
         open={open}
         onOpenChange={onOpenChange}
         className="rp-date-popover"
+        insideSheet={insideSheet}
       >
         {content}
       </Popover>

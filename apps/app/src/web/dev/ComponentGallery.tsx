@@ -137,7 +137,7 @@ export function ComponentGallery() {
           value={duration}
           onChange={setDuration}
           appearance="row"
-          quickOptions={[30, 45, 60].map((value) => ({ value, label: `${value} phút` }))}
+          quickOptions={[30, 45, 60, 75, 90].map((value) => ({ value, label: String(value) }))}
         />
       </Card>
       <Card title="Hộp thoại và thông báo" tone="accent">
