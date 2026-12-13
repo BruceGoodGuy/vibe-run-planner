@@ -799,7 +799,10 @@ test('thẻ plan dùng một lần tải trên web, xoá khi đăng xuất và b
   await settings.click();
   const logOut = page.getByRole('button', { name: 'Đăng xuất', exact: true });
   const login = page.getByRole('button', { name: 'Đăng nhập bằng passkey' });
+  // Danh sách tải xong đẩy nút xuống; bấm sớm thì cú bấm rơi ra ngoài nút.
+  const loading = page.getByRole('main').getByText('Đang tải…');
   await expect(logOut).toBeVisible();
+  await expect(loading).toHaveCount(0);
   expect(requests).toBe(desktop ? 1 : 0);
   if (!desktop) {
     await logOut.click();
@@ -833,6 +836,8 @@ test('thẻ plan dùng một lần tải trên web, xoá khi đăng xuất và b
     await page.reload();
     await ready;
     await expect(sidebar).toHaveCount(0);
+    await expect(logOut).toBeVisible();
+    await expect(loading).toHaveCount(0);
     await logOut.click();
     await expect(login).toBeVisible();
     release();

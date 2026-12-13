@@ -40,3 +40,4 @@ Penn duyệt cả chuỗi T52–T57 ngày 2026-12-12; phạm vi và quyết đ�
 - Khác Figma có chủ ý: không có VO2 max, câu "lên đồng hồ", khoảng "7–42 ngày" chung; nút là "Lưu bản nháp" vì kích hoạt ở màn kiểm tra.
 - Giữ `HeroCard`, `ScheduleRow`, `CapsuleBarChart` trong `packages/ui`: app không còn dùng nhưng trang `/dev/ui` và test của nó còn dùng. Dọn ở task riêng nếu cần.
 - `security-reviewer`: đạt, 2 điểm Low đã sửa.
+- 2026-12-13: CI lượt đầu đỏ ở `plans.spec.ts` "thẻ plan dùng một lần tải…" (iPhone). Trace: danh sách ở màn Cài đặt tải xong đúng lúc bấm, nút "Đăng xuất" bị đẩy xuống nên cú bấm trượt, không có request đăng xuất. Màn này có từ T54, T57 không sửa. Đã cho test chờ hết "Đang tải…" trước khi bấm; chạy lặp 5 lần trên mỗi profile đều xanh. Việc nút dịch chỗ khi tải xong vẫn còn trong app.
