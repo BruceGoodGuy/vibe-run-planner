@@ -17,6 +17,7 @@ import {
   formatNumberVi,
 } from '@run-planner/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { vietnamDate } from '../../lib/vietnam-date';
 
 export type ProfileFormKind =
   'race' | 'availability' | 'gym' | 'pain' | 'injury' | 'par_q' | 'effort';
@@ -25,20 +26,6 @@ type SavedForms = ProfilePlanData['saved'];
 type ProposedRace = Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>;
 
 const raceDateError = 'Ngày race phải sau hôm nay.';
-const vietnamCalendar = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-function vietnamDate(date: Date) {
-  const parts = vietnamCalendar.formatToParts(date);
-  return ['year', 'month', 'day']
-    .map((type) => parts.find((part) => part.type === type)?.value)
-    .join('-');
-}
-
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const dayNumbers = weekdays.map((_, index) => index + 1);
 const dayChipLayout = '[&_label>span]:px-0 [&>div]:gap-1 min-[391px]:[&>div]:gap-1.5';
@@ -261,7 +248,6 @@ function GymFields({ saved, onEdit }: { saved?: SavedForms['gym']; onEdit: () =>
         label="Bạn có tập gym không?"
         hideLabel
         name="gym-choice"
-        className="[&>div]:rounded-xl [&>div]:bg-track [&_label>span]:rounded-lg [&_label>input:checked+span]:bg-card! [&_label>input:checked+span]:text-ink!"
         value={gym ? 'yes' : 'no'}
         options={[
           { value: 'no', label: 'Không tập' },

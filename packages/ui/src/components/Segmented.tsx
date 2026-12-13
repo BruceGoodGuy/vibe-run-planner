@@ -42,7 +42,7 @@ export function Segmented<T extends string>({
       <legend className={cn(hideLabel ? 'sr-only' : 'mb-1.5 p-0 text-[13px] text-ink-2')}>
         {label}
       </legend>
-      <div className="flex gap-1 rounded-full bg-subtle p-1">
+      <div className="flex gap-1 rounded-xl bg-track p-1">
         {options.map((option) => (
           <label key={option.value} className="relative flex min-w-0 flex-1">
             <input
@@ -52,12 +52,12 @@ export function Segmented<T extends string>({
               checked={option.value === value}
               disabled={option.disabled}
               onChange={() => onChange(option.value)}
-              className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-full opacity-0 disabled:cursor-not-allowed"
+              className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-lg opacity-0 disabled:cursor-not-allowed"
             />
             <span
               className={cn(
-                'pointer-events-none flex min-h-11 w-full items-center justify-center rounded-full px-1 text-center text-[13px] whitespace-nowrap font-semibold text-ink-2',
-                'peer-checked:bg-cobalt peer-checked:text-on-tint',
+                'pointer-events-none flex min-h-11 w-full items-center justify-center rounded-lg px-1 text-center text-[13px] whitespace-nowrap font-semibold text-ink-2',
+                'peer-checked:bg-card peer-checked:text-ink',
                 'peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt',
                 'peer-disabled:opacity-60',
               )}

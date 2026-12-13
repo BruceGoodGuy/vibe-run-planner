@@ -9,6 +9,7 @@ import {
   type ProfileRequiredItem,
 } from '../packages/contracts/src/index';
 import { signInForTest } from './helpers/auth';
+import { pickRaceDate } from './helpers/race-date';
 
 const DATA_API = '/api/profile/plan-data';
 const PATCH_API = '/api/profile';
@@ -267,8 +268,9 @@ profileTest(
     expect(new URL(page.url()).hash).toBe('');
     const action = page.getByRole('button', { name: 'Xếp buổi test' });
     await expect(action).toBeEnabled();
-    const nextDraft = page.waitForRequest(
-      (request) => new URL(request.url()).pathname === DRAFT_API,
+    // Chờ phản hồi, không chỉ request: ca dừng sớm làm route giả lập cookie báo lỗi.
+    const nextDraft = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === DRAFT_API,
     );
     await action.click();
     expect(attemptOf((await nextDraft).url())).toBe(api.attempts.at(-1));
@@ -410,7 +412,7 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
     },
   );
   await page.goto('/plans/crazy/setup');
-  await page.getByLabel('Ngày race').fill('2027-01-10');
+  await pickRaceDate(page, '2027-01-10');
   await page.getByRole('button', { name: 'Bổ sung dữ liệu lập plan' }).click();
   const race = await editRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
   await expect(race.getByRole('button', { name: /Ngày race.*10\/1\/2027/ })).toBeVisible();

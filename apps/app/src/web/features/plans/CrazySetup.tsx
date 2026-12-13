@@ -6,17 +6,17 @@ import type {
 import {
   Button,
   Card,
-  Field,
-  HeroCard,
-  Pill,
-  SOURCE_LABELS,
+  DateField,
+  IconSparkles,
   SelectField,
   Segmented,
   SourceTag,
-  StickyActionBar,
+  StatTile,
   formatNumberVi,
 } from '@run-planner/ui';
 import type { ReactNode } from 'react';
+import { vietnamDate } from '../../lib/vietnam-date';
+import { CrazyActions, CrazyBlocks } from './CrazyParts';
 import { RuleRow } from './RuleRow';
 import {
   compactKm,
@@ -68,7 +68,7 @@ function BranchRules({ limits, distance }: { limits: Limits; distance: string })
     ],
   ];
   return (
-    <Card title={`Khi nào app đổi cách làm · ${distance}`} aside={<SourceTag source="rule" />}>
+    <Card title={`Cách làm theo số ngày · ${distance}`} aside={<SourceTag source="rule" />}>
       <dl className="m-0 divide-y divide-hairline text-sm">
         {rows.map(([label, description]) => (
           <div key={label} className="grid grid-cols-[6rem_1fr] items-center gap-3 py-3">
@@ -81,40 +81,27 @@ function BranchRules({ limits, distance }: { limits: Limits; distance: string })
   );
 }
 
-function Countdown({ plan, distance }: { plan: CrazyPlan; distance: string }) {
-  const test = plan.benchmark.status === 'test_scheduled' ? plan.benchmark.test : null;
-  const build = plan.blocks.some(({ kind }) => kind === 'build');
+function Countdown({ preview, distance }: { preview: CrazyPreviewResponse; distance: string }) {
+  const { plan, setup } = preview;
+  const { crazyMinDays, standardMinDays } = setup.limits;
   return (
-    <HeroCard
-      label="Tới race"
-      source={
-        <div className="flex flex-wrap justify-end gap-2">
-          <Pill tone="on-cobalt">{SOURCE_LABELS.app}</Pill>
-          <Pill tone="on-cobalt">
-            {formatPlanWeekday(plan.race.date)} {formatPlanDate(plan.race.date)}
-          </Pill>
-        </div>
-      }
-      value={
-        <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-[48px]">{formatNumberVi(plan.daysToRace)}</span>
-          <span className="text-base tracking-normal">
-            ngày · {distance} {compactKm(plan.race.distanceM)} km
-          </span>
-        </span>
-      }
-    >
-      <div aria-hidden="true" className="flex items-center gap-1">
-        {test && <span className="size-3.5 rounded-full bg-on-tint" />}
-        {build && <span className="h-3.5 flex-1 rounded-full bg-data-200" />}
-        <span className="h-3.5 flex-1 rounded-full bg-data-400" />
-        <span className="size-3.5 rounded-full bg-lime" />
+    <Card title="Tới race" aside={<SourceTag source="app" />}>
+      <div>
+        <p className="m-0 text-title-3 font-semibold">
+          {formatPlanWeekday(plan.race.date)} {formatPlanDate(plan.race.date)}
+        </p>
+        <p className="m-0 text-subhead text-ink-2">
+          Còn {formatNumberVi(plan.daysToRace)} ngày · {distance} {compactKm(plan.race.distanceM)}{' '}
+          km
+        </p>
       </div>
-      <p className="m-0 text-sm text-on-cobalt">
-        {test && `Test ${shortDate(test.date)} · `}
-        {build && 'Tăng tải · '}Taper từ {shortDate(plan.taper.startDate)}
+      <CrazyBlocks plan={plan} />
+      <p className="m-0 text-footnote text-ink-2">
+        {plan.daysToRace < crazyMinDays
+          ? `Còn dưới ${formatNumberVi(crazyMinDays)} ngày, app chỉ xếp phần giảm tải còn lại.`
+          : `App hỗ trợ ${distance} trong khoảng ${formatNumberVi(crazyMinDays)}–${formatNumberVi(standardMinDays - 1)} ngày.`}
       </p>
-    </HeroCard>
+    </Card>
   );
 }
 
@@ -134,6 +121,7 @@ export function CrazySetup({
   onLongRun,
   onContinue,
   onRetry,
+  children,
 }: {
   distance: RaceDistance;
   date: string;
@@ -150,6 +138,8 @@ export function CrazySetup({
   onLongRun: (day: NonNullable<CrazyPreviewRequest['longRunWeekday']>) => void;
   onContinue: () => void;
   onRetry: () => void;
+  /** Nút xử lý lỗi, đặt ngay dưới thông báo. */
+  children?: ReactNode;
 }) {
   const label = raceDistances.find(({ value }) => value === distance)?.label ?? '';
   const setup = profile?.setup;
@@ -158,6 +148,7 @@ export function CrazySetup({
   const readiness = profile?.check.results.find(({ code }) => code === 'V01');
   const limits = preview?.setup.limits ?? tooLong?.limits;
   const planBenchmark = preview?.plan.benchmark;
+  const now = new Date();
   const action =
     planBenchmark?.status === 'test_scheduled'
       ? 'Xếp ngày test'
@@ -167,137 +158,174 @@ export function CrazySetup({
 
   return (
     <>
-      <Card as="div">
-        <Segmented label="Cự ly" options={raceDistances} value={distance} onChange={onDistance} />
-        <Field
-          className="min-w-0"
-          label="Ngày race"
-          type="date"
-          value={date}
-          onChange={(event) => onDate(event.currentTarget.value)}
-        />
-      </Card>
-      {pending && (
-        <p role="status" className="m-0 text-sm text-ink-2">
-          Đang tính bản xem trước…
-        </p>
-      )}
-      {error && (
-        <Card as="div">
-          <p role="alert" className="m-0 text-sm text-err">
-            {error}
-          </p>
-          {!tooLong && (
-            <Button variant="secondary" onClick={onRetry}>
-              Thử lại
-            </Button>
+      <div className="crazy-columns">
+        <div className="crazy-column">
+          <section
+            aria-label="Giới thiệu Crazy mode"
+            className="grid gap-2 rounded-[20px] bg-hero p-[18px] text-on-hero"
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-data-50 text-cobalt">
+                <IconSparkles size={22} />
+              </span>
+              <h2 className="m-0 text-title-3 font-semibold">Race gần vẫn có plan</h2>
+            </div>
+            <p className="m-0 text-subhead text-on-hero-2">
+              App lấy sức hiện tại và lịch rảnh của bạn, tính mục tiêu và xếp lịch từng ngày tới
+              race. Plan chỉ áp dụng khi bạn kích hoạt.
+            </p>
+          </section>
+          <Segmented
+            label="Cự ly"
+            options={raceDistances}
+            value={distance}
+            onChange={onDistance}
+            className="[&>legend]:mb-3 [&>legend]:px-1 [&>legend]:text-title-3 [&>legend]:font-semibold [&>legend]:text-ink"
+          />
+          <div className="rounded-2xl bg-card">
+            <DateField
+              label="Ngày race"
+              appearance="row"
+              value={date}
+              today={vietnamDate(now)}
+              min={vietnamDate(new Date(now.getTime() + 86_400_000))}
+              onChange={onDate}
+            />
+          </div>
+          {pending && (
+            <p role="status" className="m-0 text-subhead text-ink-2">
+              Đang tính bản xem trước…
+            </p>
           )}
-        </Card>
-      )}
-      {preview && <Countdown plan={preview.plan} distance={label} />}
-      {setup && plan && (
-        <>
-          <Card title="Thể lực hiện tại" aside={<SourceTag source="app" />}>
-            <dl className="m-0 grid grid-cols-2 gap-2">
-              <Metric label="Km/tuần TB 4 tuần">{formatNumberVi(plan.avgWeeklyKm, 1)} km</Metric>
-              <Metric label="Buổi chạy dài nhất">{formatNumberVi(setup.longestRunKm, 1)} km</Metric>
-            </dl>
-            {benchmark && (
-              <p className="m-0 border-t border-hairline pt-3 text-sm">
-                Mốc {shortDate(benchmark.date)} · {compactKm(benchmark.distanceM)} km ·{' '}
-                {formatPlanTime(Math.round(benchmark.timeS))}
-                {benchmark.temperatureC !== undefined &&
-                  ` · ${formatNumberVi(benchmark.temperatureC, 1)}°C`}
+          {error && (
+            <Card as="div">
+              <p role="alert" className="m-0 text-subhead text-err">
+                {error}
               </p>
-            )}
-            {plan.benchmark.flags.length > 0 && (
-              <ul className="m-0 list-disc rounded-xl bg-warn-bg py-2 pr-3 pl-8 text-sm text-warn">
-                {plan.benchmark.flags.map(({ code, actual }) => (
-                  <li key={code}>
-                    {(actual === null && missingFlagLabels[code]) || flagLabels[code]}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {benchmark?.usable && plan.branch === 'crazy' && plan.advisory !== 'CONSULT_DOCTOR' && (
-              <Segmented
-                label="Lựa chọn mốc"
-                hideLabel
-                options={[
-                  { value: 'retest', label: 'Test lại' },
-                  { value: 'reuse', label: 'Dùng lại' },
-                ]}
-                value={choice ?? setup.benchmarkChoice}
-                onChange={onChoice}
-              />
-            )}
-            {setup.benchmarkChoice === 'retest' && plan.benchmark.status === 'reuse' && (
-              <p className="m-0 text-sm text-ink-2">
-                Lịch hiện tại không đủ chỗ cho test và hồi phục. App dùng lại mốc này.
-              </p>
-            )}
-          </Card>
-          {readiness && (
-            <Card as="div" className="border-cobalt! py-1">
-              <details>
-                <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-cobalt">
-                  Dữ liệu lập plan
-                  {readiness.actual !== null && readiness.threshold.min !== null && (
-                    <>
-                      {' '}
-                      · {readiness.actual}/{readiness.threshold.min} nhóm còn hạn
-                    </>
-                  )}
-                </summary>
-                <ul role="list" className="m-0 p-0">
-                  <RuleRow rule={readiness} />
-                </ul>
-              </details>
+              {!tooLong && (
+                <Button variant="secondary" onClick={onRetry}>
+                  Thử lại
+                </Button>
+              )}
             </Card>
           )}
-          <Card title="Số buổi chạy mỗi tuần" aside={<SourceTag source="app" />}>
-            <p className="m-0">
-              <b>{setup.availableWeekdays.length} buổi</b> theo lịch rảnh
-            </p>
-            <SelectField
-              label="Ngày chạy dài"
-              value={longRun ?? setup.longRunWeekday}
-              onChange={(event) => {
-                const day = setup.availableWeekdays.find(
-                  (weekday) => String(weekday) === event.currentTarget.value,
-                );
-                if (day !== undefined) onLongRun(day);
-              }}
-            >
-              {setup.availableWeekdays.map((day) => (
-                <option key={day} value={day}>
-                  {weekdayLabels[day]}
-                </option>
-              ))}
-            </SelectField>
-          </Card>
-        </>
-      )}
-      {limits && <BranchRules limits={limits} distance={label} />}
-      <StickyActionBar className="z-[1] -mx-5 mt-auto">
-        <Button
-          className="min-h-[52px]"
-          fullWidth
-          disabled={!preview || pending}
-          onClick={onContinue}
-        >
+          {children}
+        </div>
+        <div className="crazy-column min-[900px]:row-span-2 max-[899px]:contents!">
+          {preview && (
+            <div className="max-[899px]:order-1">
+              <Countdown preview={preview} distance={label} />
+            </div>
+          )}
+          {limits && (
+            <div className="max-[899px]:order-3">
+              <BranchRules limits={limits} distance={label} />
+            </div>
+          )}
+        </div>
+        {setup && plan && (
+          <div className="crazy-column max-[899px]:order-2">
+            <Card title="Sức hiện tại" aside={<SourceTag source="app" />}>
+              <div className="grid grid-cols-2 gap-2.5">
+                <StatTile
+                  label="Km mỗi tuần"
+                  value={`${formatNumberVi(plan.avgWeeklyKm, 1)} km`}
+                  note="Trung bình 4 tuần"
+                />
+                <StatTile
+                  label="Chạy dài nhất"
+                  value={`${formatNumberVi(setup.longestRunKm, 1)} km`}
+                  note="Trong 4 tuần"
+                />
+                {benchmark && (
+                  <StatTile
+                    label={`Mốc ${compactKm(benchmark.distanceM)} km`}
+                    value={formatPlanTime(Math.round(benchmark.timeS))}
+                    note={[
+                      shortDate(benchmark.date),
+                      benchmark.temperatureC !== undefined &&
+                        `${formatNumberVi(benchmark.temperatureC, 1)}°C`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  />
+                )}
+              </div>
+              {plan.benchmark.flags.length > 0 && (
+                <ul className="m-0 list-disc rounded-xl bg-warn-bg py-2 pr-3 pl-8 text-subhead text-warn">
+                  {plan.benchmark.flags.map(({ code, actual }) => (
+                    <li key={code}>
+                      {(actual === null && missingFlagLabels[code]) || flagLabels[code]}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {benchmark?.usable &&
+                plan.branch === 'crazy' &&
+                plan.advisory !== 'CONSULT_DOCTOR' && (
+                  <Segmented
+                    label="Lựa chọn mốc"
+                    options={[
+                      { value: 'retest', label: 'Test lại' },
+                      { value: 'reuse', label: 'Dùng lại' },
+                    ]}
+                    value={choice ?? setup.benchmarkChoice}
+                    onChange={onChoice}
+                  />
+                )}
+              {setup.benchmarkChoice === 'retest' && plan.benchmark.status === 'reuse' && (
+                <p className="m-0 text-subhead text-ink-2">
+                  Lịch hiện tại không đủ chỗ cho test và hồi phục. App dùng lại mốc này.
+                </p>
+              )}
+            </Card>
+            <Card title="Lịch chạy mỗi tuần" aside={<SourceTag source="app" />}>
+              <p className="m-0 text-subhead">
+                <b>{setup.availableWeekdays.length} buổi</b> theo lịch rảnh
+              </p>
+              <SelectField
+                label="Ngày chạy dài"
+                value={longRun ?? setup.longRunWeekday}
+                onChange={(event) => {
+                  const day = setup.availableWeekdays.find(
+                    (weekday) => String(weekday) === event.currentTarget.value,
+                  );
+                  if (day !== undefined) onLongRun(day);
+                }}
+              >
+                {setup.availableWeekdays.map((day) => (
+                  <option key={day} value={day}>
+                    {weekdayLabels[day]}
+                  </option>
+                ))}
+              </SelectField>
+            </Card>
+            {readiness && (
+              <Card as="div" className="py-1">
+                <details>
+                  <summary className="min-h-11 cursor-pointer py-3 text-subhead font-semibold text-cobalt">
+                    Dữ liệu lập plan
+                    {readiness.actual !== null && readiness.threshold.min !== null && (
+                      <>
+                        {' '}
+                        · {readiness.actual}/{readiness.threshold.min} nhóm còn hạn
+                      </>
+                    )}
+                  </summary>
+                  <ul role="list" className="m-0 p-0">
+                    <RuleRow rule={readiness} />
+                  </ul>
+                </details>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+      <CrazyActions>
+        <Button disabled={!preview || pending} onClick={onContinue}>
           {action}
         </Button>
-      </StickyActionBar>
+      </CrazyActions>
     </>
-  );
-}
-
-function Metric({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-ink-2">{label}</dt>
-      <dd className="m-0 text-xl font-bold">{children}</dd>
-    </div>
   );
 }

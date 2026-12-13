@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CrazyPreviewResponseSchema, CrazyTooLongSchema } from '../packages/contracts/src/index';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { signInForTest } from './helpers/auth';
+import { pickRaceDate } from './helpers/race-date';
 
 const PREVIEW_API = '/api/plans/crazy/preview';
 const SETUP_PAGE = '/plans/crazy/setup';
@@ -63,7 +64,7 @@ test.describe('Crazy mode', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Crazy mode' })).toBeFocused();
     await expect(page.getByRole('radio', { name: 'HM', exact: true })).toBeChecked();
     const previewResponse = nextPreview(page);
-    await page.getByLabel('Ngày race').fill(RACE_DATE);
+    await pickRaceDate(page, RACE_DATE);
     const response = await previewResponse;
     expect(response.status()).toBe(200);
     const { plan: preview } = CrazyPreviewResponseSchema.parse(await response.json());
@@ -103,7 +104,7 @@ test.describe('Crazy mode', () => {
     await expectScreen(page, plan);
     await plan.click();
     await expect(page).toHaveURL(/\/plans\/crazy\/plan$/);
-    await expect(page.getByRole('heading', { level: 1, name: /Plan 24 ngày/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Plan HM 24 ngày/i })).toBeVisible();
     await expect(page.getByRole('img', { name: /Km mỗi tuần/i })).toBeVisible();
     const scheduleRegion = page.getByRole('region', { name: 'Lịch tập' });
     await expect(scheduleRegion.getByRole('heading', { level: 3 }).first()).toBeVisible();
@@ -114,12 +115,25 @@ test.describe('Crazy mode', () => {
     const save = page.getByRole('button', { name: 'Lưu bản nháp', exact: true });
     await expect(save).toBeEnabled();
     await expect(page.getByText('Chưa hỗ trợ đồng bộ đồng hồ.')).toBeVisible();
+    await page.getByRole('button', { name: /quy tắc/ }).click();
+    const rules = page.getByRole('dialog', { name: 'Kiểm tra quy tắc' });
+    await expect(rules.getByText('Dữ liệu và mốc')).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.keyboard.press('Escape');
+    await expect(rules).toBeHidden();
+    await scheduleRegion.getByRole('button', { name: /Test thành tích/ }).click();
+    const workout = page.getByRole('dialog', { name: 'Test thành tích' });
+    await expect(workout.getByRole('region', { name: 'Các bước' })).toBeVisible();
+    await expect(workout.getByText('Thời gian tối đa')).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.keyboard.press('Escape');
+    await expect(workout).toBeHidden();
     await expectScreen(page, save);
   });
 
   test('dùng lại mốc có cờ và chọn mức mục tiêu', async ({ page }) => {
     await openSetup(page);
-    await page.getByLabel('Ngày race').fill(RACE_DATE);
+    await pickRaceDate(page, RACE_DATE);
     const reuse = page.getByRole('radio', { name: 'Dùng lại', exact: true });
     await expect(reuse).toBeEnabled();
     const previewResponse = nextPreview(page);
@@ -130,21 +144,24 @@ test.describe('Crazy mode', () => {
     const { plan: preview } = CrazyPreviewResponseSchema.parse(await response.json());
     expect(preview.benchmark.status).toBe('reuse');
     expect(preview.goal).not.toBeNull();
+    // Mở lịch rồi chọn lại đúng ngày cũ không được xoá lựa chọn mốc.
+    await pickRaceDate(page, RACE_DATE);
+    await expect(reuse).toBeChecked();
     await page.getByRole('button', { name: 'Xem mốc thành tích', exact: true }).click();
     await expect(page).toHaveURL(/\/plans\/crazy\/test$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Dùng lại mốc' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Tính mục tiêu', exact: true }).click();
     await expect(page).toHaveURL(/\/plans\/crazy\/goal$/);
-    const safe = page.getByRole('button', { name: /^An toàn/i });
-    await safe.click();
-    await expect(safe).toHaveAttribute('aria-pressed', 'true');
+    const safe = page.getByRole('radio', { name: /^An toàn/i });
+    await safe.check();
+    await expect(safe).toBeChecked();
     await page.getByRole('button', { name: 'Duyệt mục tiêu, xem plan', exact: true }).click();
     await expect(page).toHaveURL(/\/plans\/crazy\/plan$/);
-    await expect(page.getByRole('heading', { level: 1, name: /Plan 24 ngày/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Plan HM 24 ngày/i })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/plans\/crazy\/goal$/);
-    await expect(safe).toHaveAttribute('aria-pressed', 'true');
+    await expect(safe).toBeChecked();
   });
 
   test('gợi ý HM và mục tiêu về đích an toàn khi chưa đủ nền chạy dài cho Full', async ({
@@ -153,7 +170,7 @@ test.describe('Crazy mode', () => {
     await openSetup(page);
     await page.getByRole('radio', { name: 'Full', exact: true }).check();
     const previewResponse = nextPreview(page);
-    await page.getByLabel('Ngày race').fill(RACE_DATE);
+    await pickRaceDate(page, RACE_DATE);
     const response = await previewResponse;
     expect(response.status()).toBe(200);
     const { plan } = CrazyPreviewResponseSchema.parse(await response.json());
@@ -165,9 +182,55 @@ test.describe('Crazy mode', () => {
     await page.getByRole('button', { name: 'Xếp ngày test', exact: true }).click();
     await page.getByRole('button', { name: 'Xem mục tiêu', exact: true }).click();
     await expect(page).toHaveURL(/\/plans\/crazy\/goal$/);
-    await expect(page.getByText(/về đích an toàn/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Về đích an toàn' })).toBeVisible();
     await expect(page.getByText(/gợi ý.*HM|cân nhắc.*HM/i)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
+  });
+
+  test('qua axe ở chế độ tối và vừa 375 px trên cả bốn màn', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await openSetup(page);
+    await pickRaceDate(page, RACE_DATE);
+    await page.getByRole('radio', { name: 'Dùng lại', exact: true }).check();
+    for (const name of [
+      'Xem mốc thành tích',
+      'Tính mục tiêu',
+      'Duyệt mục tiêu, xem plan',
+      'Lưu bản nháp',
+    ]) {
+      const action = page.getByRole('button', { name, exact: true });
+      await expect(action).toBeEnabled();
+      await expectScreen(page, action);
+      if (name !== 'Lưu bản nháp') await action.click();
+    }
+  });
+
+  // Giới hạn theo spec §4.2: từ ngày tối thiểu của plan thường thì gợi ý plan thường.
+  for (const { distance, last, raceDate, tooLongDate } of [
+    { distance: '5K', last: 41, raceDate: '2027-01-27', tooLongDate: '2027-01-28' },
+    { distance: '10K', last: 41, raceDate: '2027-01-27', tooLongDate: '2027-01-28' },
+    { distance: 'HM', last: 55, raceDate: '2027-02-10', tooLongDate: '2027-02-11' },
+    { distance: 'Full', last: 83, raceDate: '2027-03-10', tooLongDate: '2027-03-11' },
+  ] as const) {
+    test(`${distance} nhận tối đa ${last} ngày, hơn thì gợi ý plan thường`, async ({ page }) => {
+      await openSetup(page);
+      await page.getByRole('radio', { name: distance, exact: true }).check();
+      await pickRaceDate(page, raceDate);
+      await expect(
+        page.getByText(`App hỗ trợ ${distance} trong khoảng 7–${last} ngày.`),
+      ).toBeVisible();
+      await pickRaceDate(page, tooLongDate);
+      await expect(page.getByRole('alert')).toContainText(/plan thường/i);
+    });
+  }
+
+  test('còn dưới 7 ngày thì chỉ xếp phần giảm tải', async ({ page }) => {
+    await openSetup(page);
+    await pickRaceDate(page, '2026-12-22');
+    await expect(
+      page.getByText('Còn dưới 7 ngày, app chỉ xếp phần giảm tải còn lại.'),
+    ).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Test lại', exact: true })).toHaveCount(0);
   });
 
   test('giữ màn nhập race khi nguồn dữ liệu lập plan chưa có', async ({ page }) => {
@@ -182,9 +245,9 @@ test.describe('Crazy mode', () => {
         }),
     );
     await openSetup(page);
-    await page.getByLabel('Ngày race').fill(RACE_DATE);
+    await pickRaceDate(page, RACE_DATE);
     await expect(page.getByRole('alert')).toContainText(/chưa có dữ liệu/i);
-    await expect(page.getByLabel('Ngày race')).toHaveValue(RACE_DATE);
+    await expect(page.getByRole('button', { name: /Ngày race.*10\/1\/2027/ })).toBeVisible();
     await expect(page).toHaveURL(/\/plans\/crazy\/setup$/);
     await expectNoSeriousA11yViolations(page);
   });
@@ -192,7 +255,7 @@ test.describe('Crazy mode', () => {
   test('gợi ý plan thường khi ngày race vượt giới hạn Crazy của HM', async ({ page }) => {
     await openSetup(page);
     const previewResponse = nextPreview(page);
-    await page.getByLabel('Ngày race').fill('2027-02-11');
+    await pickRaceDate(page, '2027-02-11');
     const response = await previewResponse;
     expect(response.status()).toBe(409);
     expect(CrazyTooLongSchema.parse(await response.json())).toMatchObject({

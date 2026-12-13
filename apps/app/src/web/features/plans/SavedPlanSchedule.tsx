@@ -20,6 +20,12 @@ import { WorkoutWhy } from './WorkoutWhy';
 
 type Week = PlanDetail['plan']['weeks'][number];
 type EditLink = (workout: PlanWorkout) => ReactNode;
+type DayOptions = {
+  today: string;
+  editLink?: EditLink;
+  /** Thay dòng mô tả mặc định (km và thời gian) của bài. */
+  describe?: (workout: PlanWorkout) => string;
+};
 
 const weekColors = {
   past: { label: 'Tuần đã qua', color: 'fill-easy bg-easy' },
@@ -31,8 +37,20 @@ const weekColors = {
   taper: { label: 'Giảm dần trước race', color: 'fill-lime bg-lime' },
 };
 
-export function WeekChart({ plan, today }: Pick<PlanDetail, 'plan'> & { today?: string }) {
-  const maximum = Math.max(1, ...plan.weeks.map(({ distanceM }) => distanceM));
+export function WeekChart({
+  plan,
+  today,
+  averageM,
+  note,
+}: {
+  plan: { weeks: Week[]; race: { date: string } };
+  today?: string;
+  /** Mức hiện tại mỗi tuần, vẽ thành đường mảnh để so. */
+  averageM?: number;
+  note?: ReactNode;
+}) {
+  const maximum = Math.max(1, averageM ?? 0, ...plan.weeks.map(({ distanceM }) => distanceM));
+  const averageY = averageM === undefined ? undefined : 120 - (120 * averageM) / maximum;
   const bars = plan.weeks.map(
     (week, index) =>
       ({
@@ -73,12 +91,14 @@ export function WeekChart({ plan, today }: Pick<PlanDetail, 'plan'> & { today?: 
         <>
           <svg
             role="img"
-            aria-label={bars
-              .map(
+            aria-label={[
+              'Km mỗi tuần',
+              ...(averageM === undefined ? [] : [`Trung bình 4 tuần: ${formatWeekKm(averageM)}`]),
+              ...bars.map(
                 ({ label, meters, kind }) =>
                   `${label}: ${formatWeekKm(meters)}, ${weekColors[kind].label}`,
-              )
-              .join('; ')}
+              ),
+            ].join('; ')}
             viewBox="0 0 480 120"
             preserveAspectRatio="none"
             className="plan-week-bars"
@@ -98,6 +118,17 @@ export function WeekChart({ plan, today }: Pick<PlanDetail, 'plan'> & { today?: 
                 />
               );
             })}
+            {averageY !== undefined && (
+              <line
+                x1={0}
+                x2={480}
+                y1={averageY}
+                y2={averageY}
+                className="stroke-ink"
+                strokeDasharray="4 4"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </svg>
           <div className="plan-week-axis" aria-hidden="true">
             {bars.map(({ label, kind }, index) => (
@@ -121,7 +152,9 @@ export function WeekChart({ plan, today }: Pick<PlanDetail, 'plan'> & { today?: 
                 {weekColors[kind].label}
               </li>
             ))}
+            {averageM !== undefined && <li>Nét đứt: trung bình 4 tuần {formatWeekKm(averageM)}</li>}
           </ul>
+          {note && <p className="m-0 text-footnote text-ink-2">{note}</p>}
         </>
       ) : (
         <p className="m-0 text-sm text-ink-2">Chưa có tuần tập.</p>
@@ -150,7 +183,11 @@ function WorkoutDetail({ workout }: { workout: PlanWorkout }) {
       </div>
       <dl className="plan-workout-stats">
         <div>
-          <dt>Thời gian</dt>
+          <dt>
+            {workout.segments.some(({ target }) => target.method === 'pace')
+              ? 'Thời gian'
+              : 'Thời gian tối đa'}
+          </dt>
           <dd>{formatMinutesSeconds(workout.durationS)}</dd>
         </div>
         <div>
@@ -245,15 +282,7 @@ function DayDate({ date }: { date: string }) {
   );
 }
 
-function WorkoutRow({
-  workout,
-  today,
-  editLink,
-}: {
-  workout: PlanWorkout;
-  today: string;
-  editLink: EditLink;
-}) {
+function WorkoutRow({ workout, today, editLink, describe }: DayOptions & { workout: PlanWorkout }) {
   const title = workout.title ?? workoutLabel[workout.purpose];
   const current = workout.date === today;
   const subtype =
@@ -263,7 +292,7 @@ function WorkoutRow({
       <Sheet
         title={<span className="wrap-anywhere">{title}</span>}
         desktop="drawer"
-        footer={editLink(workout)}
+        footer={editLink?.(workout)}
         trigger={
           <button type="button" className={`plan-day-row ${current ? 'plan-day-current' : ''}`}>
             <DayDate date={workout.date} />
@@ -271,7 +300,8 @@ function WorkoutRow({
             <span className="min-w-0 grow">
               <span className="block wrap-anywhere">{title}</span>
               <span className="plan-day-description">
-                {formatPlanKm(workout.distanceM)} · {formatMinutesSeconds(workout.durationS)}{' '}
+                {describe?.(workout) ??
+                  `${formatPlanKm(workout.distanceM)} · ${formatMinutesSeconds(workout.durationS)}`}{' '}
                 {current && '· Hôm nay'} {workout.date < today && '· Chưa đối chiếu buổi chạy'}
               </span>
             </span>
@@ -285,7 +315,32 @@ function WorkoutRow({
   );
 }
 
-function WeekDays({ week, today, editLink }: { week: Week; today: string; editLink: EditLink }) {
+export function RaceRow({
+  date,
+  title,
+  description,
+}: {
+  date: string;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <li className="plan-day-row plan-day-current">
+      <DayDate date={date} />
+      <span aria-hidden="true" className="plan-day-marker bg-ink" />
+      <span className="min-w-0 grow">
+        <strong className="block font-semibold">{title}</strong>
+        {description && <span className="plan-day-description">{description}</span>}
+      </span>
+    </li>
+  );
+}
+
+export function WeekDays({
+  week,
+  race,
+  ...options
+}: DayOptions & { week: Week; race?: { date: string; title: string; description?: string } }) {
   const days = Array.from(
     {
       length: Math.min(
@@ -299,9 +354,9 @@ function WeekDays({ week, today, editLink }: { week: Week; today: string; editLi
   return (
     <ul role="list" className="plan-week-days">
       {days.map((date) => {
+        if (race?.date === date) return <RaceRow key={date} {...race} />;
         const workout = week.workouts.find((run) => run.date === date);
-        if (workout)
-          return <WorkoutRow key={date} workout={workout} today={today} editLink={editLink} />;
+        if (workout) return <WorkoutRow key={date} workout={workout} {...options} />;
         const gym = week.gym.filter((item) => item.date === date);
         return (
           <li key={date} className="plan-day-row plan-day-rest">

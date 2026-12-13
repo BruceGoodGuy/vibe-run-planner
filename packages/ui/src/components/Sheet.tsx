@@ -57,7 +57,9 @@ export function Sheet({
               }
             />
           </header>
-          <div className="rp-sheet-body">{children}</div>
+          <div className="rp-sheet-body" tabIndex={0}>
+            {children}
+          </div>
           {footer && <footer className="rp-sheet-footer">{footer}</footer>}
         </Dialog.Popup>
       </Dialog.Portal>
