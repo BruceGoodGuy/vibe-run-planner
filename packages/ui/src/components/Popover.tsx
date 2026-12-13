@@ -10,6 +10,7 @@ export type PopoverProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  insideSheet?: boolean;
 };
 
 export function Popover({
@@ -20,6 +21,7 @@ export function Popover({
   open,
   onOpenChange,
   className,
+  insideSheet,
 }: PopoverProps) {
   return (
     <BasePopover.Root open={open} onOpenChange={onOpenChange}>
@@ -29,7 +31,7 @@ export function Popover({
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          className="z-[60]"
+          className={insideSheet ? 'z-[62]' : 'z-[60]'}
         >
           <BasePopover.Popup className={cn('rp-popover', className)}>
             <BasePopover.Title className={showTitle ? 'mb-2 text-[17px] font-semibold' : 'sr-only'}>

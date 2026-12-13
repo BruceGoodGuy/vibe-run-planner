@@ -131,28 +131,44 @@ test('bánh xe căn giữa năm hàng và cập nhật khi chọn nhanh hoặc n
   await minute.press('ArrowDown');
   await expectWheelColumn(minute, ['55', '00', '05', '10', '15']);
   await expect(time.overlay.getByRole('button', { name: 'Chọn 06:05' })).toBeVisible();
-  await escapeOverlay(page, time.overlay, time.trigger);
-
-  const duration = await openOverlay(page, durationTrigger);
-  const minutes = duration.overlay.getByRole('spinbutton', { name: 'Phút' });
-  await expectWheelColumn(minutes, ['43', '44', '45', '46', '47']);
-  await expect(duration.overlay.getByRole('button', { name: 'Chọn 45 phút' })).toBeVisible();
-  await duration.overlay.getByRole('radio', { name: '60 phút' }).click();
-  await expectWheelColumn(minutes, ['58', '59', '60', '61', '62']);
-  await expect(duration.overlay.getByRole('button', { name: 'Chọn 60 phút' })).toBeVisible();
-  const bounds = (await minutes.boundingBox())!;
+  const bounds = (await minute.boundingBox())!;
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await expect(duration.overlay.getByRole('button', { name: 'Chọn 60 phút' })).toBeDisabled();
+  await expect(time.overlay.getByRole('button', { name: 'Chọn 06:05' })).toBeDisabled();
   await page.mouse.move(x, y - 44, { steps: 4 });
   await page.mouse.up();
-  await expectWheelColumn(minutes, ['59', '60', '61', '62', '63']);
-  await expect(duration.overlay.getByRole('button', { name: 'Chọn 61 phút' })).toBeVisible();
-  await minutes.evaluate((element) => element.scrollBy(0, 88));
-  await expectWheelColumn(minutes, ['61', '62', '63', '64', '65']);
-  await expect(duration.overlay.getByRole('button', { name: 'Chọn 63 phút' })).toBeEnabled();
+  await expectWheelColumn(minute, ['00', '05', '10', '15', '20']);
+  await expect(time.overlay.getByRole('button', { name: 'Chọn 06:10' })).toBeVisible();
+  await minute.evaluate((element) => element.scrollBy(0, 88));
+  await expectWheelColumn(minute, ['10', '15', '20', '25', '30']);
+  await expect(time.overlay.getByRole('button', { name: 'Chọn 06:20' })).toBeEnabled();
+  await escapeOverlay(page, time.overlay, time.trigger);
+});
+
+test('thời lượng đổi 5 phút, chọn nhanh, nhập trực tiếp và chỉ lưu khi xác nhận', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await openGallery(page);
+  const duration = await openOverlay(page, durationTrigger);
+  const minutes = duration.overlay.getByRole('spinbutton', { name: 'Thời lượng (phút)' });
+  await expect(minutes).toHaveValue('45');
+  await expect(duration.overlay.getByRole('button', { name: 'Chọn 45 phút' })).toBeVisible();
+  await duration.overlay.getByRole('radio', { name: '60', exact: true }).click();
+  await expect(minutes).toHaveValue('60');
+  await duration.overlay.getByRole('button', { name: 'Tăng 5 phút' }).click();
+  await expect(minutes).toHaveValue('65');
+  await duration.overlay.getByRole('button', { name: 'Giảm 5 phút' }).click();
+  await expect(minutes).toHaveValue('60');
+  await minutes.fill('241');
+  await expect(duration.overlay.getByRole('button', { name: 'Chọn 241 phút' })).toBeDisabled();
+  await minutes.fill('63');
+  await expectNoSeriousA11yViolations(page);
+  await expectTouchTargets(duration.overlay);
+  await duration.overlay.getByRole('button', { name: 'Chọn 63 phút' }).click();
+  await expect(duration.trigger).toContainText('63 phút');
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -252,6 +268,7 @@ test('đổi Sáng/Tối và không tràn ngang khi mở lớp phủ ở 375 px'
     [confirmTrigger, 'alertdialog'],
     [dateTrigger, 'dialog'],
     [timeTrigger, 'dialog'],
+    [durationTrigger, 'dialog'],
   ] as const) {
     const { trigger, overlay } = await openOverlay(page, name, role);
     if (name === dateTrigger) await expect(overlay.getByRole('grid')).toBeVisible();
@@ -347,6 +364,11 @@ test('sheet, popover, toast, lịch và bánh xe hoạt động với style-src 
   await time.overlay.getByRole('button', { name: 'Nhập bằng bàn phím' }).click();
   await expect(time.overlay.locator('input[type="time"]')).toHaveValue('05:07');
   await escapeOverlay(page, time.overlay, time.trigger);
+  const duration = await openOverlay(page, durationTrigger);
+  await expect(duration.overlay.getByRole('spinbutton', { name: 'Thời lượng (phút)' })).toHaveValue(
+    '45',
+  );
+  await escapeOverlay(page, duration.overlay, duration.trigger);
 
   await page.getByRole('button', { name: toastTrigger }).click();
   await expect(page.getByText('Đã lưu thay đổi', { exact: true }).first()).toBeVisible();

@@ -3,7 +3,19 @@ import {
   type ProfilePatch,
   type ProfilePlanData,
 } from '@run-planner/contracts';
-import { Button, Field, SelectField } from '@run-planner/ui';
+import {
+  Button,
+  ChipGroup,
+  DateField,
+  DurationField,
+  Field,
+  IconCalendar,
+  ListGroup,
+  Segmented,
+  SelectField,
+  TimeField,
+  formatNumberVi,
+} from '@run-planner/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 export type ProfileFormKind =
@@ -20,17 +32,25 @@ const vietnamCalendar = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-function raceDateHasPassed(date: string) {
-  if (!date) return false;
-  const parts = vietnamCalendar.formatToParts(new Date());
-  const today = ['year', 'month', 'day']
+function vietnamDate(date: Date) {
+  const parts = vietnamCalendar.formatToParts(date);
+  return ['year', 'month', 'day']
     .map((type) => parts.find((part) => part.type === type)?.value)
     .join('-');
-  return date <= today;
 }
 
 const weekdays = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 const dayNumbers = weekdays.map((_, index) => index + 1);
+const dayChipLayout = '[&_label>span]:px-0 [&>div]:gap-1 min-[391px]:[&>div]:gap-1.5';
+const dayOptions = weekdays.map((day, index) => ({
+  label: (
+    <>
+      <span className="sr-only">{day}</span>
+      <span aria-hidden="true">{index === 6 ? 'CN' : `T${index + 2}`}</span>
+    </>
+  ),
+  value: String(index + 1),
+}));
 const maxMinutes =
   ProfilePatchSchema.shape.availability.unwrap().shape.days.in.element.shape.maxMinutes.maxValue ??
   undefined;
@@ -50,17 +70,25 @@ function RaceFields({
   race,
   dateError,
   distances,
+  onEdit,
+  insideSheet,
 }: {
   race?: Partial<NonNullable<ProfilePatch['race']>>;
   dateError: boolean;
   distances?: readonly { distanceM: number; label: string }[];
+  onEdit: () => void;
+  insideSheet?: boolean;
 }) {
+  const [date, setDate] = useState(race?.date ?? '');
+  const [time, setTime] = useState(race?.startTime ?? '');
+  const now = new Date();
+  const tomorrow = vietnamDate(new Date(now.getTime() + 86_400_000));
   return (
     <>
       {distances ? (
         <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-2 text-sm font-bold">Cự ly race</legend>
-          <div className="grid grid-cols-4 gap-2">
+          <legend className="sr-only">Cự ly race</legend>
+          <div className="grid grid-cols-2 gap-2.5">
             {distances.map(({ distanceM, label }) => (
               <label key={distanceM} className="relative cursor-pointer">
                 <input
@@ -69,10 +97,20 @@ function RaceFields({
                   value={distanceM / 1000}
                   required
                   defaultChecked={race?.distanceM === distanceM}
-                  className="peer sr-only"
+                  className="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0"
                 />
-                <span className="grid min-h-11 place-items-center rounded-xl border border-input-border bg-card px-1 text-sm font-bold peer-checked:border-cobalt peer-checked:bg-cobalt peer-checked:text-on-tint peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt">
-                  {label}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute end-4 top-3 hidden font-bold text-on-tint peer-checked:block"
+                >
+                  ✓
+                </span>
+                <span className="pointer-events-none grid min-h-[104px] content-center gap-1 rounded-[18px] border border-hairline bg-card p-4 text-headline font-semibold peer-checked:border-cobalt peer-checked:bg-cobalt peer-checked:text-on-tint peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt">
+                  <IconCalendar size={20} />
+                  <span>{label}</span>
+                  <span aria-hidden="true" className="text-footnote font-normal">
+                    {formatNumberVi(distanceM / 1000, 1)} km
+                  </span>
                 </span>
               </label>
             ))}
@@ -90,22 +128,41 @@ function RaceFields({
           defaultValue={race?.distanceM && race.distanceM / 1000}
         />
       )}
-      <Field
-        label="Ngày race"
-        name="date"
-        type="date"
-        required
-        defaultValue={race?.date}
-        error={dateError && <span role="alert">{raceDateError}</span>}
-      />
-      <Field
-        label="Giờ xuất phát"
-        name="startTime"
-        type="time"
-        step="60"
-        required
-        defaultValue={race?.startTime}
-      />
+      {distances && <h3 className="mb-0 mt-2 text-title-3 font-semibold">Ngày race</h3>}
+      <div className="divide-y divide-hairline rounded-2xl bg-card">
+        <DateField
+          label="Ngày race"
+          appearance="row"
+          value={date}
+          today={vietnamDate(now)}
+          min={tomorrow}
+          insideSheet={insideSheet}
+          note={
+            <p className="m-0 rounded-xl bg-subtle p-3 text-footnote text-ink-2">
+              Chọn một ngày sau hôm nay. Dùng phím mũi tên để chuyển ngày và Enter để chọn.
+            </p>
+          }
+          onChange={(value) => {
+            setDate(value);
+            onEdit();
+          }}
+        />
+        <TimeField
+          appearance="row"
+          value={time}
+          onChange={(value) => {
+            setTime(value);
+            onEdit();
+          }}
+        />
+      </div>
+      <input type="hidden" name="date" value={date} />
+      <input type="hidden" name="startTime" value={time} />
+      {dateError && (
+        <p role="alert" className="m-0 text-footnote text-err">
+          {raceDateError}
+        </p>
+      )}
       <Field
         label="Tổng leo dốc (m)"
         name="elevation"
@@ -119,68 +176,121 @@ function RaceFields({
   );
 }
 
-function AvailabilityFields({ saved }: { saved?: SavedForms['availability'] }) {
+function AvailabilityFields({
+  saved,
+  onEdit,
+}: {
+  saved?: SavedForms['availability'];
+  onEdit: () => void;
+}) {
+  const [minutes, setMinutes] = useState<Partial<Record<number, number>>>(() =>
+    Object.fromEntries(saved?.days.map(({ weekday, maxMinutes }) => [weekday, maxMinutes]) ?? []),
+  );
+  const [selected, setSelected] = useState(saved?.days.map(({ weekday }) => String(weekday)) ?? []);
+  const [longRun, setLongRun] = useState(String(saved?.longRunWeekday ?? ''));
   return (
     <>
-      <p className="m-0 text-sm text-ink-2">Để trống những ngày bạn không thể chạy.</p>
-      <div className="grid grid-cols-2 gap-3">
-        {weekdays.map((day, index) => (
-          <Field
-            key={day}
-            label={`${day} (phút)`}
-            name={`day-${index + 1}`}
-            type="number"
-            min="1"
-            max={maxMinutes}
-            inputMode="numeric"
-            defaultValue={saved?.days.find(({ weekday }) => weekday === index + 1)?.maxMinutes}
-          />
-        ))}
-      </div>
+      <ChipGroup
+        label="Ngày chạy"
+        hideLabel
+        multiple
+        options={dayOptions}
+        value={selected}
+        className={dayChipLayout}
+        onChange={(days) => {
+          setSelected(days);
+          if (!days.includes(longRun)) setLongRun('');
+          onEdit();
+        }}
+      />
+      {selected.length > 0 && (
+        <>
+          <h3 className="m-0 text-headline">Thời gian tối đa mỗi buổi</h3>
+          <ListGroup>
+            {dayNumbers
+              .filter((day) => selected.includes(String(day)))
+              .map((day) => (
+                <li key={day} className="border-b border-hairline last:border-0">
+                  <DurationField
+                    label={weekdays[day - 1]}
+                    appearance="row"
+                    min={1}
+                    max={maxMinutes}
+                    value={minutes[day] ?? ''}
+                    onChange={(value) => {
+                      setMinutes((previous) => ({ ...previous, [day]: value }));
+                      onEdit();
+                    }}
+                  />
+                  <input type="hidden" name={`day-${day}`} value={minutes[day] ?? ''} />
+                </li>
+              ))}
+          </ListGroup>
+        </>
+      )}
       <SelectField
         label="Ngày chạy dài"
         name="longRunWeekday"
-        defaultValue={saved?.longRunWeekday ?? ''}
+        value={longRun}
+        onChange={(event) => setLongRun(event.currentTarget.value)}
         required
       >
         <option value="" disabled>
           Chọn ngày
         </option>
-        {weekdays.map((day, index) => (
-          <option value={index + 1} key={day}>
-            {day}
-          </option>
-        ))}
+        {weekdays.map(
+          (day, index) =>
+            selected.includes(String(index + 1)) && (
+              <option value={index + 1} key={day}>
+                {day}
+              </option>
+            ),
+        )}
       </SelectField>
     </>
   );
 }
 
-function GymFields({ saved }: { saved?: SavedForms['gym'] }) {
+function GymFields({ saved, onEdit }: { saved?: SavedForms['gym']; onEdit: () => void }) {
+  const [legs, setLegs] = useState(saved?.legWeekdays.map(String) ?? []);
+  const [upper, setUpper] = useState(saved?.upperWeekdays.map(String) ?? []);
+  const [gym, setGym] = useState(legs.length > 0 || upper.length > 0);
   return (
     <>
-      {[
-        { name: 'legs', title: 'Tập chân', selected: saved?.legWeekdays },
-        { name: 'upper', title: 'Tập thân trên', selected: saved?.upperWeekdays },
-      ].map(({ name, title, selected }) => (
-        <fieldset className="m-0 min-w-0 rounded-xl border border-hairline p-3" key={name}>
-          <legend className="px-1 text-sm font-semibold">{title}</legend>
-          <div className="grid grid-cols-2 gap-x-2">
-            {weekdays.map((day, index) => (
-              <label key={day} className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name={name}
-                  value={index + 1}
-                  defaultChecked={selected?.some((weekday) => weekday === index + 1)}
-                  className="size-5 accent-cobalt"
-                />
-                {day}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+      <Segmented
+        label="Bạn có tập gym không?"
+        hideLabel
+        name="gym-choice"
+        className="[&>div]:rounded-xl [&>div]:bg-track [&_label>span]:rounded-lg [&_label>input:checked+span]:bg-card! [&_label>input:checked+span]:text-ink!"
+        value={gym ? 'yes' : 'no'}
+        options={[
+          { value: 'no', label: 'Không tập' },
+          { value: 'yes', label: 'Có tập' },
+        ]}
+        onChange={(value) => {
+          setGym(value === 'yes');
+          onEdit();
+        }}
+      />
+      {gym &&
+        [
+          { name: 'legs', title: 'Tập chân', selected: legs, update: setLegs },
+          { name: 'upper', title: 'Tập thân trên', selected: upper, update: setUpper },
+        ].map(({ name, title, selected, update }) => (
+          <ChipGroup
+            key={name}
+            name={name}
+            label={title}
+            className={`${dayChipLayout} [&_label>input:checked+span]:bg-gym!`}
+            multiple
+            options={dayOptions}
+            value={selected}
+            onChange={(days) => {
+              update(days);
+              onEdit();
+            }}
+          />
+        ))}
     </>
   );
 }
@@ -283,7 +393,9 @@ function fields(
   initialValues: SavedForms | undefined,
   proposedRace: Partial<ProposedRace> | undefined,
   dateError: boolean,
+  onEdit: () => void,
   distances?: readonly { distanceM: number; label: string }[],
+  insideSheet?: boolean,
 ): ReactNode {
   switch (kind) {
     case 'race':
@@ -296,12 +408,14 @@ function fields(
           }
           dateError={dateError}
           distances={distances}
+          onEdit={onEdit}
+          insideSheet={insideSheet}
         />
       );
     case 'availability':
-      return <AvailabilityFields saved={initialValues?.availability} />;
+      return <AvailabilityFields saved={initialValues?.availability} onEdit={onEdit} />;
     case 'gym':
-      return <GymFields saved={initialValues?.gym} />;
+      return <GymFields saved={initialValues?.gym} onEdit={onEdit} />;
     case 'pain':
     case 'injury':
       return <HealthEntries kind={kind} />;
@@ -341,7 +455,7 @@ function readForm(kind: ProfileFormKind, data: FormData): unknown {
         availability: {
           days: dayNumbers.flatMap((weekday) => {
             const value = data.get(`day-${weekday}`);
-            return value ? [{ weekday, maxMinutes: Number(value) }] : [];
+            return value === null ? [] : [{ weekday, maxMinutes: Number(value) }];
           }),
           longRunWeekday: Number(data.get('longRunWeekday')),
         },
@@ -393,6 +507,9 @@ export function ProfileForm({
   save,
   distances,
   onDirty,
+  formId,
+  insideSheet,
+  children,
 }: {
   kind: ProfileFormKind;
   initialValues?: SavedForms;
@@ -401,6 +518,9 @@ export function ProfileForm({
   save: SaveProfile;
   distances?: readonly { distanceM: number; label: string }[];
   onDirty?: () => void;
+  formId?: string;
+  insideSheet?: boolean;
+  children?: ReactNode;
 }) {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -410,7 +530,17 @@ export function ProfileForm({
     event.preventDefault();
     if (busy) return;
     setSaved(false);
-    const patch = readForm(kind, new FormData(event.currentTarget));
+    const values = new FormData(event.currentTarget);
+    if (
+      kind === 'gym' &&
+      values.get('gym-choice') === 'yes' &&
+      !values.has('legs') &&
+      !values.has('upper')
+    ) {
+      setError('Hãy chọn ít nhất một ngày tập gym.');
+      return;
+    }
+    const patch = readForm(kind, values);
     if (!patch) {
       setError(
         kind === 'pain' ? 'Mỗi vị trí đau cần một tên riêng.' : 'Hãy trả lời đủ bảy câu hỏi.',
@@ -426,7 +556,7 @@ export function ProfileForm({
       );
       return;
     }
-    if (parsed.data.race && raceDateHasPassed(parsed.data.race.date)) {
+    if (parsed.data.race && parsed.data.race.date <= vietnamDate(new Date())) {
       setError(raceDateError);
       return;
     }
@@ -436,28 +566,36 @@ export function ProfileForm({
     else setSaved(true);
   }
 
+  function edit() {
+    onDirty?.();
+    setSaved(false);
+    setError('');
+  }
+
   return (
     <form
+      method="post"
+      id={formId}
       className="flex min-w-0 flex-col gap-3"
       onSubmit={(event) => void submit(event)}
       onChange={(event) => {
-        onDirty?.();
-        setSaved(false);
-        const date = kind === 'race' && event.currentTarget.elements.namedItem('date');
-        setError(
-          date instanceof HTMLInputElement && raceDateHasPassed(date.value) ? raceDateError : '',
-        );
+        if (event.currentTarget.contains(event.target)) edit();
       }}
     >
       <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-        {fields(kind, initialValues, proposedRace, dateError, distances)}
+        {fields(kind, initialValues, proposedRace, dateError, edit, distances, insideSheet)}
+        {children}
       </fieldset>
-      <Button type="submit" variant="secondary" disabled={busy}>
-        {kind === 'effort' ? 'Xác nhận buổi hết sức' : 'Lưu xác nhận'}
-      </Button>
+      {!formId && (
+        <Button type="submit" variant="secondary" disabled={busy}>
+          {kind === 'effort' ? 'Xác nhận buổi hết sức' : 'Lưu xác nhận'}
+        </Button>
+      )}
       <div aria-live="polite" className="-mt-3">
         {error && !dateError && <p className="mt-2 mb-0 text-sm font-semibold text-err">{error}</p>}
-        {saved && <p className="mt-2 mb-0 text-sm font-semibold text-good">Đã lưu.</p>}
+        {saved && kind !== 'pain' && (
+          <p className="mt-2 mb-0 text-sm font-semibold text-good">Đã lưu.</p>
+        )}
       </div>
     </form>
   );

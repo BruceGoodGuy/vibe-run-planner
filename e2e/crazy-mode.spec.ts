@@ -54,7 +54,13 @@ test.describe('Crazy mode', () => {
   });
 
   test('xếp test lại và xem cả bốn màn khi còn chờ kết quả test', async ({ page }) => {
-    await openSetup(page);
+    await page.goto('/plans');
+    await page.getByRole('button', { name: 'Tạo plan mới', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Tạo plan mới' })
+      .getByRole('button', { name: /^Crazy mode/ })
+      .click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Crazy mode' })).toBeFocused();
     await expect(page.getByRole('radio', { name: 'HM', exact: true })).toBeChecked();
     const previewResponse = nextPreview(page);
     await page.getByLabel('Ngày race').fill(RACE_DATE);

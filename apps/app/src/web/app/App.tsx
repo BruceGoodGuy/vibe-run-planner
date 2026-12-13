@@ -160,9 +160,11 @@ export function App() {
   const [checkFromData, setCheckFromData] = useState(false);
   const [savedRace, setSavedRace] =
     useState<Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>>();
-  const [wizard, setWizard] = useState<{ name?: string; distance?: number; fromData?: boolean }>(
-    {},
-  );
+  const [wizard, setWizard] = useState<{
+    name?: string;
+    distance?: number;
+    resumeReview?: boolean;
+  }>({});
   const [dataFromWizard, setDataFromWizard] = useState(false);
   const [dataFromSettings, setDataFromSettings] = useState(false);
   const [crazyDraft, setCrazyDraft] = useState<Extract<PlanDetail, { kind: 'crazy' }>>();
@@ -362,6 +364,7 @@ export function App() {
         proposedRace={crazyRace}
         onSaveRace={(race) => {
           setSavedRace(race);
+          if (dataFromWizard) setWizard((value) => ({ ...value, distance: race.distanceM }));
           if (crazyRace) {
             setCrazyRace(
               raceDistances.some(({ value }) => Number(value) === race.distanceM)
@@ -376,7 +379,7 @@ export function App() {
           } else if (dataFromWizard) {
             navigate('/plans/new', false, () => {
               setDataFromWizard(false);
-              setWizard((value) => ({ ...value, distance: race?.distanceM, fromData: true }));
+              setWizard((value) => ({ ...value, distance: race?.distanceM ?? value.distance }));
             });
           } else if (edited) {
             navigate(edited.path);
@@ -491,13 +494,13 @@ export function App() {
           attemptId={attemptId}
           initialName={wizard.name}
           initialDistance={wizard.distance}
-          fromData={!!wizard.fromData}
+          resumeReview={!!wizard.resumeReview}
           navigate={navigate}
           onLink={onNavigationClick}
           onCrazy={(race) => startCrazy(race, undefined, true)}
-          onProfile={(name) => {
+          onProfile={(name, distance) => {
             navigate(PLAN_DATA_PATH, false, () => {
-              setWizard((value) => ({ ...value, name }));
+              setWizard({ name, distance, resumeReview: true });
               setCrazyRace(undefined);
               setDataFromWizard(true);
             });
@@ -568,6 +571,6 @@ export function App() {
       </main>
     ),
     inSettings ? SECURITY_PATH : inPlans ? '/plans' : '/',
-    inPlans && path !== '/plans' && path !== '/plans/new',
+    inPlans && path !== '/plans',
   );
 }
