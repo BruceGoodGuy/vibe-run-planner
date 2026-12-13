@@ -29,10 +29,11 @@ Dùng subagent `planner` hoặc plan mode. Trình bày cho Penn:
 
 ## Bước 4 · Test
 - `pnpm check`: typecheck, lint, unit, dependency rules.
-- `pnpm test:e2e`: chạy cả hai profile `iphone-14-pro-max` và `desktop`, kèm kiểm accessibility bằng axe.
+- E2E ở máy: `pnpm test:e2e e2e/<file>.spec.ts ...` cho các file liên quan tới phần vừa sửa, cả hai profile `iphone-14-pro-max` và `desktop`, kèm axe. Sửa component chung, khung app, đăng nhập hay CSS chung thì kể cả các màn dùng chúng.
+- Toàn bộ e2e chạy trên CI (3 máy). Ở máy chỉ chạy toàn bộ khi cần tìm lỗi mà CI báo.
 - Task có giao diện thì giao subagent `ui-reviewer` mở app qua Playwright MCP, chụp màn hình 430 × 932 và so với `docs/DESIGN.md`.
 
-**CỔNG:** mọi lệnh phải xanh. Không được tắt, bỏ qua hay xoá test để cho qua.
+**CỔNG:** mọi lệnh phải xanh trước khi mở PR, và CI phải xanh toàn bộ trước khi merge. Không được tắt, bỏ qua hay xoá test để cho qua.
 
 ## Bước 5 · Bảo mật
 - `./scripts/security-scan.sh`: gitleaks, osv-scanner, semgrep.

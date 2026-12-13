@@ -58,7 +58,7 @@ pnpm dev                 # chạy local (Vite + Worker)
 pnpm check:quick         # typecheck + lint + unit test của package đã đổi
 pnpm check               # toàn bộ: harness, typecheck, lint, unit, dependency rules
 pnpm test:e2e            # Playwright: iphone-14-pro-max + desktop
-pnpm test:e2e --project=iphone-14-pro-max
+pnpm test:e2e e2e/<file>.spec.ts   # ở máy: chỉ file liên quan phần vừa sửa, cả hai profile
 pnpm harness:sync        # sinh lại .agents/ và .codex/agents/ sau khi sửa .claude/
 ./scripts/security-scan.sh
 ```
@@ -66,7 +66,7 @@ pnpm harness:sync        # sinh lại .agents/ và .codex/agents/ sau khi sửa 
 ## Định nghĩa "xong" của một task
 
 - Mọi tiêu chí nghiệm thu trong file task đều đạt.
-- `pnpm check` và `pnpm test:e2e` đều xanh.
+- `pnpm check` xanh ở máy. E2E liên quan tới phần vừa sửa xanh ở máy, **toàn bộ e2e xanh trên CI** trước khi merge.
 - Có test mới cho hành vi mới. Code trong `domain` phải có unit test.
 - Đã qua subagent `security-reviewer`. Nếu task đụng engine, phân tích hoặc AI thì qua thêm `science-checker`.
 - Đã cập nhật `docs/tasks/TASKS.md`, commit trên nhánh `task/<ID>-<slug>` và mở PR nháp.

@@ -52,6 +52,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T55 | [Màn Plan: danh sách, chi tiết, kiểm tra, nhập, sửa bài](T55-man-plan-moi.md) | M8 · Giao diện mới | T53 | ui | todo |
 | T56 | [Tạo plan 4 bước và dữ liệu lập plan](T56-tao-plan-moi.md) | M8 · Giao diện mới | T53 | ui | todo |
 | T57 | [Crazy mode theo giao diện mới](T57-crazy-mode-moi.md) | M8 · Giao diện mới | T53 | ui | todo |
+| T58 | [Rút ngắn vòng kiểm](T58-rut-ngan-vong-kiem.md) | M0 · Nền tảng | T05 | security | doing |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
