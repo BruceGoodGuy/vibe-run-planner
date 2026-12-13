@@ -23,15 +23,19 @@
 }
 
 .plan-layout.crazy-flow {
-  max-width: 640px;
   min-height: 100dvh;
+  padding-bottom: 0;
+}
+
+.crazy-columns,
+.crazy-column {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 20px;
 }
 
 @media (max-width: 899px) {
-  .plan-layout.crazy-flow {
-    padding-inline: 20px;
-  }
-
   .plan-layout[data-back] {
     padding-top: 0;
   }
@@ -49,10 +53,6 @@
     border-bottom: 1px solid var(--color-hairline);
     background: var(--color-sticky);
     backdrop-filter: blur(16px);
-  }
-
-  .plan-layout.crazy-flow > .plan-header {
-    margin-inline: -20px;
   }
 
   .plan-layout[data-back] .plan-title {
@@ -95,6 +95,11 @@
 }
 
 @media (min-width: 900px) {
+  .crazy-columns {
+    grid-template-columns: minmax(0, 720fr) minmax(272px, 368fr);
+    align-items: start;
+  }
+
   .plan-layout {
     gap: 24px;
     padding: 32px 40px;

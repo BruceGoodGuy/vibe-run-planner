@@ -1,12 +1,6 @@
 import type { GoalCondition, GoalStep, GoalTier } from '@run-planner/contracts';
-import {
-  Button,
-  Card,
-  HeroCard,
-  SourceTag,
-  StickyActionBar,
-  formatNumberVi,
-} from '@run-planner/ui';
+import { Button, Card, SourceTag, formatNumberVi } from '@run-planner/ui';
+import { CrazyActions } from './CrazyParts';
 import { compactKm, raceDistances, type CrazyPlan } from './crazy-format';
 import { formatPlanPace, formatPlanTime } from './format';
 
@@ -119,45 +113,59 @@ export function CrazyGoal({
   return (
     <>
       {goal && level ? (
-        <>
-          <HeroCard
-            label={tier === 'target' ? 'Mục tiêu đề xuất' : tierLabel[tier]}
-            source={<SourceTag source="app" onCobalt />}
-            value={formatPlanTime(level.timeS)}
-            unit={formatPlanPace(level.paceSPerKm)}
-          />
-          <ul
-            aria-label="Ba mức mục tiêu"
-            className="m-0 list-none divide-y divide-hairline overflow-hidden rounded-[20px] border border-hairline bg-card p-0"
-          >
-            {goal.levels.map((item) => (
-              <li key={item.tier}>
-                <button
-                  type="button"
-                  aria-pressed={tier === item.tier}
-                  onClick={() => onTier(item.tier)}
-                  className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:outline-offset-[-3px] aria-pressed:bg-lime"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold uppercase">
-                      {tierLabel[item.tier]} · {formatPlanTime(item.timeS)}
+        <div className="crazy-columns">
+          <div className="crazy-column">
+            <section
+              aria-label="Mục tiêu đang chọn"
+              className="grid justify-items-center gap-1 rounded-[20px] bg-card p-5 text-center"
+            >
+              <SourceTag source="app" />
+              <p className="m-0 text-[48px] leading-[56px] font-bold">
+                {formatPlanTime(level.timeS)}
+              </p>
+              <p className="m-0 text-subhead text-ink-2">
+                {formatPlanPace(level.paceSPerKm)} ·{' '}
+                {tier === 'target'
+                  ? 'mục tiêu đề xuất'
+                  : tierLabel[tier].toLocaleLowerCase('vi-VN')}
+              </p>
+            </section>
+            <fieldset className="m-0 min-w-0 border-0 p-0">
+              <legend className="mb-3 px-1 text-title-3 font-semibold">Chọn mức</legend>
+              <div className="divide-y divide-hairline overflow-hidden rounded-2xl bg-card">
+                {goal.levels.map((item) => (
+                  <label
+                    key={item.tier}
+                    className="relative flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-[-3px] has-focus-visible:outline-cobalt"
+                  >
+                    <input
+                      type="radio"
+                      name="goal-tier"
+                      value={item.tier}
+                      checked={tier === item.tier}
+                      onChange={() => onTier(item.tier)}
+                      className="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none grid size-6 shrink-0 place-items-center rounded-full border-2 border-input-border text-footnote font-bold text-on-tint peer-checked:border-cobalt peer-checked:bg-cobalt"
+                    >
+                      {tier === item.tier && '✓'}
                     </span>
-                    <span className="block text-[13px]">
-                      {[
-                        formatPlanPace(item.paceSPerKm),
-                        ...item.conditions.map(conditionText),
-                      ].join(' · ')}
+                    <span className="pointer-events-none min-w-0 flex-1">
+                      <span className="block text-headline font-semibold">
+                        {tierLabel[item.tier]} · {formatPlanTime(item.timeS)} ·{' '}
+                        {formatPlanPace(item.paceSPerKm)}
+                      </span>
+                      <span className="block text-footnote text-ink-2">
+                        {item.conditions.map(conditionText).join(' · ')}
+                      </span>
                     </span>
-                  </span>
-                  {tier === item.tier && (
-                    <span aria-hidden="true" className="text-xs font-bold uppercase">
-                      Đang chọn
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
           <Card title="Cách tính" aside={<SourceTag source="formula" />}>
             <dl className="m-0 divide-y divide-hairline text-sm">
               {goal.steps.map((step) => (
@@ -185,15 +193,13 @@ export function CrazyGoal({
               </p>
             )}
           </Card>
-        </>
+        </div>
       ) : (
         <GoalUnavailable plan={plan} />
       )}
-      <StickyActionBar className="z-[1] -mx-5 mt-auto">
-        <Button className="min-h-[52px]" fullWidth onClick={onContinue}>
-          {goal ? 'Duyệt mục tiêu, xem plan' : 'Xem plan'}
-        </Button>
-      </StickyActionBar>
+      <CrazyActions>
+        <Button onClick={onContinue}>{goal ? 'Duyệt mục tiêu, xem plan' : 'Xem plan'}</Button>
+      </CrazyActions>
     </>
   );
 }

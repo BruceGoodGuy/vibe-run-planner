@@ -172,6 +172,7 @@ export function CrazyFlow({
   }
 
   function changeDate(value: string) {
+    if (value === date) return;
     setDate(value);
     setChoice(undefined);
     setTier('target');
@@ -188,7 +189,7 @@ export function CrazyFlow({
       title: 'Crazy mode',
       subtitle: 'Khi race tới gần',
       backHref: '/plans',
-      backLabel: 'Tất cả plan',
+      backLabel: 'Plan',
     },
     [paths.test]: {
       title: test
@@ -207,12 +208,8 @@ export function CrazyFlow({
       backLabel: test ? `Test ${compactKm(test.distanceM)}K` : 'Mốc thành tích',
     },
     [paths.plan]: {
-      title: `Plan ${formatNumberVi(plan?.daysToRace ?? 0)} ngày`,
-      subtitle: level
-        ? `${raceInfo} · mục tiêu ${formatPlanTime(level.timeS)} · chờ duyệt`
-        : test
-          ? `${raceInfo} · chờ kết quả test`
-          : raceInfo,
+      title: `Plan ${distanceLabel} ${formatNumberVi(plan?.daysToRace ?? 0)} ngày`,
+      subtitle: raceInfo,
       backHref: paths.goal,
       backLabel: 'Mục tiêu',
     },
@@ -226,36 +223,33 @@ export function CrazyFlow({
       onLink={onBackClick}
       layoutRef={layout}
       className="crazy-flow"
-      titleBelowBar
+      titleBelowBar={page === paths.plan}
     >
       {children}
+      {(page === paths.test || page === paths.goal) && (
+        <p className="m-0 text-subhead text-ink-2 min-[900px]:hidden">{details.subtitle}</p>
+      )}
       {page === paths.setup && (
-        <>
-          <p className="m-0 text-sm leading-relaxed">
-            Nhập cự ly và ngày race. App dùng lịch rảnh và thể lực hiện tại để xếp test khi phù hợp,
-            tính mục tiêu và lập lịch tới ngày đua.
-          </p>
-          <CrazySetup
-            distance={distance}
-            date={date}
-            preview={preview}
-            profile={preview ?? (pending ? previous : null)}
-            pending={pending}
-            choice={choice}
-            longRun={longRun}
-            tooLong={current && 'error' in current ? (current.tooLong ?? null) : null}
-            error={current && 'error' in current ? current.error : null}
-            onDistance={changeDistance}
-            onDate={changeDate}
-            onChoice={setChoice}
-            onLongRun={setLongRun}
-            onContinue={() => navigate(paths.test)}
-            onRetry={() => setRetry((value) => value + 1)}
-          />
+        <CrazySetup
+          distance={distance}
+          date={date}
+          preview={preview}
+          profile={preview ?? (pending ? previous : null)}
+          pending={pending}
+          choice={choice}
+          longRun={longRun}
+          tooLong={current && 'error' in current ? (current.tooLong ?? null) : null}
+          error={current && 'error' in current ? current.error : null}
+          onDistance={changeDistance}
+          onDate={changeDate}
+          onChoice={setChoice}
+          onLongRun={setLongRun}
+          onContinue={() => navigate(paths.test)}
+          onRetry={() => setRetry((value) => value + 1)}
+        >
           {needsProfile && validDate && (
             <Button
               variant="secondary"
-              className="mb-4"
               onClick={() => onCompleteProfile({ date: validDate, distanceM: Number(distance) })}
             >
               Bổ sung dữ liệu lập plan
@@ -266,7 +260,7 @@ export function CrazyFlow({
               Dùng ngày chạy dài trong hồ sơ
             </Button>
           )}
-        </>
+        </CrazySetup>
       )}
       {page === paths.test && preview && (
         <CrazyTest preview={preview} onContinue={() => navigate(paths.goal)} />

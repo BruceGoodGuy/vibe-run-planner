@@ -10,6 +10,7 @@ import {
 } from '../packages/contracts/src/index';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { signInForTest } from './helpers/auth';
+import { pickRaceDate } from './helpers/race-date';
 import { PREVIEW_URL } from './helpers/urls';
 
 const changeDay = (date: string, days: number) => {
@@ -199,13 +200,13 @@ test('Crazy lưu lịch đã xem và đi qua cùng cổng kích hoạt', async (
   await page.goto('/plans');
   await (await openNewPlan(page)).getByRole('button', { name: /^Crazy mode/ }).click();
   await page.getByRole('radio', { name: '10K', exact: true }).check();
-  await page.getByLabel('Ngày race').fill(date);
+  await pickRaceDate(page, date);
   await page.getByRole('button', { name: 'Bổ sung dữ liệu lập plan', exact: true }).click();
   await ready(page);
   await page.getByRole('radio', { name: 'Dùng lại', exact: true }).check();
   await page.getByRole('button', { name: 'Xem mốc thành tích' }).click();
   await page.getByRole('button', { name: 'Tính mục tiêu' }).click();
-  await page.getByRole('button', { name: /^An toàn/ }).click();
+  await page.getByRole('radio', { name: /^An toàn/ }).check();
   await page.getByRole('button', { name: 'Duyệt mục tiêu, xem plan' }).click();
   await axeAndTouch(page, 'Lưu bản nháp');
   await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
@@ -798,7 +799,10 @@ test('thẻ plan dùng một lần tải trên web, xoá khi đăng xuất và b
   await settings.click();
   const logOut = page.getByRole('button', { name: 'Đăng xuất', exact: true });
   const login = page.getByRole('button', { name: 'Đăng nhập bằng passkey' });
+  // Danh sách tải xong đẩy nút xuống; bấm sớm thì cú bấm rơi ra ngoài nút.
+  const loading = page.getByRole('main').getByText('Đang tải…');
   await expect(logOut).toBeVisible();
+  await expect(loading).toHaveCount(0);
   expect(requests).toBe(desktop ? 1 : 0);
   if (!desktop) {
     await logOut.click();
@@ -832,6 +836,8 @@ test('thẻ plan dùng một lần tải trên web, xoá khi đăng xuất và b
     await page.reload();
     await ready;
     await expect(sidebar).toHaveCount(0);
+    await expect(logOut).toBeVisible();
+    await expect(loading).toHaveCount(0);
     await logOut.click();
     await expect(login).toBeVisible();
     release();
