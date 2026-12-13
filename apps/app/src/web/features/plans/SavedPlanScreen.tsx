@@ -15,6 +15,7 @@ import { PlanCheckResult } from './PlanCheckScreen';
 import { PlanLayout, type PlanNavigation } from './PlanLayout';
 import { PlanWarnings } from './PlanWarnings';
 import { SavedPlanSchedule } from './SavedPlanSchedule';
+import { WorkoutPushStatus } from './WorkoutPushStatus';
 
 const statusLabels = { draft: 'Bản nháp', active: 'Đang áp dụng', archived: 'Lưu trữ' } as const;
 
@@ -103,6 +104,12 @@ export function SavedPlanScreen({
     );
   }
 
+  function pushStatus({ date }: PlanWorkout) {
+    const item = draft?.workouts.find((run) => run.date === date);
+    if (!draft || !item || draft.status !== 'active' || date < draft.today) return null;
+    return <WorkoutPushStatus workoutId={item.id} />;
+  }
+
   function reload() {
     setResult(undefined);
     setFailure(undefined);
@@ -130,7 +137,6 @@ export function SavedPlanScreen({
       <Pill tone={draft.status === 'active' ? 'good' : 'neutral'}>
         {statusLabels[draft.status]}
       </Pill>
-      <span className="text-sm text-ink-2">Chưa hỗ trợ đồng bộ đồng hồ</span>
     </div>
   );
 
@@ -230,7 +236,7 @@ export function SavedPlanScreen({
           ) : (
             <>
               {status}
-              <SavedPlanSchedule draft={draft} editLink={editLink} />
+              <SavedPlanSchedule draft={draft} editLink={editLink} pushStatus={pushStatus} />
             </>
           )}
           {checking && status}

@@ -92,6 +92,7 @@ export { compareWorkout, deriveWorkoutCriteria, matchWorkout } from './activity/
 export { buildImportedPlan, type ImportError } from './plan/build-imported-plan';
 export { importedPlanWarnings } from './plan/import-warnings';
 export {
+  compactSteps,
   planRevision,
   workoutEditDates,
   workoutInstruction,

@@ -22,6 +22,13 @@
       "when": 1796893825868,
       "tag": "0002_t07_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797162371054,
+      "tag": "0003_t18_workout_push",
+      "breakpoints": true
     }
   ]
 }

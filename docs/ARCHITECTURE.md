@@ -113,6 +113,7 @@ test-fixtures ──► domain, contracts (test đọc file FIT thật: thêm ad
 - `run_worker_first: true`: mọi request (cả HTML, asset) qua Worker để middleware đặt header bảo mật; Worker chuyển phần không phải `/api` cho `ASSETS`.
 - **Secret** đặt bằng `wrangler secret put`, local nằm trong `.dev.vars` (không commit, Claude không được đọc):
   - `SETUP_TOKEN`, `TOKEN_ENC_KEY`, `GARMIN_*`, `INTERVALS_API_KEY`, `AI_GATEWAY_*`, `VAPID_*`, `TURNSTILE_SECRET`.
+- **Cron** (`triggers`, T18): mỗi 30 phút gửi bài trong 14 ngày tới lên intervals.icu và thử lại bài lỗi. Cùng phần code đó chạy qua `waitUntil` ngay sau khi kích hoạt plan hoặc sửa bài. `INTERVALS_API_KEY` là key của một người, nên Worker chỉ dùng khi `ENV=production` và app có đúng một người dùng.
 - Mọi biến môi trường được parse bằng Zod ở đầu mỗi request (middleware `request-context`; Workers không có bước khởi động có `env`). Thiếu hoặc sai biến thì trả 500 `misconfigured`, log chỉ ghi tên biến.
 
 ## 8. Quy ước đặt tên

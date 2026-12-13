@@ -9,11 +9,13 @@ import {
 import { env } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
-import app from '../../index';
+import { createApp } from '../../index';
 import type { AppEnv } from '../../lib/app-env';
 import { ORIGIN, fakeEnv, fakeRateLimit, url } from '../../testing/fake-env';
 import { testCrazyPreviewSources } from '../test-support';
 import { crazyPreviewRoutes } from './routes';
+
+const app = createApp();
 
 const path = '/api/plan-check/draft';
 

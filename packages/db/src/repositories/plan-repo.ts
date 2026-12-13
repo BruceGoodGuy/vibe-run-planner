@@ -8,9 +8,12 @@ import {
   type PlanSummary,
 } from '@run-planner/contracts';
 import { and, asc, desc, eq, exists, lt, ne, notExists, or, sql } from 'drizzle-orm';
-import { chunkRows, isUniqueViolation, parseJson, type Db, type RepoDeps } from '../client';
+import { isUniqueViolation, parseJson, type Db, type RepoDeps } from '../client';
 import { plans, workouts } from '../schema';
 import { planSourceRevision } from './plan-source-revision';
+
+/** Số bài mỗi câu INSERT khi lưu plan. */
+const SAVE_CHUNK = 25;
 
 type WorkoutWrite = Pick<
   typeof workouts.$inferInsert,
@@ -203,7 +206,11 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
         .returning({ id: plans.id });
       // changes() là số hàng của câu trước trong cùng batch. Khi INSERT cha ghi 0
       // hàng, mọi nhóm bài ghi 0 hàng. Lỗi ở bất kỳ câu nào rollback toàn bộ.
-      const children = chunkRows(workouts, items).map((chunk) => {
+      // Mỗi nhóm đi trong một tham số JSON nên không vướng trần 100 tham số của D1.
+      const groups = Array.from({ length: Math.ceil(items.length / SAVE_CHUNK) }, (_, i) =>
+        items.slice(i * SAVE_CHUNK, (i + 1) * SAVE_CHUNK),
+      );
+      const children = groups.map((chunk) => {
         const values = chunk.map((item) => ({ ...item, id: deps.newId() }));
         return db.insert(workouts).select(
           db
@@ -221,6 +228,10 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
               trace: sql`value ->> '$.trace'`.as('trace'),
               criteria: sql`value ->> '$.criteria'`.as('criteria'),
               externalEventId: sql`null`.as('externalEventId'),
+              pushStatus: sql`'pending'`.as('pushStatus'),
+              pushAttempts: sql`0`.as('pushAttempts'),
+              pushError: sql`null`.as('pushError'),
+              pushAt: sql`null`.as('pushAt'),
               status: sql`'planned'`.as('status'),
             })
             .from(sql`json_each(${JSON.stringify(values)})`)
@@ -259,6 +270,11 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
           criteria: field('criteria'),
           plannedDistanceM: field('plannedDistanceM'),
           plannedDurationS: field('plannedDurationS'),
+          // Bài đổi thì gửi lại. Lượt đang gửi tự thấy nội dung đã khác khi ghi kết quả.
+          pushStatus: sql`case ${workouts.pushStatus} when 'sending' then 'sending' else 'pending' end`,
+          // Giữ lại một lần thử làm dấu: lần đó có thể đã tạo sự kiện mà mất phản hồi.
+          pushAttempts: sql`min(${workouts.pushAttempts}, 1)`,
+          pushError: null,
         })
         .where(
           and(

@@ -1,12 +1,19 @@
 // Composition root: gắn middleware, route và các phụ thuộc (ARCHITECTURE §3).
-import { resendMailer, simpleWebAuthn, turnstileSiteverify } from '@run-planner/adapters';
+import {
+  intervalsWorkoutSink,
+  resendMailer,
+  simpleWebAuthn,
+  turnstileSiteverify,
+} from '@run-planner/adapters';
 import { err } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
 import { Hono, type Context } from 'hono';
 import { version } from '../../package.json';
 import type { AppEnv } from './lib/app-env';
+import { parseEnv, type AppConfig } from './lib/env';
 import { apiError } from './lib/errors';
 import { withHeaders } from './lib/http';
+import { createLogger, type Logger } from './lib/log';
 import { staticCacheControl } from './lib/static-cache';
 import { originCheck } from './middleware/origin-check';
 import { rateLimit } from './middleware/rate-limit';
@@ -35,11 +42,12 @@ import {
   profileRoutes,
   type ProfileServiceFor,
 } from './modules/profile';
-import { syncRoutes } from './modules/sync';
+import { createWorkoutPush, syncRoutes, type WorkoutSink } from './modules/sync';
 import {
   testCrazyPreviewSources,
   testPlanCheckSources,
   testSupportRoutes,
+  testWorkoutSink,
 } from './modules/test-support';
 
 /** Phụ thuộc bên ngoài của app; test thay bằng bản giả (đồng hồ, byte ngẫu nhiên, WebAuthn). */
@@ -63,15 +71,55 @@ export const realDeps = (): AppDeps => ({
   fetcher: (input, init) => fetch(input, init),
 });
 
+const reposOf = (config: AppConfig, deps: AppDeps) =>
+  createRepos(config.db, {
+    now: () => new Date(deps.clock.nowMs()).toISOString(),
+    newId: deps.newId,
+  });
+
+/**
+ * Gửi bài tới intervals.icu (T18). Key thuộc về một người nên chỉ dùng khi app có đúng một người
+ * dùng, và chỉ ở production để plan thử trên máy không lên lịch thật.
+ */
+async function workoutPush(config: AppConfig, deps: AppDeps, userId: string, log: Logger) {
+  const repos = reposOf(config, deps);
+  let sink: WorkoutSink | null = null;
+  if (config.mode === 'test') sink = testWorkoutSink;
+  else if (
+    config.mode === 'production' &&
+    config.intervalsApiKey &&
+    (await repos.authLookup.soleUserId()) === userId
+  )
+    sink = intervalsWorkoutSink({ apiKey: config.intervalsApiKey, fetcher: deps.fetcher });
+  return createWorkoutPush({
+    store: repos.forUser(userId).workoutPush,
+    sink,
+    today: () => calendarNow(deps.clock).today,
+    nowMs: () => deps.clock.nowMs(),
+    log,
+  });
+}
+
+/** Cron mỗi 30 phút: gửi bài vừa vào cửa sổ 14 ngày và thử lại bài lỗi. */
+export function createScheduled(deps: AppDeps = realDeps()) {
+  return async (env: Env): Promise<void> => {
+    const log = createLogger(`cron-${deps.newId()}`);
+    const config = parseEnv(env);
+    if (!config.ok) return log.error('misconfigured', { fields: config.error });
+    if (!config.value.intervalsApiKey) return;
+    const userId = await reposOf(config.value, deps).authLookup.soleUserId();
+    if (userId === null) return log.warn('workout_push_no_owner');
+    await (await workoutPush(config.value, deps, userId, log)).run();
+  };
+}
+
 export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   // Repository gắn với D1 của request: mọi dữ liệu cá nhân chỉ đi qua `forUser(userId)`.
-  const reposFor = (c: Context<AppEnv>) =>
-    createRepos(c.var.config.db, {
-      now: () => new Date(deps.clock.nowMs()).toISOString(),
-      newId: deps.newId,
-    });
+  const reposFor = (c: Context<AppEnv>) => reposOf(c.var.config, deps);
+  const pushFor = (c: Context<AppEnv>, userId: string) =>
+    workoutPush(c.var.config, deps, userId, c.var.log);
   const storeFor = (c: Context<AppEnv>): AuthStore => {
     const repos = reposFor(c);
     return { lookup: repos.authLookup, forUser: (userId) => repos.forUser(userId) };
@@ -126,7 +174,7 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   app.route('/api/profile', profileRoutes(profileFor));
   app.route(
     '/api/sync',
-    syncRoutes((c, userId) => reposFor(c).forUser(userId).syncState),
+    syncRoutes((c, userId) => reposFor(c).forUser(userId).syncState, pushFor),
   );
   app.route(
     '/api/plan-check',
@@ -146,13 +194,19 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   );
   app.route(
     '/api/plans',
-    plansRoutes((c, userId) =>
-      createPlansService(
-        reposFor(c).forUser(userId).plans,
-        profileFor(c, userId).inspect,
-        () => calendarNow(deps.clock).today,
-        userId,
-      ),
+    plansRoutes(
+      (c, userId) =>
+        createPlansService(
+          reposFor(c).forUser(userId).plans,
+          profileFor(c, userId).inspect,
+          () => calendarNow(deps.clock).today,
+          userId,
+        ),
+      (c, userId) => {
+        const { mode, intervalsApiKey } = c.var.config;
+        if (mode === 'test' || intervalsApiKey)
+          c.executionCtx.waitUntil(pushFor(c, userId).then((push) => push.run()));
+      },
     ),
   );
   app.route(
@@ -190,4 +244,10 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   return app;
 }
 
-export default createApp();
+const app = createApp();
+const scheduled = createScheduled();
+
+export default {
+  fetch: app.fetch,
+  scheduled: (_event, env) => scheduled(env),
+} satisfies ExportedHandler<Env>;

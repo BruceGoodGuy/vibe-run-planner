@@ -11,7 +11,7 @@ App chỉ có một người dùng, nhưng chứa dữ liệu sức khoẻ và t
 | CSRF | Cookie `SameSite=Strict`; kiểm header `Origin` khớp host cho mọi request khác GET | Test: POST với Origin lạ phải nhận 403 |
 | Cướp phiên | Cookie `__Host-session`: `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`; ID 256 bit; lưu hash trong D1; hết hạn 30 ngày; thu hồi được | Unit test thuộc tính cookie |
 | XSS | React escape mặc định; cấm `dangerouslySetInnerHTML` (luật ESLint); CSP chặt (mục 2) | Semgrep rule + test header |
-| Lộ token bên thứ ba | Token mã hoá AES-GCM bằng `TOKEN_ENC_KEY` trước khi lưu KV; không bao giờ trả token về client hay ghi vào log | Unit test: log không chứa chuỗi token |
+| Lộ token bên thứ ba | Token mã hoá AES-GCM bằng `TOKEN_ENC_KEY` trước khi lưu KV; không bao giờ trả token về client hay ghi vào log. Riêng API key cá nhân của intervals.icu là Cloudflare secret `INTERVALS_API_KEY` (Penn duyệt 2026-12-13, T18), chỉ gửi tới `https://intervals.icu` và không theo chuyển hướng | Unit test: log không chứa chuỗi token |
 | Prompt injection từ dữ liệu | Ghi chú check-in, tên bài từ Garmin, file JSON import đều là **dữ liệu**. Đặt trong khối dữ liệu của prompt, không ghép vào phần chỉ dẫn. Output AI validate bằng Zod và qua bộ kiểm chứng (spec mục 11.4) | Test với ghi chú chứa "ignore previous instructions" |
 | Import JSON độc hại | Zod schema chặt, giới hạn 256 KB, giới hạn số buổi; không `eval` | Unit test kích thước và schema |
 | Tấn công qua file FIT | Giới hạn 10 MB, parse trong try/catch, timeout | Unit test file hỏng |

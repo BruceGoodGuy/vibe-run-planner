@@ -6,6 +6,7 @@ import {
   PlanImportV1Schema,
   PlanPreviewSchema,
   WorkoutEditorSchema,
+  WorkoutPushOverviewSchema,
   type PlanDetail,
 } from '../packages/contracts/src/index';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
@@ -142,7 +143,7 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
   await page.getByRole('button', { name: 'Kích hoạt plan', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(first + '$'));
   await expect(page.getByRole('heading', { level: 1, name: 'Mùa chạy 10K' })).toBeVisible();
-  await expect(page.getByText('Chưa hỗ trợ đồng bộ đồng hồ')).toBeVisible();
+  await expect(page.getByText('Đang áp dụng', { exact: true })).toBeVisible();
   await expect(
     page
       .getByRole('region', { name: 'Các tuần', exact: true })
@@ -593,7 +594,7 @@ test('sửa một bài của plan đang áp dụng, chỉ lưu được khi đ�
   const save = page.getByRole('button', { name: 'Lưu thay đổi', exact: true });
   const results = page.getByRole('region', { name: 'Kết quả sau khi sửa' });
   await expect(page.getByText('Chưa có thay đổi.')).toBeVisible();
-  await expect(page.getByText(/Chưa hỗ trợ đồng bộ đồng hồ/)).toBeVisible();
+  await expect(page.getByText(/gửi lên intervals\.icu được cập nhật theo/)).toBeVisible();
   await expect(save).toBeDisabled();
 
   // Một đoạn I quá dài: nói rõ quy tắc nào chặn và không cho lưu.
@@ -985,4 +986,54 @@ test.describe('tương tác trên bản build', () => {
     await expect(sheet).toBeHidden();
     expect(violations).toEqual([]);
   });
+});
+
+test('chi tiết bài cho biết đã gửi, chưa tới lượt, và gửi lại được khi lỗi', async ({
+  page,
+  baseURL,
+}) => {
+  test.slow();
+  const plan = await activePlan(page, baseURL ?? '', 'Plan gửi bài');
+  const runs = plan.plan.weeks.flatMap(({ workouts }, week) =>
+    workouts.filter(({ date }) => date >= plan.today).map(({ date }) => ({ date, week: week + 1 })),
+  );
+  // intervals.icu giả nhận mọi bài. Lượt gửi chạy sau phản hồi kích hoạt.
+  await expect
+    .poll(async () => {
+      const response = await page.request.get('/api/sync/workouts');
+      const { items } = WorkoutPushOverviewSchema.parse(await response.json());
+      return [items[0]?.status, items.at(-1)?.status];
+    })
+    .toEqual(['sent', 'pending']);
+
+  async function open({ date, week }: { date: string; week: number }) {
+    await page.goto(`/plans/${plan.id}`);
+    await openWeek(page, week);
+    await page
+      .getByRole('button')
+      .filter({ has: page.locator(`time[datetime="${date}"]`) })
+      .click();
+    return page.getByRole('dialog').getByRole('region', { name: 'Gửi lên intervals.icu' });
+  }
+  await expect((await open(runs[0]!)).getByText('Đã gửi lên intervals.icu')).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await expect((await open(runs.at(-1)!)).getByText('Chưa tới lượt gửi')).toBeVisible();
+
+  const overview = WorkoutPushOverviewSchema.parse(
+    await (await page.request.get('/api/sync/workouts')).json(),
+  );
+  const failed = overview.items.map((item) => ({
+    ...item,
+    status: 'error',
+    error: 'unauthorized',
+  }));
+  await page.route('**/api/sync/workouts', (route) =>
+    route.fulfill({ json: { ...overview, items: failed } }),
+  );
+  const push = await open(runs[0]!);
+  await expect(push.getByText(/Cần kết nối lại/)).toBeVisible();
+  await axeAndTouch(page, 'Gửi lại');
+  await expectNarrowLayout(page, page.getByRole('dialog'));
+  await push.getByRole('button', { name: 'Gửi lại', exact: true }).click();
+  await expect(push.getByText('Đã gửi lên intervals.icu')).toBeVisible();
 });

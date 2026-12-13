@@ -54,8 +54,10 @@ const flatten = (steps: PlanInstruction['steps']): PlanImportStep[] =>
   );
 
 /** Gộp các nhóm bước giống nhau liền kề thành khối lặp, ưu tiên khối phủ nhiều bước nhất. */
-function compact(steps: readonly PlanImportStep[]): PlanInstruction['steps'] {
-  const nodes: PlanInstruction['steps'] = [];
+export function compactSteps<T extends object>(
+  steps: readonly T[],
+): (T | { repeat: number; steps: T[] })[] {
+  const nodes: (T | { repeat: number; steps: T[] })[] = [];
   for (let at = 0; at < steps.length;) {
     let best = { size: 1, repeat: 1 };
     for (let size = 1; at + size * 2 <= steps.length; size += 1) {
@@ -85,7 +87,7 @@ export function workoutInstruction({
 }: Pick<StandardWorkout, 'purpose' | 'segments'>): Pick<PlanInstruction, 'kind' | 'steps'> {
   return {
     kind: KINDS[purpose] ?? 'easy',
-    steps: compact(
+    steps: compactSteps<PlanImportStep>(
       segments.map(({ zone, distanceM, durationS }) => {
         const step = { zone: zone === 'test' ? ('E' as const) : zone };
         return distanceM ? { ...step, distance_m: distanceM } : { ...step, duration_s: durationS };

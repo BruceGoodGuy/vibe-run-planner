@@ -3,6 +3,7 @@ import { createDb, type RepoDeps } from './client';
 import { authLookupRepo, userAuthRepo } from './repositories/auth-repo';
 import { userPlanRepo } from './repositories/plan-repo';
 import { userTrainingRepo } from './repositories/training-repo';
+import { userWorkoutPushRepo } from './repositories/workout-push-repo';
 import { userWorkoutComparisonRepo } from './repositories/workout-comparison-repo';
 
 /**
@@ -30,6 +31,7 @@ export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
         ...training,
         plans: userPlanRepo(db, deps, userId),
         workoutComparison: userWorkoutComparisonRepo(db, userId),
+        workoutPush: userWorkoutPushRepo(db, deps, userId),
       };
     },
   };

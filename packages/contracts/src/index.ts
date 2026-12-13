@@ -179,6 +179,7 @@ export {
 export * from './plans';
 export * from './plan-import';
 export * from './plan-edit';
+export * from './workout-push';
 export {
   PlanCheckSchema,
   PlanWarningSchema,
