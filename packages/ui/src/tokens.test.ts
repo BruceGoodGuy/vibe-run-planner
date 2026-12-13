@@ -101,6 +101,10 @@ const contrastPairs: ContrastPair[] = [
   ['ink', 'lime', 4.5],
   ['on-hero', 'hero', 4.5],
   ['on-hero-2', 'hero', 4.5],
+  ['on-stage', 'stage', 4.5],
+  ['on-stage-2', 'stage', 4.5],
+  ['stage-accent', 'stage', 3],
+  ['on-stage-accent', 'stage-accent', 4.5],
   ['input-border', 'card', 3],
   ['input-border', 'canvas', 3],
 ];

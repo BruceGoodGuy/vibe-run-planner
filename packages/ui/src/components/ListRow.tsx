@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import { IconChevronRight } from '../icons/Icon';
 import { cn } from '../lib/cn';
 
@@ -9,7 +9,10 @@ export type ListRowProps = {
   value?: ReactNode;
   disabled?: boolean;
   className?: string;
-} & ({ href: string; onClick?: never } | { href?: never; onClick?: () => void });
+} & (
+  | { href: string; onClick?: MouseEventHandler<HTMLAnchorElement> }
+  | { href?: never; onClick?: MouseEventHandler<HTMLButtonElement> }
+);
 
 export function ListRow({
   title,
@@ -58,6 +61,7 @@ export function ListRow({
         <a
           className={classes}
           href={disabled ? undefined : href}
+          onClick={disabled ? undefined : onClick}
           role={disabled ? 'link' : undefined}
           aria-disabled={disabled || undefined}
         >

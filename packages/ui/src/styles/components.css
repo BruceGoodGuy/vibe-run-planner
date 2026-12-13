@@ -10,9 +10,9 @@
   position: fixed;
   z-index: 61;
   color: var(--color-ink);
-  background: var(--color-card);
 }
 .rp-sheet {
+  background: var(--color-card);
   inset: auto 0 0;
   display: flex;
   flex-direction: column;
@@ -65,14 +65,63 @@
   padding: 8px 16px 16px;
 }
 .rp-confirm {
-  top: 50%;
-  left: 50%;
-  width: min(420px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px);
+  inset: auto 10px max(34px, env(safe-area-inset-bottom));
+  display: grid;
+  max-height: calc(
+    100dvh - max(34px, env(safe-area-inset-bottom)) - max(12px, env(safe-area-inset-top))
+  );
   overflow: auto;
-  transform: translate(-50%, -50%);
-  padding: 20px;
-  border-radius: 18px;
+  border-radius: 14px;
+}
+.rp-confirm-copy {
+  padding: 16px 20px 14px;
+  border-radius: 14px 14px 0 0;
+  background: var(--color-card);
+  text-align: center;
+}
+.rp-confirm-title,
+.rp-confirm-description {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-2);
+}
+.rp-confirm-title {
+  font-weight: 600;
+}
+.rp-confirm-description {
+  margin-top: 4px;
+}
+.rp-confirm-action,
+.rp-confirm-cancel {
+  min-height: 57px;
+  padding-inline: 16px;
+  cursor: pointer;
+}
+.rp-confirm-action {
+  grid-row: 2;
+  border-top: 1px solid var(--color-hairline);
+  border-radius: 0 0 14px 14px;
+}
+.rp-confirm-action,
+.rp-confirm-cancel {
+  background: var(--color-card);
+  color: var(--color-cobalt);
+}
+.rp-confirm-action:hover,
+.rp-confirm-cancel:hover {
+  background: var(--color-subtle);
+  color: var(--color-cobalt);
+}
+.rp-confirm-action:focus-visible,
+.rp-confirm-cancel:focus-visible {
+  outline-color: var(--color-cobalt);
+  outline-offset: -4px;
+}
+.rp-confirm-cancel {
+  margin-top: 8px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 600;
 }
 .rp-popover {
   max-width: min(var(--available-width, 100vw), calc(100vw - 24px));
@@ -110,6 +159,62 @@
   display: none;
 }
 @media (min-width: 900px) {
+  .rp-confirm {
+    inset: 50% auto auto 50%;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    width: min(420px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    transform: translate(-50%, -50%);
+    padding: 20px;
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  .rp-confirm-copy {
+    grid-column: 1 / -1;
+    padding: 0 0 8px;
+    text-align: start;
+  }
+  .rp-confirm-title {
+    font-size: 19px;
+    line-height: 24px;
+    color: var(--color-ink);
+  }
+  .rp-confirm-description {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .rp-confirm-action {
+    grid-column: 2;
+    grid-row: auto;
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-cobalt);
+    color: var(--color-on-tint);
+  }
+  .rp-confirm-action:hover {
+    background: var(--color-cobalt-hover);
+    color: var(--color-on-tint);
+  }
+  .rp-confirm-action[data-danger] {
+    background: var(--color-err);
+  }
+  .rp-confirm-action:focus-visible {
+    outline-color: var(--color-on-tint);
+  }
+  .rp-confirm-cancel {
+    justify-self: end;
+    margin-top: 0;
+    min-height: 44px;
+    background: var(--color-track);
+    color: var(--color-ink);
+  }
+  .rp-confirm-cancel:hover {
+    background: var(--color-subtle);
+    color: var(--color-ink);
+  }
   .rp-sheet-handle,
   .rp-sheet-cancel {
     display: none;

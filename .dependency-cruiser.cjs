@@ -96,7 +96,7 @@ module.exports = {
           '^packages/ui/',
           '(^|/)node_modules/(react|react-dom|tailwindcss)/',
           '(^|/)node_modules/@types/react(-dom)?/',
-          '(^|/)node_modules/(@base-ui/react|react-day-picker|motion|@ncdai/react-wheel-picker)/',
+          '(^|/)node_modules/(@base-ui/react|react-day-picker|motion)/',
         ],
       },
     },
@@ -105,7 +105,7 @@ module.exports = {
       severity: 'error',
       from: { pathNot: '^packages/ui/' },
       to: {
-        path: '(^|(?:^|/)node_modules/)(@base-ui/react|react-day-picker|motion|framer-motion|@ncdai/react-wheel-picker)(/|$)',
+        path: '(^|(?:^|/)node_modules/)(@base-ui/react|react-day-picker|motion|framer-motion)(/|$)',
       },
     },
     {

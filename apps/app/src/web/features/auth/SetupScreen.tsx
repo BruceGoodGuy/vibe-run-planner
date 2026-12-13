@@ -1,7 +1,7 @@
-import { Button, Card, Field } from '@run-planner/ui';
+import { Button, Field, IconKey } from '@run-planner/ui';
 import { useState, type FormEvent } from 'react';
 import { authApi } from './api';
-import { CobaltShell, PasskeyIcon } from './CobaltShell';
+import { AuthShell } from './AuthShell';
 
 /**
  * Thiết lập lần đầu (chưa có màn mẫu; dựa trên `MLogin`): tạo passkey đầu tiên bằng `SETUP_TOKEN`.
@@ -35,44 +35,50 @@ export function SetupScreen({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <CobaltShell
-      title="Thiết lập"
-      lead="Tạo passkey đầu tiên bằng mã thiết lập. Chỉ làm được một lần, khi app chưa có tài khoản."
-    >
-      {/* Các trường nằm trên bề mặt card nên dùng viền focus cobalt. */}
-      <Card as="div" className="text-ink [&_:focus-visible]:outline-cobalt">
-        <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
-          <Field
-            label="Tên hiển thị"
-            name="displayName"
-            autoComplete="name"
-            required
-            maxLength={60}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-          <Field
-            label="Mã thiết lập"
-            name="setupToken"
-            type="password"
-            autoComplete="off"
-            required
-            minLength={32}
-            hint="Giá trị SETUP_TOKEN đã đặt cho app."
-            error={tokenError}
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-          />
-          {error && (
-            <p role="alert" className="m-0 text-sm font-semibold text-err">
-              {error}
-            </p>
-          )}
-          <Button type="submit" fullWidth icon={<PasskeyIcon />} disabled={busy} aria-busy={busy}>
-            Tạo passkey
-          </Button>
-        </form>
-      </Card>
-    </CobaltShell>
+    <AuthShell>
+      <div className="flex flex-col gap-3">
+        <h1 className="m-0 text-title-1 font-bold">Thiết lập</h1>
+        <p className="m-0 text-body text-ink-2">
+          Tạo passkey đầu tiên bằng mã thiết lập. Chỉ làm được một lần, khi app chưa có tài khoản.
+        </p>
+      </div>
+      <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
+        <Field
+          label="Tên hiển thị"
+          name="displayName"
+          autoComplete="name"
+          required
+          maxLength={60}
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+        />
+        <Field
+          label="Mã thiết lập"
+          name="setupToken"
+          type="password"
+          autoComplete="off"
+          required
+          minLength={32}
+          hint="Giá trị SETUP_TOKEN đã đặt cho app."
+          error={tokenError}
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+        />
+        {error && (
+          <p role="alert" className="m-0 text-sm font-semibold text-err">
+            {error}
+          </p>
+        )}
+        <Button
+          type="submit"
+          fullWidth
+          icon={<IconKey size={20} />}
+          disabled={busy}
+          aria-busy={busy}
+        >
+          Tạo passkey
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

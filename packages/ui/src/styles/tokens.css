@@ -16,6 +16,11 @@
   --color-hero: light-dark(#111318, #e9ecf3);
   --color-on-hero: light-dark(#ffffff, #0b0d12);
   --color-on-hero-2: light-dark(#b9bfca, #4b5363);
+  --color-stage: light-dark(#111318, #0b0d12);
+  --color-on-stage: light-dark(#ffffff, #f2f4f8);
+  --color-on-stage-2: light-dark(#b9bfca, #a8afbd);
+  --color-stage-accent: light-dark(#9be12c, #9be12c);
+  --color-on-stage-accent: light-dark(#2b4a00, #2b4a00);
   --color-lime: light-dark(#9be12c, #446b0a);
   --color-lime-soft: light-dark(#eef8de, #1f2b0c);
   --color-lime-ink: light-dark(#2b4a00, #d3f29e);

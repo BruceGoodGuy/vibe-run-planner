@@ -1,48 +1,60 @@
-import { Button } from '@run-planner/ui';
+import { Button, IconChevronLeft, IconInfo, IconKey, StickyActionBar } from '@run-planner/ui';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { authApi } from './api';
-import { CobaltAlert, PasskeyIcon } from './CobaltShell';
+import { AuthAlert, AuthStage } from './AuthShell';
 import { Turnstile } from './Turnstile';
 
 /** Khớp `TURNSTILE_ACTION` của Worker (Siteverify trả về để so). */
 const TURNSTILE_ACTION = 'recovery';
 
-/** Khung cobalt của màn mẫu MRecovery: nút quay lại ở trên, tiêu đề 28 px, ghi chú dồn xuống đáy. */
 function RecoveryShell({
   title,
   lead,
   onBack,
   children,
-  footer,
 }: {
   title: string;
   lead: ReactNode;
   onBack?: () => void;
   children: ReactNode;
-  footer?: ReactNode;
 }) {
   return (
-    <div className="on-cobalt min-h-[100dvh] bg-cobalt text-on-tint">
-      <main className="mx-auto box-border flex min-h-[100dvh] w-full max-w-[430px] flex-col gap-6 px-6 pt-[max(16px,env(safe-area-inset-top))] pb-[max(40px,env(safe-area-inset-bottom))]">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex min-h-12 cursor-pointer items-center self-start border-0 bg-transparent p-0 text-[15px] font-semibold text-on-tint"
-          >
-            <span aria-hidden="true">← </span>Quay lại
-          </button>
-        )}
-        <div className="flex flex-col gap-2.5">
-          <h1 className="m-0 text-[28px] font-bold">{title}</h1>
-          <p className="m-0 text-base leading-normal text-on-cobalt">{lead}</p>
+    <main className="auth-split auth-recovery">
+      <AuthStage />
+      <div className="auth-panel">
+        <div className="auth-card">
+          {onBack && (
+            <header className="auth-recovery-header">
+              <a
+                href="/"
+                className="inline-flex min-h-11 items-center gap-1 no-underline"
+                onClick={(event) => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  event.preventDefault();
+                  onBack();
+                }}
+              >
+                <IconChevronLeft size={18} />
+                Đăng nhập
+              </a>
+            </header>
+          )}
+          <div className="auth-recovery-intro">
+            <h1 className="m-0 text-title-1 font-bold">{title}</h1>
+            <p className="m-0 text-callout text-ink-2">{lead}</p>
+          </div>
+          {children}
         </div>
-        {children}
-        {footer && (
-          <p className="m-0 mt-auto text-[13px] leading-relaxed text-on-cobalt">{footer}</p>
-        )}
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 
@@ -59,7 +71,6 @@ function CodeStep({
 }) {
   const codeId = useId();
   const [siteKey, setSiteKey] = useState<string | null>(null);
-  const [code, setCode] = useState('');
   const [token, setToken] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -77,7 +88,7 @@ function CodeStep({
     };
   }, []);
 
-  async function submit(e: FormEvent) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!navigator.onLine) {
       setError('Cần kết nối mạng để đăng nhập bằng mã.');
@@ -89,7 +100,8 @@ function CodeStep({
     }
     setBusy(true);
     setError(null);
-    const res = await authApi.recover(code, token);
+    const code = new FormData(e.currentTarget).get('code');
+    const res = await authApi.recover(typeof code === 'string' ? code : '', token);
     setBusy(false);
     if (res.ok) {
       onAccepted();
@@ -103,52 +115,57 @@ function CodeStep({
   return (
     <RecoveryShell
       title="Mã khôi phục"
-      lead="Dùng khi mất điện thoại. Mỗi mã chỉ dùng được một lần. Sau khi vào, hãy thêm passkey cho thiết bị mới."
+      lead="Dùng khi mất điện thoại. Mỗi mã chỉ dùng được một lần."
       onBack={onBack}
-      footer="Sai 5 lần liên tiếp sẽ khoá đăng nhập bằng mã trong 15 phút. Mỗi lần dùng mã, app gửi email báo cho Penn."
     >
-      <form className="flex flex-col gap-6" onSubmit={(e) => void submit(e)} noValidate>
-        <div className="flex flex-col gap-2">
-          <label htmlFor={codeId} className="text-sm font-semibold">
-            Mã gồm 44 ký tự
-          </label>
-          {/* Hai dòng để thấy trọn mã dán từ trình quản lý mật khẩu (dài hơn màn mẫu). */}
-          <textarea
-            id={codeId}
-            name="code"
-            rows={2}
-            required
-            maxLength={128}
-            autoComplete="one-time-code"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="XXXX-XXXX-XXXX-…"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="box-border min-h-14 w-full resize-none rounded-[14px] border border-on-cobalt-line bg-on-cobalt-surface px-4 py-3 font-mono text-lg leading-snug text-on-tint placeholder:text-on-cobalt"
-          />
+      <form className="auth-recovery-form" onSubmit={(e) => void submit(e)} noValidate>
+        <div className="auth-recovery-fields">
+          <div className="flex flex-col gap-2">
+            <label htmlFor={codeId} className="text-sm font-semibold">
+              Mã gồm 44 ký tự
+            </label>
+            {/* Hai dòng để thấy trọn mã dán từ trình quản lý mật khẩu (dài hơn màn mẫu). */}
+            <textarea
+              id={codeId}
+              name="code"
+              rows={2}
+              required
+              maxLength={128}
+              autoComplete="one-time-code"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="XXXX-XXXX-XXXX-…"
+              className="box-border min-h-14 w-full resize-none rounded-[14px] border border-input-border bg-card px-4 py-3 font-mono text-callout text-ink placeholder:text-ink-2"
+            />
+          </div>
+          {siteKey && (
+            <Turnstile
+              siteKey={siteKey}
+              action={TURNSTILE_ACTION}
+              resetKey={resetKey}
+              onToken={setToken}
+              onLoadError={() => setError('Không tải được ô xác minh. Kiểm tra mạng rồi thử lại.')}
+            />
+          )}
+          {error && <AuthAlert>{error}</AuthAlert>}
+          <div className="auth-recovery-warning">
+            <IconInfo size={20} />
+            <div className="flex flex-col gap-1">
+              <p className="m-0 text-subhead font-medium">
+                Sai 5 lần liên tiếp sẽ khoá đăng nhập bằng mã trong 15 phút.
+              </p>
+              <p className="m-0 text-footnote text-ink">
+                Mỗi lần dùng mã, app gửi email báo cho Penn.
+              </p>
+            </div>
+          </div>
         </div>
-        {siteKey && (
-          <Turnstile
-            siteKey={siteKey}
-            action={TURNSTILE_ACTION}
-            resetKey={resetKey}
-            onToken={setToken}
-            onLoadError={() => setError('Không tải được ô xác minh. Kiểm tra mạng rồi thử lại.')}
-          />
-        )}
-        {error && <CobaltAlert>{error}</CobaltAlert>}
-        <Button
-          type="submit"
-          variant="inverse"
-          fullWidth
-          className="min-h-14! text-[17px]!"
-          disabled={busy || siteKey === null}
-          aria-busy={busy}
-        >
-          Đăng nhập
-        </Button>
+        <StickyActionBar className="auth-recovery-actions">
+          <Button type="submit" fullWidth disabled={busy || siteKey === null} aria-busy={busy}>
+            Đăng nhập
+          </Button>
+        </StickyActionBar>
       </form>
     </RecoveryShell>
   );
@@ -172,25 +189,27 @@ function PasskeyStep({ onDone, onExpired }: { onDone: () => void; onExpired: () 
     <RecoveryShell
       title="Thêm passkey"
       lead="Mã đã được chấp nhận. Tạo passkey cho thiết bị này trong 5 phút để hoàn tất đăng nhập."
-      footer="Mã vừa dùng đã hết hiệu lực. Còn ít mã thì tạo bộ mới trong Cài đặt."
     >
-      <div className="flex flex-col gap-3.5">
-        {error && <CobaltAlert>{error}</CobaltAlert>}
+      <div className="auth-recovery-fields">
+        {error && <AuthAlert>{error}</AuthAlert>}
+        <p className="m-0 text-footnote text-ink-2">
+          Mã vừa dùng đã hết hiệu lực. Còn ít mã thì tạo bộ mới trong Cài đặt.
+        </p>
+      </div>
+      <StickyActionBar className="auth-recovery-actions">
         <Button
-          variant="inverse"
           fullWidth
-          className="min-h-14! text-[17px]!"
-          icon={<PasskeyIcon />}
+          icon={<IconKey size={20} />}
           onClick={() => void create()}
           disabled={busy}
           aria-busy={busy}
         >
           Tạo passkey
         </Button>
-        <p className="m-0 text-center text-sm text-on-cobalt">
+        <p className="m-0 text-center text-footnote text-ink-2">
           Face ID, Touch ID hoặc khoá bảo mật
         </p>
-      </div>
+      </StickyActionBar>
     </RecoveryShell>
   );
 }

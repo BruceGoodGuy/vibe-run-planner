@@ -27,7 +27,10 @@ function createIcon(paths: ReactNode, displayName: string) {
   return Icon;
 }
 
-export const IconHome = createIcon(<path d="M4 11l8-7 8 7v9H4z" />, 'IconHome');
+export const IconHome = createIcon(
+  <path d="M3 10.5 10.7 4a2 2 0 0 1 2.6 0l7.7 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Zm6 10.5v-8h6v8" />,
+  'IconHome',
+);
 export const IconCalendar = createIcon(
   <>
     <rect x="4" y="5" width="16" height="15" rx="2" />
@@ -35,7 +38,32 @@ export const IconCalendar = createIcon(
   </>,
   'IconCalendar',
 );
-export const IconChart = createIcon(<path d="M4 19h16M6 15l4-5 4 3 5-7" />, 'IconChart');
+export const IconChart = createIcon(
+  <path d="M3 3v16a2 2 0 0 0 2 2h16M8 17v-4m5 4V5m5 12V9" />,
+  'IconChart',
+);
+export const IconSparkles = createIcon(
+  <path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2Z" />,
+  'IconSparkles',
+);
+export const IconSettings = createIcon(
+  <>
+    <path
+      d="M9.5 3h5l.7 2.7 2 .9 2.5-.9 2.4 4.1-1.9 2 .1 2.2 1.8 1.9-2.4 4.1-2.6-.8-2 .9-.6 2.9h-5l-.6-2.9-2-.9-2.6.8-2.4-4.1L3.8 14l.1-2.2-1.9-2 2.4-4.1 2.5.9 2-.9z"
+      transform="translate(.6 -.4) scale(.95)"
+    />
+    <circle cx="12" cy="12" r="3" />
+  </>,
+  'IconSettings',
+);
+export const IconPulse = createIcon(<path d="M3 12h4l2.5-8 5 16 2.5-8h4" />, 'IconPulse');
+export const IconKey = createIcon(
+  <>
+    <circle cx="7.5" cy="16.5" r="4.5" />
+    <path d="M11 13 21 3m-3 3 3 3m-6 0 2 2" />
+  </>,
+  'IconKey',
+);
 export const IconInbox = createIcon(<path d="M5 5h14v10H9l-4 4z" />, 'IconInbox');
 export const IconShield = createIcon(
   <path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z" />,

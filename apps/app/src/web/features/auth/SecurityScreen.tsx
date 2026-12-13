@@ -4,61 +4,82 @@ import type {
   RecoveryStatusResponse,
   SessionDto,
 } from '@run-planner/contracts';
-import { Card, Segmented, type SegmentedOption } from '@run-planner/ui';
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { getTheme, setTheme, subscribeToTheme, type Theme } from '../../lib/theme';
-import { authApi } from './api';
+import {
+  Button,
+  ConfirmDialog,
+  IconClock,
+  IconInfo,
+  IconKey,
+  IconSettings,
+  IconShield,
+  ListGroup,
+  ListRow,
+  useToast,
+} from '@run-planner/ui';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type MouseEventHandler,
+  type ReactNode,
+} from 'react';
+import { PLAN_DATA_PATH } from '../../lib/plan-attempt';
+import { useOnline } from '../../pwa/use-online';
+import { AddPasskeySheet } from './AddPasskeySheet';
+import { authApi, type ApiFailure } from './api';
 import { formatDate, formatDayMonth, formatLoginTime } from './format';
+import { SettingsAppearance } from './SettingsAppearance';
 
-/** Hàng kẻ của màn mẫu: cao tối thiểu 56 px, kẻ `#D9E0EC`; hàng đầu không kẻ. */
-const ROW =
-  'flex min-h-14 items-center justify-between gap-3 border-t border-track py-2 first:border-t-0';
+const SECTIONS = [
+  { id: 'settings-theme', label: 'Giao diện', icon: IconSettings },
+  { id: 'settings-profile', label: 'Hồ sơ và race', icon: ProfileIcon },
+  { id: 'security-passkeys', label: 'Passkey', icon: IconKey },
+  { id: 'security-recovery', label: 'Mã khôi phục', icon: IconShield },
+  { id: 'security-sessions', label: 'Phiên đăng nhập', icon: IconClock },
+  { id: 'security-login-log', label: 'Nhật ký đăng nhập', icon: IconInfo },
+] as const;
+type SectionId = (typeof SECTIONS)[number]['id'];
+type Loadable<T> = T | 'error' | undefined;
+type ApiResult<T> = { ok: true; value: T } | { ok: false; error: ApiFailure };
+type Confirmation = {
+  title: string;
+  description: string | ((remaining: number | undefined) => string);
+  label: string;
+  danger?: boolean;
+  action: () => Promise<void>;
+};
+const LOADING = 'Đang tải…';
 
-/** Một hàng kẻ lưới trong card: nội dung bên trái, hành động bên phải. */
-function Row({ title, sub, aside }: { title: ReactNode; sub?: ReactNode; aside?: ReactNode }) {
+function ProfileIcon({ size = 20 }: { size?: number }) {
   return (
-    <li className={ROW}>
-      <div className="min-w-0">
-        <div className="text-[15px]">{title}</div>
-        {sub && <div className="text-[13px] text-ink-2">{sub}</div>}
-      </div>
-      {aside}
-    </li>
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="10" r="2.5" />
+      <path d="M8 16c1.2-2 6.8-2 8 0" />
+    </svg>
   );
 }
 
-/** Nút dạng chữ đậm trong card (như màn mẫu), vùng bấm cao 48 px. */
-const linkButton = (color: string) =>
-  `min-h-12 cursor-pointer border-0 bg-transparent p-0 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-60 ${color}`;
-
-/** Nút viền của màn mẫu (`.btn`): cao 44 px, bo 10 px, viền `#D9E0EC`, chữ 14 px. */
-const ROW_BUTTON =
-  'min-h-11 shrink-0 cursor-pointer rounded-[10px] border border-track bg-card px-3.5 text-sm text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60';
-
-/** Khối của màn mẫu: tiêu đề in hoa nằm ngoài, phía trên card. */
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="m-0 px-1 text-[13px] font-bold uppercase tracking-[0.06em] text-ink-2">
-        {title}
-      </h2>
-      <Card as="div" className="gap-0! px-4! py-1!">
-        {children}
-      </Card>
+    <section id={id} aria-labelledby={`${id}-title`} className="settings-section" tabIndex={-1}>
+      <h2 id={`${id}-title`}>{title}</h2>
+      {children}
     </section>
   );
 }
 
-const NOTICE = 'm-0 mt-3 rounded-xl px-3.5 py-3 text-sm font-semibold';
-const THEME_OPTIONS: readonly SegmentedOption<Theme>[] = [
-  { value: 'light', label: 'Sáng' },
-  { value: 'dark', label: 'Tối' },
-  { value: 'system', label: 'Theo hệ thống' },
-];
-
-const loadLists = () => Promise.all([authApi.listPasskeys(), authApi.listSessions()]);
-
-type Notice = { readonly kind: 'ok' | 'error'; readonly text: string };
 type LoginEntry = LoginLogResponse['entries'][number];
 type SecurityEvent = LoginLogResponse['events'][number];
 
@@ -82,17 +103,17 @@ type LogItem =
   | { readonly kind: 'login'; readonly at: string; readonly entry: LoginEntry }
   | { readonly kind: 'event'; readonly at: string; readonly event: SecurityEvent };
 
-function LoginLog({ log }: { log: LoginLogResponse | 'error' | null }) {
-  if (log === null) return <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>;
+function LoginLog({ log }: { log: Loadable<LoginLogResponse> }) {
+  if (log === undefined) return <ListRow title={LOADING} />;
   if (log === 'error') {
-    return <p className="m-0 py-4 text-sm text-err">Không tải được nhật ký đăng nhập.</p>;
+    return <ListRow title="Không tải được nhật ký đăng nhập." />;
   }
   const items: LogItem[] = [
     ...log.entries.map((entry) => ({ kind: 'login' as const, at: entry.at, entry })),
     ...log.events.map((event) => ({ kind: 'event' as const, at: event.at, event })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   if (items.length === 0) {
-    return <p className="m-0 py-4 text-sm text-ink-2">Chưa có lượt đăng nhập nào.</p>;
+    return <ListRow title="Chưa có lượt đăng nhập nào." />;
   }
   const time = (at: string) => (
     <time dateTime={at} className="tabular-nums">
@@ -103,22 +124,22 @@ function LoginLog({ log }: { log: LoginLogResponse | 'error' | null }) {
     <span className={`shrink-0 text-[13px] font-semibold ${color}`}>{label}</span>
   );
   return (
-    <ul className="m-0 list-none p-0" role="list">
+    <>
       {items.map((item) => {
         if (item.kind === 'event') {
           const meta = SECURITY_EVENT[item.event.event];
           return (
-            <Row
+            <ListRow
               key={`event-${item.event.id}`}
               title={meta.title}
-              sub={time(item.at)}
-              aside={status(meta.label, meta.color)}
+              description={time(item.at)}
+              value={status(meta.label, meta.color)}
             />
           );
         }
         const { id, method, result, deviceLabel, country } = item.entry;
         return (
-          <Row
+          <ListRow
             key={id}
             title={[
               method === 'passkey' ? 'Passkey' : 'Mã khôi phục',
@@ -126,17 +147,17 @@ function LoginLog({ log }: { log: LoginLogResponse | 'error' | null }) {
             ]
               .filter(Boolean)
               .join(' · ')}
-            sub={
+            description={
               <>
                 {time(item.at)}
                 {country && ` · ${country}`}
               </>
             }
-            aside={status(LOGIN_RESULT[result].label, LOGIN_RESULT[result].color)}
+            value={status(LOGIN_RESULT[result].label, LOGIN_RESULT[result].color)}
           />
         );
       })}
-    </ul>
+    </>
   );
 }
 
@@ -152,7 +173,7 @@ function NewCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) 
     }
   }
   return (
-    <li className="flex flex-col gap-3 border-t border-track py-3 first:border-t-0">
+    <li className="flex flex-col gap-3 border-t border-hairline px-4 py-3">
       <p className="m-0 text-sm font-semibold text-err">
         Mã chỉ hiện lần này. Lưu cả 10 mã vào trình quản lý mật khẩu trước khi rời trang.
       </p>
@@ -161,7 +182,7 @@ function NewCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) 
           <li key={code} className="font-mono text-[15px] leading-snug tabular-nums">
             {/* Chỉ xuống dòng sau dấu "-" giữa các nhóm 4 ký tự, để chép tay không lẫn nhóm. */}
             {code.split('-').map((group, i, all) => (
-              <span key={i} className="whitespace-nowrap">
+              <span key={i} className="inline-block whitespace-nowrap">
                 {group}
                 {i < all.length - 1 ? '-' : ''}
               </span>
@@ -170,301 +191,474 @@ function NewCodes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) 
         ))}
       </ol>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={ROW_BUTTON} onClick={() => void copy()}>
+        <Button variant="secondary" onClick={() => void copy()}>
           {copied ? 'Đã chép' : 'Chép cả 10 mã'}
-        </button>
-        <button type="button" className={ROW_BUTTON} onClick={onSaved}>
+        </Button>
+        <Button variant="secondary" onClick={onSaved}>
           Tôi đã lưu xong
-        </button>
+        </Button>
       </div>
     </li>
   );
 }
 
-/** Cài đặt passkey, các phiên đang dùng và nhật ký đăng nhập theo MSecurity. */
 export function SecurityScreen({
   onSignedOut,
+  onOpenPlanData,
   children,
 }: {
   onSignedOut: () => void;
+  onOpenPlanData: MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
 }) {
-  const theme = useSyncExternalStore(subscribeToTheme, getTheme);
-  const [passkeys, setPasskeys] = useState<PasskeyDto[] | null>(null);
-  const [sessions, setSessions] = useState<SessionDto[] | null>(null);
-  const [loginLog, setLoginLog] = useState<LoginLogResponse | 'error' | null>(null);
-  const [recovery, setRecovery] = useState<
-    RecoveryStatusResponse['summary'] | 'error' | undefined
-  >();
+  const toast = useToast();
+  const online = useOnline();
+  const [passkeys, setPasskeys] = useState<Loadable<PasskeyDto[]>>();
+  const [sessions, setSessions] = useState<Loadable<SessionDto[]>>();
+  const [loginLog, setLoginLog] = useState<Loadable<LoginLogResponse>>();
+  const [recovery, setRecovery] =
+    useState<
+      Loadable<Pick<NonNullable<RecoveryStatusResponse['summary']>, 'total' | 'remaining'> | null>
+    >();
   const [newCodes, setNewCodes] = useState<string[] | null>(null);
-  const [loginLogRevision, setLoginLogRevision] = useState(0);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [dialogError, setDialogError] = useState<string>();
+  const [confirmation, setConfirmation] = useState<Confirmation>();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const confirmTrigger = useRef<{ button: HTMLElement; section: HTMLElement | null }>(undefined);
   const [busy, setBusy] = useState(false);
+  const acting = useRef(false);
+  const mounted = useRef(false);
+  const [activeSection, setActiveSection] = useState<SectionId>('settings-theme');
 
-  const apply = useCallback(
-    ([p, s]: Awaited<ReturnType<typeof loadLists>>) => {
-      // Phiên vừa hết hạn hoặc bị thu hồi ở máy khác: quay về màn đăng nhập.
-      if ((!p.ok && p.error.status === 401) || (!s.ok && s.error.status === 401)) {
-        onSignedOut();
-        return;
-      }
-      if (p.ok) setPasskeys(p.value);
-      if (s.ok) setSessions(s.value);
-      if (!p.ok || !s.ok)
-        setNotice({ kind: 'error', text: 'Không tải được dữ liệu. Thử lại sau.' });
-    },
-    [onSignedOut],
-  );
-  const reload = async () => {
-    setLoginLogRevision((revision) => revision + 1);
-    apply(await loadLists());
-  };
-
-  useEffect(() => {
-    let live = true;
-    void loadLists().then((lists) => {
-      if (live) apply(lists);
-    });
+  useLayoutEffect(() => {
+    mounted.current = true;
     return () => {
-      live = false;
+      mounted.current = false;
     };
-  }, [apply]);
+  }, []);
 
-  useEffect(() => {
-    let live = true;
-    void authApi.listLoginLog().then((log) => {
-      if (!live) return;
-      if (!log.ok && log.error.status === 401) {
-        onSignedOut();
-        return;
-      }
-      setLoginLog(log.ok ? log.value : 'error');
-    });
-    void authApi.recoveryStatus().then((res) => {
-      if (live) setRecovery(res.ok ? res.value : 'error');
-    });
-    return () => {
-      live = false;
-    };
-  }, [loginLogRevision, onSignedOut]);
-
-  async function createCodes() {
-    setBusy(true);
-    setNotice(null);
-    const res = await authApi.newRecoveryCodes();
-    setBusy(false);
-    if (res.ok) {
-      setNewCodes(res.value);
-      setNotice({ kind: 'ok', text: 'Đã tạo bộ mã mới. Bộ cũ hết hiệu lực.' });
-    } else setNotice({ kind: 'error', text: res.error.message });
-    await reload();
+  function reload() {
+    setRevision((value) => value + 1);
   }
 
-  async function run(
-    action: () => Promise<{ ok: boolean; error?: { message: string } }>,
+  useEffect(() => {
+    let live = true;
+    function receive<T>(setData: (value: T | 'error') => void) {
+      return (result: ApiResult<T>) => {
+        if (!live) return;
+        if (!result.ok && result.error.status === 401) {
+          live = false;
+          onSignedOut();
+        } else {
+          setData(result.ok ? result.value : 'error');
+        }
+      };
+    }
+    void authApi.listPasskeys().then(receive(setPasskeys));
+    void authApi.listSessions().then(receive(setSessions));
+    void authApi.listLoginLog().then(receive(setLoginLog));
+    void authApi.recoveryStatus().then(receive(setRecovery));
+    return () => {
+      live = false;
+    };
+  }, [onSignedOut, online, revision]);
+
+  async function run<T>(
+    action: () => Promise<ApiResult<T>>,
     done: string,
+    {
+      confirmed = false,
+      onSuccess,
+      unmountedNotice,
+    }: { confirmed?: boolean; onSuccess?: (value: T) => void; unmountedNotice?: string } = {},
   ) {
+    if (acting.current) return;
+    acting.current = true;
     setBusy(true);
     setNotice(null);
-    const res = await action();
-    setBusy(false);
-    setNotice(
-      res.ok ? { kind: 'ok', text: done } : { kind: 'error', text: res.error?.message ?? '' },
-    );
-    await reload();
+    setDialogError(undefined);
+    try {
+      const result = await action();
+      if (!mounted.current) {
+        if (result.ok && unmountedNotice) toast.show({ title: unmountedNotice });
+        return;
+      }
+      if (result.ok) {
+        onSuccess?.(result.value);
+        toast.show({ title: done });
+        reload();
+      } else if (result.error.status === 401) {
+        onSignedOut();
+      } else {
+        if (result.error.code !== 'cancelled') reload();
+        if (confirmed) {
+          setDialogError(result.error.message);
+          throw new Error('Thao tác trong hộp xác nhận chưa thành công.');
+        }
+        setNotice(result.error.message);
+      }
+    } finally {
+      acting.current = false;
+      if (mounted.current) setBusy(false);
+    }
   }
 
   async function signOut() {
+    if (acting.current) return;
+    acting.current = true;
     setBusy(true);
     setNotice(null);
-    const res = await authApi.signOut();
-    if (res.ok) return onSignedOut();
-    // Không báo đã đăng xuất khi máy chủ chưa thu hồi phiên: cookie vẫn dùng được (T03, offline).
-    setBusy(false);
-    setNotice({
-      kind: 'error',
-      text: res.error.code === 'network' ? 'Cần kết nối mạng để đăng xuất.' : res.error.message,
+    try {
+      const result = await authApi.signOut();
+      if (result.ok) {
+        onSignedOut();
+      } else {
+        setNotice(
+          result.error.code === 'network' ? 'Cần kết nối mạng để đăng xuất.' : result.error.message,
+        );
+      }
+    } finally {
+      acting.current = false;
+      setBusy(false);
+    }
+  }
+
+  function createCodes(confirmed: boolean) {
+    return run(() => authApi.newRecoveryCodes(), 'Đã tạo bộ mã mới. Bộ cũ hết hiệu lực.', {
+      confirmed,
+      unmountedNotice: 'Bộ mã vừa tạo chưa được lưu. Vào Cài đặt để tạo lại.',
+      onSuccess: (codes) => {
+        // Khoá đường tạo lần đầu ngay khi API cấp mã, kể cả khi lần tải số mã sau đó còn chậm.
+        setRecovery({ total: codes.length, remaining: codes.length });
+        setNewCodes(codes);
+      },
     });
   }
 
+  function openConfirmation(event: MouseEvent<HTMLElement>, next: Confirmation) {
+    const button = event.currentTarget;
+    confirmTrigger.current = { button, section: button.closest('section') };
+    setConfirmation(next);
+    setDialogError(undefined);
+    setConfirmOpen(true);
+  }
+
+  function goToSection(event: MouseEvent<HTMLAnchorElement>, id: SectionId) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+      return;
+    const section = document.getElementById(id);
+    if (!section) return;
+    event.preventDefault();
+    setActiveSection(id);
+    section.focus({ preventScroll: true });
+    section.scrollIntoView();
+  }
+
+  const profileRow = (
+    <ListRow
+      className="settings-profile-row"
+      title={<span className="font-semibold">Hồ sơ và race</span>}
+      description="Dữ liệu lập plan"
+      icon={<ProfileIcon />}
+      href={PLAN_DATA_PATH}
+      onClick={onOpenPlanData}
+    />
+  );
+  const settingsError = [passkeys, sessions, loginLog, recovery].includes('error');
+
   return (
-    <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-5 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-6">
-      {/* Hai vùng thông báo luôn có sẵn (để trình đọc màn hình bắt được thay đổi) và không chiếm
-          chỗ khi rỗng, vì nằm trong khối không có gap. */}
-      <div>
-        <h1 className="m-0 text-[28px] font-bold">Cài đặt</h1>
-        <div role="status">
-          {notice?.kind === 'ok' && (
-            <p className={`${NOTICE} bg-good-bg text-good`}>{notice.text}</p>
-          )}
+    <main className="settings">
+      <h1 className="m-0 text-large-title font-bold">Cài đặt</h1>
+      {children}
+      {notice && (
+        <p role="alert" className="m-0 rounded-xl bg-err-bg px-4 py-3 text-subhead text-err">
+          {notice}
+        </p>
+      )}
+      {settingsError && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-err-bg px-4 py-2">
+          <p className="m-0 text-subhead text-err">Không tải được toàn bộ dữ liệu cài đặt.</p>
+          <Button variant="ghost" onClick={reload}>
+            Thử lại
+          </Button>
         </div>
-        <div role="alert">
-          {notice?.kind === 'error' && (
-            <p className={`${NOTICE} bg-err-bg text-err`}>{notice.text}</p>
-          )}
+      )}
+      <ListGroup className="min-[900px]:hidden">{profileRow}</ListGroup>
+
+      <div className="settings-layout">
+        <nav aria-label="Mục lục cài đặt" className="settings-contents">
+          {SECTIONS.map(({ id, label, icon: Icon }) => (
+            <a
+              href={`#${id}`}
+              key={id}
+              aria-current={activeSection === id ? 'location' : undefined}
+              onClick={(event) => goToSection(event, id)}
+            >
+              <Icon size={18} />
+              {label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="settings-content">
+          <Block id="settings-theme" title="Giao diện">
+            <SettingsAppearance />
+          </Block>
+
+          <div className="hidden min-[900px]:block">
+            <Block id="settings-profile" title="Hồ sơ và race">
+              <ListGroup>{profileRow}</ListGroup>
+            </Block>
+          </div>
+
+          <Block id="security-passkeys" title="Passkey">
+            <ListGroup>
+              {passkeys === undefined ? (
+                <ListRow title={LOADING} />
+              ) : passkeys === 'error' ? (
+                <ListRow title="Không tải được passkey." />
+              ) : (
+                <>
+                  {passkeys.length === 0 && <ListRow title="Chưa có passkey." />}
+                  {passkeys.map((passkey) => (
+                    <ListRow
+                      key={passkey.id}
+                      icon={<IconKey size={18} />}
+                      title={passkey.deviceLabel ?? 'Passkey'}
+                      description={[
+                        `thêm ${formatDate(passkey.createdAt)}`,
+                        passkey.lastUsedAt
+                          ? `dùng lần cuối ${formatDayMonth(passkey.lastUsedAt)}`
+                          : null,
+                        passkey.backedUp ? 'đồng bộ' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      value={
+                        passkeys.length > 1 && (
+                          <Button
+                            variant="ghost"
+                            className="text-err!"
+                            disabled={busy}
+                            aria-haspopup="dialog"
+                            aria-label={`Xoá passkey ${passkey.deviceLabel ?? ''} thêm ${formatDate(passkey.createdAt)}`}
+                            onClick={(event) =>
+                              openConfirmation(event, {
+                                title: 'Xoá passkey?',
+                                description: 'Bạn sẽ không thể dùng passkey này để đăng nhập nữa.',
+                                label: 'Xoá passkey',
+                                danger: true,
+                                action: () =>
+                                  run(() => authApi.removePasskey(passkey.id), 'Đã xoá passkey.', {
+                                    confirmed: true,
+                                  }),
+                              })
+                            }
+                          >
+                            Xoá
+                          </Button>
+                        )
+                      }
+                    />
+                  ))}
+                  <AddPasskeySheet
+                    disabled={busy}
+                    onAdded={() => {
+                      if (!mounted.current) return;
+                      toast.show({ title: 'Đã thêm passkey.' });
+                      reload();
+                    }}
+                    onUnauthorized={() => {
+                      if (mounted.current) onSignedOut();
+                    }}
+                  />
+                </>
+              )}
+            </ListGroup>
+          </Block>
+
+          <Block id="security-recovery" title="Mã khôi phục">
+            <ListGroup>
+              {recovery === undefined ? (
+                <ListRow title={LOADING} />
+              ) : recovery === 'error' ? (
+                <ListRow title="Không tải được mã khôi phục." />
+              ) : (
+                <ListRow
+                  icon={<IconShield size={18} />}
+                  title={
+                    recovery
+                      ? `Còn ${recovery.remaining} / ${recovery.total} mã`
+                      : 'Chưa có mã khôi phục'
+                  }
+                  description={
+                    recovery
+                      ? 'Lưu trong trình quản lý mật khẩu'
+                      : 'Tạo 10 mã để vào lại khi mất điện thoại'
+                  }
+                  value={
+                    recovery ? (
+                      <Button
+                        variant="ghost"
+                        aria-haspopup="dialog"
+                        disabled={busy || newCodes !== null}
+                        onClick={(event) =>
+                          openConfirmation(event, {
+                            title: 'Tạo bộ mã khôi phục mới?',
+                            description: (remaining) => {
+                              const unused = remaining === undefined ? 'Các mã' : `${remaining} mã`;
+                              return `10 mã mới thay cho bộ cũ. ${unused} chưa dùng sẽ hết hiệu lực ngay. Hãy lưu bộ mới vào trình quản lý mật khẩu.`;
+                            },
+                            label: 'Tạo bộ mã mới',
+                            action: () => createCodes(true),
+                          })
+                        }
+                      >
+                        Tạo bộ mới
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        disabled={busy || newCodes !== null}
+                        onClick={() => void createCodes(false)}
+                      >
+                        Tạo mã
+                      </Button>
+                    )
+                  }
+                />
+              )}
+              {newCodes && <NewCodes codes={newCodes} onSaved={() => setNewCodes(null)} />}
+            </ListGroup>
+          </Block>
+
+          <Block id="security-sessions" title="Phiên đăng nhập">
+            <ListGroup>
+              {sessions === undefined ? (
+                <ListRow title={LOADING} />
+              ) : sessions === 'error' ? (
+                <ListRow title="Không tải được phiên đăng nhập." />
+              ) : (
+                <>
+                  {sessions.length === 0 && <ListRow title="Chưa có phiên đăng nhập." />}
+                  {sessions.map((session) => (
+                    <ListRow
+                      key={session.id}
+                      icon={<IconClock size={18} />}
+                      title={session.deviceLabel ?? 'Thiết bị không rõ'}
+                      description={
+                        session.current
+                          ? `Phiên này · hết hạn ${formatDayMonth(session.expiresAt)}`
+                          : `Hoạt động ${formatDayMonth(session.lastSeenAt)}`
+                      }
+                      value={
+                        session.current ? (
+                          <span className="text-footnote font-semibold text-good">Đang dùng</span>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            className="text-err!"
+                            disabled={busy}
+                            aria-haspopup="dialog"
+                            aria-label={`Đăng xuất phiên ${session.deviceLabel ?? ''} hoạt động ${formatDayMonth(session.lastSeenAt)}`}
+                            onClick={(event) =>
+                              openConfirmation(event, {
+                                title: 'Đăng xuất phiên này?',
+                                description: 'Thiết bị đó sẽ phải đăng nhập lại.',
+                                label: 'Đăng xuất phiên',
+                                danger: true,
+                                action: () =>
+                                  run(
+                                    () => authApi.revokeSession(session.id),
+                                    'Đã đăng xuất phiên đó.',
+                                    {
+                                      confirmed: true,
+                                    },
+                                  ),
+                              })
+                            }
+                          >
+                            Đăng xuất
+                          </Button>
+                        )
+                      }
+                    />
+                  ))}
+                  {sessions.length > 1 && (
+                    <li className="border-t border-hairline px-2 py-1">
+                      <Button
+                        variant="ghost"
+                        className="text-err!"
+                        disabled={busy}
+                        aria-haspopup="dialog"
+                        onClick={(event) =>
+                          openConfirmation(event, {
+                            title: 'Đăng xuất mọi thiết bị khác?',
+                            description: 'Bạn vẫn giữ phiên đăng nhập trên thiết bị này.',
+                            label: 'Đăng xuất mọi thiết bị khác',
+                            danger: true,
+                            action: () =>
+                              run(
+                                () => authApi.revokeOtherSessions(),
+                                'Đã đăng xuất mọi thiết bị khác.',
+                                {
+                                  confirmed: true,
+                                },
+                              ),
+                          })
+                        }
+                      >
+                        Đăng xuất mọi thiết bị khác
+                      </Button>
+                    </li>
+                  )}
+                </>
+              )}
+            </ListGroup>
+          </Block>
+
+          <Block id="security-login-log" title="Nhật ký đăng nhập">
+            <ListGroup>
+              <LoginLog log={loginLog} />
+            </ListGroup>
+          </Block>
+
+          <Button
+            variant="secondary"
+            className="bg-card! text-err!"
+            disabled={busy}
+            onClick={() => void signOut()}
+          >
+            Đăng xuất
+          </Button>
         </div>
       </div>
-
-      <Block id="settings-theme" title="Giao diện">
-        <Segmented
-          label="Giao diện"
-          hideLabel
-          options={THEME_OPTIONS}
-          value={theme}
-          onChange={setTheme}
+      {confirmation && (
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title={confirmation.title}
+          description={
+            typeof confirmation.description === 'function'
+              ? confirmation.description(
+                  recovery && recovery !== 'error' ? recovery.remaining : undefined,
+                )
+              : confirmation.description
+          }
+          confirmLabel={confirmation.label}
+          danger={confirmation.danger}
+          onConfirm={confirmation.action}
+          errorMessage={dialogError}
+          finalFocus={() => {
+            const target = confirmTrigger.current;
+            if (target?.button.isConnected && !target.button.matches(':disabled'))
+              return target.button;
+            return target?.section ?? true;
+          }}
         />
-      </Block>
-
-      {children}
-
-      <Block id="security-passkeys" title="Passkey">
-        {passkeys === null ? (
-          <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {passkeys.map((p) => (
-              <Row
-                key={p.id}
-                title={p.deviceLabel ?? 'Passkey'}
-                sub={[
-                  `thêm ${formatDate(p.createdAt)}`,
-                  p.lastUsedAt ? `dùng lần cuối ${formatDayMonth(p.lastUsedAt)}` : null,
-                  p.backedUp ? 'đồng bộ' : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                aside={
-                  passkeys.length > 1 && (
-                    <button
-                      type="button"
-                      className={ROW_BUTTON}
-                      disabled={busy}
-                      aria-label={`Xoá passkey ${p.deviceLabel ?? ''} thêm ${formatDate(p.createdAt)}`}
-                      onClick={() => void run(() => authApi.removePasskey(p.id), 'Đã xoá passkey.')}
-                    >
-                      Xoá
-                    </button>
-                  )
-                }
-              />
-            ))}
-            <li className={ROW}>
-              <button
-                type="button"
-                className={linkButton('text-cobalt')}
-                disabled={busy}
-                onClick={() => void run(() => authApi.addPasskey(), 'Đã thêm passkey.')}
-              >
-                + Thêm passkey cho thiết bị khác
-              </button>
-            </li>
-          </ul>
-        )}
-      </Block>
-
-      <Block id="security-recovery" title="Mã khôi phục">
-        {recovery === undefined ? (
-          <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {recovery === 'error' ? (
-              <li className={ROW}>
-                <p className="m-0 text-sm text-err">Không tải được mã khôi phục.</p>
-              </li>
-            ) : (
-              <Row
-                title={
-                  recovery ? (
-                    <span className="tabular-nums">{`Còn ${recovery.remaining} / ${recovery.total} mã`}</span>
-                  ) : (
-                    'Chưa có mã khôi phục'
-                  )
-                }
-                sub={
-                  recovery
-                    ? 'Lưu trong trình quản lý mật khẩu'
-                    : 'Tạo 10 mã để vào lại khi mất điện thoại'
-                }
-                aside={
-                  <button
-                    type="button"
-                    className={ROW_BUTTON}
-                    disabled={busy}
-                    onClick={() => void createCodes()}
-                  >
-                    {recovery ? 'Tạo bộ mới' : 'Tạo mã'}
-                  </button>
-                }
-              />
-            )}
-            {newCodes && <NewCodes codes={newCodes} onSaved={() => setNewCodes(null)} />}
-          </ul>
-        )}
-      </Block>
-
-      <Block id="security-sessions" title="Phiên đăng nhập">
-        {sessions === null ? (
-          <p className="m-0 py-4 text-sm text-ink-2">Đang tải…</p>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {sessions.map((s) => (
-              <Row
-                key={s.id}
-                title={s.deviceLabel ?? 'Thiết bị không rõ'}
-                sub={
-                  s.current
-                    ? `Phiên này · hết hạn ${formatDayMonth(s.expiresAt)}`
-                    : `Hoạt động ${formatDayMonth(s.lastSeenAt)}`
-                }
-                aside={
-                  s.current ? (
-                    <span className="text-[13px] font-semibold text-good">Đang dùng</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className={ROW_BUTTON}
-                      disabled={busy}
-                      aria-label={`Đăng xuất phiên ${s.deviceLabel ?? ''} hoạt động ${formatDayMonth(s.lastSeenAt)}`}
-                      onClick={() =>
-                        void run(() => authApi.revokeSession(s.id), 'Đã đăng xuất phiên đó.')
-                      }
-                    >
-                      Đăng xuất
-                    </button>
-                  )
-                }
-              />
-            ))}
-            {sessions.length > 1 && (
-              <li className={ROW}>
-                <button
-                  type="button"
-                  className={linkButton('text-err')}
-                  disabled={busy}
-                  onClick={() =>
-                    void run(() => authApi.revokeOtherSessions(), 'Đã đăng xuất mọi thiết bị khác.')
-                  }
-                >
-                  Đăng xuất mọi thiết bị khác
-                </button>
-              </li>
-            )}
-          </ul>
-        )}
-      </Block>
-
-      <Block id="security-login-log" title="Nhật ký đăng nhập">
-        <LoginLog log={loginLog} />
-      </Block>
-
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void signOut()}
-        className="min-h-[52px] cursor-pointer rounded-[14px] border border-track bg-card text-base font-semibold text-err"
-      >
-        Đăng xuất
-      </button>
+      )}
     </main>
   );
 }

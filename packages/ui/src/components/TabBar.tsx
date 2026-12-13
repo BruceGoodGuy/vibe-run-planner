@@ -21,6 +21,8 @@ export type TabBarProps = {
   /** Tên vùng điều hướng. */
   label?: string;
   className?: string;
+  brand?: ReactNode;
+  account?: ReactNode;
   onTabClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
@@ -40,6 +42,8 @@ export function TabBar({
   currentHref,
   label = 'Điều hướng chính',
   className,
+  brand,
+  account,
   onTabClick,
 }: TabBarProps) {
   if (items.length === 0 || items.length > MAX_TABS) {
@@ -51,11 +55,12 @@ export function TabBar({
     <nav
       aria-label={label}
       className={cn(
-        'sticky bottom-0 grid border-t border-hairline bg-card px-0.5 pt-1.5 pb-[max(22px,var(--app-safe-area-bottom,env(safe-area-inset-bottom)))]',
+        'sticky bottom-0 z-10 grid bg-card px-0.5 pt-0.5 pb-[max(22px,var(--app-safe-area-bottom,env(safe-area-inset-bottom)))]',
         gridCols[items.length],
         className,
       )}
     >
+      {brand && <div className="app-tabs-brand">{brand}</div>}
       {items.map((item) => {
         const current = !item.disabled && item.href === currentHref;
         return (
@@ -67,33 +72,32 @@ export function TabBar({
             aria-current={current ? 'page' : undefined}
             onClick={item.disabled ? undefined : onTabClick}
             className={cn(
-              'relative flex min-h-[52px] flex-col items-center justify-center gap-[3px] text-xs no-underline',
-              current
-                ? 'font-bold text-cobalt before:absolute before:top-0 before:left-1/2 before:-ml-3.5 before:h-[3px] before:w-7 before:rounded-b-[3px] before:bg-cobalt'
-                : 'text-ink-2',
+              'rp-tab relative grid min-h-[52px] grid-rows-[24px_16px_14px] content-start justify-items-center pt-0.5 text-xs leading-4 no-underline',
+              current ? 'font-semibold text-cobalt' : 'text-ink-2',
               !current && !item.disabled && 'hover:text-cobalt',
             )}
           >
-            {item.icon}
-            {item.label}
-            {/* Không aria-hidden: trình đọc màn hình cần nghe lý do tab bị mờ ("Plan Chưa khả dụng").
-                Khoảng trắng tách hai từ trong tên truy cập; flex không vẽ nó. */}
-            {item.disabled && ' '}
-            {item.disabled && <span className="text-center leading-tight">Chưa khả dụng</span>}
-            {item.badge !== undefined && item.badge > 0 && (
-              <>
+            <span className="rp-tab-icon relative grid size-6 place-items-center">
+              {item.icon}
+              {item.badge !== undefined && item.badge > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-1 left-[56%] rounded-full bg-cobalt px-1.5 text-xs font-bold text-on-tint"
+                  className="absolute -top-0.5 left-1/2 rounded-full bg-err px-1.5 text-xs font-bold text-on-tint"
                 >
                   {item.badge}
                 </span>
-                <span className="sr-only">, {item.badgeLabel ?? `${item.badge} mục mới`}</span>
-              </>
+              )}
+            </span>
+            <span className="rp-tab-label">{item.label}</span>
+            {item.disabled && ' '}
+            {item.disabled && <span className="rp-tab-status whitespace-nowrap">Sắp có</span>}
+            {item.badge !== undefined && item.badge > 0 && (
+              <span className="sr-only">, {item.badgeLabel ?? `${item.badge} mục mới`}</span>
             )}
           </a>
         );
       })}
+      {account && <div className="app-tabs-account">{account}</div>}
     </nav>
   );
 }

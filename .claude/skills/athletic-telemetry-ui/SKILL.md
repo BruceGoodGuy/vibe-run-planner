@@ -23,7 +23,7 @@ description: >
 - Không viết hex, `white`, `black`, hay biến thể `dark:`. Token tự đổi theo chế độ.
 - Nền `cobalt` ở chế độ tối là màu nhạt, nên chữ trên đó luôn là `text-on-tint`, không phải trắng.
 - Loại bài: `easy`, `quality`, `long`, `gym`, `rest`, dùng làm vạch, cột, nhãn; luôn có chữ đi kèm.
-- `lime` chỉ cho hôm nay, tiến độ và màn đăng nhập. Chữ trên `lime` là `text-lime-ink` hoặc `text-ink`.
+- `lime` chỉ cho hôm nay và tiến độ. Màn đăng nhập dùng nhóm `stage`. Chữ trên `lime` là `text-lime-ink` hoặc `text-ink`.
 
 ## 3. Bố cục
 
@@ -37,7 +37,7 @@ description: >
 |---|---|
 | Sheet, drawer, hộp xác nhận, popover, select, toast, công tắc, bộ tăng giảm | `@base-ui/react` |
 | Lịch | `react-day-picker`, locale `vi`, tuần bắt đầu thứ Hai |
-| Bánh xe giờ | `@ncdai/react-wheel-picker`, kèm ô nhập cho trình đọc màn hình |
+| Bánh xe giờ | Cột cuộn tự viết trong `packages/ui` (CSS scroll-snap), kèm ô nhập cho trình đọc màn hình |
 | Chuyển động | `motion/react-m` trong `UiProvider` (LazyMotion) |
 | Biểu đồ | SVG tự vẽ |
 

@@ -30,3 +30,6 @@ Luồng tạo plan từng bước theo Figma, dùng đúng dữ liệu engine c�
 
 ## Ghi chú
 Penn duyệt cả chuỗi T52–T57 ngày 2026-12-12; phạm vi và quyết định chung ghi ở Ghi chú của T52.
+
+### Ghi chú từ T53 (2026-12-12)
+- Figma OMIN chọn thời gian bằng nút − / + với số lớn (mỗi lần 5 phút) và chip, không phải bánh xe. Đổi `DurationField` theo mẫu này. Lời giải thích "Vì sao 120 phút?" chỉ hiện khi có số do engine tính.

@@ -51,14 +51,21 @@ it('ConfirmDialog giữ hộp khi đang lưu, báo lỗi, cho thử lại và tr
         danger
         trigger={<button type="button">Mở xác nhận</button>}
         onConfirm={onConfirm}
-      />
+      >
+        <label>
+          <input type="checkbox" /> Bận
+        </label>
+      </ConfirmDialog>
     </UiProvider>,
   );
   const trigger = screen.getByRole('button', { name: 'Mở xác nhận' });
   await user.click(trigger);
   const popup = await screen.findByRole('alertdialog', { name: 'Bỏ qua bài?' });
   expect(popup).toHaveAccessibleDescription('Bài sẽ bị bỏ qua.');
+  await waitFor(() => expect(within(popup).getByRole('button', { name: 'Huỷ' })).toHaveFocus());
+  expect(within(popup).getByRole('checkbox', { name: 'Bận' })).toBeEnabled();
   await user.click(within(popup).getByRole('button', { name: 'Xác nhận' }));
+  expect(within(popup).getByRole('checkbox', { name: 'Bận' })).toBeDisabled();
   expect(within(popup).getByRole('button', { name: 'Đang xử lý…' })).toHaveAttribute(
     'aria-disabled',
     'true',
