@@ -1,0 +1,281 @@
+.workout-edit-grid,
+.workout-edit-form,
+.workout-edit-results {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+  gap: 24px;
+}
+
+.workout-edit-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.workout-edit-fields {
+  gap: 0;
+}
+
+.workout-edit-field {
+  display: grid;
+  grid-template-columns: minmax(65px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 10px;
+}
+
+.workout-edit-field + .workout-edit-field {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.workout-edit-field > label {
+  color: var(--color-ink);
+  font-size: 17px;
+}
+
+.workout-edit-field :is(input, select) {
+  text-align: end;
+}
+
+.workout-edit-field > p {
+  grid-column: 1 / -1;
+}
+
+.workout-edit-fields #workout-dates {
+  padding-top: 8px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.workout-edit-kind,
+.workout-edit-steps {
+  padding: 0;
+  background: transparent;
+}
+
+.workout-steps-heading,
+.workout-repeat-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.workout-steps-heading {
+  padding-inline: 4px;
+}
+
+.workout-step {
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--color-card);
+}
+
+.workout-step-row {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 16px;
+}
+
+.workout-step-edit {
+  background: var(--color-subtle);
+}
+
+.workout-step-repeat {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-cobalt);
+  border-radius: 16px;
+  background: var(--color-data-50);
+}
+
+.workout-repeat-heading output::after {
+  content: '×';
+}
+
+.workout-step-amount {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.workout-step-amount-field {
+  display: contents;
+}
+
+.workout-step-amount label,
+.workout-step-amount p {
+  grid-column: 1 / -1;
+}
+
+.workout-step-amount input {
+  grid-area: 2 / 2;
+  text-align: center;
+}
+
+.workout-step-amount button:first-of-type {
+  grid-area: 2 / 1;
+}
+
+.workout-step-amount button:last-of-type {
+  grid-area: 2 / 3;
+}
+
+.workout-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.workout-step-delete {
+  color: var(--color-err);
+}
+
+.workout-edit-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.workout-edit-totals > div {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--color-subtle);
+  overflow-wrap: anywhere;
+}
+
+.workout-edit-chart {
+  width: 100%;
+  height: 50px;
+  margin-top: 8px;
+}
+
+.workout-edit-bar {
+  z-index: 2;
+  margin: 0 -16px -32px;
+  padding-inline: 16px;
+}
+
+.workout-edit-cancel {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .workout-edit-bar > p {
+    text-align: center;
+  }
+}
+
+@media (min-width: 900px) {
+  .workout-edit-grid {
+    grid-template-columns: minmax(0, 720fr) minmax(0, 368fr);
+  }
+
+  .workout-edit-form,
+  .workout-edit-results {
+    gap: 24px;
+  }
+
+  .workout-edit-fields,
+  .workout-edit-kind,
+  .workout-edit-steps,
+  .workout-edit-card {
+    padding: 24px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+  }
+
+  .workout-edit-fields {
+    gap: 12px;
+  }
+
+  .workout-edit-field {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  .workout-edit-field + .workout-edit-field {
+    border-top: 0;
+  }
+
+  .workout-edit-field > label {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .workout-edit-field :is(input, select) {
+    background: var(--color-track);
+    text-align: start;
+  }
+
+  .workout-edit-field :is(input, select):disabled {
+    color: var(--color-ink-2);
+  }
+
+  .workout-edit-fields #workout-dates {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .workout-edit-kind {
+    margin-top: -24px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .workout-edit-fields {
+    padding-bottom: 10px;
+    border-bottom: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .workout-edit-kind {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .workout-step-repeat {
+    border-color: var(--color-quality);
+    border-style: dashed;
+    background: var(--color-card);
+  }
+
+  .workout-step {
+    background: var(--color-subtle);
+  }
+
+  .workout-step-edit {
+    background: var(--color-card);
+  }
+
+  .workout-edit-mobile-context,
+  .workout-edit-mobile-cancel {
+    display: none;
+  }
+
+  .workout-edit-bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    margin-inline: -40px;
+    padding-inline: 40px;
+  }
+
+  .workout-edit-cancel {
+    display: inline-flex;
+  }
+}
+html:has(.workout-edit-layout) {
+  scroll-padding-block: calc(60px + env(safe-area-inset-top))
+    calc(110px + env(safe-area-inset-bottom));
+}

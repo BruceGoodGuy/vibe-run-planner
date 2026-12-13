@@ -30,6 +30,7 @@ import {
   crazyPaths,
   isCrazyPath,
   raceDistances,
+  usePlanList,
   type WorkoutDraft,
 } from '../features/plans';
 import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
@@ -177,6 +178,11 @@ export function App() {
   const install = useInstall();
   const serviceWorker = useServiceWorker();
   const refreshRevision = useRef(0);
+  const planList = usePlanList(
+    view.kind === 'signed-in' ? view.me.user : undefined,
+    path === '/plans',
+  );
+  const clearPlanList = planList.clear;
 
   const refresh = useCallback(() => {
     const revision = ++refreshRevision.current;
@@ -186,11 +192,12 @@ export function App() {
       else if (me.error.code === 'network') setView({ kind: 'offline' });
       else {
         // Phiên hết hạn hoặc bị thu hồi từ máy khác: bỏ dữ liệu đã lưu cho offline.
+        clearPlanList();
         if (me.error.status === 401 || me.error.status === 403) await clearOfflineData();
         if (revision === refreshRevision.current) setView({ kind: 'signed-out' });
       }
     });
-  }, []);
+  }, [clearPlanList]);
 
   useEffect(() => {
     void refresh();
@@ -237,6 +244,7 @@ export function App() {
 
   const signedOut = useCallback(() => {
     refreshRevision.current += 1;
+    clearPlanList();
     navigate('/', false, () => {
       setAttemptId(crypto.randomUUID());
       setCheckFromData(false);
@@ -250,7 +258,7 @@ export function App() {
       setView({ kind: 'signed-out' });
     });
     void clearOfflineData();
-  }, [navigate]);
+  }, [clearPlanList, navigate]);
 
   function onNavigationClick(event: MouseEvent<HTMLAnchorElement>, prepare?: () => void) {
     if (
@@ -324,6 +332,7 @@ export function App() {
       <AppShell
         currentHref={currentHref}
         displayName={displayName}
+        activePlan={view.kind === 'signed-in' ? planList.activeForSidebar : undefined}
         desktopOnly={desktopOnly}
         onNavigate={onNavigationClick}
       >
@@ -460,7 +469,12 @@ export function App() {
       </SecurityScreen>
     ) : inPlans ? (
       path === '/plans' ? (
-        <PlansScreen onLink={onNavigationClick} onNew={startWizard} onCrazy={() => startCrazy()} />
+        <PlansScreen
+          onLink={onNavigationClick}
+          onNew={startWizard}
+          onCrazy={() => startCrazy()}
+          list={planList}
+        />
       ) : path === '/plans/import' ? (
         <PlanImportScreen
           key={importDraftId ?? 'new'}
@@ -516,6 +530,7 @@ export function App() {
             key={path}
             id={planId}
             checking={!!planPath?.[2]}
+            onActivated={planList.activated}
             navigate={navigate}
             onLink={onNavigationClick}
             onReview={(draft) => {
@@ -553,5 +568,6 @@ export function App() {
       </main>
     ),
     inSettings ? SECURITY_PATH : inPlans ? '/plans' : '/',
+    inPlans && path !== '/plans' && path !== '/plans/new',
   );
 }

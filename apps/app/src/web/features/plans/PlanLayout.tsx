@@ -1,5 +1,5 @@
-import type { MouseEventHandler, ReactNode } from 'react';
-import { Button } from '@run-planner/ui';
+import type { MouseEventHandler, ReactNode, Ref } from 'react';
+import { Button, IconChevronLeft } from '@run-planner/ui';
 
 export type PlanNavigation = {
   navigate: (href: string) => void;
@@ -13,6 +13,9 @@ export function PlanLayout({
   back,
   onLink,
   context,
+  titleBelowBar,
+  layoutRef,
+  className,
 }: {
   title: string;
   children: ReactNode;
@@ -20,25 +23,40 @@ export function PlanLayout({
   back?: { href: string; label: string };
   onLink: PlanNavigation['onLink'];
   context?: ReactNode;
+  titleBelowBar?: boolean;
+  layoutRef?: Ref<HTMLElement>;
+  className?: string;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-[1192px] min-w-0 flex-col gap-4 px-5 pt-[max(20px,env(safe-area-inset-top))] pb-8 tabular-nums min-[900px]:gap-6 min-[900px]:px-10 min-[900px]:pt-8">
-      <header>
+    <main
+      ref={layoutRef}
+      className={`plan-layout ${className ?? ''}`}
+      data-back={back ? '' : undefined}
+    >
+      <header className="plan-header">
         {back && (
-          <Button href={back.href} onClick={onLink} variant="ghost" className="-ml-4 self-start">
-            ‹ {back.label}
+          <Button
+            href={back.href}
+            onClick={onLink}
+            icon={<IconChevronLeft size={20} />}
+            variant="ghost"
+            className="plan-back"
+          >
+            <span className="truncate">{back.label}</span>
           </Button>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            {context && <p className="m-0 text-sm text-ink-2">{context}</p>}
-            <h1 className="m-0 text-[28px] font-bold wrap-anywhere min-[900px]:text-[32px]">
-              {title}
-            </h1>
-          </div>
-          {actions}
+        <div className={`plan-title min-w-0 ${titleBelowBar ? 'max-[899px]:hidden' : ''}`}>
+          {context && <div className="plan-context text-subhead text-ink-2">{context}</div>}
+          <h1 className="m-0 font-bold wrap-anywhere">{title}</h1>
         </div>
+        {actions && <div className="plan-actions">{actions}</div>}
       </header>
+      {titleBelowBar && (
+        <div className="min-[900px]:hidden">
+          <h1 className="m-0 text-large-title font-bold wrap-anywhere">{title}</h1>
+          {context && <div className="mt-1 text-subhead text-ink-2">{context}</div>}
+        </div>
+      )}
       {children}
     </main>
   );

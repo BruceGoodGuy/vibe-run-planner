@@ -12,7 +12,7 @@ const evidenceTone: Record<RuleResult['evidence'], PillTone> = {
 function StatusIcon({ status, severity }: Pick<RuleResult, 'status' | 'severity'>) {
   const tone =
     status === 'pass'
-      ? 'bg-cobalt text-on-tint'
+      ? 'bg-good-bg text-good'
       : status === 'not_applicable'
         ? 'bg-subtle text-ink-2'
         : severity === 'block'
@@ -42,17 +42,34 @@ function StatusIcon({ status, severity }: Pick<RuleResult, 'status' | 'severity'
   );
 }
 
-export function RuleRow({ rule }: { readonly rule: RuleResult }) {
+export function RuleRow({
+  rule,
+  grouped,
+}: {
+  readonly rule: RuleResult;
+  readonly grouped?: boolean;
+}) {
   const { title, actual, threshold, sources, violations } = ruleText(rule);
   return (
-    <li className="flex items-start gap-3 border-b border-hairline py-3 last:border-b-0">
+    <li
+      className={
+        grouped
+          ? 'plan-rule-row'
+          : 'flex items-start gap-3 border-b border-hairline py-3 last:border-b-0'
+      }
+    >
       <StatusIcon status={rule.status} severity={rule.severity} />
-      <div className="min-w-0 grow">
+      <div className={grouped ? 'plan-rule-copy' : 'min-w-0 grow'}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
           <h3 className="m-0 text-sm font-bold">{title}</h3>
-          <span aria-hidden="true" className="text-xs font-semibold text-ink-2">
-            {statusText[rule.status]}
-          </span>
+          {(!grouped || rule.status !== 'pass') && (
+            <span
+              aria-hidden="true"
+              className={`text-xs font-semibold ${rule.status === 'fail' ? (rule.severity === 'block' ? 'text-err' : 'text-warn') : 'text-ink-2'}`}
+            >
+              {statusText[rule.status]}
+            </span>
+          )}
         </div>
         <p className="mt-1 text-[13px] tabular-nums">
           {actual}
@@ -66,15 +83,14 @@ export function RuleRow({ rule }: { readonly rule: RuleResult }) {
           </ul>
         )}
         {sources.length > 0 && <p className="mt-1 text-[13px] text-ink-2">{sources.join(' · ')}</p>}
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          <Pill tone={evidenceTone[rule.evidence]}>{evidenceText[rule.evidence]}</Pill>
-          {rule.status === 'fail' && (
-            <Pill tone={rule.severity === 'block' ? 'err' : 'warn'}>
-              {rule.severity === 'block' ? 'Chặn' : 'Cảnh báo'}
-            </Pill>
-          )}
-        </div>
+        {!grouped && <Pill tone={evidenceTone[rule.evidence]}>{evidenceText[rule.evidence]}</Pill>}
+        {rule.status === 'fail' && (
+          <Pill tone={rule.severity === 'block' ? 'err' : 'warn'}>
+            {rule.severity === 'block' ? 'Chặn' : 'Cảnh báo'}
+          </Pill>
+        )}
       </div>
+      {grouped && <Pill tone={evidenceTone[rule.evidence]}>{evidenceText[rule.evidence]}</Pill>}
     </li>
   );
 }

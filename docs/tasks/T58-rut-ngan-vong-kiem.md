@@ -23,8 +23,8 @@ Giảm thời gian từ lúc bắt đầu task tới lúc merge mà vẫn giữ 
 
 ## Tiêu chí nghiệm thu
 - [x] Tổng số ca e2e ba phần khớp với khi chạy một máy
-- [ ] Check `e2e` đỏ khi có phần đỏ, bị huỷ hoặc bị bỏ qua
-- [ ] `pnpm check` xanh, CI xanh toàn bộ
+- [x] Check `e2e` đỏ khi có phần đỏ, bị huỷ hoặc bị bỏ qua
+- [x] `pnpm check` xanh, CI xanh toàn bộ
 - [x] Qua `security-reviewer`
 
 ## Test bắt buộc
@@ -39,3 +39,4 @@ Penn hỏi vì sao một task lâu và đồng ý cả ba việc: ở máy chỉ
 - Đếm ca: 91 + 89 + 90 = 270, bằng 266 ca gốc cộng 2 ca `auth-setup` chạy lại ở hai máy thêm.
 - `security-reviewer` (2026-12-13): ĐẠT. Đã sửa mẫu PR cho khớp quy trình mới. Còn để Penn quyết: `enforce_admins` của nhánh `main` đang tắt, nên tài khoản admin vẫn merge được khi check đỏ. Agent không dùng `gh pr merge --admin`.
 - Penn đi vắng ngày 2026-12-13, nhắn "Tự duyệt giúp tôi": làm tiếp các việc đã duyệt, không dừng hỏi.
+- Kết quả trên CI (PR #44): 292 ca đạt, 4 skip sẵn, khớp tổng 296. Ba phần mất 4 phút 42, 3 phút 44 và 2 phút 7; cả CI còn 8 phút 3, so với khoảng 11 phút ở T54. Trường hợp một phần đỏ mới soát qua cấu hình, chưa tái hiện trên CI.

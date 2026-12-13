@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   PLAN_IMPORT_DAYS,
   PLAN_IMPORT_MAX_BYTES,
@@ -10,6 +10,7 @@ import {
 } from '../packages/contracts/src/index';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { signInForTest } from './helpers/auth';
+import { PREVIEW_URL } from './helpers/urls';
 
 const changeDay = (date: string, days: number) => {
   const day = new Date(`${date}T00:00:00Z`);
@@ -20,12 +21,12 @@ const changeDay = (date: string, days: number) => {
 async function prepare(page: Page, baseURL: string, raceInDays: number) {
   const { sessionId } = await signInForTest(page.context(), baseURL);
   const headers = { Cookie: `__Host-session=${sessionId}`, Origin: new URL(baseURL).origin };
-  const seed = await page.request.post('/api/__test__/plan-training', { headers });
+  const seed = await page.request.post(`${baseURL}/api/__test__/plan-training`, { headers });
   expect(seed.status()).toBe(200);
   const { today } = (await seed.json()) as { today: string };
   await page.clock.setFixedTime(new Date(`${today}T12:00:00+07:00`));
   const date = changeDay(today, raceInDays);
-  const profile = await page.request.patch('/api/profile', {
+  const profile = await page.request.patch(`${baseURL}/api/profile`, {
     headers,
     data: {
       race: { distanceM: 10000, date, startTime: '05:30', elevationGainM: 30 },
@@ -76,6 +77,31 @@ async function axeAndTouch(page: Page, label: string) {
   await expectNoSeriousA11yViolations(page);
 }
 
+async function openNewPlan(page: Page) {
+  await page.getByRole('button', { name: 'Tạo plan mới', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Tạo plan mới', exact: true });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+async function expectNarrowLayout(page: Page, panel?: Locator) {
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('Thiếu kích thước viewport');
+  await page.setViewportSize({ width: 375, height: 812 });
+  try {
+    await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(375);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+    if (panel) {
+      await expect(panel).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(() => panel.evaluate((node) => node.scrollWidth - node.clientWidth))
+        .toBe(0);
+    }
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+}
+
 test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công', async ({
   page,
   baseURL,
@@ -91,7 +117,7 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
   await expect(tab).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('Chưa có plan đang áp dụng.')).toBeVisible();
   await axeAndTouch(page, 'Tạo plan mới');
-  await page.getByRole('button', { name: 'Tạo plan mới', exact: true }).click();
+  await (await openNewPlan(page)).getByRole('button', { name: 'Tạo plan', exact: true }).click();
   await expect(page).toHaveURL(/\/plans\/new$/);
   await page.getByLabel('Tên plan').fill('Mùa chạy 10K');
   await expect(page.getByRole('radio', { name: '10K', exact: true })).toBeChecked();
@@ -115,9 +141,15 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
   await expect(page).toHaveURL(new RegExp(first + '$'));
   await expect(page.getByRole('heading', { level: 1, name: 'Mùa chạy 10K' })).toBeVisible();
   await expect(page.getByText('Chưa hỗ trợ đồng bộ đồng hồ')).toBeVisible();
-  await expect(page.getByText(/Tuần này/).filter({ visible: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Các tuần', exact: true })
+      .getByText('Tuần này', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ngày race' })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
+  const sidebarPlan = page.getByRole('link', { name: /Plan đang chạy.*Mùa chạy 10K/ });
+  if (testInfo.project.name === 'desktop') await expect(sidebarPlan).toBeVisible();
 
   const request = { kind: 'normal', name: 'Race kế tiếp' };
   const preview = await page.request.post(`/api/plans/preview?attemptId=${attempt}`, {
@@ -133,16 +165,31 @@ test('lập plan thường qua wizard, xem kiểm tra và thay plan thủ công'
   expect(saved.status()).toBe(201);
   const draft = PlanDetailSchema.parse(await saved.json());
   await page.goto(`/plans/${draft.id}/check`);
+  const activationPath = `/api/plans/${draft.id}/activate`;
+  const activationRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === activationPath)
+      activationRequests.push(request.method());
+  });
   await page.getByRole('button', { name: 'Kích hoạt plan', exact: true }).click();
-  await expect(page.getByText(/Mùa chạy 10K.*Lưu trữ/)).toBeVisible();
-  await page.getByRole('button', { name: 'Huỷ', exact: true }).click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Thay plan đang áp dụng?' });
+  await expect(confirmation.getByText(/Mùa chạy 10K.*Lưu trữ/)).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Huỷ', exact: true }).click();
+  await expect(confirmation).toBeHidden();
+  expect(activationRequests).toEqual([]);
   await expect(page.getByRole('button', { name: 'Kích hoạt plan', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Kích hoạt plan', exact: true }).click();
-  await page.getByRole('button', { name: 'Xác nhận thay plan đang áp dụng' }).click();
+  await confirmation.getByRole('button', { name: 'Thay plan', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/plans/${draft.id}$`));
-  await page.getByRole('link', { name: /Tất cả plan/ }).click();
-  await expect(page.getByRole('link', { name: /Race kế tiếp/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Mùa chạy 10K/ })).toBeVisible();
+  expect(activationRequests).toEqual(['POST']);
+  if (testInfo.project.name === 'desktop') {
+    await expect(sidebarPlan).toBeHidden();
+    await expect(page.getByRole('link', { name: /Plan đang chạy.*Race kế tiếp/ })).toBeVisible();
+  }
+  await page.getByRole('main').getByRole('link', { name: 'Plan', exact: true }).click();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('link', { name: /Race kế tiếp/ })).toBeVisible();
+  await expect(main.getByRole('link', { name: /Mùa chạy 10K/ })).toBeVisible();
   await expect(page.getByText('Lưu trữ', { exact: true })).toBeVisible();
 });
 
@@ -175,8 +222,12 @@ async function enterImport(page: Page, baseURL: string) {
   await page.goto('/plans/data');
   const attempt = await ready(page);
   await page.getByRole('button', { name: 'Tạo bản nháp', exact: true }).click();
-  await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('link', { name: 'Import JSON', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Plan', exact: true }).click();
+  await (
+    await openNewPlan(page)
+  )
+    .getByRole('link', { name: 'Nhập plan từ JSON', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/plans\/import$/);
   const response = await page.request.post(`/api/plans/preview?attemptId=${attempt}`, {
     headers,
@@ -191,7 +242,7 @@ async function enterImport(page: Page, baseURL: string) {
     vo2max: 'interval',
     race_specific: 'race_specific',
   };
-  return PlanImportV1Schema.parse({
+  const doc = PlanImportV1Schema.parse({
     format: 'runplanner.plan/v1',
     name: 'Lịch import 10K',
     start_date: startDate,
@@ -206,16 +257,18 @@ async function enterImport(page: Page, baseURL: string) {
       })),
     })),
   });
+  return { doc, headers };
 }
 
 test('dán JSON lỗi, sửa, kiểm tra, xem lại nháp và kích hoạt import', async ({ page, baseURL }) => {
   test.slow();
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { readText: () => Promise.resolve('{') },
     });
   });
-  const doc = await enterImport(page, baseURL ?? '');
+  const { doc, headers } = await enterImport(page, baseURL ?? '');
   // Dồn 100 m từ một bài E sang chạy dài: km tuần giữ nguyên, chạy dài vượt 30% km tuần.
   for (const [kind, meters] of [
     ['long', 100],
@@ -251,24 +304,51 @@ test('dán JSON lỗi, sửa, kiểm tra, xem lại nháp và kích hoạt impor
   await input.fill(text + ' ');
   await expect(save).toBeDisabled();
   await check.click();
+  const importPath = '/api/plans/import';
+  const saveRequests: { key: string | undefined; revision: string | undefined }[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname !== importPath || request.method() !== 'POST') return;
+    saveRequests.push({
+      key: request.headers()['idempotency-key'],
+      revision: request.headers()['if-match'],
+    });
+  });
+  let committedId: string | undefined;
+  await page.route(
+    (url) => url.pathname === importPath,
+    async (route) => {
+      const response = await route.fetch({ headers: { ...route.request().headers(), ...headers } });
+      expect(response.status()).toBe(201);
+      committedId = PlanDetailSchema.parse(await response.json()).id;
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Chưa nhận được phản hồi từ máy chủ.');
+  await expect(save).toBeEnabled();
   await save.click();
   await expect(page).toHaveURL(/\/plans\/[a-f0-9-]{36}$/);
+  expect(committedId).toBeTruthy();
+  expect(new URL(page.url()).pathname).toBe(`/plans/${committedId}`);
+  expect(saveRequests).toHaveLength(2);
+  expect(saveRequests[0]?.key).toMatch(/^[a-f0-9-]{36}$/);
+  expect(saveRequests[0]?.revision).toBeTruthy();
+  expect(saveRequests[1]).toEqual(saveRequests[0]);
   await expect(page.getByRole('heading', { level: 1, name: doc.name })).toBeVisible();
   await expect(page.getByText('Plan nhập từ file không được cộng phần tiến bộ.')).toBeVisible();
+  await openPlanOptions(page);
   await page.getByRole('link', { name: 'Xem lại bản nháp' }).click();
   await expect(page).toHaveURL(/\/plans\/import\?draft=/);
   await expect(input).toHaveValue(JSON.stringify(doc, null, 2));
   await page.getByRole('link', { name: /Bản nháp/ }).click();
+  await openPlanOptions(page);
   await page.getByRole('link', { name: 'Kiểm tra plan', exact: true }).click();
   await expect(warning).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await page.getByRole('button', { name: 'Kích hoạt plan', exact: true }).click();
   await expect(page.getByText('Đang áp dụng', { exact: true })).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Tuần 1', exact: true })
-    .or(page.locator('summary').filter({ hasText: 'Tuần 1 ·' }))
-    .filter({ visible: true })
-    .click();
+  await openWeek(page, 1);
   await expect(
     page
       .getByText(/Bài nhập <thử>/)
@@ -279,12 +359,13 @@ test('dán JSON lỗi, sửa, kiểm tra, xem lại nháp và kích hoạt impor
 
 test('chọn file JSON, bỏ qua phản hồi cũ và tắt lưu khi có Chặn', async ({ page, baseURL }) => {
   test.slow();
-  const doc = await enterImport(page, baseURL ?? '');
+  const { doc } = await enterImport(page, baseURL ?? '');
+  await expectNarrowLayout(page);
   const input = page.getByLabel('JSON plan');
   const check = page.getByRole('button', { name: 'Kiểm tra', exact: true });
   async function selectFile(buffer: Buffer) {
     const selected = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Chọn file .json', exact: true }).click();
+    await page.getByRole('button', { name: 'Chọn file', exact: true }).click();
     await (await selected).setFiles({ name: 'plan.json', mimeType: 'application/json', buffer });
   }
   await selectFile(Buffer.alloc(PLAN_IMPORT_MAX_BYTES + 1));
@@ -329,51 +410,78 @@ test('chọn file JSON, bỏ qua phản hồi cũ và tắt lưu khi có Chặn'
   }
 });
 
-async function activePlan(page: Page, baseURL: string, name: string) {
-  const { headers } = await prepare(page, baseURL, 66);
-  await page.goto('/plans/data');
-  const attempt = await ready(page);
+async function saveDraft(
+  page: Page,
+  baseURL: string,
+  headers: Record<string, string>,
+  attempt: string,
+  name: string,
+) {
   const request = { kind: 'normal', name };
-  const preview = await page.request.post(`/api/plans/preview?attemptId=${attempt}`, {
+  const preview = await page.request.post(`${baseURL}/api/plans/preview?attemptId=${attempt}`, {
     headers,
     data: request,
   });
   expect(preview.status()).toBe(200);
   const { revision } = PlanPreviewSchema.parse(await preview.json());
-  const saved = await page.request.post(`/api/plans?attemptId=${attempt}`, {
+  const saved = await page.request.post(`${baseURL}/api/plans?attemptId=${attempt}`, {
     headers,
     data: { ...request, revision, saveId: crypto.randomUUID() },
   });
   expect(saved.status()).toBe(201);
-  const draft = PlanDetailSchema.parse(await saved.json());
-  const active = await page.request.post(`/api/plans/${draft.id}/activate`, {
+  return PlanDetailSchema.parse(await saved.json());
+}
+
+async function seedPlans(page: Page, baseURL: string, name: string) {
+  const { headers } = await prepare(page, baseURL, 66);
+  await page.goto(`${baseURL}/plans/data`);
+  const attempt = await ready(page);
+  const draft = await saveDraft(page, baseURL, headers, attempt, name);
+  const active = await page.request.post(`${baseURL}/api/plans/${draft.id}/activate`, {
     headers: { ...headers, 'If-Match': `"${draft.revision}"` },
     data: { expectedActive: null },
   });
   expect(active.status()).toBe(200);
-  return PlanDetailSchema.parse(await active.json());
+  return { plan: PlanDetailSchema.parse(await active.json()), headers, attempt };
 }
 
-/** Mở tuần có bài biến tốc đầu tiên trong lịch rồi bấm Sửa bài. */
-async function openInterval(page: Page, plan: PlanDetail) {
+async function activePlan(page: Page, baseURL: string, name: string) {
+  return (await seedPlans(page, baseURL, name)).plan;
+}
+
+async function openPlanOptions(page: Page) {
+  if ((page.viewportSize()?.width ?? 0) < 900) {
+    await page.getByRole('button', { name: 'Tuỳ chọn plan', exact: true }).click();
+  }
+}
+
+async function openWeek(page: Page, week: number) {
+  const button = page.getByRole('button', { name: new RegExp(`^Tuần ${week} ·`) });
+  await expect(button).toBeVisible();
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
+async function intervalTrigger(page: Page, plan: PlanDetail, origin = '') {
   const week = plan.plan.weeks.findIndex(({ workouts }) =>
     workouts.some(({ purpose }) => purpose === 'vo2max'),
   );
   const date = plan.plan.weeks[week]?.workouts.find(({ purpose }) => purpose === 'vo2max')?.date;
   if (!date) throw new Error('Plan thiếu bài biến tốc');
-  await page.goto(`/plans/${plan.id}`);
-  await page
-    .getByRole('button', { name: `Tuần ${week + 1}`, exact: true })
-    .or(page.locator('summary').filter({ hasText: `Tuần ${week + 1} ·` }))
-    .filter({ visible: true })
-    .click();
-  await page
-    .locator('summary')
-    .filter({ hasText: 'Chạy biến tốc (I)' })
-    .filter({ visible: true })
-    .click();
+  await page.goto(`${origin}/plans/${plan.id}`);
+  await openWeek(page, week + 1);
+  const title = 'Chạy biến tốc (I)';
+  const name = /Chạy biến tốc \(I\)/;
+  return { trigger: page.getByRole('button', { name }).first(), title, date };
+}
+
+/** Mở tuần có bài biến tốc đầu tiên trong lịch rồi bấm Sửa bài. */
+async function openInterval(page: Page, plan: PlanDetail, origin?: string) {
+  const { trigger, title, date } = await intervalTrigger(page, plan, origin);
+  await trigger.click();
   const [year, month, day] = date.split('-');
   await page
+    .getByRole('dialog', { name: title, exact: true })
     .getByRole('link', { name: new RegExp(`^Sửa bài .+ ${day}/${month}/${year}$`) })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Sửa bài tập' })).toBeVisible();
@@ -384,36 +492,67 @@ test('sửa một bài của plan đang áp dụng, chỉ lưu được khi đ�
   baseURL,
 }) => {
   test.slow();
+  await page.emulateMedia({ colorScheme: 'dark' });
   const plan = await activePlan(page, baseURL ?? '', 'Plan sửa bài');
   await openInterval(page, plan);
-  const save = page.getByRole('button', { name: 'Lưu bài tập', exact: true });
+  const save = page.getByRole('button', { name: 'Lưu thay đổi', exact: true });
   const results = page.getByRole('region', { name: 'Kết quả sau khi sửa' });
   await expect(page.getByText('Chưa có thay đổi.')).toBeVisible();
   await expect(page.getByText(/Chưa hỗ trợ đồng bộ đồng hồ/)).toBeVisible();
   await expect(save).toBeDisabled();
 
   // Một đoạn I quá dài: nói rõ quy tắc nào chặn và không cho lưu.
-  await page
-    .getByRole('button', { name: /^Sửa bước Chạy / })
-    .first()
-    .click();
-  const amount = page.getByLabel('Số lượng');
-  await page.getByLabel('Đơn vị').selectOption('m');
+  const edit = page.getByRole('button', { name: /^Sửa bước Chạy / }).first();
+  await edit.click();
+  const sheet = page.getByRole('dialog', { name: 'Sửa bước', exact: true });
+  const saveStep = sheet.getByRole('button', { name: 'Lưu bước', exact: true });
+  const amount = sheet.getByLabel('Quãng đường (mét)', { exact: true });
+  await sheet.getByLabel('Đơn vị').selectOption('m');
   await amount.fill('9000');
+  await expect(saveStep).toBeInViewport({ ratio: 1 });
+  expect((await saveStep.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await expectNoSeriousA11yViolations(page);
+  await expectNarrowLayout(page, sheet);
+  await saveStep.click();
+  await expect(sheet).toBeHidden();
   await expect(results.getByRole('alert')).toContainText('V14 · Khối lượng pace T và I mỗi buổi');
   await expect(save).toBeDisabled();
   await expectNoSeriousA11yViolations(page);
 
+  await edit.click();
   await amount.fill('');
-  await expect(page.getByText('Nhập số nguyên, tối đa 100.000 mét.')).toBeVisible();
-  await expect(save).toBeDisabled();
+  await expect(sheet.getByText('Nhập số nguyên, tối đa 100.000 mét.')).toBeVisible();
+  await expect(saveStep).toBeDisabled();
 
   await amount.fill('400');
+  await sheet.getByRole('button', { name: 'Tăng quãng đường (mét)', exact: true }).click();
+  await expect(amount).toHaveValue('500');
+  await sheet.getByRole('button', { name: 'Giảm quãng đường (mét)', exact: true }).click();
+  await expect(amount).toHaveValue('400');
+  await saveStep.click();
   await page.getByLabel('Tên bài').fill('Biến tốc nhẹ hơn');
   await expect(page.getByText('Có thể lưu.')).toBeVisible();
   await expect(results.getByText('15/15')).toBeVisible();
-  await axeAndTouch(page, 'Lưu bài tập');
-  await save.click();
+  await axeAndTouch(page, 'Lưu thay đổi');
+  await expectNarrowLayout(page);
+  let releaseSave!: () => void;
+  const saving = new Promise<void>((resolve) => {
+    releaseSave = resolve;
+  });
+  await page.route('**/api/plans/*/workouts/*', async (route) => {
+    if (route.request().method() === 'PATCH') await saving;
+    await route.fallback();
+  });
+  try {
+    await save.click();
+    await expect(page.getByText('Đang lưu bài tập…', { exact: true })).toBeVisible();
+    const cancels = page.locator('button').filter({ hasText: /^Huỷ$/ });
+    await expect(cancels).toHaveCount(2);
+    await expect(cancels.nth(0)).toBeDisabled();
+    await expect(cancels.nth(1)).toBeDisabled();
+  } finally {
+    releaseSave();
+  }
   await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
   await expect(page.getByText('Đang áp dụng', { exact: true })).toBeVisible();
   const reread = PlanDetailSchema.parse(
@@ -462,7 +601,7 @@ test('nhắc test lại khi preview miễn hạn mốc lúc sửa bài đang áp
   await page.getByLabel('Tên bài').fill('Tên mới');
   await expect(page.getByText(/Mốc thành tích quá hạn, được miễn khi sửa bài/)).toBeVisible();
   await expect(paceReminder).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Lưu bài tập', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Lưu thay đổi', exact: true })).toBeEnabled();
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -493,6 +632,224 @@ test('sang bổ sung dữ liệu rồi quay lại vẫn giữ bài đang sửa',
   await ready(page);
   await expect(page).toHaveURL(/\/workouts\/[^/]+\/edit$/);
   await expect(page.getByLabel('Tên bài')).toHaveValue('Tên đang sửa dở');
-  await page.getByRole('button', { name: 'Lưu bài tập', exact: true }).click();
+  await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
+});
+
+test('danh sách và sheet tạo plan qua axe tối, vừa 375 px', async ({ page, baseURL }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const plan = await activePlan(page, baseURL ?? '', 'Plan kiểm tra giao diện');
+  await page.goto('/plans');
+  await expect(
+    page.getByRole('main').getByRole('link', { name: new RegExp(plan.request.name) }),
+  ).toBeVisible();
+  await axeAndTouch(page, 'Tạo plan mới');
+  await expectNarrowLayout(page);
+  const sheet = await openNewPlan(page);
+  await expect(sheet).toHaveCSS('opacity', '1');
+  await expectNoSeriousA11yViolations(page);
+  await expectNarrowLayout(page, sheet);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Tạo plan mới', exact: true })).toBeFocused();
+});
+
+test('chi tiết plan và bài tập qua axe tối, đóng bài trả focus về dòng mở', async ({
+  page,
+  baseURL,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const plan = await activePlan(page, baseURL ?? '', 'Plan có lịch tập');
+  const { trigger, title } = await intervalTrigger(page, plan);
+  await expect(trigger).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await expectNarrowLayout(page);
+  await trigger.press('Enter');
+  const sheet = page.getByRole('dialog', { name: title, exact: true });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('link', { name: /^Sửa bài / })).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await expectNarrowLayout(page, sheet);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('thẻ plan dùng một lần tải trên web, xoá khi đăng xuất và bỏ phản hồi về muộn', async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  const origin = baseURL ?? '';
+  const { plan, headers } = await seedPlans(page, origin, 'Plan của phiên trước');
+  const desktop = testInfo.project.name === 'desktop';
+  const list = '/api/plans';
+  const settings = page.getByRole('link', { name: 'Cài đặt', exact: true });
+  const sidebar = page.getByRole('link', { name: /Plan đang chạy.*Plan của phiên trước/ });
+  let requests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === list && request.method() === 'GET') requests++;
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Hôm nay' })).toBeVisible();
+  if (desktop) {
+    await expect(sidebar).toHaveAttribute('href', `/plans/${plan.id}`);
+    await expect(sidebar).toContainText(/\d+ tuần/);
+    const [year, month, day] = plan.plan.race.date.split('-');
+    await expect(sidebar).toContainText(`${day}/${month}/${year}`);
+    await sidebar.click();
+    await expect(page.getByRole('heading', { level: 1, name: plan.request.name })).toBeVisible();
+  } else {
+    await expect(sidebar).toHaveCount(0);
+  }
+  await settings.click();
+  const logOut = page.getByRole('button', { name: 'Đăng xuất', exact: true });
+  const login = page.getByRole('button', { name: 'Đăng nhập bằng passkey' });
+  await expect(logOut).toBeVisible();
+  expect(requests).toBe(desktop ? 1 : 0);
+  if (!desktop) {
+    await logOut.click();
+    await expect(login).toBeVisible();
+    expect(requests).toBe(0);
+    return;
+  }
+
+  let holdIsReady!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    holdIsReady = resolve;
+  });
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    `**${list}`,
+    async (route) => {
+      const response = await route.fetch({ headers: { ...route.request().headers(), ...headers } });
+      expect(response.status()).toBe(200);
+      holdIsReady();
+      await delayed;
+      await route.fulfill({ response }).catch(() => {
+        // App có thể huỷ GET đang chờ khi đăng xuất.
+      });
+    },
+    { times: 1 },
+  );
+  try {
+    await page.reload();
+    await ready;
+    await expect(sidebar).toHaveCount(0);
+    await logOut.click();
+    await expect(login).toBeVisible();
+    release();
+    await expect(sidebar).toHaveCount(0);
+    await expect(login).toBeVisible();
+    expect(requests).toBe(2);
+  } finally {
+    release();
+  }
+});
+
+test('kích hoạt kiểm revision, tải lại sau xung đột và xác minh khi mất phản hồi', async ({
+  page,
+  baseURL,
+}) => {
+  const origin = baseURL ?? '';
+  const { plan, headers, attempt } = await seedPlans(page, origin, 'Plan trước khi xung đột');
+  const candidate = await saveDraft(page, origin, headers, attempt, 'Plan cần kích hoạt');
+  const concurrent = await saveDraft(page, origin, headers, attempt, 'Plan từ phiên khác');
+  await page.goto(`/plans/${candidate.id}/check`);
+  const activate = page.getByRole('button', { name: 'Kích hoạt plan', exact: true });
+  const confirmation = page.getByRole('alertdialog', { name: 'Thay plan đang áp dụng?' });
+  const confirm = confirmation.getByRole('button', { name: 'Thay plan', exact: true });
+  await activate.click();
+  await expect(confirmation.getByText(new RegExp(plan.request.name))).toBeVisible();
+
+  const replacement = await page.request.post(`/api/plans/${concurrent.id}/activate`, {
+    headers: { ...headers, 'If-Match': `"${concurrent.revision}"` },
+    data: { expectedActive: { id: plan.id, revision: plan.revision } },
+  });
+  expect(replacement.status()).toBe(200);
+  const newActive = PlanDetailSchema.parse(await replacement.json());
+  const activationPath = `/api/plans/${candidate.id}/activate`;
+  const sent: { revision: string | undefined; body: unknown }[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname !== activationPath) return;
+    sent.push({ revision: request.headers()['if-match'], body: request.postDataJSON() as unknown });
+  });
+  const conflict = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === activationPath,
+  );
+  await confirm.click();
+  expect((await conflict).status()).toBe(409);
+  await expect(page.getByRole('alert')).toContainText('Trạng thái plan đã đổi.');
+  await page.getByRole('button', { name: 'Tải lại plan', exact: true }).click();
+  await activate.click();
+  await expect(confirmation.getByText(new RegExp(concurrent.request.name))).toBeVisible();
+
+  await page.route(
+    `**${activationPath}`,
+    async (route) => {
+      const response = await route.fetch({ headers: { ...route.request().headers(), ...headers } });
+      expect(response.status()).toBe(200);
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await confirm.click();
+  await expect(page).toHaveURL(`/plans/${candidate.id}`);
+  await expect(page.getByText('Đang áp dụng', { exact: true })).toBeVisible();
+  expect(sent).toEqual([
+    {
+      revision: `"${candidate.revision}"`,
+      body: { expectedActive: { id: plan.id, revision: plan.revision } },
+    },
+    {
+      revision: `"${candidate.revision}"`,
+      body: { expectedActive: { id: newActive.id, revision: newActive.revision } },
+    },
+  ]);
+});
+
+test.describe('tương tác trên bản build', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('CSP cho phép ConfirmDialog và sheet sửa bước, không chèn thẻ style', async ({ page }) => {
+    const violations: string[] = [];
+    await page.exposeFunction('reportPlanCspViolation', (violation: string) => {
+      violations.push(violation);
+    });
+    await page.addInitScript(() => {
+      const report = Reflect.get(window, 'reportPlanCspViolation') as (violation: string) => void;
+      document.addEventListener('securitypolicyviolation', (event) => {
+        report(`${event.violatedDirective} ${event.blockedURI}`);
+      });
+    });
+    page.on('console', (message) => {
+      if (/content.security.policy/i.test(message.text())) violations.push(message.text());
+    });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const { plan, headers, attempt } = await seedPlans(page, PREVIEW_URL, 'Plan đang chạy CSP');
+    const draft = await saveDraft(page, PREVIEW_URL, headers, attempt, 'Plan nháp CSP');
+    const response = await page.goto(`${PREVIEW_URL}/plans/${draft.id}/check`);
+    expect(response?.headers()['content-security-policy']).toMatch(/style-src 'self';/);
+    await page.getByRole('button', { name: 'Kích hoạt plan', exact: true }).click();
+    const confirmation = page.getByRole('alertdialog', { name: 'Thay plan đang áp dụng?' });
+    await expect(confirmation).toBeVisible();
+    await expect(page.locator('style')).toHaveCount(0);
+    await expectNoSeriousA11yViolations(page);
+    await expectNarrowLayout(page, confirmation);
+    await confirmation.getByRole('button', { name: 'Huỷ', exact: true }).click();
+    await expect(confirmation).toBeHidden();
+    await openInterval(page, plan, PREVIEW_URL);
+    await page
+      .getByRole('button', { name: /^Sửa bước Chạy / })
+      .first()
+      .click();
+    const sheet = page.getByRole('dialog', { name: 'Sửa bước', exact: true });
+    await expect(sheet.getByRole('button', { name: 'Lưu bước', exact: true })).toBeVisible();
+    await expect(page.locator('style')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    expect(violations).toEqual([]);
+  });
 });

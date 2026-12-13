@@ -5,7 +5,16 @@ import {
   type PlanPreview,
   type ProfilePatch,
 } from '@run-planner/contracts';
-import { Button, Card, SourceTag, formatNumberVi } from '@run-planner/ui';
+import {
+  Button,
+  Card,
+  IconArrowRight,
+  IconInfo,
+  ListGroup,
+  ListRow,
+  SourceTag,
+  formatNumberVi,
+} from '@run-planner/ui';
 import { useEffect, useRef, useState } from 'react';
 import { plansApi } from './api';
 import { formatWeekKm } from './format';
@@ -16,7 +25,14 @@ import { PlanWarnings } from './PlanWarnings';
 
 type Preview = Extract<PlanPreview, { kind: 'import' }>;
 type Failure = NonNullable<Awaited<ReturnType<typeof plansApi.previewImport>>['error']>;
-const tooLarge = 'JSON vượt quá 256 KiB.';
+type Feedback = { area: 'file' | 'clipboard' | 'prompt'; message: string };
+const importLimit = `${formatNumberVi(PLAN_IMPORT_MAX_BYTES / 1024)} KiB`;
+const tooLarge = `JSON vượt quá ${importLimit}.`;
+const fileSteps = [
+  ['App đọc file', 'Kiểm tra định dạng, ngày và các trường của bài tập.'],
+  ['So với dữ liệu của bạn', 'Hiện các quy tắc và cảnh báo của plan.'],
+  ['Bạn xem lại rồi lưu', 'Plan chỉ được lưu khi bạn bấm Lưu thành bản nháp.'],
+];
 
 function downloadSchema() {
   const blob = new Blob([JSON.stringify(planImportJsonSchema(), null, 2)], {
@@ -44,7 +60,7 @@ export function PlanImportScreen({
   onCrazy: (race: Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>) => void;
 }) {
   const [text, setText] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState<Feedback>();
   const [failure, setFailure] = useState<Failure>();
   const [preview, setPreview] = useState<{ text: string; data: Preview; key: string }>();
   const [busy, setBusy] = useState<'reading' | 'checking' | 'saving'>();
@@ -82,7 +98,7 @@ export function PlanImportScreen({
     generation.current += 1;
     setPreview(undefined);
     setFailure(undefined);
-    setFeedback('');
+    setFeedback(undefined);
     setBusy(undefined);
     return generation.current;
   }
@@ -95,20 +111,23 @@ export function PlanImportScreen({
   async function copy() {
     try {
       await navigator.clipboard.writeText(IMPORT_PROMPT);
-      setFeedback('Đã sao chép prompt mẫu.');
+      setFeedback({ area: 'prompt', message: 'Đã sao chép prompt mẫu.' });
     } catch {
-      setFeedback('Không sao chép được. Hãy kiểm tra quyền truy cập clipboard.');
+      setFeedback({
+        area: 'prompt',
+        message: 'Không sao chép được. Hãy kiểm tra quyền truy cập clipboard.',
+      });
     }
   }
 
-  async function loadText(read: () => Promise<string>, errorMessage: string) {
+  async function loadText(read: () => Promise<string>, error: Feedback) {
     const request = resetPreview();
     setBusy('reading');
     try {
       const value = await read();
       if (generation.current === request) setText(value);
     } catch {
-      if (generation.current === request) setFeedback(errorMessage);
+      if (generation.current === request) setFeedback(error);
     } finally {
       if (generation.current === request) setBusy(undefined);
     }
@@ -117,19 +136,19 @@ export function PlanImportScreen({
   function loadFile(file: File) {
     if (file.size > PLAN_IMPORT_MAX_BYTES) {
       resetPreview();
-      setFeedback(tooLarge);
+      setFeedback({ area: 'file', message: tooLarge });
       return;
     }
     void loadText(
       async () => new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()),
-      'Không đọc được tệp JSON mã hoá UTF-8.',
+      { area: 'file', message: 'Không đọc được tệp JSON mã hoá UTF-8.' },
     );
   }
 
   async function check() {
     const request = resetPreview();
     if (new TextEncoder().encode(text).byteLength > PLAN_IMPORT_MAX_BYTES) {
-      setFeedback(tooLarge);
+      setFeedback({ area: 'clipboard', message: tooLarge });
       return;
     }
     setBusy('checking');
@@ -169,29 +188,98 @@ export function PlanImportScreen({
 
   return (
     <PlanLayout
-      title="Import plan"
+      title="Nhập plan"
       back={
         draftId
           ? { href: `/plans/${draftId}`, label: 'Bản nháp' }
-          : { href: '/plans', label: 'Tất cả plan' }
+          : { href: '/plans', label: 'Plan' }
       }
       onLink={onLink}
     >
-      <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-6">
-        <div className="grid min-w-0 gap-4">
-          <Card title="1. Lấy prompt mẫu">
+      <div className="grid min-w-0 items-start gap-6 min-[900px]:grid-cols-[minmax(0,720fr)_minmax(0,368fr)]">
+        <div className="grid min-w-0 gap-6">
+          <section className="grid gap-3" aria-labelledby="import-file-heading">
+            <h2 id="import-file-heading" className="m-0 text-title-1 font-bold">
+              Nhập plan có sẵn
+            </h2>
+            <p className="m-0 text-subhead text-ink-2">
+              Từ file của huấn luyện viên hoặc plan bạn đã tự làm.
+            </p>
+            <div className="grid justify-items-center gap-2 rounded-[18px] border border-dashed border-cobalt bg-card p-6 text-center">
+              <span
+                aria-hidden="true"
+                className="mb-1 grid size-14 place-items-center rounded-full bg-data-50 text-cobalt"
+              >
+                <IconArrowRight className="-rotate-90" size={26} />
+              </span>
+              <h3 className="m-0 text-headline font-semibold">Chọn file plan</h3>
+              <p className="m-0 text-footnote text-ink-2">
+                JSON từ Run Planner. Tối đa {importLimit}.
+              </p>
+              <input
+                aria-label="Tệp JSON"
+                type="file"
+                accept=".json,application/json"
+                hidden
+                ref={fileInput}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) loadFile(file);
+                }}
+              />
+              <Button
+                variant="tinted"
+                disabled={loading || saving}
+                onClick={() => fileInput.current?.click()}
+              >
+                Chọn file
+              </Button>
+            </div>
+            <p role="status" className="m-0 text-sm text-ink-2 empty:hidden">
+              {feedback?.area === 'file' && feedback.message}
+            </p>
+          </section>
+          <section className="grid gap-3" aria-labelledby="import-steps">
+            <h3 id="import-steps" className="m-0 px-1 text-title-3 font-semibold">
+              Sau khi chọn file
+            </h3>
+            <ListGroup>
+              {fileSteps.map(([title, description], index) => (
+                <ListRow
+                  key={title}
+                  title={title}
+                  description={description}
+                  icon={<span className="text-footnote font-semibold">{index + 1}</span>}
+                />
+              ))}
+            </ListGroup>
+          </section>
+          <div className="flex gap-3 rounded-[14px] bg-data-50 p-4 text-footnote">
+            <IconInfo className="shrink-0 text-cobalt" size={20} />
+            <p className="m-0">
+              <strong className="block text-subhead">Chưa có file?</strong> Bạn có thể dán JSON trực
+              tiếp bên dưới.
+            </p>
+          </div>
+          <Card title="Lấy prompt mẫu">
             <p className="m-0 text-sm text-ink-2">
               Prompt chứa hướng dẫn và ví dụ giả. Prompt không kèm dữ liệu cá nhân hay thể lực của
               bạn.
             </p>
             <div className="grid gap-2 min-[900px]:flex min-[900px]:flex-wrap">
-              <Button onClick={() => void copy()}>Sao chép prompt</Button>
+              <Button variant="secondary" onClick={() => void copy()}>
+                Sao chép prompt
+              </Button>
               <Button variant="secondary" onClick={downloadSchema}>
                 Tải schema (.json)
               </Button>
             </div>
+            <p role="status" className="m-0 text-sm text-ink-2 empty:hidden">
+              {feedback?.area === 'prompt' && feedback.message}
+            </p>
           </Card>
-          <Card title="2. Nhập JSON">
+          <Card title="Nhập JSON">
             <label htmlFor="import-json" className="font-semibold">
               JSON plan
             </label>
@@ -207,53 +295,35 @@ export function PlanImportScreen({
               onChange={(event) => edit(event.currentTarget.value)}
             />
             <p id="import-limit" className="m-0 text-sm text-ink-2">
-              Định dạng runplanner.plan/v1 · Tối đa 256 KiB UTF-8
+              Định dạng runplanner.plan/v1 · Tối đa {importLimit} UTF-8
             </p>
-            <input
-              aria-label="Tệp JSON"
-              type="file"
-              accept=".json,application/json"
-              hidden
-              ref={fileInput}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = '';
-                if (file) loadFile(file);
-              }}
-            />
             <div className="grid gap-2 min-[900px]:flex min-[900px]:flex-wrap">
               <Button
                 variant="secondary"
                 disabled={loading || saving}
                 onClick={() =>
-                  void loadText(
-                    () => navigator.clipboard.readText(),
-                    'Không đọc được clipboard. Hãy cấp quyền hoặc dán trực tiếp vào ô JSON.',
-                  )
+                  void loadText(() => navigator.clipboard.readText(), {
+                    area: 'clipboard',
+                    message:
+                      'Không đọc được clipboard. Hãy cấp quyền hoặc dán trực tiếp vào ô JSON.',
+                  })
                 }
               >
                 Dán từ clipboard
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={loading || saving}
-                onClick={() => fileInput.current?.click()}
-              >
-                Chọn file .json
               </Button>
               <Button disabled={loading || !text.trim() || !!busy} onClick={() => void check()}>
                 Kiểm tra
               </Button>
             </div>
             <p role="status" className="m-0 text-sm text-ink-2 empty:hidden">
-              {feedback}
+              {feedback?.area === 'clipboard' && feedback.message}
             </p>
           </Card>
         </div>
         <section className="grid min-w-0 gap-4" aria-labelledby="import-result">
           <Card as="div">
             <h2 id="import-result" className="m-0 text-base font-bold">
-              3. Kết quả kiểm tra
+              Kết quả kiểm tra
             </h2>
             <div role="status" className="text-sm text-ink-2 empty:hidden">
               {loading

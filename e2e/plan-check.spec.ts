@@ -34,8 +34,11 @@ test.describe('Kiểm tra plan', () => {
     await page.goto(CHECK_PAGE);
 
     const approve = page.getByRole('button', { name: 'Tạo bản nháp', exact: true });
-    const back = page.getByRole('banner').getByRole('link', { name: 'Plan', exact: true });
+    const back = page.getByRole('main').getByRole('link', { name: 'Plan', exact: true });
     await expect(page.getByRole('heading', { level: 1, name: 'Kiểm tra plan' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Plan đạt cả 15 quy tắc an toàn' }),
+    ).toBeVisible();
     await expect(page.getByText('15/15', { exact: true })).toBeVisible();
     await expect(approve).toBeEnabled();
     await expectTouchTarget(approve);
@@ -63,6 +66,7 @@ test.describe('Kiểm tra plan', () => {
     baseURL,
     request,
   }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
     const { sessionId } = await signInForTest(context, baseURL ?? '');
     const response = await request.get(DRAFT_API, {
       headers: { Cookie: `__Host-session=${sessionId}` },
@@ -100,13 +104,18 @@ test.describe('Kiểm tra plan', () => {
     const approve = page.getByRole('button', { name: 'Tạo bản nháp', exact: true });
     const reason = /chặn.*không đạt/i;
     await expect(page.getByText('14/15', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Plan đạt cả 15 quy tắc an toàn' })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole('img', { name: 'Không đạt', exact: true })).toBeVisible();
+    await expect(page.getByText('Không đạt', { exact: true })).toBeVisible();
+    await expect(page.getByText('Chặn', { exact: true })).toBeVisible();
     await expect(approve).toBeDisabled();
     await expect(approve).toHaveAttribute('aria-disabled', 'true');
     await expect(approve).toHaveAccessibleDescription(reason);
     await expect(page.getByText(reason)).toBeVisible();
     await expectTouchTarget(approve);
-    await page.getByRole('banner').getByRole('link', { name: 'Plan', exact: true }).focus();
+    await page.getByRole('main').getByRole('link', { name: 'Plan', exact: true }).focus();
     await page.keyboard.press('Tab');
     await expect(approve).toBeFocused();
     await approve.press('Enter');

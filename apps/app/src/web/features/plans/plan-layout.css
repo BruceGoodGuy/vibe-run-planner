@@ -1,0 +1,116 @@
+.plan-layout {
+  display: flex;
+  width: 100%;
+  max-width: 1192px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 20px;
+  margin-inline: auto;
+  padding: max(20px, env(safe-area-inset-top)) 16px 32px;
+}
+
+.plan-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-header h1 {
+  font-size: 32px;
+  line-height: 40px;
+}
+
+.plan-layout.crazy-flow {
+  max-width: 640px;
+  min-height: 100dvh;
+}
+
+@media (max-width: 899px) {
+  .plan-layout.crazy-flow {
+    padding-inline: 20px;
+  }
+
+  .plan-layout[data-back] {
+    padding-top: 0;
+  }
+
+  .plan-layout[data-back] > .plan-header {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    display: grid;
+    min-height: 54px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 4px;
+    margin-inline: -16px;
+    padding: max(8px, env(safe-area-inset-top)) 8px 2px;
+    border-bottom: 1px solid var(--color-hairline);
+    background: var(--color-sticky);
+    backdrop-filter: blur(16px);
+  }
+
+  .plan-layout.crazy-flow > .plan-header {
+    margin-inline: -20px;
+  }
+
+  .plan-layout[data-back] .plan-title {
+    grid-column: 2;
+    max-width: 49vw;
+    text-align: center;
+  }
+
+  .plan-layout[data-back] .plan-context {
+    display: none;
+  }
+
+  .plan-layout[data-back] .plan-header h1 {
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .plan-back {
+    min-width: 0;
+    max-width: 100%;
+    justify-self: start;
+    overflow: hidden;
+    padding-inline: 4px;
+    font-size: 15px;
+    outline-offset: -3px;
+  }
+
+  .plan-back svg {
+    flex-shrink: 0;
+  }
+
+  .plan-actions {
+    min-width: 0;
+    justify-self: end;
+  }
+
+  .plan-layout[data-back] .plan-actions {
+    grid-column: 3;
+  }
+}
+
+@media (min-width: 900px) {
+  .plan-layout {
+    gap: 24px;
+    padding: 32px 40px;
+  }
+
+  .plan-header {
+    position: relative;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .plan-header .plan-back {
+    order: 1;
+  }
+
+  .plan-title {
+    flex: 1;
+  }
+}

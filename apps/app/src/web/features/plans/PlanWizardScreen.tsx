@@ -132,11 +132,7 @@ export function PlanWizardScreen({
   }
 
   return (
-    <PlanLayout
-      title="Tạo plan mới"
-      back={{ href: '/plans', label: 'Tất cả plan' }}
-      onLink={onLink}
-    >
+    <PlanLayout title="Tạo plan mới" back={{ href: '/plans', label: 'Plan' }} onLink={onLink}>
       {!profile && <p role="status">Đang tải dữ liệu lập plan…</p>}
       {profile?.error && (
         <Card as="div">

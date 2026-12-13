@@ -27,7 +27,8 @@ describe('form sửa bài', () => {
     const texts = toDraft(edit).steps.flatMap((node) =>
       ('repeat' in node ? node.steps : [node]).map(amountText),
     );
-    expect(texts).toEqual(['15 phút', '800 m', '90 giây']);
+    expect(texts).toEqual(['15:00', '800 m', '1:30']);
+    expect(amountText({ ...newStep(), unit: 's', amount: '3690' })).toBe('61:30');
     expect(amountText({ ...newStep(), amount: '9743' })).toBe('9,743 km');
     expect(amountText({ ...newStep(), amount: '' })).toBe('chưa nhập');
   });

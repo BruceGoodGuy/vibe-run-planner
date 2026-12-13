@@ -8,4 +8,5 @@ export { SavedPlanScreen } from './SavedPlanScreen';
 export { PlanWizardScreen } from './PlanWizardScreen';
 export { PlanImportScreen } from './PlanImportScreen';
 export { WorkoutEditScreen } from './WorkoutEditScreen';
+export { usePlanList } from './use-plan-list';
 export type { WorkoutDraft } from './workout-edit-format';

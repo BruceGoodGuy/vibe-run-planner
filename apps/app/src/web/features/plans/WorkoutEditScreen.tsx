@@ -5,11 +5,21 @@ import {
   type PlanWorkout,
   type WorkoutEditor,
 } from '@run-planner/contracts';
-import { Button, Card, Field, SelectField, SourceTag, formatNumberVi } from '@run-planner/ui';
-import { useEffect, useState } from 'react';
+import {
+  Button,
+  Card,
+  ChipGroup,
+  Field,
+  SelectField,
+  SourceTag,
+  StickyActionBar,
+  formatNumberVi,
+} from '@run-planner/ui';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { plansApi } from './api';
 import { shortDate } from './crazy-format';
 import {
+  formatMinutesSeconds,
   formatPlanDate,
   formatPlanKm,
   formatPlanTime,
@@ -42,16 +52,54 @@ type Props = PlanNavigation & {
 
 const runsOf = (plan: Plan): PlanWorkout[] =>
   plan.weeks.flatMap(({ workouts }): PlanWorkout[] => workouts);
-const zoneTargets = (plan: Plan): ZoneTargets =>
+const zoneTargets = (plan: Plan, run: PlanWorkout | undefined): ZoneTargets =>
   new Map(
-    runsOf(plan).flatMap(({ segments }) => segments.map((part) => [part.zone, part] as const)),
+    [...runsOf(plan).flatMap(({ segments }) => segments), ...(run?.segments ?? [])].map(
+      (part) => [part.zone, part] as const,
+    ),
   );
-const fastDistance = ({ segments }: PlanWorkout) =>
-  segments.reduce((sum, { zone, distanceM }) => sum + (zone === 'E' ? 0 : (distanceM ?? 0)), 0);
+function fastDistance({ segments }: PlanWorkout): number | undefined {
+  let total = 0;
+  for (const { zone, distanceM } of segments) {
+    if (zone === 'E') continue;
+    if (distanceM === null) return undefined;
+    total += distanceM;
+  }
+  return total;
+}
+const workoutKinds = Object.entries(workoutKindLabels).map(([value, label]) => ({ value, label }));
 
 function goalText({ plan }: PlanDetail) {
   const target = plan.goal?.levels.find(({ tier }) => tier === 'target');
   return target ? formatPlanTime(target.timeS) : 'chưa có';
+}
+
+function WorkoutChart({ segments }: Pick<PlanWorkout, 'segments'>) {
+  const mixed = segments.some(({ zone }) => zone !== 'E');
+  return (
+    <svg
+      aria-hidden="true"
+      className="workout-edit-chart"
+      viewBox={`0 0 ${segments.length * 24} 50`}
+      preserveAspectRatio="none"
+    >
+      {segments.map(({ zone }, index) => {
+        const recovery = mixed && zone === 'E' && index > 0 && index < segments.length - 1;
+        const height = zone !== 'E' ? 50 : recovery ? 12 : 20;
+        return (
+          <rect
+            key={index}
+            x={index * 24}
+            y={50 - height}
+            width={22}
+            height={height}
+            rx={2}
+            className={zone !== 'E' ? 'fill-quality' : recovery ? 'fill-rest' : 'fill-easy'}
+          />
+        );
+      })}
+    </svg>
+  );
 }
 
 export function WorkoutEditScreen(props: Props) {
@@ -123,6 +171,12 @@ function WorkoutForm({
     result: Awaited<ReturnType<typeof plansApi.previewWorkout>>;
   }>();
   const [saving, setSaving] = useState(false);
+  const lifetime = useRef<AbortSignal>(undefined);
+  useLayoutEffect(() => {
+    const abort = new AbortController();
+    lifetime.current = abort.signal;
+    return () => abort.abort();
+  }, []);
   const [retry, setRetry] = useState(0);
   const update = (part: Partial<WorkoutDraft>) => setDraft((value) => ({ ...value, ...part }));
 
@@ -167,7 +221,8 @@ function WorkoutForm({
   const mustReload = error?.code === 'stale_revision' || error?.code === 'plan_conflict';
 
   async function save() {
-    if (!canSave || body === undefined) return;
+    const signal = lifetime.current;
+    if (!signal || signal.aborted || !canSave || body === undefined) return;
     setSaving(true);
     const response = await plansApi.saveWorkout({
       planId,
@@ -176,11 +231,13 @@ function WorkoutForm({
       body,
       attemptId,
     });
+    if (signal.aborted) return;
     // Mất phản hồi sau khi D1 đã ghi: plan đang lưu mang đúng revision vừa xem trước.
     const reread =
       response.error?.code === 'network' || response.error?.code === 'internal'
-        ? await plansApi.get(planId)
+        ? await plansApi.get(planId, signal)
         : undefined;
+    if (signal.aborted) return;
     if (response.data || reread?.data?.revision === preview.revision) {
       navigate(planHref);
       return;
@@ -202,33 +259,46 @@ function WorkoutForm({
           : preview.check.approvable
             ? 'Có thể lưu.'
             : null;
-  const totals = [
-    ['Tổng', run && formatPlanKm(run.distanceM)],
-    ['Thời gian', run && formatPlanTime(run.durationS)],
-    ['Chạy nhanh', run && formatPlanKm(fastDistance(run))],
-  ];
+  const fast = run && fastDistance(run);
+  const totals = run
+    ? [
+        ['Thời gian', formatMinutesSeconds(run.durationS)],
+        ['Quãng đường', formatPlanKm(run.distanceM)],
+        ...(fast === undefined ? [] : [['Chạy nhanh', formatPlanKm(fast)]]),
+      ]
+    : [];
   const comparisons = preview
     ? [
         [`Km tuần ${formatNumberVi(weekIndex + 1)}`, weekKm(plan), weekKm(preview)],
         ['Thời gian mục tiêu', goalText(plan), goalText(preview)],
       ]
     : [];
+  const context = `Tuần ${formatNumberVi(weekIndex + 1)} · ${formatPlanWeekday(form.date)} ${formatPlanDate(form.date)}`;
 
   return (
     <PlanLayout
       title="Sửa bài tập"
-      context={`Tuần ${formatNumberVi(weekIndex + 1)} · ${formatPlanWeekday(form.date)} ${formatPlanDate(form.date)}`}
+      context={context}
+      className="workout-edit-layout"
       back={{ href: planHref, label: 'Lịch plan' }}
+      actions={
+        <Button
+          onClick={() => navigate(planHref)}
+          disabled={saving}
+          variant="ghost"
+          className="workout-edit-mobile-cancel"
+        >
+          Huỷ
+        </Button>
+      }
       onLink={onLink}
     >
-      <div className="grid min-w-0 items-start gap-4 min-[900px]:grid-cols-2 min-[900px]:gap-6">
-        <fieldset
-          disabled={saving}
-          aria-label="Nội dung bài tập"
-          className="m-0 grid min-w-0 gap-4 border-0 p-0"
-        >
-          <Card as="div">
+      <p className="workout-edit-mobile-context m-0 text-subhead text-ink-2">{context}</p>
+      <div className="workout-edit-grid">
+        <fieldset disabled={saving} aria-label="Nội dung bài tập" className="workout-edit-form">
+          <Card as="div" className="workout-edit-fields">
             <Field
+              className="workout-edit-field"
               label="Tên bài"
               value={draft.title}
               maxLength={100}
@@ -236,45 +306,39 @@ function WorkoutForm({
               error={titleInvalid && 'Nhập tên bài trên một dòng, từ 1 đến 100 ký tự.'}
               onChange={(event) => update({ title: event.currentTarget.value })}
             />
-            <div className="grid grid-cols-2 gap-2.5">
-              <SelectField
-                label="Loại"
-                value={draft.kind}
-                disabled={!stepsEditable}
-                onChange={(event) =>
-                  update({ kind: event.currentTarget.value as WorkoutDraft['kind'] })
-                }
-              >
-                {Object.entries(workoutKindLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField
-                label="Ngày"
-                value={draft.date}
-                disabled={dates.length < 2}
-                aria-describedby="workout-dates"
-                onChange={(event) => update({ date: event.currentTarget.value })}
-              >
-                {dates.map((date) => (
-                  <option key={date} value={date}>
-                    {formatPlanWeekday(date)} {shortDate(date)}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
+            <SelectField
+              className="workout-edit-field"
+              label="Ngày"
+              value={draft.date}
+              disabled={dates.length < 2}
+              aria-describedby="workout-dates"
+              onChange={(event) => update({ date: event.currentTarget.value })}
+            >
+              {dates.map((date) => (
+                <option key={date} value={date}>
+                  {formatPlanWeekday(date)} {shortDate(date)}
+                </option>
+              ))}
+            </SelectField>
             <p id="workout-dates" className="m-0 text-[13px] text-ink-2">
               {dates.length < 2
                 ? 'Không còn ngày rảnh để dời trong cùng tuần và cùng giai đoạn.'
                 : 'Chỉ dời được sang ngày rảnh trong cùng tuần và cùng giai đoạn.'}
             </p>
           </Card>
+          <Card as="div" className="workout-edit-kind">
+            <ChipGroup
+              label="Loại bài"
+              value={draft.kind}
+              options={workoutKinds}
+              disabled={!stepsEditable}
+              onChange={(kind) => update({ kind: kind as WorkoutDraft['kind'] })}
+            />
+          </Card>
           <WorkoutSteps
             kind={draft.kind}
             steps={draft.steps}
-            targets={zoneTargets(preview?.plan ?? plan.plan)}
+            targets={zoneTargets(preview?.plan ?? plan.plan, run)}
             editable={stepsEditable}
             onChange={(steps) => update({ steps })}
           />
@@ -284,31 +348,34 @@ function WorkoutForm({
             </p>
           )}
         </fieldset>
-        <section aria-label="Kết quả sau khi sửa" className="grid min-w-0 gap-4">
-          <Card as="div" className="gap-2">
-            <dl className="m-0 grid grid-cols-3 gap-2 text-center">
-              {totals.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs text-ink-2">{label}</dt>
-                  <dd className="m-0 text-lg font-bold">{value ?? '—'}</dd>
-                </div>
-              ))}
-            </dl>
-            {comparisons.length > 0 && (
-              <dl className="m-0 grid gap-1 border-t border-hairline pt-2 text-sm">
-                {comparisons.map(([label, from, to]) => (
-                  <div key={label} className="flex flex-wrap justify-between gap-x-3">
-                    <dt className="text-ink-2">{label}</dt>
-                    <dd className="m-0 font-semibold">
-                      {from === to ? `${to} (không đổi)` : `${from} → ${to}`}
-                    </dd>
+        <section aria-label="Kết quả sau khi sửa" className="workout-edit-results">
+          {run && (
+            <Card title="Tóm tắt" className="workout-edit-card">
+              <dl className="workout-edit-totals">
+                {totals.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs text-ink-2">{label}</dt>
+                    <dd className="m-0 text-lg font-bold">{value}</dd>
                   </div>
                 ))}
               </dl>
-            )}
-            <SourceTag source="app" className="self-center" />
-          </Card>
-          <Card title="Lưu thay đổi">
+              <WorkoutChart segments={run.segments} />
+              {comparisons.length > 0 && (
+                <dl className="m-0 grid gap-1 border-t border-hairline pt-2 text-sm">
+                  {comparisons.map(([label, from, to]) => (
+                    <div key={label} className="flex flex-wrap justify-between gap-x-3">
+                      <dt className="text-ink-2">{label}</dt>
+                      <dd className="m-0 font-semibold">
+                        {from === to ? `${to} (không đổi)` : `${from} → ${to}`}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <SourceTag source="app" className="self-start" />
+            </Card>
+          )}
+          <Card title="Xem trước thay đổi" className="workout-edit-card">
             <p className="m-0 text-sm text-ink-2">
               Chỉ đổi bài này. App tính lại pace, km tuần và mục tiêu. Chưa hỗ trợ đồng bộ đồng hồ.
             </p>
@@ -321,9 +388,6 @@ function WorkoutForm({
                 <SourceTag source="rule" />
               </div>
             )}
-            <p role="status" className="m-0 text-sm font-semibold empty:hidden">
-              {status}
-            </p>
             {!parsed.success && (
               <p role="alert" className="m-0 rounded-xl bg-err-bg p-3 text-sm text-err">
                 {limit ?? 'Hãy sửa các ô chưa hợp lệ để tính lại lịch.'}
@@ -379,20 +443,31 @@ function WorkoutForm({
                 Thử lại
               </Button>
             )}
-            {mustReload ? (
-              <Button fullWidth onClick={onReload}>
-                Tải lại bài tập
-              </Button>
-            ) : (
-              <Button fullWidth disabled={!canSave} onClick={() => void save()}>
-                Lưu bài tập
-              </Button>
-            )}
           </Card>
           {preview && <PlanWarnings warnings={preview.warnings ?? []} />}
           {check && <PlanCheckResult check={check} />}
         </section>
       </div>
+      <StickyActionBar className="workout-edit-bar">
+        <p role="status" className="m-0 grow text-sm text-ink-2 empty:hidden">
+          {status}
+        </p>
+        <Button
+          onClick={() => navigate(planHref)}
+          disabled={saving}
+          variant="secondary"
+          className="workout-edit-cancel"
+        >
+          Huỷ
+        </Button>
+        {mustReload ? (
+          <Button onClick={onReload}>Tải lại bài tập</Button>
+        ) : (
+          <Button disabled={!canSave} onClick={() => void save()}>
+            Lưu thay đổi
+          </Button>
+        )}
+      </StickyActionBar>
     </PlanLayout>
   );
 }
