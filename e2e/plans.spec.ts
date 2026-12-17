@@ -71,8 +71,9 @@ async function axeAndTouch(page: Page, label: string) {
   const action = page.getByRole('button', { name: label, exact: true });
   await expect(action).toBeVisible();
   const box = await action.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  // Ô 44 px nằm ở toạ độ lẻ pixel có thể đo ra 43,9999: chỉ bỏ qua sai số dấu phẩy động.
+  expect(box?.width).toBeGreaterThanOrEqual(44 - 0.01);
+  expect(box?.height).toBeGreaterThanOrEqual(44 - 0.01);
   await expectNoSeriousA11yViolations(page);
 }
 
