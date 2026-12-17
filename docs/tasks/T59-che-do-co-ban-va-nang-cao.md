@@ -1,0 +1,51 @@
+# T59 · Chế độ lập plan cơ bản và nâng cao
+
+| | |
+|---|---|
+| Giai đoạn | M8 · Giao diện mới |
+| Module | profile, engine, plans |
+| Phụ thuộc | T11, T56 |
+| Nhãn | science |
+| Màn hình mẫu | — (theo DESIGN.md; dựa trên `MPlanData`, `MOnboarding`) |
+| Spec | spec §1.1, §1.2, §2.2, §3 |
+
+## Mục tiêu
+App sẽ mở cho người ngoài dùng, nên người mới phải lập được plan với ít dữ liệu nhất có thể. Có hai chế độ: **Cơ bản** (ít mục bắt buộc, vùng tập theo pace ước lượng) và **Nâng cao** (đủ dữ liệu như hiện tại). Người dùng chuyển từ Cơ bản sang Nâng cao bất cứ lúc nào bằng cách bổ sung dữ liệu.
+
+## Phạm vi
+- Bắt buộc ở chế độ Cơ bản:
+  - cự ly và ngày đua;
+  - số buổi chạy mỗi tuần và thời gian tối đa mỗi buổi;
+  - km mỗi tuần hiện tại (tự khai);
+  - **một** thành tích gần đây, *hoặc* pace chạy thoải mái tự ước lượng;
+  - PAR-Q+ (giữ ở cả hai chế độ vì app mở cho người ngoài).
+- Chế độ Nâng cao: giữ nguyên bộ dữ liệu bắt buộc hiện tại (HRmax/LTHR, mốc thành tích có bằng chứng, kết nối intervals.icu, wellness, hiệu chỉnh nhiệt).
+- Vùng tập ở chế độ Cơ bản: chỉ theo pace (VDOT ước lượng), gắn nhãn "ước lượng"; không có vùng nhịp tim.
+- Cổng chặn (T11) và màn Dữ liệu lập plan hiện theo chế độ đang chọn; có nút "Bổ sung để dùng Nâng cao".
+- Plan lưu chế độ đã dùng trong `inputs_snapshot` để tái lập được (spec mục 0).
+
+## Ngoài phạm vi
+- Đăng ký tài khoản cho người ngoài, quyền riêng tư dữ liệu sức khoẻ, chi phí AI theo người dùng: task riêng khi chốt việc public.
+- Tổng leo dốc của đường đua không bắt buộc: T60.
+
+## Tiêu chí nghiệm thu
+- [ ] Người dùng mới chỉ nhập các mục Cơ bản là lập được plan; plan qua V01–V15.
+- [ ] Vùng tập Cơ bản gắn nhãn "ước lượng" và có trace nguồn số (spec §0).
+- [ ] Bổ sung đủ dữ liệu thì chuyển sang Nâng cao, plan mới dùng HR và mốc có bằng chứng.
+- [ ] `pnpm check` và `pnpm test:e2e` xanh
+- [ ] Qua `security-reviewer` và `science-checker`
+
+## Test bắt buộc
+- Unit domain: VDOT ước lượng từ pace thoải mái; cổng chặn theo từng chế độ.
+- Golden fixture mới cho hồ sơ Cơ bản.
+- E2E trên iPhone: người dùng mới lập plan Cơ bản từ đầu đến cuối.
+
+## Ghi chú
+_Agent điền khi làm._
+
+### Penn duyệt tạo task ngày 2026-12-17
+
+Cần Penn quyết trước khi code (sửa `docs/plan-engine-spec.md` phải được duyệt):
+- Công thức đổi "pace chạy thoải mái" sang VDOT (có nguồn hay quy tắc app?).
+- "Thành tích gần đây" ở chế độ Cơ bản có cần đủ điều kiện mục 2.2 (hết sức, leo dốc, GPS) hay chấp nhận tự khai?
+- Chế độ Cơ bản có Crazy mode không.
