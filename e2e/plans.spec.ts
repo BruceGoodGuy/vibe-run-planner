@@ -603,7 +603,11 @@ test('sửa một bài của plan đang áp dụng, chỉ lưu được khi đ�
   const sheet = page.getByRole('dialog', { name: 'Sửa bước', exact: true });
   const saveStep = sheet.getByRole('button', { name: 'Lưu bước', exact: true });
   const amount = sheet.getByLabel('Quãng đường (mét)', { exact: true });
-  await sheet.getByLabel('Đơn vị').selectOption('m');
+  // Plan sinh theo ngày thật nên km tuần có thể sát ngưỡng V04: bản sửa hợp lệ giữ nguyên quãng đường.
+  const unit = sheet.getByLabel('Đơn vị');
+  const originalUnit = await unit.inputValue();
+  const original = await sheet.locator('.workout-step-amount input').inputValue();
+  await unit.selectOption('m');
   await amount.fill('9000');
   await expect(saveStep).toBeInViewport({ ratio: 1 });
   expect((await saveStep.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -625,6 +629,8 @@ test('sửa một bài của plan đang áp dụng, chỉ lưu được khi đ�
   await expect(amount).toHaveValue('500');
   await sheet.getByRole('button', { name: 'Giảm quãng đường (mét)', exact: true }).click();
   await expect(amount).toHaveValue('400');
+  await unit.selectOption(originalUnit);
+  await sheet.locator('.workout-step-amount input').fill(original);
   await saveStep.click();
   await page.getByLabel('Tên bài').fill('Biến tốc nhẹ hơn');
   await expect(page.getByText('Có thể lưu.')).toBeVisible();
