@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { activityContext, rpeText, shoeOption, shoeText, shortDay } from './checkin-text';
+import {
+  activityContext,
+  parseViNumber,
+  rpeText,
+  shoeOption,
+  shoeText,
+  shortDay,
+} from './checkin-text';
 
 const shoe = {
   id: 's',
@@ -20,9 +27,24 @@ describe('chữ của màn check-in', () => {
   it('giày', () => {
     expect(shoeOption(shoe)).toBe('Pegasus · 640 km');
     expect(shoeText(shoe)).toBe('Còn 60 km tới mốc thay giày (700 km).');
+    expect(shoeText({ ...shoe, totalM: 600_400, remainingM: 99_600 })).toBe(
+      'Còn 99,6 km tới mốc thay giày (700 km).',
+    );
+    expect(shoeText({ ...shoe, totalM: 700_000, remainingM: 0 })).toBe(
+      'Đã tới mốc thay giày (700 km).',
+    );
     expect(shoeText({ ...shoe, totalM: 720_000, remainingM: -20_000 })).toBe(
       'Đã quá mốc thay giày (700 km) 20 km.',
     );
+  });
+
+  it('đọc số kiểu Việt Nam', () => {
+    expect(parseViNumber('1.000')).toBe(1000);
+    expect(parseViNumber('620,5')).toBe(620.5);
+    expect(parseViNumber(' 700 ')).toBe(700);
+    expect(parseViNumber('1.00')).toBeNaN();
+    expect(parseViNumber('abc')).toBeNaN();
+    expect(parseViNumber('')).toBeNaN();
   });
 
   it('ngữ cảnh buổi chạy theo giờ Việt Nam, số kiểu Việt Nam', () => {

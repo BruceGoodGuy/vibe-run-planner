@@ -40,9 +40,20 @@ export function shoeOption(shoe: ShoeWear) {
 
 export function shoeText(shoe: ShoeWear) {
   const limit = km(shoe.replaceAtM);
-  return shoe.remainingM > 0
-    ? `Còn ${km(shoe.remainingM)} tới mốc thay giày (${limit}).`
-    : `Đã quá mốc thay giày (${limit}) ${km(-shoe.remainingM)}.`;
+  if (shoe.remainingM <= 0)
+    return shoe.remainingM === 0
+      ? `Đã tới mốc thay giày (${limit}).`
+      : `Đã quá mốc thay giày (${limit}) ${km(-shoe.remainingM)}.`;
+  // Dưới ngưỡng cảnh báo thì hiện một chữ số lẻ, để 99,6 km không hiện thành "100 km".
+  const left = shoe.warn ? `${formatNumberVi(shoe.remainingM / 1000, 1)} km` : km(shoe.remainingM);
+  return `Còn ${left} tới mốc thay giày (${limit}).`;
+}
+
+/** Số kiểu Việt Nam: `1.000` là một nghìn, `120,5` là một trăm hai mươi phẩy năm. */
+export function parseViNumber(text: string) {
+  const plain = text.trim().replace(/\s/g, '');
+  if (!/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$/.test(plain)) return Number.NaN;
+  return Number(plain.replaceAll('.', '').replace(',', '.'));
 }
 
 const vietnam = new Intl.DateTimeFormat('vi-VN', {

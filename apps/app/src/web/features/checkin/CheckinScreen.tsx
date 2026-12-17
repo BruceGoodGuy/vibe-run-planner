@@ -15,6 +15,7 @@ import {
   Sheet,
   Spinner,
   StickyActionBar,
+  SourceTag,
   StickyHeader,
   cn,
 } from '@run-planner/ui';
@@ -26,8 +27,11 @@ import {
   rpeText,
   shoeOption,
   shoeText,
+  parseViNumber,
   shortDay,
 } from './checkin-text';
+
+const DEFAULT_REPLACE_KM = 700;
 
 const NO_PAIN = 'none';
 const painOptions = [
@@ -68,7 +72,8 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
         setPain(last.pain);
         setNote(last.note);
       }
-      setShoeId(last?.shoeId ?? result.data.shoes.at(-1)?.id ?? null);
+      // Lần trước chọn "Không ghi giày" thì giữ nguyên; chưa check-in thì chọn đôi mới nhất.
+      setShoeId(last ? last.shoeId : (result.data.shoes.at(-1)?.id ?? null));
     });
     return () => controller.abort();
   }, [activityId]);
@@ -131,16 +136,22 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
       {header}
       <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-4 pt-4 pb-6 min-[900px]:max-w-[720px]">
         <div>
-          <p className="m-0 text-subhead text-ink-2">{activityContext(view.activity)}</p>
+          <p className="m-0 flex flex-wrap items-center gap-2 text-subhead text-ink-2">
+            {activityContext(view.activity)} <SourceTag source="garmin" />
+          </p>
           <h1 className="m-0 mt-1 text-large-title font-bold">Buổi chạy thế nào?</h1>
         </div>
-        <fieldset disabled={saving} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        <fieldset
+          disabled={saving}
+          aria-label="Check-in"
+          className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
+        >
           <Card as="div">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 id={rpeLabelId} className="m-0 text-[17px] font-semibold">
+              <h2 id={rpeLabelId} className="m-0 text-headline font-semibold">
                 Mức gắng sức (RPE)
               </h2>
-              <span className="text-base font-semibold tabular-nums" aria-live="polite">
+              <span className="text-body font-semibold tabular-nums" aria-live="polite">
                 {rpeText(rpe)}
               </span>
             </div>
@@ -163,14 +174,9 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
                 </button>
               ))}
             </div>
-            <p className="m-0 flex justify-between text-xs text-ink-2">
+            <p className="m-0 flex justify-between text-caption text-ink-2">
               <span>1 rất nhẹ</span>
               <span>10 hết sức</span>
-            </p>
-            <p className="m-0 text-[13px] text-ink-2">
-              {view.fitRpe === null
-                ? 'Nếu đồng hồ đã ghi cảm nhận sau buổi chạy và giá trị này có trong file FIT, app sẽ tự điền sẵn.'
-                : null}
             </p>
           </Card>
 
@@ -190,14 +196,14 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
                 );
               }}
             />
-            <p className="m-0 text-[13px] text-ink-2">
-              Ghi chỗ đau 2 buổi liên tiếp thì app tạm dừng bài nặng và đề xuất chạy nhẹ. Đau kéo
-              dài trên 3 ngày nên đi khám.
+            <p className="m-0 text-footnote text-ink-2">
+              Ghi chỗ đau 2 buổi liên tiếp thì app đề xuất đổi bài nặng sắp tới thành chạy nhẹ, chờ
+              bạn duyệt. Đau kéo dài trên 3 ngày nên đi khám.
             </p>
           </Card>
 
           <Card as="div">
-            <h2 className="m-0 text-[17px] font-semibold">Giày</h2>
+            <h2 className="m-0 text-headline font-semibold">Giày</h2>
             {view.shoes.length > 0 && (
               <>
                 <SelectField
@@ -213,8 +219,13 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
                   ))}
                 </SelectField>
                 {shoe && (
-                  <p className={cn('m-0 text-[13px]', shoe.warn ? 'text-warn' : 'text-ink-2')}>
-                    {shoeText(shoe)} <span className="text-ink-2">Mốc: quy tắc app.</span>
+                  <p
+                    className={cn(
+                      'm-0 flex flex-wrap items-center gap-2 text-footnote',
+                      shoe.warn ? 'text-warn' : 'text-ink-2',
+                    )}
+                  >
+                    {shoeText(shoe)} <SourceTag source="rule" detail="mốc thay" />
                   </p>
                 )}
               </>
@@ -223,7 +234,7 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
           </Card>
 
           <Card as="div">
-            <label htmlFor={noteId} className="text-[17px] font-semibold">
+            <label htmlFor={noteId} className="text-headline font-semibold">
               Ghi chú
             </label>
             <textarea
@@ -232,13 +243,13 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
               maxLength={500}
               rows={3}
               onChange={(event) => setNote(event.currentTarget.value)}
-              className="box-border w-full min-w-0 resize-y rounded-xl border border-input-border bg-card px-3 py-3 text-[17px] text-ink"
+              className="box-border w-full min-w-0 resize-y rounded-xl border border-input-border bg-card px-3 py-3 text-body text-ink"
             />
           </Card>
         </fieldset>
       </main>
       <StickyActionBar>
-        <p role="status" className="m-0 grow text-sm text-ink-2 empty:hidden">
+        <p role="status" className="m-0 grow text-footnote text-ink-2 empty:hidden">
           {status}
         </p>
         <Button disabled={rpe === null || saving} onClick={() => void save()}>
@@ -264,14 +275,24 @@ function CheckinDone({
         Đã lưu check-in
       </h1>
       <Card as="div">
-        <p className="m-0 text-base">
-          {saved.load.recomputed && saved.load.sessionRpe !== null
-            ? `Tải buổi tập (RPE × phút): ${Math.round(saved.load.sessionRpe)}.`
-            : 'Chưa tính lại được tải buổi tập. App sẽ tính lại ở lần đồng bộ sau.'}
-        </p>
+        {saved.load.recomputed && saved.load.sessionRpe !== null ? (
+          <p className="m-0 flex flex-wrap items-center gap-2 text-body">
+            Tải buổi tập (RPE × phút): {Math.round(saved.load.sessionRpe)}.{' '}
+            <SourceTag source="app" />
+          </p>
+        ) : (
+          <p className="m-0 text-body">
+            Chưa tính lại được tải buổi tập. App sẽ tính lại ở lần đồng bộ sau.
+          </p>
+        )}
         {saved.shoe && (
-          <p className={cn('m-0 text-base', saved.shoe.warn ? 'text-warn' : 'text-ink-2')}>
-            {shoeText(saved.shoe)}
+          <p
+            className={cn(
+              'm-0 flex flex-wrap items-center gap-2 text-body',
+              saved.shoe.warn ? 'text-warn' : 'text-ink-2',
+            )}
+          >
+            {shoeText(saved.shoe)} <SourceTag source="rule" detail="mốc thay" />
           </p>
         )}
       </Card>
@@ -284,9 +305,11 @@ function CheckinDone({
           Đau kéo dài trên 3 ngày nên đi khám.
         </InfoNote>
       )}
-      <Button className="self-start" onClick={() => navigate('/')}>
-        Về Hôm nay
-      </Button>
+      <StickyActionBar>
+        <Button fullWidth onClick={() => navigate('/')}>
+          Về Hôm nay
+        </Button>
+      </StickyActionBar>
     </main>
   );
 }
@@ -295,12 +318,12 @@ function AddShoe({ onAdded }: { readonly onAdded: (shoe: ShoeWear) => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [initialKm, setInitialKm] = useState('0');
-  const [replaceKm, setReplaceKm] = useState('700');
+  const [replaceKm, setReplaceKm] = useState(String(DEFAULT_REPLACE_KM));
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  const initial = Number(initialKm.replace(',', '.'));
-  const replace = Number(replaceKm.replace(',', '.'));
+  const initial = parseViNumber(initialKm);
+  const replace = parseViNumber(replaceKm);
   const valid =
     name.trim().length > 0 &&
     Number.isFinite(initial) &&
@@ -316,7 +339,8 @@ function AddShoe({ onAdded }: { readonly onAdded: (shoe: ShoeWear) => void }) {
     const result = await checkinApi.createShoe({
       name: name.trim(),
       initialDistanceM: Math.round(initial * 1000),
-      replaceAtM: Math.round(replace * 1000),
+      // Giữ mốc mặc định thì để trống, để đổi mặc định sau này áp cho cả đôi này.
+      ...(replace === DEFAULT_REPLACE_KM ? {} : { replaceAtM: Math.round(replace * 1000) }),
     });
     setBusy(false);
     if (result.error !== undefined) return setError(result.error);
@@ -355,6 +379,10 @@ function AddShoe({ onAdded }: { readonly onAdded: (shoe: ShoeWear) => void }) {
           label="Đã chạy trước đó (km)"
           inputMode="decimal"
           value={initialKm}
+          error={
+            !(Number.isFinite(initial) && initial >= 0 && initial <= 5000) &&
+            'Nhập số km từ 0 đến 5.000, ví dụ 120 hoặc 120,5.'
+          }
           onChange={(event) => setInitialKm(event.currentTarget.value)}
         />
         <Field
@@ -362,10 +390,14 @@ function AddShoe({ onAdded }: { readonly onAdded: (shoe: ShoeWear) => void }) {
           inputMode="numeric"
           value={replaceKm}
           hint="Mặc định 700 km (quy tắc app). Từ 100 đến 3.000 km."
+          error={
+            !(Number.isFinite(replace) && replace >= 100 && replace <= 3000) &&
+            'Nhập mốc từ 100 đến 3.000 km.'
+          }
           onChange={(event) => setReplaceKm(event.currentTarget.value)}
         />
         {error && (
-          <p role="alert" className="m-0 text-sm text-err">
+          <p role="alert" className="m-0 text-footnote text-err">
             {error}
           </p>
         )}

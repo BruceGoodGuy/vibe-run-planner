@@ -31,7 +31,7 @@ test.describe('Check-in sau buổi chạy', () => {
     await pending.getByRole('link').first().click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Buổi chạy thế nào?' })).toBeVisible();
-    await expect(page.getByText(/5 km$/)).toBeVisible();
+    await expect(page.getByText(/· 5 km/)).toBeVisible();
     const save = page.getByRole('button', { name: 'Chọn RPE để lưu' });
     await expect(save).toBeDisabled();
     await expect(page.getByRole('button', { pressed: true })).toHaveCount(0);
