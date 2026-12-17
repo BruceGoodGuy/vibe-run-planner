@@ -50,6 +50,7 @@ export {
   type StandardPlanWeek,
 } from './plan/generate-standard-plan';
 export {
+  averageWeeklyKm,
   prepareStandardPlan,
   trainingWeek,
   type PlanPreparationError,
@@ -99,3 +100,24 @@ export {
   workoutSeqs,
   type WorkoutEditError,
 } from './plan/edit-plan';
+export {
+  healthTrends,
+  INSIGHT_RULES,
+  loadTrend,
+  planReview,
+  PREDICTION_DISTANCES_M,
+  racePredictions,
+  type CriterionStatus,
+  type HealthDay,
+  type HealthTrends,
+  type LoadTrend,
+  type MetricTrend,
+  type PlanReview,
+  type PredictionBenchmark,
+  type PurposeReview,
+  type RacePrediction,
+  type ReviewRun,
+  type ReviewWorkout,
+  type RunDay,
+  type WindowMean,
+} from './insights/insights';

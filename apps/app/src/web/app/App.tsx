@@ -33,10 +33,11 @@ import {
   usePlanList,
   type WorkoutDraft,
 } from '../features/plans';
+import { InsightsScreen } from '../features/insights';
 import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
 import { PLAN_DATA_PATH } from '../lib/plan-attempt';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
-import { AppShell, SECURITY_PATH } from './AppShell';
+import { AppShell, INSIGHTS_PATH, SECURITY_PATH } from './AppShell';
 
 /** Hẹn giờ hỏi lại máy chủ khi đang ở khung offline: 5 s, 15 s, rồi mỗi phút. */
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000];
@@ -465,8 +466,12 @@ export function App() {
       !!planId ||
       !!(editPlanId && editWorkoutId));
 
+  const inInsights = view.kind === 'signed-in' && path === INSIGHTS_PATH;
+
   return renderShell(
-    inSettings ? (
+    inInsights ? (
+      <InsightsScreen onPlanData={openPlanData} />
+    ) : inSettings ? (
       <SecurityScreen onSignedOut={signedOut} onOpenPlanData={openPlanData}>
         {notices}
       </SecurityScreen>
@@ -570,7 +575,7 @@ export function App() {
         )}
       </main>
     ),
-    inSettings ? SECURITY_PATH : inPlans ? '/plans' : '/',
+    inInsights ? INSIGHTS_PATH : inSettings ? SECURITY_PATH : inPlans ? '/plans' : '/',
     inPlans && path !== '/plans',
   );
 }
