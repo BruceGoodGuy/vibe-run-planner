@@ -1,6 +1,12 @@
 import { LocalDateSchema } from '@run-planner/contracts';
 import { describe, expect, it } from 'vitest';
-import { CHECKIN_RULES, detectPainStreak, easyReplacement, pickHardWorkout, shoeWear } from './checkin';
+import {
+  CHECKIN_RULES,
+  detectPainStreak,
+  easyReplacement,
+  pickHardWorkout,
+  shoeWear,
+} from './checkin';
 
 const date = (day: string) => LocalDateSchema.parse(day);
 
@@ -115,7 +121,11 @@ describe('pickHardWorkout', () => {
   it('bỏ bài đã qua, ngoài cửa sổ và buổi test', () => {
     expect(
       pickHardWorkout(
-        [run('2026-12-16', true), run('2026-12-24', true), run('2026-12-19', true, 'benchmark_test')],
+        [
+          run('2026-12-16', true),
+          run('2026-12-24', true),
+          run('2026-12-19', true, 'benchmark_test'),
+        ],
         today,
       ),
     ).toBeNull();

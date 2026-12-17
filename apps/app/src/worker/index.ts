@@ -224,9 +224,9 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   app.route(
     '/api/plans',
     plansRoutes(plansFor, (c, userId) => {
-        const { mode, intervalsApiKey } = c.var.config;
-        if (mode === 'test' || intervalsApiKey)
-          c.executionCtx.waitUntil(pushFor(c, userId).then((push) => push.run()));
+      const { mode, intervalsApiKey } = c.var.config;
+      if (mode === 'test' || intervalsApiKey)
+        c.executionCtx.waitUntil(pushFor(c, userId).then((push) => push.run()));
     }),
   );
   app.route('/api', checkinRoutes(checkinFor));
