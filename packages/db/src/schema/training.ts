@@ -42,6 +42,8 @@ export const shoes = sqliteTable(
     userId: userIdColumn(),
     name: text('name').notNull(),
     initialDistanceM: meters('initial_distance_m').notNull().default(0),
+    /** Mốc thay riêng của đôi giày. NULL: dùng mốc mặc định của app (T22). */
+    replaceAtM: meters('replace_at_m'),
     retiredAt: isoTime('retired_at'),
     createdAt: isoTime('created_at').notNull(),
   },
@@ -146,7 +148,7 @@ export const checkins = sqliteTable(
     activityId: text('activity_id'),
     workoutId: text('workout_id'),
     rpe: integer('rpe'),
-    /** JSON: đau theo vị trí (0–10). */
+    /** JSON: mảng vị trí đau (`PainLocation`), rỗng là không đau (T22). */
     pain: jsonText('pain'),
     legsFeel: integer('legs_feel'),
     /** Ghi chú tự do: dữ liệu không tin cậy. */
