@@ -10,7 +10,8 @@ import {
   type RepoError,
   type Result,
 } from '@run-planner/contracts';
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, notExists, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, notExists, sql, sum } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 import { isForeignKeyViolation, parseJson, type Db, type RepoDeps } from '../client';
 import { activities, checkins, proposals, shoes } from '../schema';
 import { runSport } from './plan-profile-repo';
@@ -205,10 +206,12 @@ export function userCheckinRepo(db: Db, deps: RepoDeps, userId: string) {
 
 /** Giày của người dùng, kèm tổng quãng đường các buổi đã gắn. */
 export function userShoeRepo(db: Db, deps: RepoDeps, userId: string) {
-  // SQL thô có tên bảng đầy đủ: trong subquery, cột Drizzle có thể bị render không kèm tên bảng.
-  const runM = sql<number>`${sql.raw(
-    'coalesce((select sum(a.distance_m) from activities a where a.user_id = shoes.user_id and a.shoe_id = shoes.id), 0)',
-  )}`;
+  // Alias để cột trong subquery luôn kèm tên bảng (không lẫn với cột cùng tên của `shoes`).
+  const ran = alias(activities, 'ran');
+  const runM = sql<number>`coalesce((${db
+    .select({ total: sum(ran.distanceM) })
+    .from(ran)
+    .where(and(eq(ran.userId, shoes.userId), eq(ran.shoeId, shoes.id)))}), 0)`;
   const columns = {
     id: shoes.id,
     name: shoes.name,
