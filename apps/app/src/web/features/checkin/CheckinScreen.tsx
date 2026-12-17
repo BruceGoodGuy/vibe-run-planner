@@ -181,7 +181,8 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
               value={pain.length ? pain : [NO_PAIN]}
               options={painOptions}
               onChange={(next) => {
-                const added = next.find((value) => !pain.includes(value as PainLocation));
+                const shown: string[] = pain.length ? pain : [NO_PAIN];
+                const added = next.find((value) => !shown.includes(value));
                 setPain(
                   added === NO_PAIN
                     ? []
