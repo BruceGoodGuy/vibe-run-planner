@@ -40,11 +40,17 @@ export const ProfileSourceSchema = z.enum([
   'climate_average',
 ]);
 
+/** Mô tả nhanh độ dốc đường đua khi không biết số mét (T60). Chỉ để hiển thị, engine không dùng. */
+export const RaceCourseSchema = z.enum(['flat', 'hilly', 'unknown']);
+export type RaceCourse = z.infer<typeof RaceCourseSchema>;
+
 export const ProfileRaceSchema = GoalInputSchema.shape.race
   .omit({ forecastTemperatureC: true })
   .extend({
     startTime,
-    elevationGainM: elevationGainM.unwrap(),
+    /** Không bắt buộc (T60): người dùng thường không biết tổng leo dốc của đường đua. */
+    elevationGainM: elevationGainM.unwrap().optional(),
+    course: RaceCourseSchema.optional(),
     confirmedOn: LocalDateSchema,
   });
 

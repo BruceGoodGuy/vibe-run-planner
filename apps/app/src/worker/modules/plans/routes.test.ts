@@ -39,7 +39,8 @@ const deps = { now: () => now, newId: () => crypto.randomUUID() };
 const app = createApp({ ...realDeps(), clock });
 const repos = createRepos(env.DB, deps);
 const form = {
-  race: { distanceM: 10000, date: '2027-02-21', startTime: '05:30', elevationGainM: 30 },
+  // T60: race không có tổng leo dốc, chỉ có mô tả nhanh.
+  race: { distanceM: 10000, date: '2027-02-21', startTime: '05:30', course: 'flat' as const },
   availability: {
     days: [2, 4, 6, 7].map((weekday) => ({ weekday, maxMinutes: 100 })),
     longRunWeekday: 7,
