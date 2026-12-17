@@ -23,7 +23,7 @@ Nguyên nhân: plan trong test sinh theo ngày thật. Với ngày 2026-12-17, k
 ## Tiêu chí nghiệm thu
 - [x] Test xanh ở máy (Chromium, iPhone 430 × 932 và desktop); CI chờ chạy.
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
-- [ ] Qua `security-reviewer`
+- [x] Qua `security-reviewer` (PASS)
 
 ## Test bắt buộc
 - Chạy lại `e2e/plans.spec.ts` trên cả hai profile.
