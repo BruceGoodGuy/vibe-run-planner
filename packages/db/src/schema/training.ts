@@ -84,6 +84,9 @@ export const activities = sqliteTable(
     uniqueIndex('activities_id_user_uq').on(t.id, t.userId),
     foreignKey({ columns: [t.shoeId, t.userId], foreignColumns: [shoes.id, shoes.userId] }),
     index('activities_user_date_idx').on(t.userId, t.localDate),
+    // T22: buổi liền trước/sau theo giờ bắt đầu, và tổng km theo giày.
+    index('activities_user_start_idx').on(t.userId, t.startAt),
+    index('activities_user_shoe_idx').on(t.userId, t.shoeId),
     check('activities_duration_nonneg', sql`${t.durationS} >= 0`),
     check('activities_distance_nonneg', sql`${t.distanceM} >= 0`),
   ],
@@ -158,6 +161,8 @@ export const checkins = sqliteTable(
   },
   (t) => [
     uniqueIndex('checkins_client_uq').on(t.userId, t.clientId),
+    // T22: check-in mới nhất của một buổi, và buổi chưa check-in.
+    index('checkins_user_activity_idx').on(t.userId, t.activityId),
     foreignKey({
       columns: [t.activityId, t.userId],
       foreignColumns: [activities.id, activities.userId],

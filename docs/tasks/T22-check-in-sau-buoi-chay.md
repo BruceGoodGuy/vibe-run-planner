@@ -47,8 +47,10 @@ Duyệt toàn bộ plan theo đề xuất, kèm migration thêm cột nullable `
 - `checkins.pain` lưu mảng vị trí (`PainLocation`), không còn điểm 0–10.
 - Soát: `security-reviewer` ĐẠT (3 Low: đã sửa trần giày; còn `CHECK` cho `replace_at_m` và lưu ý prompt injection khi đưa ghi chú vào AI ở T23). `code-reviewer`: đã sửa cả 5 mục Phải sửa. `ui-reviewer`: đã sửa mục Phải sửa (nhãn nguồn số liệu) và phần lớn Nên sửa.
 
+### Penn duyệt lượt 2 ngày 2026-12-17
+Thêm 3 index D1 cho truy vấn check-in: `checkins(user_id, activity_id)`, `activities(user_id, shoe_id)`, `activities(user_id, start_at)` (migration `0005`).
+
 ### Việc còn mở
-- Index D1 cho truy vấn check-in (`checkins(user_id, activity_id)`, `activities(user_id, shoe_id)`, `activities(user_id, start_at)`): cần Penn cho phép vì là đổi schema. Hiện một người dùng nên chưa chậm.
 - Sửa mốc thay của đôi giày đã có, cho giày nghỉ: chưa có màn hoặc API; đề xuất làm ở T29 (Cài đặt).
 - Đọc RPE từ file FIT: task riêng (Penn duyệt câu 2).
 - Nút chính bị tắt trong `packages/ui` (`Button`) khó đọc ở chế độ tối: component dùng chung, nên tách việc riêng.
