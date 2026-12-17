@@ -42,6 +42,8 @@ export const shoes = sqliteTable(
     userId: userIdColumn(),
     name: text('name').notNull(),
     initialDistanceM: meters('initial_distance_m').notNull().default(0),
+    /** Mốc thay riêng của đôi giày. NULL: dùng mốc mặc định của app (T22). */
+    replaceAtM: meters('replace_at_m'),
     retiredAt: isoTime('retired_at'),
     createdAt: isoTime('created_at').notNull(),
   },
@@ -82,6 +84,9 @@ export const activities = sqliteTable(
     uniqueIndex('activities_id_user_uq').on(t.id, t.userId),
     foreignKey({ columns: [t.shoeId, t.userId], foreignColumns: [shoes.id, shoes.userId] }),
     index('activities_user_date_idx').on(t.userId, t.localDate),
+    // T22: buổi liền trước/sau theo giờ bắt đầu, và tổng km theo giày.
+    index('activities_user_start_idx').on(t.userId, t.startAt),
+    index('activities_user_shoe_idx').on(t.userId, t.shoeId),
     check('activities_duration_nonneg', sql`${t.durationS} >= 0`),
     check('activities_distance_nonneg', sql`${t.distanceM} >= 0`),
   ],
@@ -146,7 +151,7 @@ export const checkins = sqliteTable(
     activityId: text('activity_id'),
     workoutId: text('workout_id'),
     rpe: integer('rpe'),
-    /** JSON: đau theo vị trí (0–10). */
+    /** JSON: mảng vị trí đau (`PainLocation`), rỗng là không đau (T22). */
     pain: jsonText('pain'),
     legsFeel: integer('legs_feel'),
     /** Ghi chú tự do: dữ liệu không tin cậy. */
@@ -156,6 +161,8 @@ export const checkins = sqliteTable(
   },
   (t) => [
     uniqueIndex('checkins_client_uq').on(t.userId, t.clientId),
+    // T22: check-in mới nhất của một buổi, và buổi chưa check-in.
+    index('checkins_user_activity_idx').on(t.userId, t.activityId),
     foreignKey({
       columns: [t.activityId, t.userId],
       foreignColumns: [activities.id, activities.userId],

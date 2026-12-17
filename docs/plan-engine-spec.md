@@ -23,7 +23,7 @@ Mỗi plan lưu kèm:
 
 | Nhóm | Dữ liệu | Nguồn | Hạn dùng |
 |---|---|---|---|
-| Race | Cự ly, ngày, tổng leo dốc của đường chạy, giờ xuất phát | Người dùng nhập | — |
+| Race | Cự ly, ngày, giờ xuất phát. Tổng leo dốc của đường chạy **không bắt buộc** (Penn duyệt 2026-12-17, T60): engine không dùng số này để tính, chỉ hiển thị; không biết số thì người dùng chọn Đường phẳng / Có dốc / Không rõ | Người dùng nhập | — |
 | Race | Nhiệt độ dự kiến lúc xuất phát | Dự báo thời tiết; nếu race còn hơn 10 ngày thì lấy trung bình khí hậu của tháng đó | Cập nhật mỗi ngày trong 10 ngày cuối (hạn 24 giờ kể từ lần cập nhật) |
 | Lịch sử tập | Km mỗi tuần trong 12 tuần, số buổi chạy mỗi tuần, chạy dài nhất trong 4 tuần | Garmin | Đồng bộ trong 48 giờ gần nhất |
 | Mốc thành tích | Một race hoặc test hết sức từ 3 km trở lên, hợp lệ theo mục 2.2 | Garmin + check-in | Không cũ hơn 6 tuần; quá hạn thì xếp buổi test |

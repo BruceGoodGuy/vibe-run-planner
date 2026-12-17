@@ -100,3 +100,12 @@ export {
   workoutSeqs,
   type WorkoutEditError,
 } from './plan/edit-plan';
+export {
+  CHECKIN_RULES,
+  detectPainStreak,
+  easyReplacement,
+  pickHardWorkout,
+  shoeWear,
+  type PainStreak,
+  type RunPain,
+} from './checkin/checkin';

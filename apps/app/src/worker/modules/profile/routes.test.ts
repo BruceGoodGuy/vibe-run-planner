@@ -277,12 +277,41 @@ describe('API dữ liệu lập plan trên D1', () => {
       raceTemperature: { status: 'ok' },
     });
     expect(
-      await readiness(await patch(cookie, { race: { ...form.race, elevationGainM: 44 } })),
+      await readiness(await patch(cookie, { race: { ...form.race, distanceM: 10000 } })),
     ).toMatchObject({
       raceTemperatureC: null,
       raceTemperature: { status: 'missing' },
     });
     expect(await repo.planProfile.readItems()).not.toHaveProperty('raceTemperature');
+  });
+
+  it('race không có tổng leo dốc vẫn lưu được và giữ nhiệt khi lưu lại (T60)', async () => {
+    const { cookie, repo } = await user();
+    const race = { ...form.race, elevationGainM: undefined, course: 'flat' as const };
+    const first = await readiness(await patch(cookie, { ...form, race }));
+    expect(item(first, 'race')?.status).toBe('ok');
+    expect((await repo.planProfile.readItems()).race).not.toHaveProperty('elevationGainM');
+    await repo.planProfile.saveItems(
+      {
+        raceTemperature: {
+          raceDate: date(race.date),
+          startTime: race.startTime,
+          temperatureC: 30,
+          observedAt: now,
+          source: 'climate_average',
+        },
+      },
+      'garmin',
+    );
+    expect(await readiness(await patch(cookie, { race }))).toMatchObject({
+      raceTemperatureC: 30,
+      raceTemperature: { status: 'ok' },
+    });
+    // Leo dốc không ảnh hưởng nhiệt độ race: thêm hay bỏ số mét vẫn giữ nhiệt.
+    for (const elevationGainM of [20, undefined])
+      expect(
+        await readiness(await patch(cookie, { race: { ...race, elevationGainM } })),
+      ).toMatchObject({ raceTemperatureC: 30 });
   });
 
   it('trả 409 cùng cách bổ sung ở cả hai route nháp gọi trực tiếp', async () => {
