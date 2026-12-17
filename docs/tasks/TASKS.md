@@ -54,7 +54,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T57 | [Crazy mode theo giao diện mới](T57-crazy-mode-moi.md) | M8 · Giao diện mới | T53 | ui | done |
 | T58 | [Rút ngắn vòng kiểm](T58-rut-ngan-vong-kiem.md) | M0 · Nền tảng | T05 | security | done |
 | T59 | [Chế độ lập plan cơ bản và nâng cao](T59-che-do-co-ban-va-nang-cao.md) | M8 · Giao diện mới | T11, T56 | science | todo |
-| T60 | [Tổng leo dốc của đường đua không bắt buộc](T60-leo-doc-duong-dua-khong-bat-buoc.md) | M8 · Giao diện mới | T11, T56 | — | todo |
+| T60 | [Tổng leo dốc của đường đua không bắt buộc](T60-leo-doc-duong-dua-khong-bat-buoc.md) | M8 · Giao diện mới | T11, T56 | — | review |
 | T61 | [Ổn định e2e sửa bài](T61-on-dinh-e2e-sua-bai.md) | M0 · Nền tảng | — | — | done |
 
 ## Việc còn mở cần xác nhận trước khi code
