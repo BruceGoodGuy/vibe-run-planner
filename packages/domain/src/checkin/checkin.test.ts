@@ -108,14 +108,14 @@ describe('pickHardWorkout', () => {
     durationS: 3000,
   });
 
-  it('chọn bài nặng đầu tiên trong 7 ngày, tính cả hôm nay', () => {
+  it('chọn bài nặng đầu tiên trong 7 ngày tới, không tính hôm nay', () => {
     expect(
       pickHardWorkout(
         [run('2026-12-20', true), run('2026-12-17', false), run('2026-12-18', true)],
         today,
       )?.id,
     ).toBe('2026-12-18');
-    expect(pickHardWorkout([run('2026-12-17', true)], today)?.id).toBe('2026-12-17');
+    expect(pickHardWorkout([run('2026-12-17', true)], today)).toBeNull();
   });
 
   it('bỏ bài đã qua, ngoài cửa sổ và buổi test', () => {
@@ -123,13 +123,13 @@ describe('pickHardWorkout', () => {
       pickHardWorkout(
         [
           run('2026-12-16', true),
-          run('2026-12-24', true),
+          run('2026-12-25', true),
           run('2026-12-19', true, 'benchmark_test'),
         ],
         today,
       ),
     ).toBeNull();
-    expect(pickHardWorkout([run('2026-12-23', true)], today)?.id).toBe('2026-12-23');
+    expect(pickHardWorkout([run('2026-12-24', true)], today)?.id).toBe('2026-12-24');
   });
 });
 

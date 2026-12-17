@@ -48,7 +48,7 @@ export interface CheckinDeps {
       name: string;
       initialDistanceM: number;
       replaceAtM: number | null;
-    }): Promise<string>;
+    }): Promise<Result<string, RepoError>>;
   };
   readonly proposals: {
     createRuleIfNoPending(input: {
@@ -197,7 +197,8 @@ export function createCheckinService(deps: CheckinDeps) {
         initialDistanceM: input.initialDistanceM,
         replaceAtM: input.replaceAtM ?? null,
       });
-      const row = await shoes.get(id);
+      if (!id.ok) return id;
+      const row = await shoes.get(id.value);
       return row.ok ? ok(wear(row.value)) : row;
     },
   };

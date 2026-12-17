@@ -307,7 +307,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
             lte(checkins.createdAt, asOf),
           ),
           // Cùng thời điểm: dòng ghi sau thắng (rowid tăng dần), không theo id ngẫu nhiên.
-          orderBy: [desc(checkins.createdAt), desc(sql`rowid`)],
+          orderBy: [desc(checkins.createdAt), desc(sql`${checkins}.rowid`)],
         });
         if (!row) return ok(undefined);
         const parsed = ActivityRpeSchema.safeParse(row.rpe);

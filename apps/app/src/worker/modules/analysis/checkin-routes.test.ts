@@ -356,4 +356,38 @@ describe('check-in sau buổi chạy', () => {
       await request(`/api/activities/${id}/checkin`, { cookie, body: checkin({ pain: ['shin'] }) });
     expect(await proposalRows(userId)).toHaveLength(0);
   });
+  it('chỉ check-in được buổi chạy bộ', async () => {
+    const { cookie, repo } = await owner();
+    const ride = await repo.activities.upsert(
+      run('2026-12-16T10:00:00.000Z', { sport: 'cycling' }),
+    );
+    if (!ride.ok) throw new Error(ride.error);
+    const path = `/api/activities/${ride.value.id}/checkin`;
+    expect((await request(path, { cookie })).status).toBe(404);
+    expect((await request(path, { cookie, body: checkin() })).status).toBe(404);
+  });
+
+  it('danh sách chờ check-in không có buổi chạy của người khác', async () => {
+    const a = await owner();
+    const b = await owner();
+    await activity(a.repo, '2026-12-16T10:00:00.000Z');
+    const pending = PendingCheckinsSchema.parse(
+      await (await request('/api/checkins/pending', { cookie: b.cookie })).json(),
+    );
+    expect(pending.items).toEqual([]);
+  });
+
+  it('tối đa 50 đôi giày đang dùng', async () => {
+    const { cookie } = await owner();
+    for (let i = 0; i < 50; i++)
+      expect(
+        (await request('/api/shoes', { cookie, body: { name: `Giày ${i}`, initialDistanceM: 0 } }))
+          .status,
+      ).toBe(201);
+    const over = await request('/api/shoes', {
+      cookie,
+      body: { name: 'Thêm', initialDistanceM: 0 },
+    });
+    expect(over.status).toBe(409);
+  });
 });

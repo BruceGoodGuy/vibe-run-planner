@@ -16,7 +16,7 @@ export const CHECKIN_RULES = {
   shoeReplaceAtM: 700_000,
   /** Cảnh báo khi km còn lại dưới mốc này. */
   shoeWarnRemainingM: 100_000,
-  /** Cửa sổ tìm bài nặng sắp tới để đề xuất đổi, tính cả hôm nay. */
+  /** Cửa sổ tìm bài nặng sắp tới để đề xuất đổi: 7 ngày tới, từ ngày mai (hôm nay có thể đã chạy). */
   painProposalWindowDays: 7,
 } as const;
 
@@ -82,12 +82,13 @@ export function pickHardWorkout<T extends UpcomingWorkout>(
   workouts: readonly T[],
   today: LocalDate,
 ): T | null {
-  const last = addDays(today, CHECKIN_RULES.painProposalWindowDays - 1);
+  const first = addDays(today, 1);
+  const last = addDays(today, CHECKIN_RULES.painProposalWindowDays);
   return (
     workouts
       .filter(
         ({ date, hard, purpose }) =>
-          hard && purpose !== 'benchmark_test' && date >= today && date <= last,
+          hard && purpose !== 'benchmark_test' && date >= first && date <= last,
       )
       .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null
   );

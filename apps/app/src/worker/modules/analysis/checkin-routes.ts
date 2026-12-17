@@ -17,7 +17,7 @@ const ActivityIdSchema = CheckinActivitySchema.shape.id;
 const errors: Record<CheckinError, readonly [404 | 409 | 500, string]> = {
   not_found: [404, 'Không tìm thấy buổi chạy.'],
   shoe_not_found: [404, 'Không tìm thấy đôi giày.'],
-  conflict: [409, 'Dữ liệu đã đổi. Hãy tải lại.'],
+  conflict: [409, 'Đã đủ số giày tối đa. Hãy cho nghỉ bớt giày cũ.'],
   corrupt_row: [500, 'Không đọc được dữ liệu đã lưu.'],
 };
 
