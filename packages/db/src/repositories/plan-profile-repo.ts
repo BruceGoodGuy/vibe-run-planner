@@ -22,7 +22,7 @@ const itemSchemas = PlanProfileItemsSchema.shape;
 const itemKeys = Object.keys(itemSchemas) as (keyof PlanProfileItems)[];
 const effortKey = (activityId: string) => `effort:${activityId}`;
 
-const runSport = inArray(sql`lower(${activities.sport})`, [...RUN_SPORTS]);
+export const runSport = inArray(sql`lower(${activities.sport})`, [...RUN_SPORTS]);
 
 export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
   const ownedItem = eq(profileItems.userId, userId);

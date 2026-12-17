@@ -18,6 +18,7 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
+import { CHECKIN_PATH, CheckinScreen, PendingCheckins } from '../features/checkin';
 import {
   CrazyFlow,
   PLAN_CHECK_PATH,
@@ -241,7 +242,8 @@ export function App() {
   }, [offlineView, refresh]);
 
   const signedIn = useCallback(() => {
-    if (!path.startsWith('/plans') && path !== ONBOARDING_PATH) navigate('/');
+    if (!path.startsWith('/plans') && path !== ONBOARDING_PATH && !CHECKIN_PATH.test(path))
+      navigate('/');
     void refresh();
   }, [navigate, path, refresh]);
 
@@ -341,6 +343,25 @@ export function App() {
       >
         {children}
       </AppShell>
+    );
+  }
+  const checkinId = CHECKIN_PATH.exec(path)?.[1];
+  if (view.kind === 'signed-in' && checkinId) {
+    let activityId = checkinId;
+    try {
+      activityId = decodeURIComponent(checkinId);
+    } catch {
+      // Giữ nguyên chuỗi lỗi mã hoá: máy chủ trả 404.
+    }
+    return renderShell(
+      <CheckinScreen
+        key={path}
+        activityId={activityId}
+        navigate={(href) => navigate(href)}
+        onLink={onNavigationClick}
+      />,
+      '/',
+      true,
     );
   }
   if (view.kind === 'signed-in' && path === ONBOARDING_PATH) {
@@ -563,15 +584,18 @@ export function App() {
             </Button>
           </Card>
         ) : (
-          <Card as="div" className="max-w-[720px]">
-            <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
-            <Button href={PLAN_DATA_PATH} variant="secondary" onClick={openPlanData}>
-              Dữ liệu lập plan
-            </Button>
-            <Button href={SECURITY_PATH} variant="secondary" onClick={onNavigationClick}>
-              Cài đặt bảo mật
-            </Button>
-          </Card>
+          <>
+            <PendingCheckins onLink={onNavigationClick} />
+            <Card as="div" className="max-w-[720px]">
+              <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>
+              <Button href={PLAN_DATA_PATH} variant="secondary" onClick={openPlanData}>
+                Dữ liệu lập plan
+              </Button>
+              <Button href={SECURITY_PATH} variant="secondary" onClick={onNavigationClick}>
+                Cài đặt bảo mật
+              </Button>
+            </Card>
+          </>
         )}
       </main>
     ),

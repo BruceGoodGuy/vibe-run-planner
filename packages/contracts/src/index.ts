@@ -284,3 +284,28 @@ export {
   type ProfileTemperatureItem,
 } from './profile';
 export { InsightsSchema, RUN_SPORTS, type Insights } from './insights';
+export {
+  CheckinActivitySchema,
+  CheckinEntrySchema,
+  CheckinNoteSchema,
+  CheckinPainSchema,
+  CheckinRequestSchema,
+  CheckinSavedSchema,
+  CheckinViewSchema,
+  PAIN_LOCATIONS,
+  PainLocationSchema,
+  PainProposalDiffV1Schema,
+  PendingCheckinsSchema,
+  ShoeCreateSchema,
+  ShoeWearSchema,
+  type CheckinActivity,
+  type CheckinEntry,
+  type CheckinRequest,
+  type CheckinSaved,
+  type CheckinView,
+  type PainLocation,
+  type PainProposalDiffV1,
+  type PendingCheckins,
+  type ShoeCreate,
+  type ShoeWear,
+} from './checkin';

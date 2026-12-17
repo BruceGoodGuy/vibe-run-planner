@@ -5,7 +5,7 @@ import {
   simpleWebAuthn,
   turnstileSiteverify,
 } from '@run-planner/adapters';
-import { err } from '@run-planner/contracts';
+import { err, ok } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
 import { Hono, type Context } from 'hono';
 import { version } from '../../package.json';
@@ -33,6 +33,7 @@ import {
   type RandomSource,
   type TurnstileVerifier,
 } from './modules/auth';
+import { checkinRoutes, createAnalysisService, createCheckinService } from './modules/analysis';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
 import { createInsightsService, insightsRoutes } from './modules/insights';
@@ -127,6 +128,34 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   };
   const profileFor: ProfileServiceFor = (c, userId) =>
     createProfileService(reposFor(c).forUser(userId).planProfile, deps.clock);
+  const plansFor = (c: Context<AppEnv>, userId: string) =>
+    createPlansService(
+      reposFor(c).forUser(userId).plans,
+      profileFor(c, userId).inspect,
+      () => calendarNow(deps.clock).today,
+      userId,
+    );
+  const checkinFor = (c: Context<AppEnv>, userId: string) => {
+    const repos = reposFor(c).forUser(userId);
+    const analysis = createAnalysisService(repos);
+    return createCheckinService({
+      checkins: repos.checkins,
+      shoes: repos.shoes,
+      proposals: repos.proposals,
+      refresh: async (activityId, asOf) => {
+        const result = await analysis.refresh(activityId, { asOf });
+        if (!result.ok) return result;
+        const { sessionRpe } = result.value;
+        return ok(sessionRpe.status === 'ok' ? sessionRpe.value : null);
+      },
+      easyInsteadOfHard: () => plansFor(c, userId).easyInsteadOfHard(),
+      clock: {
+        now: () => calendarNow(deps.clock).now,
+        today: () => calendarNow(deps.clock).today,
+      },
+      warn: (event, fields) => c.var.log.warn(event, fields),
+    });
+  };
   const serviceFor = (c: Context<AppEnv>) => {
     const { recovery, mail, mode } = c.var.config;
     return createAuthService({
@@ -168,14 +197,6 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
     '/api/*',
     requireSession({ verifierFor: (c) => d1SessionVerifier(storeFor(c), deps.clock) }),
   );
-
-  const plansFor = (c: Context<AppEnv>, userId: string) =>
-    createPlansService(
-      reposFor(c).forUser(userId).plans,
-      profileFor(c, userId).inspect,
-      () => calendarNow(deps.clock).today,
-      userId,
-    );
 
   app.route('/api/health', healthRoutes({ version }));
   app.route('/api/auth', authRoutes({ serviceFor }));
@@ -223,6 +244,7 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
       });
     }),
   );
+  app.route('/api', checkinRoutes(checkinFor));
   app.route(
     '/api/__test__',
     testSupportRoutes({

@@ -121,3 +121,12 @@ export {
   type RunDay,
   type WindowMean,
 } from './insights/insights';
+export {
+  CHECKIN_RULES,
+  detectPainStreak,
+  easyReplacement,
+  pickHardWorkout,
+  shoeWear,
+  type PainStreak,
+  type RunPain,
+} from './checkin/checkin';
