@@ -1037,3 +1037,98 @@ test('chi tiết bài cho biết đã gửi, chưa tới lượt, và gửi lạ
   await push.getByRole('button', { name: 'Gửi lại', exact: true }).click();
   await expect(push.getByText('Đã gửi lên intervals.icu')).toBeVisible();
 });
+
+test('đổi lịch tuần: dời bài, hoàn tác, đánh dấu ngày bận và lưu (T19)', async ({
+  page,
+  baseURL,
+}) => {
+  test.slow();
+  const plan = await activePlan(page, baseURL ?? '', 'Plan đổi lịch');
+  await page.goto(`/plans/${plan.id}`);
+  await openWeek(page, 2);
+  await page.getByRole('link', { name: 'Đổi lịch tuần 2', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Đổi lịch tuần' })).toBeVisible();
+  const status = page.getByRole('status').filter({ hasText: /thay đổi|đổi ngày|kiểm tra/ });
+  await expect(status).toHaveText('Chưa có thay đổi');
+  const save = page.getByRole('button', { name: 'Lưu và cập nhật đồng hồ', exact: true });
+  await expect(save).toBeDisabled();
+  const undo = page.getByRole('button', { name: 'Hoàn tác', exact: true }).first();
+  await expect(undo).toBeDisabled();
+
+  const busy = page.getByRole('checkbox', { name: /bận$/ });
+  const days = await busy.count();
+  expect(days).toBeGreaterThan(0);
+  await expectNoSeriousA11yViolations(page);
+
+  // Plan sinh theo ngày thật: thử lần lượt các nút dời tới khi gặp một lần dời hợp lệ.
+  const moves = page.getByRole('button', { name: /^Dời .+ (lên ngày trước|xuống ngày sau)$/ });
+  let moved = false;
+  for (let i = 0; i < (await moves.count()) && !moved; i++) {
+    const button = moves.nth(i);
+    if (await button.isDisabled()) continue;
+    await button.click();
+    await expect(undo).toBeEnabled();
+    await expect(status.or(page.getByRole('alert'))).toContainText(
+      /bài đổi ngày|Chưa lưu được|Ngày/,
+    );
+    if (/bài đổi ngày/.test((await status.textContent()) ?? '')) moved = true;
+    else {
+      await undo.click();
+      await expect(status).toHaveText('Chưa có thay đổi');
+    }
+  }
+  expect(moved).toBe(true);
+  await expect(save).toBeEnabled();
+  await undo.click();
+  await expect(status).toHaveText('Chưa có thay đổi');
+  await expect(save).toBeDisabled();
+  await page.goBack();
+  await page.goForward();
+  await expect(page.getByRole('heading', { level: 1, name: 'Đổi lịch tuần' })).toBeVisible();
+
+  // Dời bằng "Dời" rồi chọn ngày đích.
+  const pick = page.getByRole('button', { name: /^Dời (?!.*(lên ngày trước|xuống ngày sau)$)/ });
+  let saved = false;
+  for (let i = 0; i < (await pick.count()) && !saved; i++) {
+    await pick.nth(i).click();
+    const targets = page.getByRole('button', { name: /^(Chuyển vào|Đổi chỗ với bài)/ });
+    if ((await targets.count()) === 0) {
+      await page.getByRole('button', { name: /^Huỷ dời/ }).click();
+      continue;
+    }
+    for (let j = 0; j < (await targets.count()); j++) {
+      await targets.nth(j).click();
+      await expect(status.or(page.getByRole('alert'))).toContainText(/bài đổi ngày|Chưa lưu được/);
+      if (/bài đổi ngày/.test((await status.textContent()) ?? '')) {
+        saved = true;
+        break;
+      }
+      await undo.click();
+      await pick.nth(i).click();
+    }
+    if (!saved && (await page.getByRole('button', { name: /^Huỷ dời/ }).count()))
+      await page.getByRole('button', { name: /^Huỷ dời/ }).click();
+  }
+  expect(saved).toBe(true);
+  // Ngày bận vẫn có bài: app cảnh báo nhưng không chặn lưu.
+  const withWorkout = page
+    .getByRole('listitem')
+    .filter({
+      has: page.getByRole('button', { name: /^Dời (?!.*(lên ngày trước|xuống ngày sau)$)/ }),
+    })
+    .first();
+  await withWorkout.getByRole('checkbox', { name: /bận$/ }).check();
+  await expect(page.getByText(/đang bận nhưng vẫn có bài/)).toBeVisible();
+  await expect(save).toBeEnabled();
+  await expectNoSeriousA11yViolations(page);
+  expect((await save.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await save.click();
+  await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
+  const reread = PlanDetailSchema.parse(
+    await (await page.request.get(`/api/plans/${plan.id}`)).json(),
+  );
+  expect(reread.revision).not.toBe(plan.revision);
+  expect(reread.workouts.map(({ id }) => id).sort()).toEqual(
+    plan.workouts.map(({ id }) => id).sort(),
+  );
+});

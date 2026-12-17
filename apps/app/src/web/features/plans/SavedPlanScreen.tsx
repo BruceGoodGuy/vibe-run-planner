@@ -81,6 +81,29 @@ export function SavedPlanScreen({
     setFailure(response.error);
   }
 
+  function weekLink(week: PlanDetail['plan']['weeks'][number], index: number) {
+    if (!draft || draft.status === 'archived' || week.endDate < draft.today) return null;
+    if (
+      !week.workouts.some(
+        ({ date, purpose }) => date >= draft.today && purpose !== 'benchmark_test',
+      )
+    )
+      return null;
+    return (
+      <div className="px-4 pt-2">
+        <Button
+          variant="secondary"
+          fullWidth
+          href={`${href}/weeks/${week.startDate}/edit`}
+          aria-label={`Đổi lịch tuần ${formatNumberVi(index + 1)}`}
+          onClick={onLink}
+        >
+          Đổi lịch tuần
+        </Button>
+      </div>
+    );
+  }
+
   function editLink({ date, purpose }: PlanWorkout) {
     const item = draft?.workouts.find((run) => run.date === date);
     if (
@@ -236,7 +259,12 @@ export function SavedPlanScreen({
           ) : (
             <>
               {status}
-              <SavedPlanSchedule draft={draft} editLink={editLink} pushStatus={pushStatus} />
+              <SavedPlanSchedule
+                draft={draft}
+                editLink={editLink}
+                pushStatus={pushStatus}
+                weekLink={weekLink}
+              />
             </>
           )}
           {checking && status}

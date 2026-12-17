@@ -10,6 +10,7 @@ import {
   PlanPreviewSchema,
   PlansListSchema,
   WorkoutCriteriaSchema,
+  WeekEditorSchema,
   WorkoutEditorSchema,
   type PlanDetail,
   type PlanImportV1,
@@ -1547,5 +1548,159 @@ describe('Gửi bài lên intervals.icu sau khi lịch đổi (T18)', () => {
     await call(path, 'PATCH', plan.revision, { ...editor.form, title: 'Tên đã sửa' });
     expect(intervals.events.get(id)).toMatchObject({ id: before.id, name: 'Tên đã sửa' });
     expect(intervals.events.size).toBe(due.length);
+  });
+});
+
+describe('Đổi lịch tuần qua Worker và D1 (T19)', () => {
+  const weekPath = (plan: Pick<PlanDetail, 'id'>, weekStart: string) =>
+    `${root}/${plan.id}/weeks/${weekStart}`;
+
+  async function openWeek(cookie: string, plan: PlanDetail, index = 1) {
+    const { startDate } = plan.plan.weeks[index]!;
+    const response = await request(weekPath(plan, startDate), { cookie });
+    expect(response.status, await response.clone().text()).toBe(200);
+    return WeekEditorSchema.parse(await response.json());
+  }
+
+  function sendWeek(
+    plan: PlanDetail,
+    weekStart: string,
+    body: unknown,
+    options: Sent,
+    preview = false,
+  ) {
+    const path = weekPath(plan, weekStart);
+    return request(preview ? path + '/preview' : path, {
+      revision: plan.revision,
+      ...options,
+      body,
+      ...(preview ? {} : { method: 'PATCH' as const }),
+    });
+  }
+
+  /** Cặp bài đầu tiên trong tuần mà đổi chỗ vẫn đạt mọi quy tắc Chặn. */
+  async function approvableSwap(cookie: string, plan: PlanDetail, weekStart: string) {
+    const editor = await openWeek(cookie, plan);
+    const runs = editor.days.flatMap(({ date, workout }) =>
+      workout && !workout.locked ? [{ id: workout.id, date }] : [],
+    );
+    for (const [i, a] of runs.entries())
+      for (const b of runs.slice(i + 1)) {
+        const moves = [
+          { workoutId: a.id, date: b.date },
+          { workoutId: b.id, date: a.date },
+        ];
+        const preview = await sendWeek(plan, weekStart, { moves }, { cookie }, true);
+        if (preview.status !== 200) continue;
+        if (PlanDetailSchema.parse(await preview.json()).check.approvable) return { a, b, moves };
+      }
+    throw new Error('Không có cặp bài đổi chỗ được');
+  }
+
+  it('trả các ngày của tuần, kiểm phiên và cách ly chủ', async () => {
+    const { cookie } = await owner();
+    const plan = await activePlan(cookie);
+    const editor = await openWeek(cookie, plan);
+    const week = plan.plan.weeks[1]!;
+    expect(editor.weekNumber).toBe(2);
+    expect(editor.days[0]?.date).toBe(week.startDate);
+    const ids = editor.days.flatMap(({ workout }) => (workout ? [workout.id] : []));
+    expect(ids).toEqual(
+      week.workouts.map(({ date }) => plan.workouts.find((run) => run.date === date)!.id),
+    );
+    expect((await request(weekPath(plan, week.startDate))).status).toBe(401);
+    const other = await owner();
+    expect((await request(weekPath(plan, week.startDate), { cookie: other.cookie })).status).toBe(
+      404,
+    );
+    expect((await request(weekPath(plan, '2020-01-06'), { cookie })).status).toBe(404);
+    expect((await request(weekPath(plan, 'abc'), { cookie })).status).toBe(404);
+  });
+
+  it('đổi chỗ hai bài: xem trước không ghi, lưu giữ ID và đánh dấu gửi lại', async () => {
+    const { cookie } = await owner();
+    const plan = await activePlan(cookie);
+    const { startDate } = plan.plan.weeks[1]!;
+    const before = await readWorkouts(plan.id);
+    const { a, b, moves } = await approvableSwap(cookie, plan, startDate);
+    expect(await readWorkouts(plan.id)).toEqual(before);
+    const saved = await sendWeek(plan, startDate, { moves }, { cookie });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    const moved = PlanDetailSchema.parse(await saved.json());
+    expect(moved.revision).not.toBe(plan.revision);
+    expect(moved.workouts.find(({ id }) => id === a.id)?.date).toBe(b.date);
+    expect(moved.workouts.find(({ id }) => id === b.id)?.date).toBe(a.date);
+    const rows = await readWorkouts(plan.id);
+    expect(rows.find(({ id }) => id === a.id)?.local_date).toBe(b.date);
+    // Lịch cũ đã đổi revision nên gửi lại với revision cũ bị từ chối.
+    expect((await sendWeek(plan, startDate, { moves }, { cookie })).status).toBe(412);
+  });
+
+  it('từ chối body sai, bài ngoài tuần, If-Match thiếu và Origin lạ', async () => {
+    const { cookie } = await owner();
+    const plan = await activePlan(cookie);
+    const [week1, week2] = plan.plan.weeks.slice(1, 3);
+    const id = (date: string) => plan.workouts.find((run) => run.date === date)!.id;
+    const a = week1!.workouts[0]!;
+    const far = week2!.workouts[0]!;
+    const dup = {
+      moves: [
+        { workoutId: id(a.date), date: a.date },
+        { workoutId: id(a.date), date: far.date },
+      ],
+    };
+    expect((await sendWeek(plan, week1!.startDate, dup, { cookie })).status).toBe(400);
+    expect((await sendWeek(plan, week1!.startDate, { moves: [], x: 1 }, { cookie })).status).toBe(
+      400,
+    );
+    const outside = await sendWeek(
+      plan,
+      week1!.startDate,
+      { moves: [{ workoutId: id(far.date), date: a.date }] },
+      { cookie },
+    );
+    // Bài thuộc tuần khác: không có trong tuần này.
+    expect(outside.status).toBe(404);
+    const intoNext = await sendWeek(
+      plan,
+      week1!.startDate,
+      { moves: [{ workoutId: id(a.date), date: addDays(week1!.endDate, 1) }] },
+      { cookie },
+    );
+    expect(intoNext.status).toBe(400);
+    const moves = { moves: [{ workoutId: id(a.date), date: a.date }] };
+    expect((await sendWeek(plan, week1!.startDate, moves, { cookie, revision: '' })).status).toBe(
+      400,
+    );
+    expect(
+      (await sendWeek(plan, week1!.startDate, moves, { cookie, origin: 'https://evil.example' }))
+        .status,
+    ).toBe(403);
+    expect(await readWorkouts(plan.id)).toHaveLength(
+      plan.plan.weeks.reduce((n, { workouts }) => n + workouts.length, 0),
+    );
+  });
+
+  it('vi phạm quy tắc Chặn thì không ghi', async () => {
+    const { cookie } = await owner();
+    const plan = await activePlan(cookie);
+    const week = plan.plan.weeks[1]!;
+    const editor = await openWeek(cookie, plan);
+    const run = editor.days.find(({ workout }) => workout && !workout.locked)!;
+    const offDay = editor.days.find(
+      ({ reason, workout }) => reason === 'not_available' && !workout,
+    );
+    expect(offDay).toBeDefined();
+    const before = await readWorkouts(plan.id);
+    const blocked = await sendWeek(
+      plan,
+      week.startDate,
+      { moves: [{ workoutId: run.workout!.id, date: offDay!.date }] },
+      { cookie },
+    );
+    expect(blocked.status).toBe(409);
+    const { check } = PlanErrorDetailsSchema.parse(await blocked.json());
+    expect(check?.results.find(({ code }) => code === 'V10')?.status).toBe('fail');
+    expect(await readWorkouts(plan.id)).toEqual(before);
   });
 });
