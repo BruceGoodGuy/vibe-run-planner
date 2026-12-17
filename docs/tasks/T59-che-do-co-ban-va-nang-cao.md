@@ -49,3 +49,11 @@ Cần Penn quyết trước khi code (sửa `docs/plan-engine-spec.md` phải đ
 - Công thức đổi "pace chạy thoải mái" sang VDOT (có nguồn hay quy tắc app?).
 - "Thành tích gần đây" ở chế độ Cơ bản có cần đủ điều kiện mục 2.2 (hết sức, leo dốc, GPS) hay chấp nhận tự khai?
 - Chế độ Cơ bản có Crazy mode không.
+
+### Quyết định cho 3 câu hỏi trên (đề xuất của AI, Penn duyệt 2026-12-17)
+
+1. **Không đổi "pace chạy thoải mái" sang VDOT.** VDOT chỉ tính từ thành tích hết sức. Không có mốc: 2 tuần đầu chỉ chạy nhẹ theo thời gian, cường độ theo talk test / RPE 3–4; cuối tuần 2 xếp buổi test hết sức 3 km hoặc 5 km rồi mới tính VDOT và vùng pace.
+2. **Nhận thành tích tự khai**, nhưng hỏi lại đúng điều kiện mục 2.2 dưới dạng có/không (≥ 3 km, trong 6 tuần, hết sức, đường gần như phẳng). Có câu "không" thì xử lý như không có mốc. Gắn nhãn nguồn "Người dùng khai". Không tự trừ VDOT. Xếp buổi test xác nhận trong tuần 2–3.
+3. **Chế độ Cơ bản không có Crazy mode.** Nút hiện nhưng khoá, kèm dòng "Cần dữ liệu Nâng cao".
+
+Ba quyết định này cần đưa vào `docs/plan-engine-spec.md` khi làm T59 (sửa spec vẫn phải Penn duyệt nội dung cụ thể).
