@@ -69,3 +69,43 @@ it('trả lỗi có kiểm soát khi mốc trong D1 sai định dạng', async (
     error: { code: 'internal', message: 'Lỗi máy chủ' },
   });
 });
+
+it('các API màn Kết nối và Cài đặt không trả giá trị key nào (T29)', async () => {
+  const { aId } = await twoUsers();
+  const canary = 'KHOA-CANARY-T29-khong-duoc-lo';
+  const testEnv = fakeEnv({
+    DB: env.DB,
+    ENV: 'test',
+    INTERVALS_API_KEY: `${canary}-intervals`,
+    RESEND_API_KEY: `${canary}-resend`,
+    MAIL_FROM: 'app@example.com',
+    MAIL_TO: 'owner@example.com',
+  });
+  const cookie = await sessionCookie(aId, testEnv);
+  const calls: [string, string][] = [
+    ['GET', '/api/sync/status'],
+    ['GET', '/api/sync/workouts'],
+    ['POST', '/api/sync/workouts/retry'],
+    ['GET', '/api/account/me'],
+    ['GET', '/api/account/sessions'],
+    ['GET', '/api/account/passkeys'],
+    ['GET', '/api/account/login-log'],
+  ];
+  for (const [method, path] of calls) {
+    const response = await app.request(
+      url(path),
+      { method, headers: { Cookie: cookie, Origin: ORIGIN } },
+      testEnv,
+    );
+    const text = await response.text();
+    expect(response.status, `${method} ${path}: ${text}`).toBeLessThan(500);
+    expect(text, `${method} ${path}`).not.toContain(canary);
+    expect(text, `${method} ${path}`).not.toContain(cookie.split('=')[1]);
+  }
+  const overview = await app.request(
+    url('/api/sync/workouts'),
+    { headers: { Cookie: cookie } },
+    testEnv,
+  );
+  expect(await overview.json()).toMatchObject({ connected: true });
+});

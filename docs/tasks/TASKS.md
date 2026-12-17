@@ -32,7 +32,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T26 | [Plan: xem, tạo, import, sửa bài](T26-plan-xem-tao-import-sua-bai.md) | M6 · Màn hình | T16, T15 | — | done |
 | T27 | [Chỉ số và Đánh giá plan](T27-chi-so-va-danh-gia-plan.md) | M6 · Màn hình | T20 | science | todo |
 | T28 | [Hộp thư đề xuất](T28-hop-thu-de-xuat.md) | M6 · Màn hình | T16, T23 | — | todo |
-| T29 | [Cài đặt, bảo mật, kết nối](T29-cai-dat-bao-mat-ket-noi.md) | M6 · Màn hình | T07, T09, T18 | security | todo |
+| T29 | [Cài đặt, bảo mật, kết nối](T29-cai-dat-bao-mat-ket-noi.md) | M6 · Màn hình | T07, T09, T18 | security | review |
 | T30 | [Web Push](T30-web-push.md) | M7 · Hoàn thiện | T03, T25 | pwa security | todo |
 | T31 | [Hàng đợi offline](T31-hang-doi-offline.md) | M7 · Hoàn thiện | T03, T22 | pwa | todo |
 | T32 | [Rà soát và phát hành 1.0](T32-ra-soat-va-phat-hanh-1-0.md) | M7 · Hoàn thiện | T24, T25, T26, T27, T28, T29, T30, T31 | security pwa science | todo |
@@ -53,6 +53,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T56 | [Tạo plan 4 bước và dữ liệu lập plan](T56-tao-plan-moi.md) | M8 · Giao diện mới | T53 | ui | done |
 | T57 | [Crazy mode theo giao diện mới](T57-crazy-mode-moi.md) | M8 · Giao diện mới | T53 | ui | done |
 | T58 | [Rút ngắn vòng kiểm](T58-rut-ngan-vong-kiem.md) | M0 · Nền tảng | T05 | security | done |
+| T62 | [Đồng bộ buổi chạy theo lịch và lưu lỗi đồng bộ](T62-dong-bo-hoat-dong-theo-lich.md) | M4 · Đồng bộ | T29 | security | todo |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
