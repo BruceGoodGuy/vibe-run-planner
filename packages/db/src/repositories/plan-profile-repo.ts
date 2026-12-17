@@ -21,7 +21,7 @@ const itemSchemas = PlanProfileItemsSchema.shape;
 const itemKeys = Object.keys(itemSchemas) as (keyof PlanProfileItems)[];
 const effortKey = (activityId: string) => `effort:${activityId}`;
 
-const runSport = inArray(sql`lower(${activities.sport})`, [
+export const runSport = inArray(sql`lower(${activities.sport})`, [
   'running',
   'run',
   'trail_run',

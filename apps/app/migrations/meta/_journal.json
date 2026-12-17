@@ -29,6 +29,20 @@
       "when": 1797162371054,
       "tag": "0003_t18_workout_push",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797514188548,
+      "tag": "0004_t22_shoe_replace_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797515989346,
+      "tag": "0005_t22_checkin_indexes",
+      "breakpoints": true
     }
   ]
 }
