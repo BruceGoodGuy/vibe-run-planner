@@ -1,7 +1,9 @@
 import {
   ProfilePatchSchema,
+  RaceCourseSchema,
   type ProfilePatch,
   type ProfilePlanData,
+  type RaceCourse,
 } from '@run-planner/contracts';
 import {
   Button,
@@ -17,6 +19,7 @@ import {
   formatNumberVi,
 } from '@run-planner/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { raceCourses } from '../../lib/race-format';
 import { vietnamDate } from '../../lib/vietnam-date';
 
 export type ProfileFormKind =
@@ -68,6 +71,7 @@ function RaceFields({
 }) {
   const [date, setDate] = useState(race?.date ?? '');
   const [time, setTime] = useState(race?.startTime ?? '');
+  const [course, setCourse] = useState<RaceCourse>(race?.course ?? 'unknown');
   const now = new Date();
   const tomorrow = vietnamDate(new Date(now.getTime() + 86_400_000));
   return (
@@ -150,13 +154,24 @@ function RaceFields({
           {raceDateError}
         </p>
       )}
+      <ChipGroup
+        label="Độ dốc đường đua"
+        name="course"
+        options={raceCourses}
+        value={course}
+        onChange={(value) => {
+          setCourse(RaceCourseSchema.parse(value));
+          onEdit();
+        }}
+      />
       <Field
         label="Tổng leo dốc (m)"
         name="elevation"
         type="number"
         min="0"
+        max="100000"
         step="any"
-        required
+        hint="Không bắt buộc. Xem mục Elevation gain trên trang giải. Không rõ thì để trống."
         defaultValue={race?.elevationGainM}
       />
     </>
@@ -424,6 +439,12 @@ function textValue(value: FormDataEntryValue | null | undefined) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** Ô số bỏ trống thì không gửi trường đó (thay vì gửi 0). */
+function optionalNumber<K extends string>(key: K, value: FormDataEntryValue | null) {
+  const text = textValue(value);
+  return text === '' ? {} : ({ [key]: Number(text) } as Record<K, number>);
+}
+
 function readForm(kind: ProfileFormKind, data: FormData): unknown {
   const locations = () => data.getAll('location').map(textValue);
   switch (kind) {
@@ -433,7 +454,8 @@ function readForm(kind: ProfileFormKind, data: FormData): unknown {
           distanceM: Number(data.get('distance')) * 1000,
           date: textValue(data.get('date')),
           startTime: textValue(data.get('startTime')),
-          elevationGainM: Number(data.get('elevation')),
+          ...optionalNumber('elevationGainM', data.get('elevation')),
+          course: textValue(data.get('course')) || undefined,
         },
       };
     case 'availability':

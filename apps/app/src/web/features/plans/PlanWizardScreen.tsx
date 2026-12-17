@@ -15,6 +15,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import { ProfileForm, itemNames, profileApi } from '../profile';
 import { plansApi } from './api';
+import { formatRaceElevation } from '../../lib/race-format';
 import { raceDistances, shortDate } from './crazy-format';
 import { formatPlanDate, formatPlanWeekday, formatShortWeekday } from './format';
 import type { PlanNavigation } from './PlanLayout';
@@ -417,10 +418,7 @@ export function PlanWizardScreen({
                               </span>
                             )
                           }
-                          description={
-                            race &&
-                            `${race.startTime} · ${formatNumberVi(race.elevationGainM)} m leo dốc`
-                          }
+                          description={race && `${race.startTime} · ${formatRaceElevation(race)}`}
                           onClick={() => goTo(0)}
                           disabled={busy}
                         />

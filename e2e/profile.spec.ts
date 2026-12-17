@@ -164,6 +164,21 @@ profileTest('điền sẵn hồ sơ đã lưu và chặn ngày race là hôm nay
   await expect(parQ.getByRole('combobox').last()).toHaveValue('no');
 });
 
+profileTest('race không có tổng leo dốc hiện mô tả nhanh (T60)', async ({ page, sessionId }) => {
+  const race = { ...savedForms.race!, elevationGainM: undefined };
+  await mockReadiness(
+    { page, sessionId },
+    { decision: 'ready', saved: { ...savedForms, race: { ...race, course: 'hilly' } } },
+  );
+  await page.goto(DATA_PAGE);
+  const row = readinessRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
+  await expect(row.getByText(/HM · 06\/01\/2027 · 05:30 · Có dốc/)).toBeVisible();
+  const form = await editRow(page, 'Cự ly, ngày giờ và tổng leo dốc');
+  await expect(form.getByLabel('Tổng leo dốc (m)')).toHaveValue('');
+  await expect(form.getByRole('radio', { name: 'Có dốc' })).toBeChecked();
+  await expectNoAxeViolations(page);
+});
+
 profileTest('hồ sơ có ngày race đã qua thì báo lỗi và không lưu', async ({ page, sessionId }) => {
   await mockReadiness(
     { page, sessionId },
@@ -398,7 +413,7 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
         date: '2027-01-10',
         distanceM: 21097.5,
         startTime: '05:30',
-        elevationGainM: 42,
+        course: 'flat',
       });
       saved = true;
       await route.fulfill({
@@ -423,7 +438,10 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
   await time.getByRole('button', { name: 'Nhập bằng bàn phím' }).click();
   await time.getByLabel('Giờ (giờ và phút)').fill('05:30');
   await time.getByRole('button', { name: 'Chọn 05:30' }).click();
-  await race.getByLabel('Tổng leo dốc (m)').fill('42');
+  // T60: bỏ trống tổng leo dốc, chỉ chọn mô tả nhanh.
+  await expect(race.getByText('Không bắt buộc. Xem mục Elevation gain')).toBeVisible();
+  await expect(race.getByRole('radio', { name: 'Không rõ' })).toBeChecked();
+  await race.getByRole('radio', { name: 'Đường phẳng' }).check();
   await race.getByRole('button', { name: 'Lưu xác nhận' }).click();
   const preview = page.waitForResponse((response) => new URL(response.url()).pathname === path);
   await page.getByRole('button', { name: 'Lập plan', exact: true }).click();
