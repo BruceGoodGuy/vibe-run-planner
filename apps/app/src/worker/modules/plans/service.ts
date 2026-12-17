@@ -32,9 +32,11 @@ import {
   buildImportedPlan,
   daysBetween,
   deriveWorkoutCriteria,
+  easyReplacement,
   generateCrazyPlan,
   generateStandardPlan,
   importedPlanWarnings,
+  pickHardWorkout,
   planRevision,
   validatePlan,
   workoutEditDates,
@@ -628,6 +630,52 @@ export function createPlansService(
         stepsEditable: plan.status === 'standard' || plan.status === 'crazy',
         dates: workoutEditDates(plan, snapshot, workout.date, now),
         ...(expiredSnapshotBenchmark ? { expiredSnapshotBenchmarkAgeDays: maxAgeDays } : {}),
+      });
+    },
+
+    /**
+     * Bản xem trước đổi bài nặng đầu tiên trong cửa sổ đề xuất của plan đang áp dụng thành chạy
+     * nhẹ (T22). Không lưu gì. Không có plan đang áp dụng hoặc bài nặng thì trả `null`.
+     */
+    async easyInsteadOfHard(): Promise<
+      Result<
+        {
+          planId: string;
+          revision: string;
+          workoutId: string;
+          edit: WorkoutEdit;
+          check: PlanDetail['check'];
+        } | null,
+        PlanError
+      >
+    > {
+      const list = await repo.list(undefined);
+      if (!list.ok) return err({ code: list.error });
+      const active = list.value.active;
+      if (!active) return ok(null);
+      const found = await repo.get(active.id);
+      if (!found.ok) return err({ code: found.error });
+      const stored = found.value;
+      const byDate = new Map(
+        stored.data.plan.weeks
+          .flatMap(({ workouts }): PlanWorkout[] => workouts)
+          .map((workout): [string, PlanWorkout] => [workout.date, workout]),
+      );
+      const runs = stored.items.flatMap(({ id, date }) => {
+        const workout = byDate.get(date);
+        return workout ? [{ ...workout, id }] : [];
+      });
+      const target = pickHardWorkout(runs, today());
+      if (!target) return ok(null);
+      const edit = easyReplacement(target);
+      const revised = await reviseWorkout(stored.row.id, target.id, stored.data.revision, edit);
+      if (!revised.ok) return revised;
+      return ok({
+        planId: stored.row.id,
+        revision: stored.data.revision,
+        workoutId: target.id,
+        edit,
+        check: revised.value.updated.data.check,
       });
     },
 

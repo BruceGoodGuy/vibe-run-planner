@@ -1,0 +1,1 @@
+ALTER TABLE `shoes` ADD `replace_at_m` real;

@@ -21,7 +21,7 @@ const itemSchemas = PlanProfileItemsSchema.shape;
 const itemKeys = Object.keys(itemSchemas) as (keyof PlanProfileItems)[];
 const effortKey = (activityId: string) => `effort:${activityId}`;
 
-const runSport = inArray(sql`lower(${activities.sport})`, [
+export const runSport = inArray(sql`lower(${activities.sport})`, [
   'running',
   'run',
   'trail_run',
@@ -91,8 +91,7 @@ export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
               sql`case when json_valid(${previous.value}) then
             json_extract(${previous.value}, '$.date') = ${race.date} and
             json_extract(${previous.value}, '$.startTime') = ${race.startTime} and
-            json_extract(${previous.value}, '$.distanceM') = ${race.distanceM} and
-            json_extract(${previous.value}, '$.elevationGainM') = ${race.elevationGainM}
+            json_extract(${previous.value}, '$.distanceM') = ${race.distanceM}
             else 0 end`,
             ),
           );

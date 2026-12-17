@@ -19,7 +19,7 @@ import {
   formatNumberVi,
 } from '@run-planner/ui';
 import { useEffect, useId, useRef, useState, type MouseEventHandler } from 'react';
-import { raceDistances } from '../../lib/race-format';
+import { formatRaceElevation, raceDistances } from '../../lib/race-format';
 import { ProfileForm, type ProfileFormKind } from './ProfileForms';
 import { profileApi } from './api';
 import { formatObservation, itemNames, sources, supplements } from './profile-text';
@@ -115,7 +115,7 @@ function formatRaceDistance(distanceM: number) {
 
 function measurement(data: PlanReadinessResult, code: Item['code'], race?: ProfilePatch['race']) {
   if (code === 'race' && race) {
-    return `${formatRaceDistance(race.distanceM)} · ${formatObservation(race.date)} · ${race.startTime} · ${formatNumberVi(race.elevationGainM)} m leo dốc`;
+    return `${formatRaceDistance(race.distanceM)} · ${formatObservation(race.date)} · ${race.startTime} · ${formatRaceElevation(race)}`;
   }
   if (code === 'race_forecast' && data.raceTemperatureC !== null) {
     return `${formatNumberVi(data.raceTemperatureC)} °C`;

@@ -16,6 +16,9 @@ const PROTECTED_PATHS = [
   '/api/account/me',
   '/api/account/sessions',
   '/api/account/passkeys',
+  '/api/activities/x/checkin',
+  '/api/checkins/pending',
+  '/api/shoes',
 ] as const;
 
 async function expectError(res: APIResponse, status: number, code: string): Promise<void> {
