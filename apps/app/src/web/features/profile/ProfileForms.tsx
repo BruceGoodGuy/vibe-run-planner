@@ -22,6 +22,11 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { raceCourses } from '../../lib/race-format';
 import { vietnamDate } from '../../lib/vietnam-date';
 
+/** Mốc tự khai chỉ dùng được trong 6 tuần (spec §1.3, BENCHMARK_RULES.maxAgeDays = 42), T68. */
+function selfResultEarliest(): string {
+  return vietnamDate(new Date(Date.now() - 41 * 86_400_000));
+}
+
 export type ProfileFormKind =
   | 'race'
   | 'availability'
@@ -507,8 +512,9 @@ function SelfResultFields({ saved }: { saved?: SavedForms['selfResult'] }) {
         name="resultDate"
         type="date"
         required
+        min={selfResultEarliest()}
         max={vietnamDate(new Date())}
-        defaultValue={saved?.date}
+        defaultValue={saved?.date ?? vietnamDate(new Date())}
       />
       <SelectField
         label="Bạn đã chạy hết sức?"
@@ -744,6 +750,10 @@ export function ProfileForm({
           ? 'Chọn ngày chạy dài trong lịch rảnh và kiểm tra số phút.'
           : 'Hãy kiểm tra các giá trị vừa nhập.',
       );
+      return;
+    }
+    if (parsed.data.selfResult && parsed.data.selfResult.date < selfResultEarliest()) {
+      setError('Chỉ nhận kết quả trong 6 tuần gần đây. Không có thì bỏ qua mục này.');
       return;
     }
     if (parsed.data.race && parsed.data.race.date <= vietnamDate(new Date())) {

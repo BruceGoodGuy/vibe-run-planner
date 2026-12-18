@@ -136,7 +136,12 @@ function formatRaceDistance(distanceM: number) {
   );
 }
 
-function measurement(data: PlanReadinessResult, code: Item['code'], race?: ProfilePatch['race']) {
+function measurement(
+  data: PlanReadinessResult,
+  code: Item['code'],
+  race?: ProfilePatch['race'],
+  self?: ProfilePatch['selfResult'],
+) {
   if (code === 'race' && race) {
     return `${formatRaceDistance(race.distanceM)} · ${formatObservation(race.date)} · ${race.startTime} · ${formatRaceElevation(race)}`;
   }
@@ -150,6 +155,14 @@ function measurement(data: PlanReadinessResult, code: Item['code'], race?: Profi
   }
   if (code === 'benchmark' && data.benchmark) {
     return formatRaceDistance(data.benchmark.distanceM);
+  }
+  if (code === 'benchmark' && data.planMode === 'basic' && self) {
+    // T68: nói rõ vì sao kết quả đã nhập chưa thành mốc, thay vì chỉ hiện "Thiếu".
+    const reason =
+      !self.allOut || !self.flat
+        ? 'chưa chạy hết sức trên đường phẳng'
+        : 'đã quá 6 tuần, nhập lần chạy gần hơn hoặc bỏ qua';
+    return `Kết quả ${formatRaceDistance(self.distanceM)} ngày ${formatObservation(self.date)} chưa dùng làm mốc: ${reason}`;
   }
 }
 
@@ -177,6 +190,7 @@ export function PlanDataScreen({
   const mounted = useRef(false);
   const blockerId = useId();
   const editorId = useId();
+  const painCardId = useId();
   const editorTrigger = useRef<HTMLButtonElement>(null);
   const [editor, setEditor] = useState<ProfileFormKind>();
   const [painLevel, setPainLevel] = useState<number>();
@@ -225,13 +239,14 @@ export function PlanDataScreen({
   const waived = new Set<Item['code']>(data?.waived ?? []);
   const missing =
     data?.requiredItems.filter(({ code, status }) => status !== 'ok' && !waived.has(code)) ?? [];
-  const blockers = missing
+  const blockerCodes = missing
     .filter(
       ({ code }) =>
         code !== 'benchmark' && (code !== 'heart_rate' || data?.advisory !== 'CONSULT_DOCTOR'),
     )
-    .map(({ code }) => itemNames[code]);
-  if (raceNeedsSave && !blockers.includes(itemNames.race)) blockers.unshift(itemNames.race);
+    .map(({ code }) => code);
+  if (raceNeedsSave && !blockerCodes.includes('race')) blockerCodes.unshift('race');
+  const blockers = blockerCodes.map((code) => itemNames[code]);
   const needed = data ? data.requiredItems.filter(({ code }) => !waived.has(code)).length : 0;
   const count = needed - missing.length;
   const pain = data?.requiredItems.find(({ code }) => code === 'pain');
@@ -251,6 +266,23 @@ export function PlanDataScreen({
   function openEditor(kind: ProfileFormKind, button: HTMLButtonElement) {
     editorTrigger.current = button;
     setEditor(kind);
+  }
+
+  /** Nút cuối trang khi còn thiếu: đưa tới mục thiếu đầu tiên thay vì để người dùng tự tìm (T68). */
+  function goToBlocker(button: HTMLButtonElement) {
+    const code = blockerCodes[0];
+    if (!code) return;
+    const kind = code === 'pain' ? undefined : formFor(code);
+    if (kind) {
+      openEditor(kind, button);
+      return;
+    }
+    const target =
+      code === 'pain'
+        ? document.getElementById(painCardId)
+        : document.querySelector(`[data-codes~="${code}"]`);
+    target?.scrollIntoView({ block: 'center' });
+    target?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true });
   }
 
   return (
@@ -336,6 +368,12 @@ export function PlanDataScreen({
                   ? 'Không cần đồng hồ hay nhịp tim. Bạn tự khai lịch sử chạy và pace, app ước lượng thận trọng.'
                   : 'Dùng dữ liệu Garmin, nhịp tim và buổi chạy hết sức để tính chính xác hơn.'}
               </p>
+              {basic && proposedRace && (
+                <p role="status" className="m-0 rounded-xl bg-warn-bg p-3 text-footnote text-warn">
+                  Crazy mode cần chế độ Nâng cao: mốc đo bằng đồng hồ và HRmax. Ở chế độ Cơ bản, hãy
+                  quay lại và lập plan thường.
+                </p>
+              )}
               {data.paceBasis !== 'benchmark' && (
                 <p role="status" className="m-0 rounded-xl bg-subtle p-3 text-footnote text-ink-2">
                   Pace ước lượng từ kết quả bạn tự khai. Plan xếp buổi test xác nhận ở tuần 2.
@@ -352,6 +390,7 @@ export function PlanDataScreen({
               </p>
             )}
             <Card
+              id={painCardId}
               title="Đau hiện tại"
               aside={
                 pain && <Pill tone={statuses[pain.status].tone}>{statuses[pain.status].label}</Pill>
@@ -368,7 +407,7 @@ export function PlanDataScreen({
               <ProfileForm kind="pain" save={save} busy={busy} />
             </Card>
             {groups.map(({ title, codes }) => (
-              <section key={title} className="grid gap-3">
+              <section key={title} className="grid gap-3" data-codes={codes.join(' ')}>
                 <h2 className="m-0 px-1 text-title-3 font-semibold">{title}</h2>
                 <ListGroup>
                   {codes.map((code) => {
@@ -381,7 +420,7 @@ export function PlanDataScreen({
                           item={item}
                           optional={data.optionalItems.some((optional) => optional.code === code)}
                           waived={waived.has(code)}
-                          value={measurement(data, code, race)}
+                          value={measurement(data, code, race, data.saved.selfResult)}
                           onEdit={
                             kind ? (event) => openEditor(kind, event.currentTarget) : undefined
                           }
@@ -430,12 +469,14 @@ export function PlanDataScreen({
               <Button
                 fullWidth
                 className="min-h-[52px] disabled:bg-subtle disabled:text-ink-2 disabled:opacity-100"
-                disabled={blocked || busy}
+                disabled={busy || (blocked && blockers.length === 0)}
                 aria-describedby={blockerId}
-                onClick={() => onContinue(race)}
+                onClick={(event) => (blocked ? goToBlocker(event.currentTarget) : onContinue(race))}
               >
                 {blocked
-                  ? `Lập plan · còn thiếu ${formatNumberVi(blockers.length)} mục`
+                  ? blockers.length === 1
+                    ? `Bổ sung: ${blockers[0]}`
+                    : `Bổ sung ${formatNumberVi(blockers.length)} mục còn thiếu`
                   : actions[data.decision]}
               </Button>
             </StickyActionBar>

@@ -95,25 +95,27 @@ export function LoadHeatmapCard({
           </div>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Điểm tải theo ngày, 5 tuần gần nhất</caption>
-        <thead>
-          <tr>
-            <th scope="col">Tuần từ</th>
-            <th scope="col">Từng ngày, thứ Hai tới Chủ nhật</th>
-            <th scope="col">Tổng tuần</th>
-          </tr>
-        </thead>
-        <tbody>
-          {heatmap.weeks.map((week) => (
-            <tr key={week.weekStart}>
-              <th scope="row">{shortDate(week.weekStart)}</th>
-              <td>{week.days.map(cellText).join('; ')}</td>
-              <td>{week.total}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Điểm tải theo ngày, 5 tuần gần nhất</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tuần từ</th>
+              <th scope="col">Từng ngày, thứ Hai tới Chủ nhật</th>
+              <th scope="col">Tổng tuần</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {heatmap.weeks.map((week) => (
+              <tr key={week.weekStart}>
+                <th scope="row">{shortDate(week.weekStart)}</th>
+                <td>{week.days.map(cellText).join('; ')}</td>
+                <td>{week.total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="m-0 text-base">
         {heatmap.hardestWeekStart
           ? `Tuần nặng nhất: tuần từ ${shortDate(heatmap.hardestWeekStart)}.`

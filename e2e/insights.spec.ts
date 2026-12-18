@@ -135,6 +135,12 @@ test.describe('Chỉ số (T27)', () => {
     await expect(heat.getByText('Tuần nặng nhất: tuần từ 07/12.')).toBeVisible();
     await expect(heat.getByRole('table', { name: /Điểm tải theo ngày/ })).toBeAttached();
     await expect(page.getByText(/vùng an toàn/i)).toHaveCount(0);
+    // T68: không phần tử nào kéo trang rộng hơn màn hình (iOS sẽ thu nhỏ cả trang).
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
     await expectNoSeriousA11yViolations(page);
   });
 

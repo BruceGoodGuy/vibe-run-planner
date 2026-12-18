@@ -21,6 +21,7 @@ type Scenario = {
   decision: ProfilePlanData['decision'];
   status?: Partial<Record<ProfileRequiredItem['code'], ProfileRequiredItem['status']>>;
   saved?: ProfilePlanData['saved'];
+  planMode?: ProfilePlanData['planMode'];
 };
 
 function fixture(base: ProfilePlanData, scenario: Scenario) {
@@ -29,6 +30,10 @@ function fixture(base: ProfilePlanData, scenario: Scenario) {
     ...base,
     saved: scenario.saved ?? base.saved,
     decision: scenario.decision,
+    ...(scenario.planMode && {
+      planMode: scenario.planMode,
+      waived: scenario.planMode === 'basic' ? ['heart_rate', 'resting_hr', 'gym'] : [],
+    }),
     requiredItems: base.requiredItems.map((item) => ({
       ...item,
       status: scenario.status?.[item.code] ?? 'ok',
@@ -231,13 +236,17 @@ profileTest(
 );
 
 profileTest(
-  'thiếu một mục bắt buộc thì khoá nút và chỉ rõ mục cần bổ sung',
+  'thiếu một mục bắt buộc thì nút ghi tên mục và đưa tới mục đó',
   async ({ page, sessionId }) => {
     await mockReadiness({ page, sessionId }, { decision: 'blocked', status: { pain: 'missing' } });
     await page.goto(DATA_PAGE);
-    const action = page.getByRole('button', { name: 'Lập plan · còn thiếu 1 mục' });
-    await expect(action).toBeDisabled();
+    const action = page.getByRole('button', { name: 'Bổ sung: Đau hiện tại' });
+    await expect(action).toBeEnabled();
     await expect(action).toHaveAccessibleDescription(/Đau hiện tại/);
+    await action.click();
+    await expect(
+      page.getByRole('region', { name: 'Đau hiện tại' }).locator(':focus'),
+    ).toBeAttached();
     await expect(
       page.getByRole('region', { name: 'Đau hiện tại' }).getByText('Thiếu', { exact: true }),
     ).toBeVisible();
@@ -491,6 +500,40 @@ profileTest(
     await expect(
       readinessRow(page, 'Mốc thành tích').getByText('Đủ', { exact: true }),
     ).toBeVisible();
+    await expectNoAxeViolations(page);
+  },
+);
+
+profileTest(
+  'chế độ Cơ bản: kết quả tự khai quá 6 tuần thì nói rõ vì sao chưa dùng làm mốc (T68)',
+  async ({ page, sessionId }) => {
+    await mockReadiness(
+      { page, sessionId },
+      {
+        decision: 'benchmark_pending',
+        planMode: 'basic',
+        status: { benchmark: 'expired' },
+        saved: {
+          ...savedForms,
+          selfResult: {
+            date: LocalDateSchema.parse('2026-01-18'),
+            distanceM: 5000,
+            timeS: 1285,
+            allOut: true,
+            flat: true,
+            confirmedOn: LocalDateSchema.parse('2026-12-18'),
+          },
+        },
+      },
+    );
+    await page.goto(DATA_PAGE);
+    await expect(
+      readinessRow(page, 'Mốc thành tích').getByText(
+        /Kết quả 5K ngày 18\/01\/2026 chưa dùng làm mốc: đã quá 6 tuần/,
+      ),
+    ).toBeVisible();
+    const dialog = await editRow(page, 'Mốc thành tích');
+    await expect(dialog.getByLabel('Ngày chạy')).toHaveAttribute('min', /^\d{4}-\d{2}-\d{2}$/);
     await expectNoAxeViolations(page);
   },
 );
