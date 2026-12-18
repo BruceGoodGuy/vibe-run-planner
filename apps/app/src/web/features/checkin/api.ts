@@ -1,4 +1,5 @@
 import {
+  type CheckinSaved,
   CheckinSavedSchema,
   CheckinViewSchema,
   PendingCheckinsSchema,
@@ -47,17 +48,22 @@ async function request<T>(
   return { error: 'Chưa thực hiện được yêu cầu. Hãy thử lại.' } satisfies Outcome<T>;
 }
 
+const SAVE_TIMEOUT_MS = 15_000;
+
 export const checkinApi = {
   view(activityId: string, signal?: AbortSignal) {
     return request(`/api/activities/${encodeURIComponent(activityId)}/checkin`, CheckinViewSchema, {
       signal,
     });
   },
-  save(activityId: string, body: CheckinRequest) {
+  save(activityId: string, body: CheckinRequest): Promise<Outcome<CheckinSaved>> {
+    // Biết chắc đang offline thì khỏi gọi mạng: có trình duyệt để request treo thay vì báo lỗi.
+    if (!navigator.onLine) return Promise.resolve({ error: 'Chưa có mạng.', offline: true });
     return request(
       `/api/activities/${encodeURIComponent(activityId)}/checkin`,
       CheckinSavedSchema,
-      { method: 'POST', body: JSON.stringify(body) },
+      // Mạng chập chờn có thể treo lâu: quá hạn thì coi như mất mạng. Gửi lại an toàn nhờ clientId.
+      { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) },
       { 'Idempotency-Key': body.clientId },
     );
   },
@@ -71,6 +77,7 @@ export const checkinApi = {
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', 'Idempotency-Key': item.body.clientId },
           body: JSON.stringify(item.body),
+          signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
         },
       );
       return outcomeForStatus(response.status);

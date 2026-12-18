@@ -42,3 +42,4 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
   - Đăng xuất hoặc hết phiên (401/403) thì xoá hàng đợi cùng dữ liệu offline, để người dùng sau trên máy không gửi nhầm. Đổi lại, check-in chờ gửi lúc hết phiên sẽ mất.
   - Chỉ check-in được offline khi màn check-in đã mở lúc có mạng: dữ liệu buổi chạy và giày (`GET /api/activities/:id/checkin`) không lưu cho offline. Mở màn từ đầu khi offline là việc khác, chưa làm.
 - security-reviewer: ĐẠT, 1 Medium (mục không gắn người dùng) và 2 Low (403 làm kẹt hàng đợi; mục nằm trên máy vô hạn), đã sửa cả ba như trên.
+- WebKit: khi offline request treo thay vì báo lỗi, nên app không gọi mạng khi `navigator.onLine` là false và đặt hạn 15 giây cho request lưu và gửi lại (quá hạn coi như mất mạng; gửi lại an toàn nhờ `clientId`).
