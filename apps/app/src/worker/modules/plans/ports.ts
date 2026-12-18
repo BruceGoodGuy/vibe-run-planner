@@ -61,6 +61,11 @@ export interface PlanRepo {
     sourceRevision: string,
     checkedOn: string,
   ): Promise<Result<void, 'plan_inputs_changed' | 'plan_conflict'>>;
+  remove(
+    id: string,
+    today: string,
+  ): Promise<Result<void, 'not_found' | 'plan_active' | 'plan_pushing'>>;
+  cancel(id: string): Promise<Result<void, 'not_found' | 'plan_conflict'>>;
   update(input: {
     readonly expected: ExpectedPlan & { readonly status: 'draft' | 'active' };
     readonly row: Pick<PlanWrite, 'inputsSnapshot' | 'inputsHash' | 'validation'>;

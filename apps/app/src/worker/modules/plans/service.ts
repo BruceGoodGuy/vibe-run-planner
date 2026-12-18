@@ -81,6 +81,8 @@ type PlanError = {
     | 'week_not_found'
     | 'workout_past'
     | 'workout_locked'
+    | 'plan_active'
+    | 'plan_pushing'
     | 'stale_revision';
   requiredItems?: readonly ProfileRequiredItem[];
   check?: PlanCheck;
@@ -826,6 +828,16 @@ export function createPlansService(
 
     async saveWeek(...args: Parameters<typeof reviseWeek>): Promise<Result<PlanDetail, PlanError>> {
       return persist(await reviseWeek(...args));
+    },
+
+    async remove(id: string): Promise<Result<void, PlanError>> {
+      const removed = await repo.remove(id, today());
+      return removed.ok ? removed : err({ code: removed.error });
+    },
+
+    async cancel(id: string): Promise<Result<void, PlanError>> {
+      const cancelled = await repo.cancel(id);
+      return cancelled.ok ? cancelled : err({ code: cancelled.error });
     },
 
     async list(cursor?: string): Promise<Result<PlansList, PlanError>> {

@@ -7,7 +7,21 @@ import {
   type ActivePlanRef,
   type PlanSummary,
 } from '@run-planner/contracts';
-import { and, asc, desc, eq, exists, lt, ne, notExists, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gt,
+  gte,
+  isNotNull,
+  lt,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { isUniqueViolation, parseJson, type Db, type RepoDeps } from '../client';
 import { plans, workouts } from '../schema';
 import { planSourceRevision } from './plan-source-revision';
@@ -98,6 +112,53 @@ export function userPlanRepo(db: Db, deps: RepoDeps, userId: string) {
   const activeSummary = () => db.select(summary).from(plans).where(active).limit(1);
 
   return {
+    /**
+     * Xoá plan bản nháp hoặc lưu trữ cùng bài tập của nó (FK cascade, T73). Plan đang áp dụng
+     * không xoá được: bài đã gửi lên intervals.icu sẽ thành bài mồ côi.
+     */
+    async remove(id: string, today: string) {
+      // Bài từ hôm nay có thể còn trên intervals.icu: chờ lượt gửi gỡ xong rồi mới xoá (T73).
+      const onIntervals = db
+        .select({ id: workouts.id })
+        .from(workouts)
+        .where(
+          and(
+            eq(workouts.userId, userId),
+            eq(workouts.planId, id),
+            gte(workouts.localDate, today),
+            or(isNotNull(workouts.externalEventId), gt(workouts.pushAttempts, 0)),
+          ),
+        );
+      const deleted = await db
+        .delete(plans)
+        .where(and(owned, eq(plans.id, id), ne(plans.status, 'active'), notExists(onIntervals)))
+        .returning({ id: plans.id });
+      if (deleted.length > 0) return ok(undefined);
+      const [left] = await db
+        .select({ status: plans.status })
+        .from(plans)
+        .where(and(owned, eq(plans.id, id)))
+        .limit(1);
+      if (!left) return err('not_found' as const);
+      return err(left.status === 'active' ? ('plan_active' as const) : ('plan_pushing' as const));
+    },
+
+    /** Huỷ plan đang áp dụng: chuyển sang Lưu trữ. Lượt gửi kế tiếp gỡ bài từ hôm nay (T73). */
+    async cancel(id: string) {
+      const archived = await db
+        .update(plans)
+        .set({ status: 'archived' })
+        .where(and(active, eq(plans.id, id)))
+        .returning({ id: plans.id });
+      if (archived.length > 0) return ok(undefined);
+      const [left] = await db
+        .select({ id: plans.id })
+        .from(plans)
+        .where(and(owned, eq(plans.id, id)))
+        .limit(1);
+      return err(left ? ('plan_conflict' as const) : ('not_found' as const));
+    },
+
     async sourceRevision(checkedOn: string) {
       const [row] = await db
         .select({ revision: planSourceRevision(userId, checkedOn) })

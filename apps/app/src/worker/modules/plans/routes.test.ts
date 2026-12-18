@@ -59,7 +59,7 @@ function request(
     cookie?: string;
     origin?: string;
     body?: unknown;
-    method?: 'PATCH';
+    method?: 'PATCH' | 'DELETE';
     revision?: string;
     db?: D1Database;
     worker?: typeof app;
@@ -250,6 +250,43 @@ describe('Plans Worker và D1', () => {
     expect(PlanDetailSchema.parse(await active.json()).status).toBe('active');
     const list = await repo.plans.list(undefined);
     expect(list).toMatchObject({ ok: true, value: { active: { id: draft.id }, items: [] } });
+  });
+
+  it('huỷ plan đang áp dụng rồi xoá; không xoá plan đang áp dụng hay của người khác (T73)', async () => {
+    const { cookie, repo } = await owner();
+    const other = await owner();
+    const draft = await save(cookie, 'Plan huỷ');
+    expect((await activate(cookie, draft, null)).status).toBe(200);
+    const path = `${root}/${draft.id}`;
+    const blocked = await request(path, { cookie, method: 'DELETE' });
+    expect(blocked.status).toBe(409);
+    expect(await blocked.json()).toMatchObject({ error: { code: 'plan_active' } });
+    expect((await request(path + '/cancel', { cookie: other.cookie, body: {} })).status).toBe(404);
+    expect(
+      (await request(path + '/cancel', { cookie, origin: 'https://evil.test', body: {} })).status,
+    ).toBe(403);
+    expect((await request(path + '/cancel', { cookie, body: {} })).status).toBe(204);
+    expect((await request(path + '/cancel', { cookie, body: {} })).status).toBe(409);
+    expect(await repo.plans.list(undefined)).toMatchObject({ ok: true, value: { active: null } });
+    // Bài từ hôm nay còn có thể nằm trên intervals.icu thì chưa cho xoá.
+    await env.DB.prepare('UPDATE workouts SET external_event_id = ? WHERE plan_id = ?')
+      .bind('42', draft.id)
+      .run();
+    const pushing = await request(path, { cookie, method: 'DELETE' });
+    expect(await pushing.json()).toMatchObject({ error: { code: 'plan_pushing' } });
+    await env.DB.prepare('UPDATE workouts SET external_event_id = NULL WHERE plan_id = ?')
+      .bind(draft.id)
+      .run();
+    expect((await request(path, { cookie: other.cookie, method: 'DELETE' })).status).toBe(404);
+    expect(
+      (await request(path, { cookie, origin: 'https://evil.test', method: 'DELETE' })).status,
+    ).toBe(403);
+    expect((await request(path, { cookie, method: 'DELETE' })).status).toBe(204);
+    expect((await request(path, { cookie })).status).toBe(404);
+    const { results } = await env.DB.prepare('SELECT count(*) AS n FROM workouts WHERE plan_id = ?')
+      .bind(draft.id)
+      .all<{ n: number }>();
+    expect(results[0]?.n).toBe(0);
   });
 
   it('chặn khi V01 đổi sau preview và không mất plan đang áp dụng', async () => {

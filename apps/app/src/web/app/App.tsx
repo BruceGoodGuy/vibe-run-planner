@@ -631,6 +631,7 @@ export function App() {
             id={planId}
             checking={!!planPath?.[2]}
             onActivated={planList.activated}
+            onDeleted={clearPlanList}
             navigate={navigate}
             onLink={onNavigationClick}
             onReview={(draft) => {
