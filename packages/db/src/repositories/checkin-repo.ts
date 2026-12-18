@@ -302,9 +302,11 @@ export function userShoeRepo(db: Db, deps: RepoDeps, userId: string) {
 export function userProposalRepo(db: Db, deps: RepoDeps, userId: string) {
   return {
     /**
-     * Tạo đề xuất quy tắc nếu plan chưa có đề xuất cùng `format` đang chờ. Trả `null` khi đã có.
+     * Tạo đề xuất quy tắc nếu plan chưa có đề xuất cùng nguồn và `format` đang chờ. Trả `null`
+     * khi đã có. `source` mặc định `rule`; mức sẵn sàng (T65) dùng `readiness`.
      */
     async createRuleIfNoPending(input: {
+      readonly source?: 'readiness' | 'rule';
       readonly planId: string;
       readonly format: string;
       readonly diff: string;
@@ -313,6 +315,7 @@ export function userProposalRepo(db: Db, deps: RepoDeps, userId: string) {
     }): Promise<Result<string | null, RepoError>> {
       const id = deps.newId();
       const now = deps.now();
+      const source = input.source ?? 'rule';
       try {
         const rows = await db
           .insert(proposals)
@@ -322,7 +325,7 @@ export function userProposalRepo(db: Db, deps: RepoDeps, userId: string) {
                 id: sql`${id}`.as('id'),
                 userId: sql`${userId}`.as('user_id'),
                 planId: sql`${input.planId}`.as('plan_id'),
-                source: sql`'rule'`.as('source'),
+                source: sql`${source}`.as('source'),
                 diff: sql`${input.diff}`.as('diff'),
                 validation: sql`${input.validation}`.as('validation'),
                 status: sql`'pending'`.as('status'),
@@ -340,7 +343,7 @@ export function userProposalRepo(db: Db, deps: RepoDeps, userId: string) {
                       and(
                         eq(proposals.userId, userId),
                         eq(proposals.planId, input.planId),
-                        eq(proposals.source, 'rule'),
+                        eq(proposals.source, source),
                         eq(proposals.status, 'pending'),
                         sql`json_extract(${proposals.diff}, '$.format') = ${input.format}`,
                       ),

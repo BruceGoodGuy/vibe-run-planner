@@ -1,4 +1,8 @@
-import { ProposalsSchema } from '@run-planner/contracts';
+import {
+  ProposalsSchema,
+  ReadinessProposalCreatedSchema,
+  TodayOverviewSchema,
+} from '@run-planner/contracts';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { createApp, realDeps } from '../../index';
@@ -83,5 +87,50 @@ describe('Hộp thư đề xuất (T28)', () => {
     );
     expect((await call(`/api/proposals/${proposal.id}/approve`, bob, 'POST')).status).toBe(404);
     expect((await call(`/api/proposals/${proposal.id}/reject`, bob, 'POST')).status).toBe(404);
+  });
+});
+
+describe('Đề xuất theo mức sẵn sàng (T65)', () => {
+  it('HRV 7 ngày thấp: Hôm nay cho tạo đề xuất; tạo lần hai không thêm đề xuất', async () => {
+    const cookie = await owner();
+    const seeded = await call('/api/__test__/low-hrv', cookie, 'POST', true);
+    expect(seeded.status, await seeded.clone().text()).toBe(200);
+    const today = TodayOverviewSchema.parse(
+      await (await call('/api/insights/today', cookie)).json(),
+    );
+    expect(today.readiness).toMatchObject({
+      level: 'low',
+      hrv: { status: 'low', mean7Ms: 40 },
+      canPropose: true,
+    });
+
+    const first = await call('/api/proposals/readiness', cookie, 'POST');
+    expect(first.status, await first.clone().text()).toBe(200);
+    const created = ReadinessProposalCreatedSchema.parse(await first.json());
+    expect(created.created).toBe(true);
+    const again = ReadinessProposalCreatedSchema.parse(
+      await (await call('/api/proposals/readiness', cookie, 'POST')).json(),
+    );
+    expect(again).toEqual({ id: null, created: false });
+
+    const list = ProposalsSchema.parse(await (await call('/api/proposals', cookie)).json());
+    expect(list.pending).toHaveLength(1);
+    expect(list.pending[0]).toMatchObject({
+      id: created.id,
+      source: 'readiness',
+      kind: 'hrv_skip_hard',
+      hrv: { mean7Ms: 40 },
+      painLocations: [],
+      after: { kind: 'easy' },
+    });
+    const approved = await call(`/api/proposals/${created.id}/approve`, cookie, 'POST');
+    expect(approved.status, await approved.clone().text()).toBe(200);
+  });
+
+  it('không có dữ liệu HRV thì không tạo đề xuất', async () => {
+    const cookie = await owner();
+    const res = await call('/api/proposals/readiness', cookie, 'POST');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: { code: 'hrv_not_low' } });
   });
 });

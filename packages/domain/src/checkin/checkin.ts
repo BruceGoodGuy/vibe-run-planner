@@ -77,13 +77,20 @@ export interface UpcomingWorkout {
   readonly purpose: string;
 }
 
-/** Bài nặng đầu tiên trong cửa sổ đề xuất. Buổi test bị khoá sửa nên không chọn. */
+/**
+ * Bài nặng đầu tiên trong cửa sổ đề xuất (mặc định: quy tắc đau, ngày mai tới hết cửa sổ). Buổi
+ * test bị khoá sửa nên không chọn. `window` tính bằng số ngày lệch so với hôm nay, gồm cả hai đầu.
+ */
 export function pickHardWorkout<T extends UpcomingWorkout>(
   workouts: readonly T[],
   today: LocalDate,
+  window: { readonly from: number; readonly to: number } = {
+    from: 1,
+    to: CHECKIN_RULES.painProposalWindowDays,
+  },
 ): T | null {
-  const first = addDays(today, 1);
-  const last = addDays(today, CHECKIN_RULES.painProposalWindowDays);
+  const first = addDays(today, window.from);
+  const last = addDays(today, window.to);
   return (
     workouts
       .filter(

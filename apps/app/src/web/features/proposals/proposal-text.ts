@@ -27,6 +27,8 @@ export function proposalTitle(p: Proposal): string {
 }
 
 export function proposalReason(p: Proposal): string {
+  if (p.kind === 'hrv_skip_hard' && p.hrv)
+    return `HRV trung bình 7 đêm ${formatNumberVi(p.hrv.mean7Ms, 0)} ms, dưới ngưỡng thấp ${formatNumberVi(p.hrv.lowMs, 0)} ms của chính bạn (60 ngày trước).`;
   if (p.kind !== 'pain_skip_hard') return '';
   const places = p.painLocations.map((place) => PAIN[place] ?? place).join(', ');
   return `Bạn báo đau ${places} 2 buổi liên tiếp. Đau kéo dài trên 3 ngày nên đi khám.`;

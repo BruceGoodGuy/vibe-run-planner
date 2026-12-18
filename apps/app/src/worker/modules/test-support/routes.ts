@@ -7,6 +7,7 @@ import { apiError } from '../../lib/errors';
 import { deviceLabel, setSessionCookie, type AuthService } from '../auth';
 import { calendarNow } from '../profile';
 import { seedPlanTraining } from './plan-training';
+import { seedLowHrv, type LowHrvServices } from './low-hrv';
 import { seedPainProposal, type PainProposalServices } from './pain-proposal';
 import { seedTest5k } from './test-5k';
 
@@ -15,7 +16,7 @@ export interface TestSupportDeps {
   readonly planTraining?: {
     clock: Parameters<typeof calendarNow>[0];
     repoFor: (c: Context<AppEnv>, userId: string) => UserRepos;
-    servicesFor?: (c: Context<AppEnv>, userId: string) => PainProposalServices;
+    servicesFor?: (c: Context<AppEnv>, userId: string) => PainProposalServices & LowHrvServices;
   };
 }
 
@@ -45,6 +46,20 @@ export function testSupportRoutes({ serviceFor, planTraining }: TestSupportDeps)
       return apiError(c, 404, 'not_found', 'Không tìm thấy');
     const { today, now } = calendarNow(planTraining.clock);
     await seedPainProposal(
+      planTraining.repoFor(c, session.userId),
+      planTraining.servicesFor(c, session.userId),
+      today,
+      now,
+    );
+    return c.json({ today });
+  });
+
+  routes.post('/low-hrv', async (c) => {
+    const session = c.get('session');
+    if (!session || !planTraining?.servicesFor)
+      return apiError(c, 404, 'not_found', 'Không tìm thấy');
+    const { today, now } = calendarNow(planTraining.clock);
+    await seedLowHrv(
       planTraining.repoFor(c, session.userId),
       planTraining.servicesFor(c, session.userId),
       today,

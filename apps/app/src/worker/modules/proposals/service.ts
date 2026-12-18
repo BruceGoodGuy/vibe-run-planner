@@ -1,15 +1,27 @@
 import {
+  HrvProposalDiffV1Schema,
   PainProposalDiffV1Schema,
   PlanCheckSchema,
   ok,
   err,
+  type HealthDailyRecord,
+  type HrvProposalDiffV1,
+  type LocalDate,
   type PainProposalDiffV1,
   type Proposal,
   type Proposals,
+  type ReadinessProposalCreated,
+  type RepoError,
   type Result,
   type WorkoutEdit,
 } from '@run-planner/contracts';
 import type { ProposalRow } from '@run-planner/db';
+import {
+  addDays,
+  READINESS_PROPOSAL_WINDOW,
+  READINESS_RULES,
+  readiness,
+} from '@run-planner/domain';
 
 export interface ProposalsDeps {
   readonly proposals: {
@@ -31,10 +43,38 @@ export interface ProposalsDeps {
   };
   /** Plan đang chạy vừa đổi: đẩy lịch mới sang intervals.icu. */
   readonly onApplied: () => void;
+  /** Tạo đề xuất theo mức sẵn sàng (T65). */
+  readonly readiness: {
+    today(): LocalDate;
+    health(from: LocalDate, to: LocalDate): Promise<Result<HealthDailyRecord[], RepoError>>;
+    easyInsteadOfHard(window: { from: number; to: number }): Promise<
+      Result<
+        {
+          planId: string;
+          revision: string;
+          workoutId: string;
+          edit: WorkoutEdit;
+          check: unknown;
+        } | null,
+        { code: string }
+      >
+    >;
+    createIfNoPending(input: {
+      source: 'readiness';
+      planId: string;
+      format: string;
+      diff: string;
+      validation: string;
+      reason: string;
+    }): Promise<Result<string | null, RepoError>>;
+  };
 }
 
 export type ProposalError =
   'not_found' | 'not_pending' | 'unsupported' | 'blocked' | 'stale' | 'internal';
+
+/** Lỗi khi tạo đề xuất theo mức sẵn sàng: HRV không thấp, hoặc không có bài nặng để đổi. */
+export type ReadinessProposalError = 'hrv_not_low' | 'no_hard_workout' | 'internal';
 
 type Step = WorkoutEdit['steps'][number];
 
@@ -59,11 +99,13 @@ const summary = (edit: WorkoutEdit) => ({
 });
 
 function parse(row: ProposalRow) {
-  let diff: PainProposalDiffV1 | null = null;
+  let diff: PainProposalDiffV1 | HrvProposalDiffV1 | null = null;
   let check = null;
   try {
-    const parsedDiff = PainProposalDiffV1Schema.safeParse(JSON.parse(row.diff));
-    diff = parsedDiff.success ? parsedDiff.data : null;
+    const raw: unknown = JSON.parse(row.diff);
+    const pain = PainProposalDiffV1Schema.safeParse(raw);
+    const hrv = pain.success ? null : HrvProposalDiffV1Schema.safeParse(raw);
+    diff = pain.success ? pain.data : hrv?.success ? hrv.data : null;
     const parsedCheck = PlanCheckSchema.safeParse(JSON.parse(row.validation));
     check = parsedCheck.success ? parsedCheck.data : null;
   } catch {
@@ -88,8 +130,9 @@ export function createProposalsService(deps: ProposalsDeps) {
       status: row.status,
       createdAt: row.createdAt,
       decidedAt: row.decidedAt,
-      kind: diff ? 'pain_skip_hard' : 'unknown',
-      painLocations: diff?.locations ?? [],
+      kind: !diff ? 'unknown' : 'locations' in diff ? 'pain_skip_hard' : 'hrv_skip_hard',
+      painLocations: diff && 'locations' in diff ? diff.locations : [],
+      hrv: diff && 'hrv' in diff ? diff.hrv : null,
       before,
       after: diff ? summary(diff.edit) : null,
       approvable: Boolean(diff && check?.approvable),
@@ -115,8 +158,47 @@ export function createProposalsService(deps: ProposalsDeps) {
     return ok(row);
   }
 
+  /**
+   * Người dùng bấm tạo đề xuất khi HRV 7 ngày thấp (spec §5, T65): đổi bài nặng hôm nay hoặc ngày
+   * mai thành chạy nhẹ. Tính lại mức sẵn sàng ở máy chủ, không tin client. Đã có đề xuất cùng loại
+   * đang chờ thì không tạo thêm.
+   */
+  async function createFromReadiness(): Promise<
+    Result<ReadinessProposalCreated, ReadinessProposalError>
+  > {
+    const r = deps.readiness;
+    const today = r.today();
+    const health = await r.health(addDays(today, -READINESS_RULES.hrvBaselineDays), today);
+    if (!health.ok) return err('internal');
+    const hrv = readiness(health.value, today).hrv;
+    if (hrv?.status !== 'low') return err('hrv_not_low');
+    const preview = await r.easyInsteadOfHard(READINESS_PROPOSAL_WINDOW);
+    if (!preview.ok) return err('internal');
+    if (!preview.value) return err('no_hard_workout');
+    const { planId, revision, workoutId, edit, check } = preview.value;
+    const diff = HrvProposalDiffV1Schema.parse({
+      format: 'runplanner.proposal.hrv-skip-hard/v1',
+      planId,
+      planRevision: revision,
+      workoutId,
+      hrv: { mean7Ms: hrv.mean7Ms, lowMs: hrv.lowMs },
+      edit,
+    });
+    const created = await r.createIfNoPending({
+      source: 'readiness',
+      planId,
+      format: diff.format,
+      diff: JSON.stringify(diff),
+      validation: JSON.stringify(check),
+      reason: 'hrv_low',
+    });
+    if (!created.ok) return err('internal');
+    return ok({ id: created.value, created: created.value !== null });
+  }
+
   return {
     list,
+    createFromReadiness,
 
     async approve(id: string): Promise<Result<Proposals, ProposalError>> {
       const row = await pending(id);

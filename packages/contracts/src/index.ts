@@ -335,4 +335,13 @@ export {
   type AiReviewVerification,
 } from './ai-review';
 export { ActivityReviewSchema, type ActivityReview } from './activity-review';
-export { ProposalSchema, ProposalsSchema, type Proposal, type Proposals } from './proposals';
+export {
+  HrvProposalDiffV1Schema,
+  ProposalSchema,
+  ProposalsSchema,
+  ReadinessProposalCreatedSchema,
+  type HrvProposalDiffV1,
+  type Proposal,
+  type Proposals,
+  type ReadinessProposalCreated,
+} from './proposals';

@@ -224,6 +224,14 @@ Các lựa chọn về nhánh và cách lập lịch dưới đây là **Quy t�
   - Làm tròn: nhịp tim nghỉ và HRV tới đơn vị, giấc ngủ tới phút.
   - Tổng kết tuần: một bài trong plan tính là "đã chạy" khi có buổi chạy cùng ngày, không xét loại bài hay thời lượng (khác cách ghép ở §11.1, vốn dùng để đánh giá bài).
 
+- **Mức sẵn sàng và đề xuất theo HRV (AI đề xuất theo tài liệu khoa học, Penn cho phép 2026-12-18; T65).** Không có điểm 0–100: theo mục 11.3, gộp thành điểm tổng cần trọng số mà nghiên cứu chưa cung cấp. App xếp **mức** theo số tín hiệu vượt ngưỡng.
+  - **HRV (Nghiên cứu: Plews 2012, 2013; Vesterinen 2016).** Dùng ln(HRV đêm). Cửa sổ ngắn: hôm nay − 6 tới hôm nay, cần ít nhất 4 đêm. Nền: hôm nay − 60 tới hôm qua, cần ít nhất 14 đêm; μ là trung bình, σ là độ lệch chuẩn mẫu của các giá trị ln. Dải bình thường (smallest worthwhile change) là μ ± 0,5σ. TB ngắn < μ − 0,5σ là **HRV thấp**; > μ + 0,5σ là **HRV cao** (chỉ hiển thị, không gắn cờ). HRV của Garmin là trung bình đêm, không phải rMSSD buổi sáng của các nghiên cứu: coi là xấp xỉ.
+  - **Nhịp tim nghỉ (Quy tắc app; tham khảo Achten & Jeukendrup 2003, bằng chứng chưa thống nhất).** TB hôm nay − 6 tới hôm nay (≥ 4 ngày) cao hơn TB hôm nay − 28 tới hôm qua (≥ 14 ngày) từ 5 bpm trở lên: gắn cờ.
+  - **Giấc ngủ (Quy tắc app; khuyến nghị người lớn ≥ 7 giờ, Watson 2015, AASM).** TB hôm nay − 6 tới hôm nay (≥ 4 đêm) dưới 7 giờ: gắn cờ.
+  - **Mức:** HRV thấp, hoặc từ 2 cờ trở lên: **Thấp**. Đúng 1 cờ: **Vừa**. Không cờ: **Cao**. Không tính được tín hiệu nào: "Chưa đủ dữ liệu". Giao diện ghi rõ từng tín hiệu đã góp vào mức.
+  - **Đề xuất:** HRV thấp và hôm nay hoặc ngày mai có bài nặng (không phải bài test mốc): người dùng có thể tạo đề xuất đổi bài đó thành chạy nhẹ cùng ngày (cùng cách thay như đề xuất đau). Đề xuất vào hộp thư (T28), chạy lại bộ kiểm tra mục 7, duyệt mới áp dụng.
+  - Body Battery chưa dùng: dữ liệu đồng bộ chưa có.
+
 ## 6. Tỉ lệ tải 7 ngày / 28 ngày (ACWR)
 
 - Chỉ dùng để **theo dõi xu hướng**. Không dùng làm ngưỡng an toàn và không dùng để chặn plan.

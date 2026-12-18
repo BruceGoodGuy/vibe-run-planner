@@ -131,6 +131,12 @@ describe('pickHardWorkout', () => {
     ).toBeNull();
     expect(pickHardWorkout([run('2026-12-24', true)], today)?.id).toBe('2026-12-24');
   });
+
+  it('cửa sổ HRV (T65): hôm nay và ngày mai', () => {
+    const window = { from: 0, to: 1 };
+    expect(pickHardWorkout([run('2026-12-17', true)], today, window)?.id).toBe('2026-12-17');
+    expect(pickHardWorkout([run('2026-12-19', true)], today, window)).toBeNull();
+  });
 });
 
 describe('easyReplacement', () => {
