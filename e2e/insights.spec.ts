@@ -115,4 +115,61 @@ test.describe('Chỉ số (T27)', () => {
     await expect(page.getByRole('list', { name: 'Dự đoán theo cự ly' })).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
   });
+
+  test('Hôm nay (T25): bài hôm nay, tín hiệu hồi phục và tuần này', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await signInForTest(context, baseURL ?? '', { displayName: 'Người dùng hôm nay' });
+    const days = ['14', '15', '16', '17', '18', '19', '20'].map((d, index) => ({
+      date: `2026-12-${d}`,
+      plannedKm: [0, 8, 0, 10, 0, 6, 16][index]!,
+      actualKm: [0, 8.4, 3, 0, 0, 0, 0][index]!,
+    }));
+    await page.route('**/api/insights/today', (route) =>
+      route.fulfill({
+        json: {
+          today: '2026-12-17',
+          plan: { id: 'plan-1', name: 'HM tháng 3', week: { number: 2, total: 12 } },
+          workout: {
+            purpose: 'lactate_threshold',
+            title: null,
+            distanceM: 10000,
+            durationS: 3300,
+            hard: true,
+          },
+          week: { days, plannedKm: 40, actualKm: 11.4, plannedSessions: 4, doneSessions: 1 },
+          signals: {
+            sleepDurationS: { last: 18_600, avg7: { mean: 25_200, days: 7 } },
+            hrvMs: { last: 41, avg7: { mean: 52, days: 6 } },
+            restingHr: { last: 54, avg7: null },
+          },
+        },
+      }),
+    );
+    await page.goto('/');
+    await expect(page.getByText('Thứ Năm 17/12/2026 · Tuần 2/12')).toBeVisible();
+    const workout = page.getByRole('region', { name: 'Bài hôm nay' });
+    await expect(workout.getByText('Chạy ngưỡng (T)')).toBeVisible();
+    await expect(workout.getByText('Bài nặng')).toBeVisible();
+    await expect(workout.getByText('10 km · khoảng 55 phút')).toBeVisible();
+    const signals = page.getByRole('region', { name: 'Tín hiệu hồi phục' });
+    await expect(signals.getByText('5h10')).toBeVisible();
+    await expect(signals.getByText('TB 7 ngày trước: 52 ms')).toBeVisible();
+    await expect(signals.getByText('Chưa đủ 4 ngày đo để so')).toBeVisible();
+    await expect(page.getByText(/\/ 100/)).toHaveCount(0);
+    const week = page.getByRole('region', { name: 'Tuần này' });
+    await expect(week.getByText('11,4 km / 40 km · 1 / 4 buổi')).toBeVisible();
+    await expect(week.getByRole('table', { name: 'Km theo ngày trong tuần' })).toBeAttached();
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test('Hôm nay: người mới chưa có plan', async ({ page, context, baseURL }) => {
+    await signInForTest(context, baseURL ?? '', { displayName: 'Người dùng hôm nay' });
+    await page.goto('/');
+    await expect(page.getByText('Chưa có plan đang áp dụng.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Mở Plan' })).toHaveAttribute('href', '/plans');
+    await expectNoSeriousA11yViolations(page);
+  });
 });

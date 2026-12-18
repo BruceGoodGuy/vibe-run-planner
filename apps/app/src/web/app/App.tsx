@@ -34,7 +34,7 @@ import {
   usePlanList,
   type WorkoutDraft,
 } from '../features/plans';
-import { InsightsScreen } from '../features/insights';
+import { InsightsScreen, TodayOverview } from '../features/insights';
 import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
 import { PLAN_DATA_PATH } from '../lib/plan-attempt';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
@@ -585,6 +585,7 @@ export function App() {
           </Card>
         ) : (
           <>
+            <TodayOverview onLink={onNavigationClick} />
             <PendingCheckins onLink={onNavigationClick} />
             <Card as="div" className="max-w-[720px]">
               <p className="m-0 text-base text-ink-2">Xin chào, {view.me.user.displayName}.</p>

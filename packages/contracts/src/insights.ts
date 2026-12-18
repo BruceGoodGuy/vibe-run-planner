@@ -79,3 +79,43 @@ export const InsightsSchema = z.strictObject({
     .nullable(),
 });
 export type Insights = z.infer<typeof InsightsSchema>;
+
+const signal = z.strictObject({ last: z.number().positive().nullable(), avg7: windowMean });
+
+/** `GET /api/insights/today` (T25): màn Hôm nay. Không có điểm sẵn sàng tổng hợp. */
+export const TodayOverviewSchema = z.strictObject({
+  today: LocalDateSchema,
+  plan: z
+    .strictObject({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      week: z.strictObject({ number: z.int().positive(), total: z.int().positive() }).nullable(),
+    })
+    .nullable(),
+  workout: z
+    .strictObject({
+      purpose: WorkoutPurposeSchema,
+      title: z.string().min(1).nullable(),
+      distanceM: z.number().positive(),
+      durationS: z.int().positive(),
+      hard: z.boolean(),
+    })
+    .nullable(),
+  week: z.strictObject({
+    days: z
+      .array(
+        z.strictObject({
+          date: LocalDateSchema,
+          plannedKm: z.number().nonnegative(),
+          actualKm: z.number().nonnegative(),
+        }),
+      )
+      .length(7),
+    plannedKm: z.number().nonnegative(),
+    actualKm: z.number().nonnegative(),
+    plannedSessions: count,
+    doneSessions: count,
+  }),
+  signals: z.strictObject({ sleepDurationS: signal, hrvMs: signal, restingHr: signal }),
+});
+export type TodayOverviewDto = z.infer<typeof TodayOverviewSchema>;

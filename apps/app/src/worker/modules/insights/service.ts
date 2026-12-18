@@ -3,11 +3,13 @@ import {
   InsightsSchema,
   ok,
   RUN_SPORTS,
+  TodayOverviewSchema,
   WorkoutComparisonSchema,
   type ActivitySummary,
   type BenchmarkCandidateDto,
   type HealthDailyRecord,
   type Insights,
+  type TodayOverviewDto,
   type LocalDate,
   type PlanDetail,
   type PlansList,
@@ -23,6 +25,8 @@ import {
   loadTrend,
   planReview,
   racePredictions,
+  todayOverview,
+  weekdayIndex,
   type ReviewRun,
   type ReviewWorkout,
 } from '@run-planner/domain';
@@ -135,6 +139,43 @@ export function createInsightsService(deps: InsightsDeps) {
         predictionsHidden: parQ ? 'par_q' : null,
         review: review &&
           detail && { plan: { id: detail.id, name: detail.request.name }, ...review },
+      });
+      return parsed.success ? ok(parsed.data) : err('internal');
+    },
+
+    /** Màn Hôm nay (T25): bài hôm nay, tuần lịch, tín hiệu hồi phục so với 7 ngày trước. */
+    async today(): Promise<Result<TodayOverviewDto, 'internal'>> {
+      const today = deps.today();
+      const monday = addDays(today, -weekdayIndex(today));
+      const healthFrom = addDays(today, -INSIGHT_RULES.shortWindowDays);
+      const plan = await activePlan(deps.plans);
+      if (!plan.ok) return plan;
+      const [activities, health] = await Promise.all([
+        deps.activities.listBetween(monday, today),
+        deps.healthDaily.listBetween(healthFrom, today),
+      ]);
+      if (!activities.ok || !health.ok) return err('internal');
+      const detail = plan.value;
+      const workouts = detail?.plan.weeks.flatMap((week) => week.workouts) ?? [];
+      const overview = todayOverview(
+        today,
+        detail && { weeks: detail.plan.weeks, workouts },
+        activities.value.filter(isRun),
+        health.value,
+      );
+      const workout = overview.workout;
+      const parsed = TodayOverviewSchema.safeParse({
+        today,
+        plan: detail && { id: detail.id, name: detail.request.name, week: overview.planWeek },
+        workout: workout && {
+          purpose: workout.purpose,
+          title: workout.title ?? null,
+          distanceM: workout.distanceM,
+          durationS: workout.durationS,
+          hard: workout.hard,
+        },
+        week: overview.week,
+        signals: overview.signals,
       });
       return parsed.success ? ok(parsed.data) : err('internal');
     },
