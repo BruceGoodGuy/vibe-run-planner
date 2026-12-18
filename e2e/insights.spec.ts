@@ -187,6 +187,7 @@ test.describe('Chỉ số (T27)', () => {
             title: null,
             distanceM: 10000,
             durationS: 3300,
+            paced: true,
             hard: true,
           },
           week: { days, plannedKm: 40, actualKm: 11.4, plannedSessions: 4, doneSessions: 1 },

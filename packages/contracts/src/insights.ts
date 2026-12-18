@@ -164,6 +164,8 @@ export const TodayOverviewSchema = z.strictObject({
       title: z.string().min(1).nullable(),
       distanceM: z.number().positive(),
       durationS: z.int().positive(),
+      /** false: plan chưa có pace, km và phút đều là giới hạn dừng (spec §212). */
+      paced: z.boolean(),
       hard: z.boolean(),
     })
     .nullable(),

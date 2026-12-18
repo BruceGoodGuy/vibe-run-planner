@@ -667,6 +667,35 @@ describe('chế độ Cơ bản (T59)', () => {
     expect(tests(plan)).toEqual([1]);
   });
 
+  it.each([
+    [[3, 7], 14],
+    [[2, 4, 7], 20],
+  ])(
+    'chưa có pace, lịch %j ngày, %d km/tuần: không buổi E nào dài hơn chạy dài, giữ km tuần (T75)',
+    (weekdaysAvailable, km) => {
+      const plan = generated(
+        input(10000, 84, {
+          benchmark: null,
+          weeklyKm: Array.from({ length: 12 }, () => km),
+          longestRunKm: 8,
+          availability: weekdaysAvailable.map((weekday) => ({ weekday, maxMinutes: 120 })),
+        }),
+      );
+      for (const week of plan.weeks) {
+        const long = week.workouts.find(({ purpose }) => purpose === 'long_endurance');
+        if (!long) continue;
+        for (const workout of week.workouts) {
+          if (workout.segments.some(({ zone }) => zone === 'test')) continue;
+          expect(workout.distanceM).toBeLessThanOrEqual(long.distanceM);
+        }
+      }
+      const first = plan.weeks[0];
+      expect(first?.workouts.reduce((sum, { distanceM }) => sum + distanceM, 0)).toBeGreaterThan(
+        km * 1000 * 0.9 * ((first?.workouts.length ?? 0) / weekdaysAvailable.length),
+      );
+    },
+  );
+
   it('chưa có mốc thì tuần 1 chỉ chạy nhẹ, test ở tuần 2', () => {
     const plan = generated(basic({ benchmark: null, paceBasis: undefined }));
     expect(tests(plan)).toEqual([1]);

@@ -59,3 +59,24 @@ export function formatPlanTime(seconds: number): string {
   const remainder = formatMinutesSeconds(seconds % 3600);
   return `${hours}:${remainder.padStart(5, '0')}`;
 }
+
+type WorkoutAmount = {
+  distanceM: number;
+  durationS: number;
+  segments: readonly { target: { method: string } }[];
+};
+
+/** Buổi có pace: thời gian dự kiến. Chưa có pace: cả hai là giới hạn dừng, gặp cái nào trước thì dừng (spec §212). */
+export const isPacedWorkout = (workout: WorkoutAmount) =>
+  workout.segments.some(({ target }) => target.method === 'pace');
+
+export const formatWorkoutMinutes = (workout: WorkoutAmount) =>
+  isPacedWorkout(workout)
+    ? formatMinutesSeconds(workout.durationS)
+    : `${Math.floor(workout.durationS / 60)} phút`;
+
+export function formatWorkoutAmount(workout: WorkoutAmount): string {
+  return isPacedWorkout(workout)
+    ? `${formatPlanKm(workout.distanceM)} · ${formatMinutesSeconds(workout.durationS)}`
+    : `Tối đa ${formatWorkoutMinutes(workout)} hoặc ${formatPlanKm(workout.distanceM)}`;
+}

@@ -10,6 +10,9 @@ import {
   formatShortWeekday,
   formatStepDistance,
   formatWeekKm,
+  formatWorkoutAmount,
+  formatWorkoutMinutes,
+  isPacedWorkout,
   planDateMs,
   PLAN_DAY_MS,
   planDaysRemaining,
@@ -185,15 +188,11 @@ function WorkoutDetail({ workout, push }: { workout: PlanWorkout; push?: ReactNo
       </div>
       <dl className="plan-workout-stats">
         <div>
-          <dt>
-            {workout.segments.some(({ target }) => target.method === 'pace')
-              ? 'Thời gian'
-              : 'Thời gian tối đa'}
-          </dt>
-          <dd>{formatMinutesSeconds(workout.durationS)}</dd>
+          <dt>{isPacedWorkout(workout) ? 'Thời gian' : 'Thời gian tối đa'}</dt>
+          <dd>{formatWorkoutMinutes(workout)}</dd>
         </div>
         <div>
-          <dt>Quãng đường</dt>
+          <dt>{isPacedWorkout(workout) ? 'Quãng đường' : 'Quãng đường tối đa'}</dt>
           <dd>{formatPlanKm(workout.distanceM)}</dd>
         </div>
       </dl>
@@ -309,9 +308,8 @@ function WorkoutRow({
             <span className="min-w-0 grow">
               <span className="block wrap-anywhere">{title}</span>
               <span className="plan-day-description">
-                {describe?.(workout) ??
-                  `${formatPlanKm(workout.distanceM)} · ${formatMinutesSeconds(workout.durationS)}`}{' '}
-                {current && '· Hôm nay'} {workout.date < today && '· Chưa đối chiếu buổi chạy'}
+                {describe?.(workout) ?? formatWorkoutAmount(workout)} {current && '· Hôm nay'}{' '}
+                {workout.date < today && '· Chưa đối chiếu buổi chạy'}
               </span>
             </span>
             <IconChevronRight size={16} className="shrink-0 text-ink-2" />

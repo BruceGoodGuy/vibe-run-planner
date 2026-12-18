@@ -1,8 +1,8 @@
 {
-  "engineVersion": 9,
+  "engineVersion": 10,
   "id": "c2",
   "plan": {
-    "engineVersion": 9,
+    "engineVersion": 10,
     "branch": "crazy",
     "daysToRace": 24,
     "avgWeeklyKm": 38,
@@ -84,13 +84,13 @@
             "date": "2026-12-17",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 5480,
+            "distanceM": 4450,
             "hard": false,
             "durationS": 3600,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 5480,
+                "distanceM": 4450,
                 "durationS": 3600,
                 "target": {
                   "method": "heart_rate",
@@ -153,7 +153,7 @@
             "date": "2026-12-19",
             "phase": "peak",
             "purpose": "benchmark_test",
-            "distanceM": 10480,
+            "distanceM": 9450,
             "hard": true,
             "durationS": 5400,
             "segments": [
@@ -255,13 +255,13 @@
             "date": "2026-12-20",
             "phase": "peak",
             "purpose": "recovery",
-            "distanceM": 6840,
+            "distanceM": 8900,
             "hard": false,
             "durationS": 5400,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 6840,
+                "distanceM": 8900,
                 "durationS": 5400,
                 "target": {
                   "method": "heart_rate",
@@ -867,13 +867,13 @@
             "date": "2026-12-31",
             "phase": "taper",
             "purpose": "aerobic_endurance",
-            "distanceM": 5267,
+            "distanceM": 5016,
             "hard": false,
             "durationS": 3240,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 5267,
+                "distanceM": 5016,
                 "durationS": 3240,
                 "target": {
                   "method": "heart_rate",
@@ -937,13 +937,13 @@
             "date": "2027-01-02",
             "phase": "taper",
             "purpose": "aerobic_endurance",
-            "distanceM": 5267,
+            "distanceM": 5016,
             "hard": false,
             "durationS": 3240,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 5267,
+                "distanceM": 5016,
                 "durationS": 3240,
                 "target": {
                   "method": "heart_rate",
@@ -1007,13 +1007,13 @@
             "date": "2027-01-03",
             "phase": "taper",
             "purpose": "long_endurance",
-            "distanceM": 4514,
+            "distanceM": 5016,
             "hard": false,
             "durationS": 3240,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 4514,
+                "distanceM": 5016,
                 "durationS": 3240,
                 "target": {
                   "method": "heart_rate",
@@ -1416,7 +1416,7 @@
     }
   },
   "check": {
-    "engineVersion": 9,
+    "engineVersion": 10,
     "results": [
       {
         "code": "V01",
@@ -1622,10 +1622,10 @@
           "app-rule"
         ],
         "unit": "version",
-        "actual": 9,
+        "actual": 10,
         "threshold": {
-          "min": 9,
-          "max": 9
+          "min": 10,
+          "max": 10
         },
         "violations": []
       },
