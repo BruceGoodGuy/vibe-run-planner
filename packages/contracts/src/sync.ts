@@ -57,6 +57,8 @@ export const SyncedHealthDaySchema = z.object({
   hrvMs: z.number().nonnegative().nullable(),
   sleepDurationS: z.number().nonnegative().nullable(),
   sleepScore: z.number().int().min(0).max(100).nullable(),
+  /** VO2 max chạy bộ của Garmin (T64); khoảng hợp lý của người lớn. */
+  vo2max: z.number().min(10).max(100).nullish(),
 });
 
 export type SourceActivity = z.infer<typeof SourceActivitySchema>;
@@ -98,6 +100,7 @@ export const IntervalsWellnessSchema = z
       hrv: z.number().nonnegative().nullish(),
       sleepSecs: z.number().nonnegative().nullish(),
       sleepScore: z.number().min(0).max(100).nullish(),
+      vo2max: z.number().positive().nullish(),
     }),
   )
   .max(400);

@@ -4,6 +4,7 @@ import { useEffect, useState, type MouseEventHandler } from 'react';
 import { formatPlanDate, formatPlanTime, workoutLabel } from '../plans';
 import { PLAN_DATA_PATH } from '../../lib/plan-attempt';
 import { fetchInsights } from './api';
+import { LoadHeatmapCard, Vo2maxCard } from './ExtraMetrics';
 import {
   distanceLabel,
   formatKm,
@@ -17,7 +18,13 @@ import {
 const bpm = (value: number) => `${value} bpm`;
 const ms = (value: number) => `${value} ms`;
 
-function HealthCard({ health }: { health: Insights['health'] }) {
+function HealthCard({
+  health,
+  hrvBand,
+}: {
+  health: Insights['health'];
+  hrvBand: Insights['hrvBand'];
+}) {
   const tiles = [
     { label: 'Nhịp tim nghỉ', ...trendText(health.restingHr, bpm) },
     { label: 'HRV đêm', ...trendText(health.hrvMs, ms) },
@@ -41,6 +48,15 @@ function HealthCard({ health }: { health: Insights['health'] }) {
       <p className="m-0 text-[13px] text-ink-2">
         Trung bình của số đo thật, không ước lượng ngày thiếu. Quy tắc app: tính các ngày trước hôm
         nay, TB 7 ngày cần ít nhất 4 ngày đo, TB 28 ngày cần ít nhất 14 ngày đo.
+      </p>
+      <p className="m-0 text-base tabular-nums">
+        {hrvBand
+          ? `Dải HRV bình thường của bạn: ${hrvBand.lowMs}–${hrvBand.highMs} ms (${hrvBand.baselineNights} đêm trong 60 ngày trước).`
+          : 'Dải HRV bình thường: cần ít nhất 14 đêm đo trong 60 ngày trước.'}
+      </p>
+      <p className="m-0 text-[13px] text-ink-2">
+        Dải HRV là trung bình ± 0,5 độ lệch chuẩn của ln(HRV) (nghiên cứu: Plews 2012, Vesterinen
+        2016). TB 7 ngày dưới dải thì màn Hôm nay xếp mức sẵn sàng Thấp.
       </p>
     </Card>
   );
@@ -249,8 +265,10 @@ export function InsightsScreen({
         </p>
       ) : (
         <div className="grid gap-4 min-[900px]:grid-cols-2">
-          <HealthCard health={state.data.health} />
+          <HealthCard health={state.data.health} hrvBand={state.data.hrvBand} />
           <LoadCard load={state.data.load} />
+          <Vo2maxCard vo2max={state.data.vo2max} />
+          <LoadHeatmapCard heatmap={state.data.loadHeatmap} today={state.data.today} />
           <PredictionCard
             predictions={state.data.predictions}
             hidden={state.data.predictionsHidden}

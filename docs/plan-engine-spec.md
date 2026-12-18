@@ -237,6 +237,11 @@ Các lựa chọn về nhánh và cách lập lịch dưới đây là **Quy t�
 - Chỉ dùng để **theo dõi xu hướng**. Không dùng làm ngưỡng an toàn và không dùng để chặn plan.
 - Lý do: Impellizzeri và cộng sự (2020, 2021) chỉ ra các vấn đề về phương pháp và đề nghị bỏ ACWR làm mô hình dự báo chấn thương.
 - Giao diện không được ghi "vùng an toàn 0,8–1,3". Thay bằng "chỉ để theo dõi xu hướng tải".
+- **Chỉ số bổ sung (AI đề xuất theo tài liệu khoa học, Penn cho phép 2026-12-18; T64):**
+  - *Độ khó từng ngày:* tổng tải session-RPE (RPE × số phút, Foster và cộng sự 2001) của các buổi chạy đã qua trong ngày. Buổi chưa check-in RPE không cộng và được đánh dấu "chưa có RPE". Heatmap 5 tuần (tuần này và 4 tuần trước, tuần bắt đầu thứ Hai). Ô tô đậm theo tỉ lệ với ngày tải cao nhất trong khung; không có ngưỡng "nặng/nhẹ" cố định. "Tuần nặng nhất" là tuần có tổng tải lớn nhất. Không ước tính RPE cho bài sắp tới. Mức bằng chứng: session-RPE là nghiên cứu (Foster 2001); khung 5 tuần, cách tô đậm và "tuần nặng nhất" là quy tắc app (hai tuần bằng tổng lấy tuần sớm hơn; tải ngày làm tròn tới đơn vị trước khi so).
+  - *VO2 max:* chỉ hiển thị số VO2 max chạy bộ Garmin ước tính (qua intervals.icu, trường `vo2max`). App không tự tính và không dùng số này để đổi pace hay plan. Mỗi tuần lấy số đo cuối cùng, xem 6 tuần (quy tắc app). Số ngoài 10–100 bị bỏ.
+  - *Dải HRV bình thường:* μ ± 0,5σ của ln(HRV) trong 60 ngày trước hôm nay, cần ít nhất 14 đêm, đúng như mục mức sẵn sàng ở §5.
+  - *Chưa làm (AI quyết, Penn xem lại):* đường "lộ trình" tới mục tiêu cần thời gian mục tiêu, nhưng plan chỉ có mức mục tiêu, không có thời gian. Nhập tay điểm Training Readiness của Garmin để so: điểm này là công thức đóng của Garmin, không có cách so có căn cứ.
 
 ## 7. Bộ kiểm tra plan (validator)
 

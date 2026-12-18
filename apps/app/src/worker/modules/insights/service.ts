@@ -21,15 +21,19 @@ import {
   averageWeeklyKm,
   checkBenchmarkValidity,
   healthTrends,
+  hrvBand,
   INSIGHT_RULES,
+  loadHeatmap,
   loadTrend,
   pickHardWorkout,
   planReview,
+  EXTRA_METRIC_RULES,
   READINESS_PROPOSAL_WINDOW,
   READINESS_RULES,
   readiness,
   racePredictions,
   todayOverview,
+  vo2maxTrend,
   weekdayIndex,
   type ReviewRun,
   type ReviewWorkout,
@@ -72,6 +76,20 @@ function matchedRun(activity: ActivitySummary, planId: string): ReviewRun['match
   return { workoutId: workout.id, statuses: results.map(({ status }) => status) };
 }
 
+/** Tải session-RPE đã tính của buổi chạy (T64); metrics bản khác hoặc chưa có RPE thì `null`. */
+function sessionLoad(activity: ActivitySummary): number | null {
+  const metrics = activity.metrics;
+  if (!metrics || metrics.kind !== 'activity_analysis' || !('sessionRpe' in metrics)) return null;
+  // Metrics là JSON đã lưu: kiểm từng trường thay vì tin kiểu.
+  const rpe: unknown = metrics.sessionRpe;
+  if (typeof rpe !== 'object' || rpe === null || !('status' in rpe) || !('value' in rpe))
+    return null;
+  const { status, value } = rpe;
+  return status === 'ok' && typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
 function plannedWorkouts(detail: PlanDetail): ReviewWorkout[] {
   const ids = new Map(detail.workouts.map(({ id, date }) => [date, id]));
   return detail.plan.weeks.flatMap(({ workouts }) =>
@@ -100,9 +118,13 @@ export function createInsightsService(deps: InsightsDeps) {
       if (!plan.ok) return plan;
       const startDate = plan.value?.startDate;
       const runsFrom = startDate && startDate < windowFrom ? startDate : windowFrom;
+      // Sức khoẻ lấy đủ 60 ngày cho dải HRV (spec §5); các xu hướng khác tự lọc theo ngày.
+      const healthFrom = addDays(today, -READINESS_RULES.hrvBaselineDays);
+      const loadFrom = addDays(today, -(7 * EXTRA_METRIC_RULES.loadWeeks + 6));
+      const fromAll = [runsFrom, loadFrom].sort()[0]!;
       const [activities, health, profile] = await Promise.all([
-        deps.activities.listBetween(runsFrom, today),
-        deps.healthDaily.listBetween(windowFrom, today),
+        deps.activities.listBetween(fromAll, today),
+        deps.healthDaily.listBetween(healthFrom, today),
         deps.profile(),
       ]);
       if (!activities.ok || !health.ok) return err('internal');
@@ -129,6 +151,15 @@ export function createInsightsService(deps: InsightsDeps) {
       const parsed = InsightsSchema.safeParse({
         today,
         health: healthTrends(health.value, today),
+        vo2max: vo2maxTrend(health.value, today),
+        hrvBand: hrvBand(health.value, today),
+        loadHeatmap: loadHeatmap(
+          runs.map((run) => ({
+            localDate: run.localDate,
+            sessionLoad: sessionLoad(run),
+          })),
+          today,
+        ),
         load: loadTrend(runs, today),
         predictions: benchmark && {
           benchmark: {
