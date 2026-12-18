@@ -96,6 +96,7 @@ export { importedPlanWarnings } from './plan/import-warnings';
 export {
   compactSteps,
   planRevision,
+  weekRescheduleDays,
   workoutEditDates,
   workoutInstruction,
   workoutSeqs,

@@ -17,6 +17,7 @@ import { validatePlan } from '../validate/validate-plan';
 import { buildImportedPlan } from './build-imported-plan';
 import {
   planRevision,
+  weekRescheduleDays,
   workoutEditDates,
   workoutInstruction,
   workoutSeqs,
@@ -579,5 +580,62 @@ describe('sửa bài trong plan import', () => {
     };
     expect(move(addDays(sunday!.date, -4))).toMatchObject({ durationS: 6000, hard: false });
     expect(move(sunday!.date).hard).toBe(true);
+  });
+});
+
+describe('weekRescheduleDays (T19)', () => {
+  it('liệt kê đủ ngày của tuần với lý do và bài đang xếp', () => {
+    const plan = base();
+    const week = plan.weeks[1]!;
+    const days = weekRescheduleDays(plan, snapshot, week.startDate, snapshot.today)!;
+    expect(days.weekNumber).toBe(2);
+    expect(days.days.map(({ date }) => date)).toEqual(
+      Array.from({ length: 7 }, (_, i) => addDays(week.startDate, i)),
+    );
+    for (const day of days.days) {
+      const rest = snapshot.availability.some(
+        ({ weekday }) => weekday === weekdayIndex(day.date) + 1,
+      );
+      expect(day.reason).toBe(rest ? null : 'not_available');
+      expect(day.period).not.toBeNull();
+      expect(day.workout !== null).toBe(week.workouts.some((run) => run.date === day.date));
+    }
+  });
+
+  it('khoá bài đã qua và đánh dấu ngày mốc', () => {
+    const plan = base();
+    const week = plan.weeks[0]!;
+    const from = addDays(week.startDate, 3);
+    const inputs = { ...snapshot, benchmark: { ...snapshot.benchmark!, date: addDays(from, 1) } };
+    const { days } = weekRescheduleDays(plan, inputs, week.startDate, from)!;
+    const past = days.filter(({ date }) => date < from);
+    expect(past).toHaveLength(3);
+    expect(past.every(({ reason }) => reason === 'past')).toBe(true);
+    expect(past.every(({ workout }) => !workout || workout.locked)).toBe(true);
+    expect(days.filter(({ date }) => date >= from).some(({ reason }) => reason === 'past')).toBe(
+      false,
+    );
+    expect(days.find(({ date }) => date === addDays(from, 1))?.reason).toBe('benchmark');
+  });
+
+  it('trả null khi tuần không có trong plan', () => {
+    expect(weekRescheduleDays(base(), snapshot, '2020-01-06' as LocalDate, snapshot.today)).toBe(
+      null,
+    );
+  });
+
+  it('đổi chỗ hai bài cùng tuần trong một lần sửa', () => {
+    const plan = base();
+    const week = plan.weeks[1]!;
+    const [a, b] = week.workouts;
+    const seqA = all(plan).indexOf(a!) + 1;
+    const seqB = all(plan).indexOf(b!) + 1;
+    const next = edited([
+      editOf(plan, seqA, { date: b!.date, title: a!.title ?? 'A' }),
+      editOf(plan, seqB, { date: a!.date, title: b!.title ?? 'B' }),
+    ]);
+    const moved = next.weeks[1]!.workouts;
+    expect(moved.find(({ date }) => date === b!.date)?.purpose).toBe(a!.purpose);
+    expect(moved.find(({ date }) => date === a!.date)?.purpose).toBe(b!.purpose);
   });
 });

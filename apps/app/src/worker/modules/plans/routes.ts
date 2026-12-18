@@ -2,9 +2,11 @@ import {
   ActivatePlanRequestSchema,
   PlanCursorSchema,
   PlanIdSchema,
+  LocalDateSchema,
   PlanIfMatchSchema,
   PlanPreviewRequestSchema,
   SavePlanRequestSchema,
+  WeekRescheduleSchema,
   WorkoutEditSchema,
   err,
   type Result,
@@ -38,6 +40,7 @@ const errors = {
     'PAR-Q trong hồ sơ cần ý kiến bác sĩ nên chưa sửa được bài. Hãy lập plan chạy nhẹ.',
   ],
   workout_not_found: [404, 'Không tìm thấy bài tập.'],
+  week_not_found: [404, 'Không tìm thấy tuần này trong plan.'],
   workout_past: [409, 'Bài đã qua ngày nên không sửa được.'],
   workout_locked: [409, 'Bài test do app xếp nên không sửa được.'],
 } as const;
@@ -185,6 +188,43 @@ export function plansRoutes(
   }
   routes.post('/:id/workouts/:workoutId/preview', limited, (c) => editWorkout(c, 'previewWorkout'));
   routes.patch('/:id/workouts/:workoutId', limited, (c) => editWorkout(c, 'saveWorkout'));
+
+  const weekIds = (c: Context<AppEnv>) => {
+    const id = PlanIdSchema.safeParse(c.req.param('id'));
+    const weekStart = LocalDateSchema.safeParse(c.req.param('weekStart'));
+    return id.success && weekStart.success ? { id: id.data, weekStart: weekStart.data } : null;
+  };
+
+  routes.get('/:id/weeks/:weekStart', async (c) => {
+    const session = c.get('session');
+    if (!session) return noSession(c);
+    const ids = weekIds(c);
+    if (!ids) return respond(c, err({ code: 'week_not_found' }));
+    return respond(c, await serviceFor(c, session.userId).weekEditor(ids.id, ids.weekStart));
+  });
+
+  async function editWeek(c: Context<AppEnv>, mode: 'previewWeek' | 'saveWeek') {
+    const session = c.get('session');
+    if (!session) return noSession(c);
+    const ids = weekIds(c);
+    if (!ids) return respond(c, err({ code: 'week_not_found' }));
+    const attempt = parseProfileAttempt(c);
+    const body = WeekRescheduleSchema.safeParse(await c.req.json<unknown>().catch(() => null));
+    const revision = PlanIfMatchSchema.safeParse(c.req.header('If-Match'));
+    if (!attempt.success || !body.success || !revision.success) return invalid(c);
+    const edited = await serviceFor(c, session.userId)[mode](
+      ids.id,
+      ids.weekStart,
+      revision.data,
+      body.data,
+      attempt.data,
+    );
+    if (mode === 'saveWeek' && edited.ok && edited.value.status === 'active')
+      onScheduleChanged(c, session.userId);
+    return respond(c, edited);
+  }
+  routes.post('/:id/weeks/:weekStart/preview', limited, (c) => editWeek(c, 'previewWeek'));
+  routes.patch('/:id/weeks/:weekStart', limited, (c) => editWeek(c, 'saveWeek'));
 
   return routes;
 }

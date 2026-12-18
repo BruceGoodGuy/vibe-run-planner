@@ -9,6 +9,7 @@ import {
   ConfirmDialog,
   IconClock,
   IconInfo,
+  IconSwap,
   IconKey,
   IconSettings,
   IconShield,
@@ -30,6 +31,7 @@ import { useOnline } from '../../pwa/use-online';
 import { AddPasskeySheet } from './AddPasskeySheet';
 import { authApi, type ApiFailure } from './api';
 import { formatDate, formatDayMonth, formatLoginTime } from './format';
+import { ConnectionsList } from '../connections';
 import { SettingsAppearance } from './SettingsAppearance';
 
 const SECTIONS = [
@@ -39,6 +41,7 @@ const SECTIONS = [
   { id: 'security-recovery', label: 'Mã khôi phục', icon: IconShield },
   { id: 'security-sessions', label: 'Phiên đăng nhập', icon: IconClock },
   { id: 'security-login-log', label: 'Nhật ký đăng nhập', icon: IconInfo },
+  { id: 'settings-connections', label: 'Kết nối', icon: IconSwap },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]['id'];
 type Loadable<T> = T | 'error' | undefined;
@@ -623,6 +626,10 @@ export function SecurityScreen({
             <ListGroup>
               <LoginLog log={loginLog} />
             </ListGroup>
+          </Block>
+
+          <Block id="settings-connections" title="Kết nối">
+            <ConnectionsList />
           </Block>
 
           <Button

@@ -27,6 +27,7 @@ import {
   PlansScreen,
   PlanWizardScreen,
   SavedPlanScreen,
+  RescheduleWeekScreen,
   WorkoutEditScreen,
   crazyPaths,
   isCrazyPath,
@@ -474,6 +475,9 @@ export function App() {
   const editPath = /^\/plans\/([^/]+)\/workouts\/([^/]+)\/edit$/.exec(path);
   const editPlanId = PlanIdSchema.safeParse(editPath?.[1]).data;
   const editWorkoutId = PlanIdSchema.safeParse(editPath?.[2]).data;
+  const weekPath = /^\/plans\/([^/]+)\/weeks\/(\d{4}-\d{2}-\d{2})\/edit$/.exec(path);
+  const weekPlanId = PlanIdSchema.safeParse(weekPath?.[1]).data;
+  const weekStart = weekPath?.[2];
   const resumed = editing?.path === path ? editing : undefined;
   const importDraftId =
     path === '/plans/import'
@@ -485,7 +489,8 @@ export function App() {
       path === '/plans/new' ||
       path === '/plans/import' ||
       !!planId ||
-      !!(editPlanId && editWorkoutId));
+      !!(editPlanId && editWorkoutId) ||
+      !!(weekPlanId && weekStart));
 
   const inInsights = view.kind === 'signed-in' && path === INSIGHTS_PATH;
 
@@ -531,6 +536,14 @@ export function App() {
               setDataFromWizard(true);
             });
           }}
+        />
+      ) : weekPlanId && weekStart ? (
+        <RescheduleWeekScreen
+          key={path}
+          planId={weekPlanId}
+          weekStart={weekStart}
+          navigate={(href) => navigate(href)}
+          onLink={onNavigationClick}
         />
       ) : editPlanId && editWorkoutId ? (
         <WorkoutEditScreen
