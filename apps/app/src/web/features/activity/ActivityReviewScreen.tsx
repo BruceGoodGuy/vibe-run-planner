@@ -12,9 +12,9 @@ import {
 } from '@run-planner/ui';
 import { useEffect, useState, type MouseEventHandler, type ReactNode } from 'react';
 import { AiReviewCard } from '../ai-review';
-import { checkinHref } from '../checkin/checkin-text';
 import { fetchActivityReview } from './api';
 import {
+  activityHref,
   actualText,
   CRITERION_LABELS,
   durationText,
@@ -91,7 +91,12 @@ export function ActivityReviewScreen({ activityId, onLink }: Props) {
               Xem đề xuất đổi pace
             </Button>
           )}
-          <Button href={checkinHref(activity.id)} variant="secondary" fullWidth onClick={onLink}>
+          <Button
+            href={`${activityHref(activity.id)}/checkin`}
+            variant="secondary"
+            fullWidth
+            onClick={onLink}
+          >
             Sửa RPE và cảm nhận
           </Button>
         </div>
