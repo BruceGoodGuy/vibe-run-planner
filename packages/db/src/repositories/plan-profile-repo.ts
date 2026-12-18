@@ -84,8 +84,7 @@ export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
               sql`case when json_valid(${previous.value}) then
             json_extract(${previous.value}, '$.date') = ${race.date} and
             json_extract(${previous.value}, '$.startTime') = ${race.startTime} and
-            json_extract(${previous.value}, '$.distanceM') = ${race.distanceM} and
-            json_extract(${previous.value}, '$.elevationGainM') = ${race.elevationGainM}
+            json_extract(${previous.value}, '$.distanceM') = ${race.distanceM}
             else 0 end`,
             ),
           );
