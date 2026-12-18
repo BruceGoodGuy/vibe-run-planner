@@ -355,5 +355,62 @@ export function userProposalRepo(db: Db, deps: RepoDeps, userId: string) {
         throw e;
       }
     },
+
+    /** Đề xuất của người dùng: chờ duyệt trước, rồi mới nhất trước (T28). Tối đa 50. */
+    async list(): Promise<ProposalRow[]> {
+      return db
+        .select(proposalColumns)
+        .from(proposals)
+        .where(eq(proposals.userId, userId))
+        .orderBy(
+          sql`case when ${proposals.status} = 'pending' then 0 else 1 end`,
+          desc(proposals.createdAt),
+          desc(proposals.id),
+        )
+        .limit(50);
+    },
+
+    async get(id: string): Promise<ProposalRow | null> {
+      const [row] = await db
+        .select(proposalColumns)
+        .from(proposals)
+        .where(and(eq(proposals.userId, userId), eq(proposals.id, id)));
+      return row ?? null;
+    },
+
+    /** Chốt đề xuất đang chờ. Trả `false` khi đề xuất không còn chờ (đã có người chốt trước). */
+    async decide(id: string, status: 'applied' | 'rejected'): Promise<boolean> {
+      const rows = await db
+        .update(proposals)
+        .set({ status, decidedAt: deps.now() })
+        .where(
+          and(eq(proposals.userId, userId), eq(proposals.id, id), eq(proposals.status, 'pending')),
+        )
+        .returning({ id: proposals.id });
+      return rows.length > 0;
+    },
   };
 }
+
+const proposalColumns = {
+  id: proposals.id,
+  planId: proposals.planId,
+  source: proposals.source,
+  diff: proposals.diff,
+  validation: proposals.validation,
+  status: proposals.status,
+  reason: proposals.reason,
+  createdAt: proposals.createdAt,
+  decidedAt: proposals.decidedAt,
+};
+export type ProposalRow = {
+  readonly id: string;
+  readonly planId: string;
+  readonly source: 'ai' | 'readiness' | 'rule';
+  readonly diff: string;
+  readonly validation: string;
+  readonly status: 'pending' | 'accepted' | 'rejected' | 'applied';
+  readonly reason: string | null;
+  readonly createdAt: string;
+  readonly decidedAt: string | null;
+};
