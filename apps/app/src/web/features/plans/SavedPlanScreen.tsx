@@ -180,7 +180,8 @@ export function SavedPlanScreen({
           title="Xoá plan?"
           description={
             <span className="wrap-anywhere">
-              Xoá hẳn “{draft.request.name}” cùng mọi bài tập của nó. Không hoàn tác được.
+              Xoá hẳn “{draft.request.name}” cùng mọi bài tập của nó. Bài đã qua từng gửi lên
+              intervals.icu vẫn giữ ở đó. Không hoàn tác được.
             </span>
           }
           trigger={<Button variant="secondary">Xoá plan</Button>}

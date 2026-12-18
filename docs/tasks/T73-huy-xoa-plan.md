@@ -26,3 +26,4 @@ Penn (2026-12-18): "Không xóa plan được à?" và "tôi muốn hủy plan. 
 
 ## Ghi chú
 - 2026-12-18: Penn duyệt mọi plan (quyền đứng). Quy tắc dời ngày bài tập giữ nguyên ("ok, chấp nhận").
+- security-reviewer: PASS. Đã sửa Low: hộp xoá nói bài đã qua vẫn còn trên intervals.icu; thêm test Origin cho DELETE.

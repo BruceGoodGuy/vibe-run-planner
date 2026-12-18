@@ -278,6 +278,9 @@ describe('Plans Worker và D1', () => {
       .bind(draft.id)
       .run();
     expect((await request(path, { cookie: other.cookie, method: 'DELETE' })).status).toBe(404);
+    expect(
+      (await request(path, { cookie, origin: 'https://evil.test', method: 'DELETE' })).status,
+    ).toBe(403);
     expect((await request(path, { cookie, method: 'DELETE' })).status).toBe(204);
     expect((await request(path, { cookie })).status).toBe(404);
     const { results } = await env.DB.prepare('SELECT count(*) AS n FROM workouts WHERE plan_id = ?')
