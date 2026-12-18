@@ -13,13 +13,13 @@ describe('insights-format', () => {
   it('thiếu số đo thì ghi rõ, không hiện số', () => {
     expect(trendText({ last7: null, last28: null }, String)).toEqual({
       value: 'Chưa đủ dữ liệu',
-      note: 'Cần ít nhất 4 ngày có số đo trong 7 ngày',
+      note: 'Cần ít nhất 4 ngày có số đo trong 7 ngày trước',
     });
     expect(
       trendText(
         { last7: { mean: 50, days: 6 }, last28: { mean: 52, days: 20 } },
         (v) => `${v} bpm`,
       ),
-    ).toEqual({ value: '50 bpm', note: 'TB 7 ngày (6 ngày đo) · TB 28 ngày 52 bpm' });
+    ).toEqual({ value: '50 bpm', note: 'TB 7 ngày trước (6 ngày đo) · TB 28 ngày 52 bpm' });
   });
 });

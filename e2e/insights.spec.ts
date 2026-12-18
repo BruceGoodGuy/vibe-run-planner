@@ -78,7 +78,7 @@ test.describe('Chỉ số (T27)', () => {
     );
     await page.goto('/insights');
     await expect(page.getByText('48 bpm')).toBeVisible();
-    await expect(page.getByText('TB 7 ngày (7 ngày đo) · TB 28 ngày 50 bpm')).toBeVisible();
+    await expect(page.getByText('TB 7 ngày trước (7 ngày đo) · TB 28 ngày 50 bpm')).toBeVisible();
     await expect(page.getByText('7h05')).toBeVisible();
     await expect(page.getByText('1,05', { exact: true })).toBeVisible();
     await expect(page.getByText(/31,5 km/)).toBeVisible();

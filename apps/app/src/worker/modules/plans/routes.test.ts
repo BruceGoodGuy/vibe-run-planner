@@ -1714,7 +1714,7 @@ describe('GET /api/insights (T27)', () => {
     expect(denied.headers.get('Cache-Control')).toBe('no-store');
 
     const { cookie, repo } = await owner();
-    for (let offset = 0; offset < 7; offset++) {
+    for (let offset = 1; offset <= 7; offset++) {
       await repo.healthDaily.upsert({
         localDate: addDays(today, -offset),
         restingHr: 50,
