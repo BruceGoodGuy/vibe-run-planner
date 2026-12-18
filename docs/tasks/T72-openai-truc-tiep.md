@@ -24,3 +24,4 @@ Penn (2026-12-18): "Tôi đã thêm AI_PROVIDER api key cho openAI rồi. tôi k
 ## Ghi chú
 - 2026-12-18: Penn duyệt mọi plan (quyền đứng). Model gợi ý: `openai/gpt-4.1-mini` (không phải model suy luận, vì request gửi `max_tokens` và `temperature`).
 - Gọi thẳng thì mất log và giới hạn của Gateway; đặt hạn mức chi tiêu trên trang OpenAI.
+- security-reviewer: PASS. Low: ghi OpenAI là nơi nhận dữ liệu vào SECURITY.md (đã làm); AI tắt im lặng khi `AI_PROVIDER` sai dạng (để sau).
