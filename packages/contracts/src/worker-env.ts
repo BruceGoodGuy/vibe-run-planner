@@ -48,8 +48,9 @@ export const WorkerVarsSchema = z.object({
       .regex(/^[\x21-\x7e]{8,256}$/),
   ).catch(undefined),
   /*
-   * Nhận xét AI qua Cloudflare AI Gateway (T23). Thiếu một trong ba thì tắt AI: app vẫn chạy, mọi số
-   * vẫn do code tính. Key là secret Penn tự đặt; account và gateway ID không bí mật.
+   * Nhận xét AI qua Cloudflare AI Gateway (T23), hoặc gọi thẳng OpenAI khi chưa có Gateway và
+   * `AI_PROVIDER` là `openai/<model>` (T72). Thiếu key thì tắt AI: app vẫn chạy, mọi số vẫn do code
+   * tính. Key là secret Penn tự đặt; account và gateway ID không bí mật.
    */
   AI_GATEWAY_ACCOUNT_ID: optional(z.string().regex(/^[a-f0-9]{32}$/u)).catch(undefined),
   AI_GATEWAY_ID: optional(z.string().regex(/^[a-z0-9-]{1,64}$/u)).catch(undefined),

@@ -99,4 +99,36 @@ describe('parseEnv', () => {
       error: ['MAIL_TO'],
     });
   });
+
+  it('AI: có Gateway thì đi qua Gateway, chưa có thì chỉ gọi thẳng OpenAI (T72)', () => {
+    const ai = (vars: Record<string, string | undefined>) => {
+      const result = parseEnv(fakeEnv(vars));
+      return result.ok ? result.value.ai : 'lỗi';
+    };
+    expect(ai({ AI_API_KEY: undefined, AI_PROVIDER: 'openai/gpt-4.1-mini' })).toBeNull();
+    expect(ai({ AI_API_KEY: 'test-only-key', AI_PROVIDER: 'openai/gpt-4.1-mini' })).toEqual({
+      accountId: null,
+      gatewayId: null,
+      apiKey: 'test-only-key',
+      model: 'openai/gpt-4.1-mini',
+    });
+    // Không có Gateway: model khác OpenAI hoặc chưa đặt model thì coi như chưa cấu hình.
+    expect(
+      ai({ AI_API_KEY: 'test-only-key', AI_PROVIDER: 'anthropic/claude-sonnet-5-5' }),
+    ).toBeNull();
+    expect(ai({ AI_API_KEY: 'test-only-key', AI_PROVIDER: undefined })).toBeNull();
+    expect(ai({ AI_API_KEY: 'test-only-key', AI_PROVIDER: 'sk-dan-nham-key' })).toBeNull();
+    expect(
+      ai({
+        AI_API_KEY: 'test-only-key',
+        AI_GATEWAY_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+        AI_GATEWAY_ID: 'gw',
+        AI_PROVIDER: undefined,
+      }),
+    ).toMatchObject({
+      accountId: '0123456789abcdef0123456789abcdef',
+      gatewayId: 'gw',
+      model: 'anthropic/claude-sonnet-5-5',
+    });
+  });
 });

@@ -8,8 +8,9 @@ export interface AiPrompt {
 }
 
 export interface AiGatewayConfig {
-  readonly accountId: string;
-  readonly gatewayId: string;
+  /** `null` cả hai: gọi thẳng OpenAI, chỉ nhận model `openai/...` (T72). */
+  readonly accountId: string | null;
+  readonly gatewayId: string | null;
   readonly apiKey: string;
   /** `provider/model`, ví dụ `anthropic/claude-sonnet-5-5`. */
   readonly model: string;
@@ -17,15 +18,22 @@ export interface AiGatewayConfig {
 }
 
 const TIMEOUT_MS = 30_000;
+const OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions';
 
 /**
- * Gọi model qua Cloudflare AI Gateway (endpoint tương thích OpenAI). Trả văn bản thô; app tự parse
+ * Gọi model qua Cloudflare AI Gateway (endpoint tương thích OpenAI), hoặc thẳng OpenAI khi chưa
+ * có Gateway (T72). Trả văn bản thô; app tự parse
  * và kiểm chứng, nên adapter không hiểu nội dung. Lỗi mạng, HTTP khác 2xx hay sai dạng đều là
  * `ai_failed`, không kèm chi tiết có thể chứa dữ liệu.
  */
 export function aiGatewayReviewWriter(config: AiGatewayConfig) {
   const fetcher = config.fetcher ?? fetch;
-  const url = `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(config.accountId)}/${encodeURIComponent(config.gatewayId)}/compat/chat/completions`;
+  const viaGateway = config.accountId !== null && config.gatewayId !== null;
+  const url = viaGateway
+    ? `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(config.accountId ?? '')}/${encodeURIComponent(config.gatewayId ?? '')}/compat/chat/completions`
+    : OPENAI_CHAT_URL;
+  // Gọi thẳng OpenAI thì bỏ tiền tố nhà cung cấp mà Gateway cần.
+  const model = viaGateway ? config.model : config.model.replace(/^openai\//, '');
   return {
     model: config.model,
     async write(prompt: AiPrompt): Promise<Result<string, 'ai_failed'>> {
@@ -39,7 +47,7 @@ export function aiGatewayReviewWriter(config: AiGatewayConfig) {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: config.model,
+            model,
             max_tokens: 1200,
             temperature: 0.2,
             messages: [
