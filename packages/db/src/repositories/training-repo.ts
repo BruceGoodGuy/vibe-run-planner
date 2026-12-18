@@ -281,7 +281,13 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
         const routeJson = route ? JSON.stringify(route) : null;
         await db
           .insert(activities)
-          .values({ ...activity, route: routeJson, id: deps.newId(), userId, createdAt: deps.now() })
+          .values({
+            ...activity,
+            route: routeJson,
+            id: deps.newId(),
+            userId,
+            createdAt: deps.now(),
+          })
           .onConflictDoUpdate({
             target: [activities.userId, activities.source, activities.sourceActivityId],
             set: {

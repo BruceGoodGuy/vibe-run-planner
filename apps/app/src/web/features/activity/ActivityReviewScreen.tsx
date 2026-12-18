@@ -12,6 +12,7 @@ import {
 } from '@run-planner/ui';
 import { useEffect, useState, type MouseEventHandler, type ReactNode } from 'react';
 import { AiReviewCard } from '../ai-review';
+import { KmTrends, RouteCard } from './ActivityVisuals';
 import { fetchActivityReview } from './api';
 import {
   activityHref,
@@ -84,6 +85,7 @@ export function ActivityReviewScreen({ activityId, onLink }: Props) {
           <h1 className="m-0 mt-1 text-large-title font-bold">{activity.name ?? 'Buổi chạy'}</h1>
         </div>
         <Hero review={review} />
+        {review.route && <RouteCard activityId={activity.id} route={review.route} />}
         <PlanComparison metrics={metrics} />
         <div className="flex flex-col gap-2.5">
           {test && (
@@ -101,6 +103,7 @@ export function ActivityReviewScreen({ activityId, onLink }: Props) {
           </Button>
         </div>
         {metrics && metrics.kmSplits.length > 0 && <KmSplits metrics={metrics} />}
+        {metrics && <KmTrends metrics={metrics} />}
         <SessionMetrics review={review} />
         <Context review={review} />
         <AiReviewCard activityId={activity.id} />

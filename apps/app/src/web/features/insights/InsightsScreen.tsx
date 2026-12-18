@@ -257,8 +257,11 @@ function ReviewCard({ review }: { review: Insights['review'] }) {
 
 export function InsightsScreen({
   onPlanData,
+  onHistory,
 }: {
   onPlanData: MouseEventHandler<HTMLAnchorElement>;
+  /** Mở màn Lịch sử chạy (T67). */
+  onHistory: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const [state, setState] = useState<{ data?: Insights; error?: string }>({});
   const [attempt, setAttempt] = useState(0);
@@ -277,7 +280,12 @@ export function InsightsScreen({
   };
   return (
     <main className="mx-auto box-border flex w-full max-w-[430px] flex-col gap-4 px-4 pt-[max(20px,env(safe-area-inset-top))] pb-6 min-[900px]:max-w-[1192px] min-[900px]:px-10 min-[900px]:pt-8">
-      <h1 className="m-0 text-large-title font-bold">Chỉ số</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="m-0 text-large-title font-bold">Chỉ số</h1>
+        <Button href="/activities" variant="secondary" onClick={onHistory}>
+          Lịch sử chạy
+        </Button>
+      </div>
       {state.error ? (
         <Card as="div" tone="warn">
           <p role="alert" className="m-0 text-base">

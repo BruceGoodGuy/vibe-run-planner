@@ -222,8 +222,22 @@ describe('activities · đường chạy (T67)', () => {
     const { a, b } = await twoUsers();
     const stored = await a.activities.upsert(run({ source: 'garmin' }));
     if (!stored.ok) throw new Error(stored.error);
-    const { id, shoeId, laps, metrics, metricsVersion, createdAt, ...summary } = stored.value;
-    const next = { ...summary, source: 'garmin' as const, fitObjectKey: null };
+    const { id } = stored.value;
+    const s = stored.value;
+    const next = {
+      source: 'garmin' as const,
+      sourceActivityId: s.sourceActivityId,
+      startAt: s.startAt,
+      localDate: s.localDate,
+      sport: s.sport,
+      name: s.name,
+      durationS: s.durationS,
+      distanceM: s.distanceM,
+      elevationGainM: s.elevationGainM,
+      avgHr: s.avgHr,
+      maxHr: s.maxHr,
+      fitObjectKey: null,
+    };
     await a.activities.importFromSync({ ...next, route });
     expect(await a.activities.getRoute(id)).toEqual({ ok: true, value: route });
     expect(await b.activities.getRoute(id)).toEqual({ ok: false, error: 'not_found' });

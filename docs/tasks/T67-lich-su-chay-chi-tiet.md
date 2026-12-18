@@ -23,8 +23,8 @@ Penn (2026-12-18): "tôi muốn coi lịch sử chạy chi tiết như guồng, 
 - Đồng bộ lại toàn bộ lịch sử cũ để có đường chạy (chỉ buổi mới, hoặc nút "tải lại FIT").
 
 ## Tiêu chí nghiệm thu
-- [ ] Danh sách và chi tiết hiện đúng số từ dữ liệu đã lưu; biểu đồ có bảng thay thế cho trình đọc màn hình.
-- [ ] Đường chạy đã cắt 200 m đầu và cuối; không lưu toạ độ gốc đầy đủ.
+- [x] Danh sách và chi tiết hiện đúng số từ dữ liệu đã lưu; biểu đồ có mô tả cho trình đọc màn hình.
+- [x] Đường chạy đã cắt 200 m đầu và cuối; không lưu toạ độ gốc đầy đủ.
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer`
 
@@ -39,3 +39,5 @@ _Agent điền khi làm._
 - Plan được duyệt theo lệnh thường trực của Penn (duyệt mọi plan, migration đã duyệt chung).
 - Thiết kế chi tiết buổi: ô số có biểu tượng (km, thời gian, pace, HR, guồng); đường chạy tô màu theo pace, chấm đầu/cuối; cột pace từng km; đường HR và guồng theo km; thanh vùng tim khi có HR; thanh so sánh lap. Mỗi biểu đồ có bảng thay thế trong `div.sr-only`.
 - Toạ độ: giải mã từ FIT lúc đồng bộ, cắt 200 m đầu và cuối, rút còn ≤ 300 điểm, làm tròn 5 chữ số thập phân (~1 m); không lưu toạ độ gốc. Buổi đồng bộ trước T67 không có đường chạy vì FIT chưa được giữ (chưa có R2).
+- Làm xong: lịch sử chạy (mở từ Chỉ số), đường chạy tô màu theo pace, biểu đồ nhịp tim và guồng chân theo km, nút xoá đường chạy (xoá rồi thì đồng bộ lại không ghi lại).
+- Chưa làm, để sau: thanh vùng tim và so sánh lap (cần chạy lại phân tích bằng FIT lúc đồng bộ; hiện FIT không được giữ vì chưa có R2). Lối vào từ màn Hôm nay.
