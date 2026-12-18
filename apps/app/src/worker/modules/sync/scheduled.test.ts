@@ -69,6 +69,21 @@ async function setup() {
 }
 
 describe('handler đồng bộ theo lịch với D1 local', () => {
+  it('dựng đường chạy từ FIT vừa tải và lưu kèm buổi chạy (T67)', async () => {
+    const { deps, store } = await setup();
+    const route = {
+      points: [
+        [10.1, 106.1, 200, 70],
+        [10.2, 106.2, 400, 140],
+      ] as [number, number, number, number][],
+    };
+    const routeFromFit = vi.fn(() => route);
+    expect(await createScheduledSync({ ...deps, routeFromFit })(TIME)).toEqual(ok(undefined));
+    expect(routeFromFit).toHaveBeenCalledOnce();
+    const listed = await store.activities.listRecent(undefined, 5);
+    expect(listed.ok && listed.value.map((a) => a.route)).toEqual([route]);
+  });
+
   it('lưu mã lỗi khi lượt hỏng, xoá khi lượt sau thành công (T62)', async () => {
     const { deps, store, run, otherStore } = await setup();
     deps.health.listHealth.mockResolvedValueOnce(err('unauthorized'));

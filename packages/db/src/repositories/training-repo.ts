@@ -16,6 +16,7 @@ import {
   ActivityAnalysisHistoryEntrySchema,
   ActivityMetricsSchema,
   ActivityMetricsV1Schema,
+  ActivityRouteSchema,
   ActivityRpeSchema,
   err,
   LocalDateSchema,
@@ -24,6 +25,7 @@ import {
   type ActivityRecord,
   type ActivityAnalysisHistoryEntry,
   type ActivityMetricsV1,
+  type ActivityRoute,
   type ActivitySource,
   type ActivitySummary,
   type HealthDailyRecord,
@@ -107,6 +109,12 @@ function toSummary(row: ActivityRow): Result<ActivitySummary, RepoError> {
     localDate: date.data,
     metrics,
   });
+}
+
+function parseRoute(json: string | null): Result<ActivityRoute | null, RepoError> {
+  if (json === null || json === 'null') return ok(null);
+  const parsed = parseJson(ActivityRouteSchema, json);
+  return parsed.ok ? ok(parsed.value) : parsed;
 }
 
 function toActivity(
@@ -269,16 +277,66 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       },
 
       /** Chỉ nhập activity mới hoặc bổ sung file gốc. Giữ các chỉnh sửa và vòng đã xử lý. */
-      async importFromSync(activity: SyncedActivity): Promise<void> {
+      async importFromSync({ route, ...activity }: SyncedActivity): Promise<void> {
+        const routeJson = route ? JSON.stringify(route) : null;
         await db
           .insert(activities)
-          .values({ ...activity, id: deps.newId(), userId, createdAt: deps.now() })
+          .values({ ...activity, route: routeJson, id: deps.newId(), userId, createdAt: deps.now() })
           .onConflictDoUpdate({
             target: [activities.userId, activities.source, activities.sourceActivityId],
             set: {
               fitObjectKey: sql`coalesce(${activities.fitObjectKey}, ${activity.fitObjectKey})`,
+              // Đã xoá thì cột giữ chuỗi 'null' (khác NULL), nên đồng bộ lại không thêm lại (T67).
+              route: sql`coalesce(${activities.route}, ${routeJson})`,
             },
           });
+      },
+
+      /** Đường chạy của một buổi (T67). Chưa có hoặc đã xoá thì `null`. */
+      async getRoute(id: string): Promise<Result<ActivityRoute | null, RepoError>> {
+        const row = await db.query.activities.findFirst({
+          columns: { route: true },
+          where: and(eq(activities.id, id), eq(activities.userId, userId)),
+        });
+        if (!row) return err('not_found');
+        return parseRoute(row.route);
+      },
+
+      /** Xoá đường chạy, giữ dấu đã xoá để đồng bộ lại không ghi lại (T67). */
+      async deleteRoute(id: string): Promise<Result<void, RepoError>> {
+        const rows = await db
+          .update(activities)
+          .set({ route: 'null' })
+          .where(and(eq(activities.id, id), eq(activities.userId, userId)))
+          .returning({ id: activities.id });
+        return rows.length === 1 ? ok(undefined) : err('not_found');
+      },
+
+      /**
+       * Lịch sử chạy (T67): mới nhất trước, `limit` buổi bắt đầu trước `before` (giờ ISO). Kèm
+       * đường chạy để vẽ hình thu nhỏ.
+       */
+      async listRecent(
+        before: string | undefined,
+        limit: number,
+      ): Promise<Result<(ActivitySummary & { route: ActivityRoute | null })[], RepoError>> {
+        const rows = await db.query.activities.findMany({
+          where: and(
+            eq(activities.userId, userId),
+            before === undefined ? undefined : lt(activities.startAt, before),
+          ),
+          orderBy: [desc(activities.startAt), desc(activities.id)],
+          limit,
+        });
+        const out: (ActivitySummary & { route: ActivityRoute | null })[] = [];
+        for (const row of rows) {
+          const summary = toSummary(row);
+          if (!summary.ok) return summary;
+          const route = parseRoute(row.route);
+          if (!route.ok) return route;
+          out.push({ ...summary.value, route: route.value });
+        }
+        return ok(out);
       },
 
       /**

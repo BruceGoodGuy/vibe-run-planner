@@ -5,6 +5,7 @@ import {
   SyncedHealthDaySchema,
   SyncPageSchema,
   SyncStatusSchema,
+  type ActivityRoute,
   type Result,
 } from '@run-planner/contracts';
 import type { Logger } from '../../lib/log';
@@ -32,6 +33,8 @@ interface ScheduledSyncDeps {
   readonly health: HealthSource;
   readonly blobs: BlobStore;
   readonly log: Logger;
+  /** T67: dựng đường chạy đã cắt và rút gọn từ file FIT. Không có thì bỏ qua đường chạy. */
+  readonly routeFromFit?: (bytes: Uint8Array) => ActivityRoute | null;
 }
 
 async function syncPages(
@@ -66,6 +69,7 @@ export function createScheduledSync({
   health,
   blobs,
   log,
+  routeFromFit,
 }: ScheduledSyncDeps) {
   function reportActivityError(code: 'invalid_response' | 'fit_too_large'): void {
     log.warn('sync_activity_failed', { source: INTERVALS_SYNC_SOURCE, code });
@@ -99,12 +103,14 @@ export function createScheduledSync({
         let fitObjectKey = hasOriginalFit
           ? await store.activities.getFitObjectKey(ACTIVITY_SOURCE, activity.sourceActivityId)
           : null;
+        let route: ActivityRoute | null = null;
         if (hasOriginalFit && fitObjectKey === null) {
           const download = await activities.downloadFit(activity.sourceActivityId);
           const fit = download.ok ? await readFit(download.value) : download;
           if (fit.ok) {
             fitObjectKey = `fit/${encodeURIComponent(userId)}/${INTERVALS_SYNC_SOURCE}/${encodeURIComponent(activity.sourceActivityId)}.fit`;
             await blobs.putIfAbsent(fitObjectKey, fit.value);
+            route = routeFromFit?.(fit.value) ?? null;
           } else {
             if (fit.error !== 'invalid_response' && fit.error !== 'fit_too_large') return fit;
             reportActivityError(fit.error);
@@ -114,6 +120,7 @@ export function createScheduledSync({
           ...activity,
           source: ACTIVITY_SOURCE,
           fitObjectKey,
+          route,
         });
         return ok(undefined);
       },

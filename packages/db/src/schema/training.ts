@@ -78,6 +78,8 @@ export const activities = sqliteTable(
     /** JSON: chỉ số sau buổi chạy (spec §11.2), kèm phiên bản công thức. */
     metrics: jsonText('metrics'),
     metricsVersion: integer('metrics_version'),
+    /** JSON đường chạy đã cắt 200 m đầu/cuối và rút gọn (T67, `ActivityRouteSchema`). Null: không có. */
+    route: jsonText('route_json'),
     createdAt: isoTime('created_at').notNull(),
   },
   (t) => [

@@ -210,6 +210,54 @@ describe('activities + laps', () => {
   });
 });
 
+describe('activities · đường chạy (T67)', () => {
+  const route = {
+    points: [
+      [10.1, 106.1, 200, 70],
+      [10.2, 106.2, 400, 140],
+    ] as [number, number, number, number][],
+  };
+
+  it('lưu khi nhập, chỉ chủ sở hữu đọc/xoá được, đã xoá thì đồng bộ lại không ghi lại', async () => {
+    const { a, b } = await twoUsers();
+    const stored = await a.activities.upsert(run({ source: 'garmin' }));
+    if (!stored.ok) throw new Error(stored.error);
+    const { id, shoeId, laps, metrics, metricsVersion, createdAt, ...summary } = stored.value;
+    const next = { ...summary, source: 'garmin' as const, fitObjectKey: null };
+    await a.activities.importFromSync({ ...next, route });
+    expect(await a.activities.getRoute(id)).toEqual({ ok: true, value: route });
+    expect(await b.activities.getRoute(id)).toEqual({ ok: false, error: 'not_found' });
+    expect(await b.activities.deleteRoute(id)).toEqual({ ok: false, error: 'not_found' });
+    expect(await a.activities.deleteRoute(id)).toEqual({ ok: true, value: undefined });
+    await a.activities.importFromSync({ ...next, route });
+    expect(await a.activities.getRoute(id)).toEqual({ ok: true, value: null });
+  });
+
+  it('listRecent: mới nhất trước, phân trang theo giờ bắt đầu, chỉ của người dùng', async () => {
+    const { a, b } = await twoUsers();
+    for (const [i, startAt] of [
+      '2026-12-01T00:00:00.000Z',
+      '2026-12-03T00:00:00.000Z',
+      '2026-12-02T00:00:00.000Z',
+    ].entries()) {
+      const r = await a.activities.upsert(run({ sourceActivityId: `r-${i}`, startAt }));
+      if (!r.ok) throw new Error(r.error);
+    }
+    const first = await a.activities.listRecent(undefined, 2);
+    if (!first.ok) throw new Error(first.error);
+    expect(first.value.map(({ startAt }) => startAt)).toEqual([
+      '2026-12-03T00:00:00.000Z',
+      '2026-12-02T00:00:00.000Z',
+    ]);
+    expect(first.value[0]?.route).toBeNull();
+    const rest = await a.activities.listRecent('2026-12-02T00:00:00.000Z', 2);
+    expect(rest.ok && rest.value.map(({ startAt }) => startAt)).toEqual([
+      '2026-12-01T00:00:00.000Z',
+    ]);
+    expect(await b.activities.listRecent(undefined, 10)).toEqual({ ok: true, value: [] });
+  });
+});
+
 describe('profile_items', () => {
   it('upsert theo khoá, đọc lại giá trị JSON, xoá', async () => {
     const { a, deps } = await twoUsers();

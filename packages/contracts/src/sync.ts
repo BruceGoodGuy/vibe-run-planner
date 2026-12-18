@@ -1,3 +1,4 @@
+import { ActivityRouteSchema } from './activity-detail';
 import { z } from 'zod';
 import { LocalDateSchema } from './local-date';
 
@@ -44,11 +45,14 @@ export const SyncedActivitySchema = z.object({
   avgHr: heartRate,
   maxHr: heartRate,
   fitObjectKey: z.string().nullable(),
+  /** Đường chạy đã cắt và rút gọn (T67). Không có FIT hoặc GPS thì bỏ trống. */
+  route: ActivityRouteSchema.nullable().optional(),
 });
 
 export const SourceActivitySchema = SyncedActivitySchema.omit({
   source: true,
   fitObjectKey: true,
+  route: true,
 }).extend({ hasOriginalFit: z.boolean() });
 
 export const SyncedHealthDaySchema = z.object({

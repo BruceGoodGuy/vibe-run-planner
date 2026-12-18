@@ -60,8 +60,8 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T64 | [Chỉ số bổ sung: VO2 max, heatmap độ khó, lộ trình](T64-chi-so-bo-sung.md) | M6 · Màn hình | T27 | science | done |
 | T65 | [Điểm sẵn sàng và đề xuất đổi bài theo HRV](T65-diem-san-sang-va-de-xuat-hrv.md) | M6 · Màn hình | T25, T28 | science | done |
 | T66 | [Trực quan hoá màn Hôm nay và Chỉ số](T66-truc-quan-hoa.md) | M8 · Giao diện mới | T64, T65 | ui | done |
-| T67 | [Lịch sử chạy và chi tiết buổi chạy có biểu đồ, đường chạy](T67-lich-su-chay-chi-tiet.md) | M8 · Giao diện mới | T62, T66 | ui security | todo |
-| T68 | [Sửa kẹt ở Dữ liệu lập plan và trang bị thu nhỏ trên iPhone](T68-sua-ket-lap-plan.md) | M8 · Giao diện mới | T59, T64, T66 | ui | review |
+| T67 | [Lịch sử chạy và chi tiết buổi chạy có biểu đồ, đường chạy](T67-lich-su-chay-chi-tiet.md) | M8 · Giao diện mới | T62, T66 | ui security | doing |
+| T68 | [Sửa kẹt ở Dữ liệu lập plan và trang bị thu nhỏ trên iPhone](T68-sua-ket-lap-plan.md) | M8 · Giao diện mới | T59, T64, T66 | ui | done |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

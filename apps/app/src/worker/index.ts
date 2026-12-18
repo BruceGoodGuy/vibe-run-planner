@@ -1,6 +1,7 @@
 // Composition root: gắn middleware, route và các phụ thuộc (ARCHITECTURE §3).
 import {
   aiGatewayReviewWriter,
+  fitsdkDecoder,
   intervalsSyncSource,
   intervalsWorkoutSink,
   resendMailer,
@@ -50,6 +51,7 @@ import {
   type ProfileServiceFor,
 } from './modules/profile';
 import {
+  createRouteReader,
   createScheduledSync,
   createWorkoutPush,
   syncRoutes,
@@ -139,6 +141,7 @@ async function pullSync(config: AppConfig, deps: AppDeps, userId: string, log: L
     health: source,
     blobs: noBlobStore,
     log,
+    routeFromFit: createRouteReader((bytes) => fitsdkDecoder().decodeWithRoute(bytes)),
   });
   return () => run(deps.clock.nowMs());
 }

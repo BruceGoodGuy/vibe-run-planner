@@ -2,9 +2,11 @@ import { Decoder, Stream, type EventMesg, type LapMesg, type SessionMesg } from 
 import {
   err,
   FitActivitySchema,
+  FitPositionSchema,
   FIT_MAX_MESSAGES,
   ok,
   type FitActivity,
+  type FitPosition,
   type FitDecodeError,
   type FitLapIntensity,
   type Result,
@@ -40,10 +42,24 @@ export function fitsdkDecoder() {
     decode(bytes: Uint8Array): Result<FitActivity, FitDecodeError> {
       return decodeFit(bytes);
     },
+    decodeWithRoute(bytes: Uint8Array) {
+      return decodeFitWithRoute(bytes);
+    },
   };
 }
 
 export function decodeFit(bytes: Uint8Array): Result<FitActivity, FitDecodeError> {
+  const decoded = decodeFitWithRoute(bytes);
+  return decoded.ok ? ok(decoded.value.activity) : err(decoded.error);
+}
+
+/**
+ * Như `decodeFit`, thêm toạ độ từng record (độ thập phân) để dựng đường chạy (T67). Toạ độ chỉ dùng
+ * ngay trong lượt đồng bộ: domain cắt 200 m đầu và cuối, rút gọn rồi mới lưu. Không ghi log.
+ */
+export function decodeFitWithRoute(
+  bytes: Uint8Array,
+): Result<{ activity: FitActivity; positions: FitPosition[] }, FitDecodeError> {
   if (bytes.byteLength > FIT_LIMITS.maxBytes) return err('fit_too_large');
   try {
     const decoder = new Decoder(Stream.fromByteArray(bytes));
@@ -150,7 +166,9 @@ function scanMessages(bytes: Uint8Array, limit: number): 'ok' | 'too_many' | 'ma
 
 type Messages = ReturnType<Decoder['read']>['messages'];
 
-function toActivity(messages: Messages): Result<FitActivity, FitDecodeError> {
+function toActivity(
+  messages: Messages,
+): Result<{ activity: FitActivity; positions: FitPosition[] }, FitDecodeError> {
   const sessions = (messages.sessionMesgs ?? []).filter((s) => s.startTime !== undefined);
   if (sessions.length === 0) return err('fit_no_session');
   // File nhiều môn: lấy session chạy bộ đầu tiên, chỉ giữ dữ liệu trong khung giờ của nó.
@@ -186,6 +204,16 @@ function toActivity(messages: Messages): Result<FitActivity, FitDecodeError> {
     ];
   });
 
+  const positions = (messages.recordMesgs ?? []).flatMap((r) => {
+    const lat = degrees(r.positionLat, 90);
+    const lon = degrees(r.positionLong, 180);
+    const distanceM = nonNegative(r.distance);
+    const ms = toMs(r.timestamp);
+    return within(ms) && lat !== null && lon !== null && distanceM !== null
+      ? [{ t: (ms - startMs) / 1000, distanceM, lat, lon }]
+      : [];
+  });
+
   const timerEvents = (messages.eventMesgs ?? []).flatMap((e) => {
     const ms = toMs(e.timestamp);
     const type = timerEventType(e);
@@ -206,7 +234,17 @@ function toActivity(messages: Messages): Result<FitActivity, FitDecodeError> {
     records,
     timerEvents,
   });
-  return parsed.success ? ok(parsed.data) : err('fit_decode_failed');
+  const route = FitPositionSchema.array().max(FIT_MAX_MESSAGES).safeParse(positions);
+  return parsed.success
+    ? ok({ activity: parsed.data, positions: route.success ? route.data : [] })
+    : err('fit_decode_failed');
+}
+
+/** FIT lưu vị trí bằng semicircle: độ = semicircle × 180 / 2^31. Ngoài khoảng hợp lệ thì bỏ. */
+function degrees(semicircles: unknown, limit: number): number | null {
+  if (typeof semicircles !== 'number' || !Number.isFinite(semicircles)) return null;
+  const value = (semicircles * 180) / 2 ** 31;
+  return Math.abs(value) <= limit ? value : null;
 }
 
 function toLap(l: LapMesg, startMs: number) {

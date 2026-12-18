@@ -1,6 +1,6 @@
-import type { FitActivity, LocalDate, NewActivity } from '@run-planner/contracts';
+import type { FitActivity, FitPosition, LocalDate, NewActivity } from '@run-planner/contracts';
 import type { UserRepos } from '@run-planner/db';
-import { addDays } from '@run-planner/domain';
+import { addDays, buildRoute } from '@run-planner/domain';
 import { createAnalysisService } from '../analysis';
 
 /** Pace (s/km) và nhịp tim từng km của buổi Test 5K mẫu (màn MWorkout). */
@@ -55,6 +55,22 @@ function fitFor(startAt: string): FitActivity {
   };
 }
 
+/** Vòng tròn 5 km quanh một điểm giả, mỗi 10 m một điểm, pace từng km theo `KM`. */
+function loopPositions(): FitPosition[] {
+  const radiusM = 5000 / (2 * Math.PI);
+  return Array.from({ length: 501 }, (_, i) => {
+    const angle = (i / 500) * 2 * Math.PI;
+    const km = Math.min(4, Math.floor(i / 100));
+    const before = KM.slice(0, km).reduce((sum, { paceS }) => sum + paceS, 0);
+    return {
+      t: before + ((KM[km]?.paceS ?? 0) * (i - km * 100)) / 100,
+      distanceM: i * 10,
+      lat: 21.05 + (radiusM * Math.sin(angle)) / 111_320,
+      lon: 105.82 + (radiusM * (1 - Math.cos(angle))) / 103_900,
+    };
+  });
+}
+
 /** Buổi "Test 5K hết sức" đã phân tích, cho e2e màn Đánh giá (T24). Trả id buổi chạy. */
 export async function seedTest5k(repo: UserRepos, today: LocalDate, now: string) {
   const date = addDays(today, -1);
@@ -87,6 +103,22 @@ export async function seedTest5k(repo: UserRepos, today: LocalDate, now: string)
   };
   const saved = await repo.activities.upsert(activity);
   if (!saved.ok) throw new Error(saved.error);
+  // T67: đường chạy giả là một vòng hồ 5 km, chỉ để e2e vẽ được hình.
+  await repo.activities.importFromSync({
+    source: 'garmin',
+    sourceActivityId: activity.sourceActivityId,
+    startAt,
+    localDate: date,
+    sport: activity.sport,
+    name: activity.name,
+    durationS: activity.durationS,
+    distanceM: activity.distanceM,
+    elevationGainM: activity.elevationGainM,
+    avgHr: activity.avgHr,
+    maxHr: activity.maxHr,
+    fitObjectKey: null,
+    route: buildRoute(loopPositions()),
+  });
   await repo.healthDaily.upsert({
     localDate: date,
     restingHr: 48,
