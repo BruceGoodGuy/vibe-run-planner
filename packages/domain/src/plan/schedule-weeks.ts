@@ -50,6 +50,8 @@ interface ScheduleWeeksParams {
   readonly baselineM: number;
   readonly longMaxMinutes: number | null;
   readonly testDistanceM: 0 | 3000 | 5000;
+  /** Tuần (đếm từ 0) xếp buổi test của plan thường. Chế độ Cơ bản dùng tuần 2 (spec §1.3). */
+  readonly testWeekIndex?: number;
 }
 
 export interface ScheduleError {
@@ -408,6 +410,7 @@ export function scheduleWeeks({
   baselineM,
   longMaxMinutes,
   testDistanceM,
+  testWeekIndex = 0,
 }: ScheduleWeeksParams): Result<{ weeks: WeekDraft[]; referenceWeekM: number }, ScheduleError> {
   const weeks: WeekDraft[] = [];
   const history: [number, number, number] = [baselineM, baselineM, baselineM];
@@ -478,7 +481,7 @@ export function scheduleWeeks({
       0,
       Math.floor((fullWeekTargetM * slots.length) / snapshot.availability.length) - taperM,
     );
-    const hasTest = testDistanceM !== 0 && (crazy ? !testDate : index === 0);
+    const hasTest = testDistanceM !== 0 && (crazy ? !testDate : index === testWeekIndex);
     let test: ScheduledBenchmark | null = null;
     const runs: RunAllocation[] = [];
     for (const period of week.periods) {
@@ -548,15 +551,17 @@ export function scheduleWeeks({
         : easyWorkout(
             slot,
             distanceM,
-            pace,
+            // Tuần test của plan thường chạy nhẹ theo thời gian, như khi chưa có mốc.
+            test && !crazy ? null : pace,
             hr,
             week.recovery || slot.date === recoveryDate,
             snapshot.parQPositive,
             easyMaxMinutes,
           ),
     );
+    // Tuần có test (plan thường): buổi test là bài nặng duy nhất của tuần, giữ V05.
     const delivered =
-      pace && !snapshot.parQPositive
+      pace && !snapshot.parQPositive && !(test && !crazy)
         ? assignQuality(
             runs,
             workouts,

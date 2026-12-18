@@ -64,6 +64,7 @@ export interface StandardWorkout extends Omit<WorkoutDraft, 'adjustments' | 'unp
       readonly benchmark: Pick<BenchmarkCandidate, 'date' | 'distanceM' | 'timeS'>;
       readonly vdot: number;
       readonly vdotSource: 'daniels-gilbert-1979';
+      readonly basis?: 'self_reported_result';
       readonly ranges: readonly {
         zone: Zone;
         pace: PaceRange;
@@ -456,6 +457,7 @@ export function traceWorkout(
               },
               vdot: pace.paces.vdot,
               vdotSource: 'daniels-gilbert-1979',
+              ...(snapshot.paceBasis ? { basis: snapshot.paceBasis } : {}),
               ranges,
             }
           : null,

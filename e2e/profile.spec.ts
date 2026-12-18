@@ -447,3 +447,49 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
   await page.getByRole('button', { name: 'Lập plan', exact: true }).click();
   expect((await preview).status()).toBe(200);
 });
+
+profileTest(
+  'chế độ Cơ bản: miễn nhịp tim, tự khai lịch sử và kết quả gần đây (T59)',
+  async ({ page, sessionId: _sessionId }) => {
+    await page.goto(DATA_PAGE);
+    const mode = page.getByRole('group', { name: 'Chế độ lập plan' });
+    await mode.getByRole('radio', { name: 'Cơ bản' }).check();
+    await expect(mode.getByRole('radio', { name: 'Cơ bản' })).toBeChecked();
+    for (const heading of ['HRmax đo được hoặc LTHR', 'Nhịp tim nghỉ', 'Lịch gym']) {
+      await expect(
+        readinessRow(page, heading).getByText('Không cần', { exact: true }),
+      ).toBeVisible();
+    }
+
+    let dialog = await editRow(page, 'Km mỗi tuần, 12 tuần');
+    await expect(dialog.getByRole('heading', { name: 'Lịch sử chạy 4 tuần' })).toBeVisible();
+    await dialog.getByLabel('Km mỗi tuần').fill('20');
+    await dialog.getByLabel('Số buổi chạy mỗi tuần').fill('3');
+    await dialog.getByLabel('Buổi dài nhất (km)').fill('10');
+    await dialog.getByRole('button', { name: 'Lưu xác nhận' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      readinessRow(page, 'Km mỗi tuần, 12 tuần').getByText('Đủ', { exact: true }),
+    ).toBeVisible();
+
+    dialog = await editRow(page, 'Mốc thành tích');
+    await expect(dialog.getByRole('heading', { name: 'Kết quả chạy gần đây' })).toBeVisible();
+    await dialog.getByLabel('Cự ly').selectOption('5000');
+    await dialog.getByLabel('Phút').fill('28');
+    await dialog.getByLabel('Ngày chạy').fill('2026-12-12');
+    await dialog.getByLabel('Bạn đã chạy hết sức?').selectOption('yes');
+    await dialog.getByLabel('Đường gần như phẳng?').selectOption('yes');
+    await expectNoAxeViolations(page);
+    await dialog.getByRole('button', { name: 'Lưu xác nhận' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      page.getByText(
+        'Pace ước lượng từ kết quả bạn tự khai. Plan xếp buổi test xác nhận ở tuần 2.',
+      ),
+    ).toBeVisible();
+    await expect(
+      readinessRow(page, 'Mốc thành tích').getByText('Đủ', { exact: true }),
+    ).toBeVisible();
+    await expectNoAxeViolations(page);
+  },
+);

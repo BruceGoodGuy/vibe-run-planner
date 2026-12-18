@@ -119,19 +119,34 @@ export function generateStandardPlan<E = never>(
     else if (!parQPositive || prepared.error.stage === 'paces')
       return err({ code: prepared.error.code });
   }
-  if (pace && !hr && !parQPositive) return err({ code: 'MISSING_HR_REFERENCE' });
+  // Chế độ Cơ bản (T59) chạy theo pace ước lượng, không có vùng nhịp tim.
+  const basic = snapshot.planMode === 'basic';
+  if (pace && !hr && !parQPositive && !basic) return err({ code: 'MISSING_HR_REFERENCE' });
+  // Chế độ Cơ bản: mốc tự khai vẫn cần một buổi test xác nhận ở tuần 2 (spec §1.3).
+  const confirmTest = basic && snapshot.paceBasis === 'self_reported_result';
   const testDistanceM =
-    parQPositive || pace ? 0 : avgWeeklyKm < rules.benchmarkShortBelowKm ? 3000 : 5000;
+    parQPositive || (pace && !confirmTest)
+      ? 0
+      : avgWeeklyKm < rules.benchmarkShortBelowKm
+        ? 3000
+        : 5000;
   const taper = taperStages(race.date, distance.taperDays);
+  const calendar = [...planCalendar(snapshot, taper, parQPositive)];
+  const second = calendar[1];
+  const secondWeekTrains =
+    second !== undefined &&
+    !second.recovery &&
+    second.periods.every(({ phase }) => phase !== 'taper');
   const scheduled = scheduleWeeks({
     snapshot,
-    layout: { weeks: planCalendar(snapshot, taper, parQPositive), taper },
+    layout: { weeks: calendar, taper },
     rules,
     pace,
     hr,
     baselineM,
     longMaxMinutes: distance.longMaxMinutes,
     testDistanceM,
+    testWeekIndex: basic && secondWeekTrains ? 1 : 0,
   });
   if (!scheduled.ok) return scheduled;
   const { weeks, referenceWeekM } = scheduled.value;

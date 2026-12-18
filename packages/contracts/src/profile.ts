@@ -124,6 +124,34 @@ export const ProfileEffortConfirmationSchema = z.strictObject({
   confirmedOn: LocalDateSchema,
 });
 
+/** Lịch sử tập tự khai (T59): con số hiện tại, app dùng cho cả 12 tuần. */
+export const SelfHistorySchema = z.strictObject({
+  weeklyKm: z.number().min(0).max(250),
+  weeklyRunCount: z.int().min(0).max(14),
+  longestRunKm: z.number().min(0).max(100),
+});
+/**
+ * Thành tích gần đây tự khai ở cự ly chuẩn VDOT (T59, spec §1.3). Hai câu có/không hỏi lại điều
+ * kiện mục 2.2; có câu "không" thì xử lý như chưa có mốc.
+ */
+export const SelfResultSchema = z.strictObject({
+  date: LocalDateSchema,
+  distanceM: z.union([
+    z.literal(3000),
+    z.literal(5000),
+    z.literal(10000),
+    z.literal(15000),
+    z.literal(21097.5),
+    z.literal(42195),
+  ]),
+  timeS: z
+    .int()
+    .min(360)
+    .max(8 * 3600),
+  allOut: z.boolean(),
+  flat: z.boolean(),
+});
+
 export const ProfileFactsSchema = z.strictObject({
   attemptId: id,
   race: ProfileRaceSchema.optional(),
@@ -185,6 +213,14 @@ export const ProfileFactsSchema = z.strictObject({
   personalBest: z
     .strictObject({ measuredOn: LocalDateSchema, performance: PerformanceSchema })
     .optional(),
+  /** Chế độ lập plan (T59). Chưa chọn thì là Nâng cao. */
+  planMode: z
+    .strictObject({ mode: z.enum(['basic', 'advanced']), confirmedOn: LocalDateSchema })
+    .optional(),
+  /** Lịch sử tập tự khai cho chế độ Cơ bản (T59): dùng khi chưa có lịch sử Garmin. */
+  selfHistory: SelfHistorySchema.extend({ confirmedOn: LocalDateSchema }).optional(),
+  /** Thành tích gần đây tự khai (T59, chế độ Cơ bản). */
+  selfResult: SelfResultSchema.extend({ confirmedOn: LocalDateSchema }).optional(),
 });
 
 export type ProfileFacts = z.infer<typeof ProfileFactsSchema>;
@@ -202,6 +238,9 @@ export const PlanProfileItemsSchema = ProfileFactsSchema.pick({
   raceTemperature: true,
   shoeDistance: true,
   personalBest: true,
+  planMode: true,
+  selfHistory: true,
+  selfResult: true,
 });
 export type PlanProfileItems = z.infer<typeof PlanProfileItemsSchema>;
 export type ProfileEffortConfirmation = z.infer<typeof ProfileEffortConfirmationSchema>;
@@ -223,6 +262,9 @@ export const ProfilePatchSchema = z
     pain: ProfilePainSchema.omit({ confirmedOn: true, attemptId: true }).optional(),
     injuries: ProfileInjuriesSchema.omit({ confirmedOn: true, attemptId: true }).optional(),
     parQ: ProfileParQSchema.omit({ confirmedOn: true }).optional(),
+    planMode: z.enum(['basic', 'advanced']).optional(),
+    selfHistory: SelfHistorySchema.optional(),
+    selfResult: SelfResultSchema.optional(),
     effortActivityId: id.optional(),
   })
   .refine((form) => Object.keys(form).length > 0);
@@ -304,6 +346,12 @@ export type PlanReadinessBlocked = z.infer<typeof PlanReadinessBlockedSchema>;
 
 export const PlanReadinessResultSchema = z.strictObject({
   decision: ProfileDecisionSchema,
+  /** Chế độ lập plan đang chọn (T59). */
+  planMode: z.enum(['basic', 'advanced']),
+  /** Nguồn của `benchmark`: có bằng chứng, thành tích tự khai, hay ước lượng từ pace thoải mái. */
+  paceBasis: z.enum(['benchmark', 'self_reported_result']),
+  /** Mục bắt buộc được miễn ở chế độ đang chọn (Cơ bản: nhịp tim, tim nghỉ, gym). */
+  waived: z.array(ProfileRequiredCodeSchema),
   requiredItems: z
     .array(ProfileRequiredItemSchema)
     .length(ProfileRequiredCodeSchema.options.length)
@@ -333,6 +381,8 @@ const SavedProfileFormsSchema = PlanProfileItemsSchema.pick({
   availability: true,
   gym: true,
   parQ: true,
+  selfHistory: true,
+  selfResult: true,
 });
 
 export const ProfilePlanDataSchema = PlanReadinessResultSchema.extend({

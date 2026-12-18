@@ -376,4 +376,90 @@ describe('evaluatePlanReadiness', () => {
       ProfileFactsSchema.safeParse({ ...full, parQ: { ...full.parQ, answers: [false] } }).success,
     ).toBe(false);
   });
+
+  describe('chế độ Cơ bản (T59)', () => {
+    const result5k = {
+      date: date('2026-11-29'),
+      distanceM: 5000,
+      timeS: 1500,
+      allOut: true,
+      flat: true,
+      confirmedOn: clock.today,
+    } as const;
+    const basic: Partial<ProfileFacts> = {
+      planMode: { mode: 'basic', confirmedOn: clock.today },
+      history: undefined,
+      benchmark: undefined,
+      hrMaxMeasurements: undefined,
+      restingHr: undefined,
+      gym: undefined,
+      selfHistory: { weeklyKm: 20, weeklyRunCount: 3, longestRunKm: 10, confirmedOn: clock.today },
+    };
+
+    it('người mới chỉ khai lịch sử là lập được plan chờ test, miễn nhịp tim, tim nghỉ và gym', () => {
+      const result = evaluate(basic);
+      expect(PlanReadinessResultSchema.parse(result)).toBeTruthy();
+      expect(result.decision).toBe('benchmark_pending');
+      expect(result.planMode).toBe('basic');
+      expect(result.paceBasis).toBe('benchmark');
+      expect(result.waived).toEqual(['heart_rate', 'resting_hr', 'gym']);
+      expect(item(result, 'weekly_km')).toMatchObject({ status: 'ok', source: 'penn' });
+      expect(item(result, 'heart_rate')?.status).toBe('missing');
+    });
+
+    it('chế độ Nâng cao với cùng dữ liệu vẫn bị chặn', () => {
+      const result = evaluate({
+        ...basic,
+        planMode: { mode: 'advanced', confirmedOn: clock.today },
+      });
+      expect(result.decision).toBe('blocked');
+      expect(result.waived).toEqual([]);
+    });
+
+    it('thành tích tự khai hết sức, đường phẳng, trong 6 tuần làm mốc', () => {
+      const recent = evaluate({ ...basic, selfResult: result5k });
+      expect(recent.decision).toBe('ready');
+      expect(recent.paceBasis).toBe('self_reported_result');
+      expect(recent.benchmark).toMatchObject({ distanceM: 5000, timeS: 1500, rpe: 9 });
+      expect(item(recent, 'benchmark')).toMatchObject({ status: 'ok', source: 'penn' });
+    });
+
+    it.each([
+      ['không hết sức', { allOut: false }],
+      ['đường không phẳng', { flat: false }],
+      ['cũ hơn 6 tuần', { date: date('2026-10-01') }],
+    ])('thành tích tự khai %s thì xử lý như chưa có mốc', (_, change) => {
+      const result = evaluate({ ...basic, selfResult: { ...result5k, ...change } });
+      expect(result.decision).toBe('benchmark_pending');
+      expect(result.paceBasis).toBe('benchmark');
+      expect(result.benchmark).toBeNull();
+    });
+
+    it('mốc có bằng chứng được ưu tiên hơn số tự khai', () => {
+      const result = evaluate({
+        ...basic,
+        selfResult: result5k,
+        benchmark: full.benchmark,
+        hrMaxMeasurements: full.hrMaxMeasurements,
+      });
+      expect(result.paceBasis).toBe('benchmark');
+      expect(result.benchmark?.timeS).toBe(1265);
+    });
+
+    it('lịch sử tự khai hết hạn sau 28 ngày; có lịch sử Garmin còn hạn thì dùng Garmin', () => {
+      const stale = evaluate({
+        ...basic,
+        selfHistory: {
+          weeklyKm: 20,
+          weeklyRunCount: 3,
+          longestRunKm: 10,
+          confirmedOn: date('2026-11-12'),
+        },
+      });
+      expect(item(stale, 'weekly_km')?.status).toBe('expired');
+      expect(stale.decision).toBe('blocked');
+      const garmin = evaluate({ ...basic, history: full.history });
+      expect(item(garmin, 'weekly_km')).toMatchObject({ status: 'ok', source: 'garmin' });
+    });
+  });
 });

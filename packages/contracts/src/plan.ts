@@ -44,6 +44,13 @@ export const PlanPreparationInputSchema = z.strictObject({
     lthr: z.int().min(80).max(220).optional(),
   }),
   parQPositive: z.boolean(),
+  /**
+   * Chế độ lập plan (T59, spec §1.3). Chỉ ghi khi là `basic`; thiếu nghĩa là Nâng cao, nên snapshot
+   * và mã băm của plan cũ không đổi. `basic` miễn nhịp tim, tim nghỉ và gym ở V01.
+   */
+  planMode: z.literal('basic').optional(),
+  /** Nguồn mốc tính pace khi không phải mốc có bằng chứng (chỉ ghi ở chế độ Cơ bản). */
+  paceBasis: z.literal('self_reported_result').optional(),
 });
 
 export const PlanPreparationSnapshotSchema = PlanPreparationInputSchema.extend({
@@ -125,6 +132,8 @@ export const WorkoutTraceSchema = z.strictObject({
       benchmark: BenchmarkCandidateSchema.pick({ date: true, distanceM: true, timeS: true }),
       vdot: z.number().positive(),
       vdotSource: z.literal('daniels-gilbert-1979'),
+      /** Có khi mốc do người dùng tự khai ở chế độ Cơ bản (T59): pace là ước lượng. */
+      basis: z.literal('self_reported_result').optional(),
       ranges: z.array(
         z.strictObject({
           zone,

@@ -13,6 +13,7 @@ import {
   ListGroup,
   ListRow,
   Pill,
+  Segmented,
   Sheet,
   StickyActionBar,
   StickyHeader,
@@ -46,6 +47,20 @@ const forms: Partial<Record<Item['code'], ProfileFormKind>> = {
   par_q: 'par_q',
 };
 
+// Chế độ Cơ bản (T59): lịch sử và pace do người dùng tự khai.
+const basicForms: Partial<Record<Item['code'], ProfileFormKind>> = {
+  weekly_km: 'self_history',
+  weekly_run_count: 'self_history',
+  longest_run: 'self_history',
+  benchmark: 'self_result',
+};
+
+const editorTitles: Partial<Record<ProfileFormKind, string>> = {
+  effort: 'Xác nhận buổi hết sức',
+  self_history: 'Lịch sử chạy 4 tuần',
+  self_result: 'Kết quả chạy gần đây',
+};
+
 const statuses = {
   ok: { label: 'Đủ', tone: 'good' },
   missing: { label: 'Thiếu', tone: 'err' },
@@ -64,23 +79,31 @@ function ItemRow({
   value,
   onEdit,
   optional,
+  waived,
 }: {
   item: Item;
   value?: string;
   onEdit?: MouseEventHandler<HTMLButtonElement>;
   optional: boolean;
+  waived: boolean;
 }) {
   const status =
-    optional && item.status === 'missing'
-      ? { label: 'Không bắt buộc', tone: 'neutral' as const }
-      : statuses[item.status];
-  const details = [
-    value,
-    item.source && sources[item.source],
-    item.observedAt && `Ghi nhận ${formatObservation(item.observedAt)}`,
-    item.expiresAt && `Hạn dùng ${formatObservation(item.expiresAt)}`,
-    item.status !== 'ok' && supplements[item.supplement],
-  ]
+    waived && item.status !== 'ok'
+      ? { label: 'Không cần', tone: 'neutral' as const }
+      : optional && item.status === 'missing'
+        ? { label: 'Không bắt buộc', tone: 'neutral' as const }
+        : statuses[item.status];
+  const details = (
+    waived && item.status !== 'ok'
+      ? [value, 'Không cần ở chế độ Cơ bản']
+      : [
+          value,
+          item.source && sources[item.source],
+          item.observedAt && `Ghi nhận ${formatObservation(item.observedAt)}`,
+          item.expiresAt && `Hạn dùng ${formatObservation(item.expiresAt)}`,
+          item.status !== 'ok' && supplements[item.supplement],
+        ]
+  )
     .filter(Boolean)
     .join(' · ');
 
@@ -157,6 +180,7 @@ export function PlanDataScreen({
   const editorTrigger = useRef<HTMLButtonElement>(null);
   const [editor, setEditor] = useState<ProfileFormKind>();
   const [painLevel, setPainLevel] = useState<number>();
+  const [pendingMode, setPendingMode] = useState<PlanReadinessResult['planMode']>();
 
   useEffect(() => {
     mounted.current = true;
@@ -197,7 +221,10 @@ export function PlanDataScreen({
     (proposedRace.date !== race?.date || proposedRace.distanceM !== race?.distanceM),
   );
   const blocked = data?.decision === 'blocked' || raceNeedsSave;
-  const missing = data?.requiredItems.filter(({ status }) => status !== 'ok') ?? [];
+  const basic = data?.planMode === 'basic';
+  const waived = new Set<Item['code']>(data?.waived ?? []);
+  const missing =
+    data?.requiredItems.filter(({ code, status }) => status !== 'ok' && !waived.has(code)) ?? [];
   const blockers = missing
     .filter(
       ({ code }) =>
@@ -205,7 +232,8 @@ export function PlanDataScreen({
     )
     .map(({ code }) => itemNames[code]);
   if (raceNeedsSave && !blockers.includes(itemNames.race)) blockers.unshift(itemNames.race);
-  const count = data ? data.requiredItems.length - missing.length : 0;
+  const needed = data ? data.requiredItems.filter(({ code }) => !waived.has(code)).length : 0;
+  const count = needed - missing.length;
   const pain = data?.requiredItems.find(({ code }) => code === 'pain');
   const items = new Map<Item['code'], Item>(
     data
@@ -216,9 +244,9 @@ export function PlanDataScreen({
       : [],
   );
 
+  const formFor = (code: Item['code']) => (basic ? basicForms[code] : undefined) ?? forms[code];
   const editorCode = groups.flatMap(({ codes }) => codes).find((code) => forms[code] === editor);
-  const editorTitle =
-    editor === 'effort' ? 'Xác nhận buổi hết sức' : editorCode ? itemNames[editorCode] : '';
+  const editorTitle = (editor && editorTitles[editor]) ?? (editorCode ? itemNames[editorCode] : '');
 
   function openEditor(kind: ProfileFormKind, button: HTMLButtonElement) {
     editorTrigger.current = button;
@@ -267,8 +295,7 @@ export function PlanDataScreen({
                       : actions[data.decision]}
                 </h2>
                 <p className="m-0 text-subhead text-ink">
-                  {formatNumberVi(count)} trên {formatNumberVi(data.requiredItems.length)} mục bắt
-                  buộc đã đủ
+                  {formatNumberVi(count)} trên {formatNumberVi(needed)} mục bắt buộc đã đủ
                 </p>
                 {blocked ? (
                   <p className="mt-1 mb-0 text-sm leading-relaxed">
@@ -283,10 +310,38 @@ export function PlanDataScreen({
               <progress
                 aria-label="Mục bắt buộc đã đủ"
                 value={count}
-                max={data.requiredItems.length}
+                max={needed}
                 className="h-2 w-full overflow-hidden rounded-full bg-card [&::-moz-progress-bar]:bg-current [&::-webkit-progress-bar]:bg-card [&::-webkit-progress-value]:bg-current"
               />
             </section>
+            <Card title="Chế độ lập plan">
+              <Segmented
+                label="Chế độ lập plan"
+                hideLabel
+                options={[
+                  { value: 'basic', label: 'Cơ bản' },
+                  { value: 'advanced', label: 'Nâng cao' },
+                ]}
+                value={pendingMode ?? data.planMode}
+                disabled={busy}
+                onChange={(planMode) => {
+                  setPendingMode(planMode);
+                  void save({ planMode }).then(() => {
+                    if (mounted.current) setPendingMode(undefined);
+                  });
+                }}
+              />
+              <p className="m-0 text-footnote text-ink-2">
+                {basic
+                  ? 'Không cần đồng hồ hay nhịp tim. Bạn tự khai lịch sử chạy và pace, app ước lượng thận trọng.'
+                  : 'Dùng dữ liệu Garmin, nhịp tim và buổi chạy hết sức để tính chính xác hơn.'}
+              </p>
+              {data.paceBasis !== 'benchmark' && (
+                <p role="status" className="m-0 rounded-xl bg-subtle p-3 text-footnote text-ink-2">
+                  Pace ước lượng từ kết quả bạn tự khai. Plan xếp buổi test xác nhận ở tuần 2.
+                </p>
+              )}
+            </Card>
             {data.advisory === 'CONSULT_DOCTOR' && (
               <p
                 role="status"
@@ -318,13 +373,14 @@ export function PlanDataScreen({
                 <ListGroup>
                   {codes.map((code) => {
                     const item = items.get(code);
-                    const kind = forms[code];
+                    const kind = formFor(code);
                     return (
                       item && (
                         <ItemRow
                           key={code}
                           item={item}
                           optional={data.optionalItems.some((optional) => optional.code === code)}
+                          waived={waived.has(code)}
                           value={measurement(data, code, race)}
                           onEdit={
                             kind ? (event) => openEditor(kind, event.currentTarget) : undefined
@@ -333,7 +389,7 @@ export function PlanDataScreen({
                       )
                     );
                   })}
-                  {codes.includes('benchmark') && (
+                  {codes.includes('benchmark') && !basic && (
                     <ListRow
                       title="Xác nhận buổi hết sức"
                       onClick={(event) => openEditor('effort', event.currentTarget)}

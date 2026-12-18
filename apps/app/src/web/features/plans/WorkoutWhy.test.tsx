@@ -95,4 +95,15 @@ describe('WorkoutWhy', () => {
     expect(details.textContent).not.toContain('Nguồn pace');
     expect(details.textContent).not.toContain('Nguồn nhịp tim');
   });
+
+  it('ghi rõ pace là ước lượng khi mốc do người dùng tự khai (T59)', () => {
+    const estimated = {
+      ...trace,
+      pace_source: { ...trace.pace_source, basis: 'self_reported_result' as const },
+    };
+    expect(render(estimated).textContent).toContain(
+      'Pace ước lượng từ kết quả bạn tự khai, chưa phải mốc đo bằng đồng hồ.',
+    );
+    expect(render(trace).textContent).not.toContain('Pace ước lượng');
+  });
 });

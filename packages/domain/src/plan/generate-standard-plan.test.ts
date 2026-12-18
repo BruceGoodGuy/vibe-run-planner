@@ -637,3 +637,38 @@ describe('sinh plan thường', () => {
     },
   );
 });
+
+describe('chế độ Cơ bản (T59)', () => {
+  const basic = (overrides = {}) =>
+    input(HALF_MARATHON_M, 70, {
+      heartRate: {},
+      planMode: 'basic',
+      paceBasis: 'self_reported_result',
+      ...overrides,
+    });
+  const tests = (plan: ReturnType<typeof generated>) =>
+    plan.weeks.flatMap((week, index) =>
+      week.workouts.filter(({ purpose }) => purpose === 'benchmark_test').map(() => index),
+    );
+
+  it('mốc tự khai cho pace không cần vùng tim, vẫn xếp test xác nhận ở tuần 2', () => {
+    const advanced = generateStandardPlan(input(HALF_MARATHON_M, 70, { heartRate: {} }));
+    expect(advanced).toEqual({ ok: false, error: { code: 'MISSING_HR_REFERENCE' } });
+    const plan = generated(basic());
+    const json = JSON.stringify(plan);
+    expect(json).toContain('"hr_source":null');
+    expect(json).not.toContain('"referenceBpm"');
+    expect(json).toContain('"basis":"self_reported_result"');
+    expect(tests(plan)).toEqual([1]);
+  });
+
+  it('chưa có mốc thì tuần 1 chỉ chạy nhẹ, test ở tuần 2', () => {
+    const plan = generated(basic({ benchmark: null, paceBasis: undefined }));
+    expect(tests(plan)).toEqual([1]);
+    expect(plan.weeks[0]?.workouts.every(({ purpose }) => purpose !== 'benchmark_test')).toBe(true);
+  });
+
+  it('chế độ Nâng cao giữ test ở tuần 1', () => {
+    expect(tests(generated(input(HALF_MARATHON_M, 70, { benchmark: null })))).toEqual([0]);
+  });
+});

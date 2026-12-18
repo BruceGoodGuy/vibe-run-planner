@@ -27,6 +27,13 @@ const HISTORY_HOURS = 48;
 const RESTING_HR_DAYS = 7;
 const FORECAST_DAYS = 10;
 const FORECAST_HOURS = 24;
+/** Lịch sử tự khai dùng được 28 ngày (quy tắc app, T59): sau đó hỏi lại. */
+const SELF_HISTORY_DAYS = 28;
+/** Mục V01 được miễn ở chế độ Cơ bản (T59, spec §1.3). */
+export const BASIC_MODE_WAIVED = ['heart_rate', 'resting_hr', 'gym'] as const;
+
+export type PlanMode = 'basic' | 'advanced';
+export type PaceBasis = 'benchmark' | 'self_reported_result';
 
 /** Hạn 12 tháng theo lịch, ghim 29/2 vào ngày cuối tháng 2 của năm sau. */
 function afterYear(date: LocalDate): LocalDate {
@@ -195,16 +202,67 @@ function temperature(facts: ProfileFacts, clock: ReadinessClock): Evidence {
   );
 }
 
-/** Spec §1.1 và T11, câu trả lời 1. Dùng chung cho cổng hồ sơ và V01. */
+/** Spec §1.1, §1.3 và T11, câu trả lời 1. Dùng chung cho cổng hồ sơ và V01. */
 export function waivedReadinessItem(
   code: string,
   branch: 'full' | 'benchmark_pending' | 'easy_only',
   parQPositive: boolean,
+  mode: PlanMode = 'advanced',
 ): boolean {
   return (
     (code === 'benchmark' && branch !== 'full') ||
-    (code === 'heart_rate' && branch === 'easy_only' && parQPositive)
+    (code === 'heart_rate' && branch === 'easy_only' && parQPositive) ||
+    (mode === 'basic' && (BASIC_MODE_WAIVED as readonly string[]).includes(code))
   );
+}
+
+/**
+ * Lịch sử tập tự khai của chế độ Cơ bản (T59): một con số hiện tại được dùng cho cả 12 tuần.
+ * Hết hạn sau 28 ngày. Trả `null` khi không có.
+ */
+export function selfHistoryInputs(
+  fact: ProfileFacts['selfHistory'],
+  today: LocalDate,
+): {
+  weeklyKm: number[];
+  weeklyRunCount: number[];
+  longestRunKm: number;
+  evidence: Evidence;
+} | null {
+  if (!fact) return null;
+  return {
+    weeklyKm: Array<number>(12).fill(fact.weeklyKm),
+    weeklyRunCount: Array<number>(12).fill(fact.weeklyRunCount),
+    longestRunKm: fact.longestRunKm,
+    evidence: dated(today, 'penn', fact.confirmedOn, addDays(fact.confirmedOn, SELF_HISTORY_DAYS)),
+  };
+}
+
+/**
+ * Mốc tính pace từ thành tích tự khai (T59, spec §1.3). Không có bằng chứng từ đồng hồ, nên chỉ nhận
+ * khi người dùng xác nhận đã chạy hết sức trên đường gần như phẳng; khi đó coi như RPE 9, GPS ổn
+ * định và leo dốc 0 m. Plan vẫn xếp buổi test xác nhận ở tuần 2.
+ */
+function selfBenchmark(
+  fact: ProfileFacts['selfResult'],
+  today: LocalDate,
+): { evidence: Evidence; benchmark: PlanReadinessResult['benchmark'] } | null {
+  if (!fact) return null;
+  const evidence = dated(today, 'penn', fact.date, addDays(fact.date, BENCHMARK_RULES.maxAgeDays));
+  const benchmark = {
+    date: fact.date,
+    distanceM: fact.distanceM,
+    timeS: fact.timeS,
+    rpe: 9,
+    gpsStable: true,
+    elevationGainM: 0,
+  };
+  if (evidence.status !== 'ok' || !fact.allOut || !fact.flat || !vdotFromPerformance(benchmark).ok)
+    return {
+      evidence: { ...evidence, status: evidence.status === 'ok' ? 'missing' : evidence.status },
+      benchmark: null,
+    };
+  return { evidence, benchmark };
 }
 
 /** Đánh giá trên facts đã qua Zod và đồng hồ tường minh; không thay đổi đầu vào. */
@@ -213,16 +271,33 @@ export function evaluatePlanReadiness(
   clock: ReadinessClock,
 ): PlanReadinessResult {
   const { now, today } = clock;
-  const { race, history, restingHr, availability, gym, pain, injuries, parQ } = facts;
+  const { race, restingHr, availability, gym, pain, injuries, parQ } = facts;
+  const mode: PlanMode = facts.planMode?.mode ?? 'advanced';
   const confirmations = confirmedActivities(facts, today);
   const hr = selectHrReference(facts, today, confirmations);
-  const benchmark = currentBenchmark(
+  const measured = currentBenchmark(
     facts.benchmark,
     today,
     confirmations,
     hr.heartRate.measuredHrMax,
   );
-  const historyEvidence = history ? timed(now, 'garmin', history.syncedAt, HISTORY_HOURS) : missing;
+  // Chế độ Cơ bản (T59): mốc có bằng chứng vẫn được ưu tiên; thiếu thì dùng số tự khai.
+  const self =
+    mode === 'basic' && !measured.benchmark ? selfBenchmark(facts.selfResult, today) : null;
+  const benchmark = self?.benchmark ? self : measured;
+  const paceBasis: PaceBasis = self?.benchmark ? 'self_reported_result' : 'benchmark';
+  const garminHistoryEvidence = facts.history
+    ? timed(now, 'garmin', facts.history.syncedAt, HISTORY_HOURS)
+    : missing;
+  const selfHistory = mode === 'basic' ? selfHistoryInputs(facts.selfHistory, today) : null;
+  const useSelfHistory =
+    selfHistory !== null && (garminHistoryEvidence.status !== 'ok' || !facts.history?.weeklyKm);
+  const history = useSelfHistory ? { syncedAt: now, ...selfHistory } : facts.history;
+  const historyEvidence = useSelfHistory
+    ? selfHistory.evidence
+    : history
+      ? garminHistoryEvidence
+      : missing;
   const raceEvidence = dated(today, 'penn', race?.confirmedOn);
   const injuryEvidence = forAttempt(injuries, facts.attemptId, today);
   const parQEvidence = parQ
@@ -317,7 +392,7 @@ export function evaluatePlanReadiness(
 
   const branch = parQPositive ? 'easy_only' : benchmark.benchmark ? 'full' : 'benchmark_pending';
   const blocked = requiredItems.some(
-    ({ code, status }) => status !== 'ok' && !waivedReadinessItem(code, branch, parQPositive),
+    ({ code, status }) => status !== 'ok' && !waivedReadinessItem(code, branch, parQPositive, mode),
   );
   const decision = blocked ? 'blocked' : branch === 'full' ? 'ready' : branch;
   const raceTemperature: ProfileTemperatureItem = {
@@ -334,6 +409,9 @@ export function evaluatePlanReadiness(
 
   return {
     decision,
+    planMode: mode,
+    paceBasis: benchmark.benchmark ? paceBasis : 'benchmark',
+    waived: mode === 'basic' ? [...BASIC_MODE_WAIVED] : [],
     requiredItems,
     optionalItems,
     raceTemperature,

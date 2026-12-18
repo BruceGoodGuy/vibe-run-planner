@@ -212,7 +212,7 @@ function v01({ plan, snapshot, readiness, purpose }: Context): Outcome {
     plan.status === 'benchmark_pending' || plan.status === 'easy_only' ? plan.status : 'full';
   let benchmarkAgeWaiverDays: number | undefined;
   for (const { code, item } of codes) {
-    if (waivedReadinessItem(code, branch, snapshot.parQPositive)) continue;
+    if (waivedReadinessItem(code, branch, snapshot.parQPositive, snapshot.planMode)) continue;
     const value = status.get(code) ?? 'missing';
     if (value === 'ok') continue;
     actual--;

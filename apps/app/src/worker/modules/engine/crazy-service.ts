@@ -34,6 +34,7 @@ type PreviewError =
   | 'long_run_day_unavailable'
   | 'missing_hr_reference'
   | 'no_available_training_day'
+  | 'crazy_needs_advanced'
   | CrazyTooLong;
 
 const generationErrors: Partial<Record<CrazyPlanError['code'], PreviewError>> = {
@@ -82,6 +83,8 @@ export async function previewCrazyPlan(
   if (!sources) return err('plan_inputs_unavailable');
   const inputs = PlanPreparationInputSchema.safeParse(await sources.loadInputs(userId));
   if (!inputs.success) return err('plan_inputs_unavailable');
+  // Chế độ Cơ bản không có Crazy mode (T59, spec §1.3).
+  if (inputs.data.planMode === 'basic') return err('crazy_needs_advanced');
   const { date, distanceM } = choices.race;
   const distance = distanceRules(distanceM);
   if (!distance) return err('unsupported_distance');

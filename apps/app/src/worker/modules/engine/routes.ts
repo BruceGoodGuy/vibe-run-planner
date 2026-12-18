@@ -85,6 +85,7 @@ const previewErrors = {
   plan_inputs_unavailable: [409, 'Chưa có dữ liệu để lập plan. Hãy bổ sung dữ liệu lập plan.'],
   plan_generation_failed: [409, 'Chưa sinh được plan từ dữ liệu hiện có.'],
   missing_hr_reference: [409, 'Chưa có nhịp tim tối đa hoặc nhịp tim ngưỡng để lập plan.'],
+  crazy_needs_advanced: [409, 'Crazy mode cần dữ liệu Nâng cao.'],
   no_available_training_day: [409, 'Hãy thêm ít nhất một ngày chạy vào lịch rảnh để lập plan.'],
   race_not_in_future: [400, 'Ngày race phải sau hôm nay.'],
   unsupported_distance: [400, 'Cự ly này chưa được hỗ trợ.'],

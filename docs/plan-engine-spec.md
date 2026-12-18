@@ -45,6 +45,19 @@ Khi chưa có dự báo nhiệt, plan vẫn có thể sinh từ các đầu vào
 - **Km của giày đang dùng.**
 - **Thành tích cũ (PB):** chỉ để tham khảo, không dùng làm mốc vì không phản ánh sức hiện tại.
 
+### 1.3 Chế độ Cơ bản (T59)
+
+Cho người mới chưa có đồng hồ hoặc chưa đồng bộ Garmin. Chế độ Nâng cao là mặc định; mọi quy tắc trên vẫn áp dụng cho nó. Ba quyết định gốc do AI đề xuất, Penn duyệt 2026-12-17; chi tiết số do AI đề xuất theo khoa học, Penn duyệt chung 2026-12-18.
+
+- **Mục được miễn ở V01:** HRmax/LTHR, nhịp tim nghỉ, lịch gym (gym trống nghĩa là không tập gym). Plan không có vùng nhịp tim; mỗi buổi có pace khi có mốc, chưa có mốc thì chạy nhẹ theo thời gian (RPE 2–3/10, nói chuyện được).
+- **Lịch sử tự khai:** km mỗi tuần, số buổi mỗi tuần, buổi dài nhất trong 4 tuần gần đây. Chỉ dùng khi lịch sử Garmin không đủ. Hạn dùng 28 ngày (bằng cửa sổ 4 tuần). Giá trị được chép cho cả 12 tuần, nên mọi giới hạn tăng tải (mục 4) tính trên con số người dùng khai.
+- **Không đổi "pace chạy thoải mái" sang VDOT.** VDOT chỉ tính từ thành tích hết sức.
+- **Thành tích gần đây tự khai:** cự ly 3 km, 5 km, 10 km, 15 km, half hoặc marathon; thời gian; ngày (không ở tương lai, trong 42 ngày). Hỏi lại điều kiện mục 2.2 bằng hai câu có/không: đã chạy hết sức, đường gần như phẳng. Có câu "không" thì xử lý như chưa có mốc. Khi nhận thì coi như RPE 9, GPS ổn định, leo dốc 0 m; nguồn ghi "Bạn nhập" và plan ghi "Pace ước lượng từ kết quả bạn tự khai". Không tự trừ VDOT.
+- **Mốc đo bằng đồng hồ luôn thắng mốc tự khai.**
+- **Buổi test ở tuần 2:** chưa có mốc thì tuần 1 chỉ chạy nhẹ, buổi test hết sức (3K hoặc 5K theo mục 4) xếp ở tuần 2. Có mốc tự khai thì vẫn xếp buổi test xác nhận ở tuần 2. Tuần 2 không thuộc taper và không là tuần hồi phục mới dùng; nếu không, test ở tuần 1 như chế độ Nâng cao. **Quy tắc app:** tuần có test của plan thường không xếp bài chất lượng và các buổi nhẹ chạy theo thời gian, để test là bài nặng duy nhất và giữ V05.
+- **Không có Crazy mode.** Nút Crazy hiện nhưng khoá, kèm dòng "Cần dữ liệu Nâng cao"; API trả `crazy_needs_advanced`.
+- Trace ghi `pace_source.basis = self_reported_result` khi pace lấy từ mốc tự khai.
+
 ## 2. Mốc thành tích và vùng tập
 
 ### 2.1 Từ mốc ra vùng pace
