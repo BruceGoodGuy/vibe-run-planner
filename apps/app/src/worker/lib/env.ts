@@ -27,8 +27,9 @@ export interface AppConfig {
 export const DEFAULT_AI_MODEL = 'anthropic/claude-sonnet-5-5';
 
 export interface AiConfig {
-  readonly accountId: string;
-  readonly gatewayId: string;
+  /** `null` cả hai: chưa có AI Gateway, gọi thẳng OpenAI (T72). */
+  readonly accountId: string | null;
+  readonly gatewayId: string | null;
   readonly apiKey: string;
   readonly model: string;
 }
@@ -94,14 +95,24 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
         ? { resendApiKey: v.RESEND_API_KEY, from: v.MAIL_FROM, to: v.MAIL_TO }
         : null,
     intervalsApiKey: v.INTERVALS_API_KEY ?? null,
-    ai:
-      v.AI_GATEWAY_ACCOUNT_ID && v.AI_GATEWAY_ID && v.AI_API_KEY
-        ? {
-            accountId: v.AI_GATEWAY_ACCOUNT_ID,
-            gatewayId: v.AI_GATEWAY_ID,
-            apiKey: v.AI_API_KEY,
-            model: v.AI_PROVIDER ?? DEFAULT_AI_MODEL,
-          }
-        : null,
+    ai: aiConfig(v.AI_API_KEY, v.AI_GATEWAY_ACCOUNT_ID, v.AI_GATEWAY_ID, v.AI_PROVIDER),
   });
+}
+
+/**
+ * Có Gateway thì đi qua Gateway với mọi nhà cung cấp. Chưa có Gateway thì chỉ gọi thẳng khi
+ * `AI_PROVIDER` là `openai/<model>` (T72); thiếu thì coi như chưa cấu hình AI.
+ */
+function aiConfig(
+  apiKey: string | undefined,
+  accountId: string | undefined,
+  gatewayId: string | undefined,
+  provider: string | undefined,
+): AiConfig | null {
+  if (!apiKey) return null;
+  const model = provider?.trim() || DEFAULT_AI_MODEL;
+  if (accountId && gatewayId) return { accountId, gatewayId, apiKey, model };
+  return /^openai\/[A-Za-z0-9._-]+$/.test(model)
+    ? { accountId: null, gatewayId: null, apiKey, model }
+    : null;
 }

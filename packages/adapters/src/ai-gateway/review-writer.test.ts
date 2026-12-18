@@ -33,6 +33,23 @@ describe('AI Gateway review writer', () => {
     ]);
   });
 
+  it('chưa có Gateway: gọi thẳng OpenAI, bỏ tiền tố openai/ của model (T72)', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ choices: [{ message: { content: 'ok' } }] }));
+    const writer = aiGatewayReviewWriter({
+      accountId: null,
+      gatewayId: null,
+      apiKey: 'test-only-key',
+      model: 'openai/gpt-4.1-mini',
+      fetcher,
+    });
+    expect(await writer.write(prompt)).toEqual({ ok: true, value: 'ok' });
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(url).toBe('https://api.openai.com/v1/chat/completions');
+    expect((JSON.parse(init?.body as string) as { model: string }).model).toBe('gpt-4.1-mini');
+  });
+
   it.each([
     ['HTTP lỗi', () => Promise.resolve(new Response('no', { status: 500 }))],
     ['sai dạng', () => Promise.resolve(Response.json({ choices: [] }))],

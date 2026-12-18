@@ -14,7 +14,7 @@ Cloudflare Worker "vibe-run-planner"
    ├─ static assets: React PWA (service worker, manifest)
    ├─ /api/*  Hono  ──►  D1 (dữ liệu) · R2 (file FIT) · KV (token mã hoá)
    │                ──►  intervals.icu  ──►  Garmin Connect ──► đồng hồ
-   │                ──►  AI Gateway  ──►  nhà cung cấp AI
+   │                ──►  AI Gateway (hoặc thẳng OpenAI)  ──►  nhà cung cấp AI
    └─ scheduled (Cron)  ◄── kéo dữ liệu từ Garmin
 ```
 
