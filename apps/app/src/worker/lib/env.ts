@@ -17,6 +17,18 @@ export interface AppConfig {
   readonly mail: MailConfig | null;
   /** API key intervals.icu (T18). `null`: không gửi bài. */
   readonly intervalsApiKey: string | null;
+  /** AI Gateway (T23). `null`: không gọi AI, màn đánh giá báo chưa cấu hình. */
+  readonly ai: AiConfig | null;
+}
+
+/** Model mặc định khi Penn chưa đặt `AI_PROVIDER` (AI chọn, Penn đổi được). */
+export const DEFAULT_AI_MODEL = 'anthropic/claude-sonnet-5-5';
+
+export interface AiConfig {
+  readonly accountId: string;
+  readonly gatewayId: string;
+  readonly apiKey: string;
+  readonly model: string;
 }
 
 export interface RecoveryConfig {
@@ -73,5 +85,14 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
         ? { resendApiKey: v.RESEND_API_KEY, from: v.MAIL_FROM, to: v.MAIL_TO }
         : null,
     intervalsApiKey: v.INTERVALS_API_KEY ?? null,
+    ai:
+      v.AI_GATEWAY_ACCOUNT_ID && v.AI_GATEWAY_ID && v.AI_API_KEY
+        ? {
+            accountId: v.AI_GATEWAY_ACCOUNT_ID,
+            gatewayId: v.AI_GATEWAY_ID,
+            apiKey: v.AI_API_KEY,
+            model: v.AI_PROVIDER ?? DEFAULT_AI_MODEL,
+          }
+        : null,
   });
 }

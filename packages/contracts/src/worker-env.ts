@@ -47,6 +47,22 @@ export const WorkerVarsSchema = z.object({
       .trim()
       .regex(/^[\x21-\x7e]{8,256}$/),
   ).catch(undefined),
+  /*
+   * Nhận xét AI qua Cloudflare AI Gateway (T23). Thiếu một trong ba thì tắt AI: app vẫn chạy, mọi số
+   * vẫn do code tính. Key là secret Penn tự đặt; account và gateway ID không bí mật.
+   */
+  AI_GATEWAY_ACCOUNT_ID: optional(z.string().regex(/^[a-f0-9]{32}$/u)).catch(undefined),
+  AI_GATEWAY_ID: optional(z.string().regex(/^[a-z0-9-]{1,64}$/u)).catch(undefined),
+  /** `provider/model` cho endpoint tương thích OpenAI của AI Gateway. */
+  AI_PROVIDER: optional(z.string().regex(/^[a-z0-9-]{1,32}\/[A-Za-z0-9._-]{1,96}$/u)).catch(
+    undefined,
+  ),
+  AI_API_KEY: optional(
+    z
+      .string()
+      .trim()
+      .regex(/^[\x21-\x7e]{8,512}$/),
+  ).catch(undefined),
 });
 
 export type WorkerVars = z.infer<typeof WorkerVarsSchema>;

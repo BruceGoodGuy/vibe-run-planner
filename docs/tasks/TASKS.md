@@ -26,7 +26,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T20 | [Chỉ số sau buổi chạy](T20-chi-so-sau-buoi-chay.md) | M5 · Phân tích | T10, T12 | science | done |
 | T21 | [So với kế hoạch](T21-so-voi-ke-hoach.md) | M5 · Phân tích | T20, T14 | science | done |
 | T22 | [Check-in sau buổi chạy](T22-check-in-sau-buoi-chay.md) | M5 · Phân tích | T21 | — | done |
-| T23 | [Nhận xét AI có kiểm chứng](T23-nhan-xet-ai-co-kiem-chung.md) | M5 · Phân tích | T20, T21 | science security | todo |
+| T23 | [Nhận xét AI có kiểm chứng](T23-nhan-xet-ai-co-kiem-chung.md) | M5 · Phân tích | T20, T21 | science security | review |
 | T24 | [Màn Đánh giá sau buổi chạy](T24-man-danh-gia-sau-buoi-chay.md) | M5 · Phân tích | T21, T22, T23 | — | todo |
 | T25 | [Hôm nay và mức sẵn sàng](T25-hom-nay-va-muc-san-sang.md) | M6 · Màn hình | T11, T18, T20 | science | done |
 | T26 | [Plan: xem, tạo, import, sửa bài](T26-plan-xem-tao-import-sua-bai.md) | M6 · Màn hình | T16, T15 | — | done |
@@ -56,7 +56,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T59 | [Chế độ lập plan cơ bản và nâng cao](T59-che-do-co-ban-va-nang-cao.md) | M8 · Giao diện mới | T11, T56 | science | todo |
 | T60 | [Tổng leo dốc của đường đua không bắt buộc](T60-leo-doc-duong-dua-khong-bat-buoc.md) | M8 · Giao diện mới | T11, T56 | — | done |
 | T61 | [Ổn định e2e sửa bài](T61-on-dinh-e2e-sua-bai.md) | M0 · Nền tảng | — | — | done |
-| T62 | [Đồng bộ buổi chạy theo lịch và lưu lỗi đồng bộ](T62-dong-bo-hoat-dong-theo-lich.md) | M4 · Đồng bộ | T29 | security | todo |
+| T62 | [Đồng bộ buổi chạy theo lịch và lưu lỗi đồng bộ](T62-dong-bo-hoat-dong-theo-lich.md) | M4 · Đồng bộ | T29 | security | done |
 | T64 | [Chỉ số bổ sung: VO2 max, heatmap độ khó, lộ trình](T64-chi-so-bo-sung.md) | M6 · Màn hình | T27 | science | todo |
 | T65 | [Điểm sẵn sàng và đề xuất đổi bài theo HRV](T65-diem-san-sang-va-de-xuat-hrv.md) | M6 · Màn hình | T25, T28 | science | todo |
 

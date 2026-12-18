@@ -2,6 +2,7 @@ import type { AnyD1Database } from 'drizzle-orm/d1';
 import { createDb, type RepoDeps } from './client';
 import { authLookupRepo, userAuthRepo } from './repositories/auth-repo';
 import { userCheckinRepo, userProposalRepo, userShoeRepo } from './repositories/checkin-repo';
+import { userInsightRepo } from './repositories/insight-repo';
 import { userPlanRepo } from './repositories/plan-repo';
 import { userTrainingRepo } from './repositories/training-repo';
 import { userWorkoutPushRepo } from './repositories/workout-push-repo';
@@ -12,7 +13,7 @@ import { userWorkoutComparisonRepo } from './repositories/workout-comparison-rep
  * truy vấn đều lọc theo người dùng (chống IDOR khi app có nhiều người). `authLookup` là ngoại lệ có
  * chủ đích cho luồng đăng nhập, khi chưa biết người dùng.
  *
- * Repository của workouts, insights, push_subscriptions viết ở
+ * Repository của workouts, push_subscriptions viết ở
  * task dùng chúng, khi schema JSON đã chốt (T08, Penn duyệt 2026-12-08).
  */
 export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
@@ -36,6 +37,7 @@ export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
         proposals: userProposalRepo(db, deps, userId),
         workoutComparison: userWorkoutComparisonRepo(db, userId),
         workoutPush: userWorkoutPushRepo(db, deps, userId),
+        insights: userInsightRepo(db, deps, userId),
       };
     },
   };

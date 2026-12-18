@@ -139,3 +139,17 @@ export {
   type TodayWeekDay,
   type TodayWorkout,
 } from './insights/today';
+export {
+  numbersInText,
+  reviewCatalog,
+  verifyClaim,
+  verifyClaims,
+  type CatalogMetric,
+  type Claim,
+  type ClaimEvidence,
+  type ClaimKind,
+  type ClaimVerdict,
+  type MetricCatalog,
+  type RejectReason,
+  type ReviewFacts,
+} from './insights/ai-claims';
