@@ -78,6 +78,7 @@ export function createScheduledSync({
     const checkpoint = SyncStatusSchema.safeParse({
       source: INTERVALS_SYNC_SOURCE,
       lastSyncedAt: previous?.lastSyncedAt ?? null,
+      lastError: null,
     });
     if (!checkpoint.success) return err('internal');
     const { lastSyncedAt } = checkpoint.data;
@@ -144,6 +145,11 @@ export function createScheduledSync({
     }
     if (!result.ok) {
       log.warn('sync_failed', { source: INTERVALS_SYNC_SOURCE, code: result.error });
+      // Lưu mã lỗi cho mục Kết nối (T62). Ghi lỗi hỏng thì chỉ log, không che lỗi gốc.
+      await stores
+        .forUser(userId)
+        .syncState.fail(INTERVALS_SYNC_SOURCE, result.error, new Date(scheduledTime).toISOString())
+        .catch(() => log.warn('sync_error_save_failed', { source: INTERVALS_SYNC_SOURCE }));
     }
     return result;
   };

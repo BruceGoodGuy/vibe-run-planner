@@ -206,7 +206,10 @@ export {
 export { PlanCheckDraftSchema, type PlanCheckDraft } from './plan-check-draft';
 export { err, ok, type Result } from './result';
 export {
+  IntervalsActivitiesSchema,
+  IntervalsWellnessSchema,
   SourceActivitySchema,
+  SyncErrorCodeSchema,
   SyncedActivitySchema,
   SyncedHealthDaySchema,
   SyncPageSchema,
@@ -214,6 +217,7 @@ export {
   type SourceActivity,
   type SyncedActivity,
   type SyncedHealthDay,
+  type SyncErrorCode,
   type SyncStatus,
 } from './sync';
 export { WorkerModeSchema, WorkerVarsSchema, type WorkerMode, type WorkerVars } from './worker-env';

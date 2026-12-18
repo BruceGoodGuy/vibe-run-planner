@@ -38,6 +38,7 @@ describe('D1 · migration', () => {
       'recovery_codes',
       'sessions',
       'shoes',
+      'sync_errors',
       'sync_state',
       'users',
       'workouts',

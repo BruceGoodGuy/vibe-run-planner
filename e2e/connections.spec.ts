@@ -31,7 +31,13 @@ test('mục Kết nối hiện trạng thái, gửi lại bài lỗi và không 
     });
   });
   await page.route('**/api/sync/status', (route) =>
-    route.fulfill({ json: { source: 'intervals_icu', lastSyncedAt: '2026-12-17T00:05:00.000Z' } }),
+    route.fulfill({
+      json: {
+        source: 'intervals_icu',
+        lastSyncedAt: '2026-12-17T00:05:00.000Z',
+        lastError: null,
+      },
+    }),
   );
 
   await page.goto('/settings/security');
@@ -63,4 +69,41 @@ test('mục Kết nối khi máy chủ chưa có key intervals.icu', async ({ pa
   await expect(section.getByText('Chưa kết nối')).toBeVisible();
   await expect(section.getByText(/Máy chủ chưa có API key/)).toBeVisible();
   await expect(section.getByRole('button', { name: 'Gửi lại bài lỗi' })).toHaveCount(0);
+});
+
+test('mục Kết nối hiện lỗi đồng bộ gần nhất và đồng bộ lại thật qua máy chủ (T62)', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signInForTest(context, baseURL ?? '');
+  await page.route('**/api/sync/workouts', (route) =>
+    route.fulfill({ json: { connected: true, today, items: [] } }),
+  );
+  // Lần đầu: lỗi gần nhất là key bị từ chối. Bấm "Đồng bộ lại" gọi máy chủ thật (nguồn giả, thành công).
+  await page.route('**/api/sync/status', (route) =>
+    route.fulfill({
+      json: {
+        source: 'intervals_icu',
+        lastSyncedAt: null,
+        lastError: { code: 'unauthorized', failedAt: '2026-12-17T01:00:00.000Z' },
+      },
+    }),
+  );
+  await page.goto('/settings/security');
+  const section = page.getByRole('region', { name: 'Kết nối' });
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByText('Lỗi đồng bộ')).toBeVisible();
+  await expect(section.getByText(/intervals\.icu từ chối API key\. Lúc 08:00/)).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+
+  const pull = section.getByRole('button', { name: 'Đồng bộ lại' });
+  expect((await pull.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith('/api/sync/pull') && r.request().method() === 'POST',
+  );
+  await pull.click();
+  expect((await response).status()).toBe(200);
+  await expect(section.getByText('Đã đồng bộ')).toBeVisible();
+  await expect(section.getByText('Lỗi đồng bộ')).toHaveCount(0);
 });

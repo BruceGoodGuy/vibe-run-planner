@@ -47,7 +47,15 @@ import {
   type Db,
   type RepoDeps,
 } from '../client';
-import { activities, checkins, healthDaily, laps, profileItems, syncState } from '../schema';
+import {
+  activities,
+  checkins,
+  healthDaily,
+  laps,
+  profileItems,
+  syncErrors,
+  syncState,
+} from '../schema';
 import { userPlanProfileRepo } from './plan-profile-repo';
 import { workoutComparisonGuard } from './workout-comparison-repo';
 
@@ -479,14 +487,38 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
     syncState: {
       /** Ghi mốc sau khi toàn bộ lượt sync thành công. Lượt cũ không thể lùi mốc. */
       async advance(source: SyncSource, through: string): Promise<void> {
+        await db.batch([
+          db
+            .insert(syncState)
+            .values({ userId, source, lastSyncedAt: through, cursor: null })
+            .onConflictDoUpdate({
+              target: [syncState.userId, syncState.source],
+              set: { lastSyncedAt: through, cursor: null },
+              setWhere: lt(syncState.lastSyncedAt, through),
+            }),
+          // Lượt thành công xoá lỗi cũ (T62).
+          db
+            .delete(syncErrors)
+            .where(and(eq(syncErrors.userId, userId), eq(syncErrors.source, source))),
+        ]);
+      },
+
+      /** Lưu mã lỗi của lượt đồng bộ vừa hỏng (T62); chỉ giữ lỗi gần nhất. */
+      async fail(source: SyncSource, code: string, at: string): Promise<void> {
         await db
-          .insert(syncState)
-          .values({ userId, source, lastSyncedAt: through, cursor: null })
+          .insert(syncErrors)
+          .values({ userId, source, code, failedAt: at })
           .onConflictDoUpdate({
-            target: [syncState.userId, syncState.source],
-            set: { lastSyncedAt: through, cursor: null },
-            setWhere: lt(syncState.lastSyncedAt, through),
+            target: [syncErrors.userId, syncErrors.source],
+            set: { code, failedAt: at },
           });
+      },
+
+      async lastError(source: SyncSource): Promise<{ code: string; failedAt: string } | null> {
+        const row = await db.query.syncErrors.findFirst({
+          where: and(eq(syncErrors.userId, userId), eq(syncErrors.source, source)),
+        });
+        return row ? { code: row.code, failedAt: row.failedAt } : null;
       },
 
       async get(source: SyncSource): Promise<SyncStateRecord | null> {

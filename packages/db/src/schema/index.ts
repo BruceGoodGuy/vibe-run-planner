@@ -20,5 +20,6 @@ export {
   laps,
   profileItems,
   shoes,
+  syncErrors,
   syncState,
 } from './training';

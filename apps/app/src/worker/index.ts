@@ -1,6 +1,7 @@
 // Composition root: gắn middleware, route và các phụ thuộc (ARCHITECTURE §3).
 import {
   aiGatewayReviewWriter,
+  intervalsSyncSource,
   intervalsWorkoutSink,
   resendMailer,
   simpleWebAuthn,
@@ -46,12 +47,21 @@ import {
   profileRoutes,
   type ProfileServiceFor,
 } from './modules/profile';
-import { createWorkoutPush, syncRoutes, type WorkoutSink } from './modules/sync';
 import {
+  createScheduledSync,
+  createWorkoutPush,
+  syncRoutes,
+  type ActivitySource,
+  type HealthSource,
+  type WorkoutSink,
+} from './modules/sync';
+import {
+  noBlobStore,
   testCrazyPreviewSources,
   testPlanCheckSources,
   testReviewWriter,
   testSupportRoutes,
+  testSyncSource,
   testWorkoutSink,
 } from './modules/test-support';
 
@@ -105,7 +115,33 @@ async function workoutPush(config: AppConfig, deps: AppDeps, userId: string, log
   });
 }
 
-/** Cron mỗi 30 phút: gửi bài vừa vào cửa sổ 14 ngày và thử lại bài lỗi. */
+/**
+ * Kéo buổi chạy và sức khoẻ từ intervals.icu (T62). Như gửi bài: key thuộc về một người nên chỉ
+ * chạy khi app có đúng một người dùng. `null` khi chưa cấu hình nguồn.
+ */
+async function pullSync(config: AppConfig, deps: AppDeps, userId: string, log: Logger) {
+  const repos = reposOf(config, deps);
+  let source: (ActivitySource & HealthSource) | null = null;
+  if (config.mode === 'test') source = testSyncSource;
+  else if (
+    config.mode === 'production' &&
+    config.intervalsApiKey &&
+    (await repos.authLookup.soleUserId()) === userId
+  )
+    source = intervalsSyncSource({ apiKey: config.intervalsApiKey, fetcher: deps.fetcher });
+  if (source === null) return null;
+  const run = createScheduledSync({
+    userId,
+    stores: { forUser: (id) => repos.forUser(id) },
+    activities: source,
+    health: source,
+    blobs: noBlobStore,
+    log,
+  });
+  return () => run(deps.clock.nowMs());
+}
+
+/** Cron mỗi 30 phút: gửi bài vừa vào cửa sổ 14 ngày, thử lại bài lỗi, rồi kéo dữ liệu mới. */
 export function createScheduled(deps: AppDeps = realDeps()) {
   return async (env: Env): Promise<void> => {
     const log = createLogger(`cron-${deps.newId()}`);
@@ -115,6 +151,8 @@ export function createScheduled(deps: AppDeps = realDeps()) {
     const userId = await reposOf(config.value, deps).authLookup.soleUserId();
     if (userId === null) return log.warn('workout_push_no_owner');
     await (await workoutPush(config.value, deps, userId, log)).run();
+    const pull = await pullSync(config.value, deps, userId, log);
+    if (pull) await pull();
   };
 }
 
@@ -207,7 +245,11 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
   app.route('/api/profile', profileRoutes(profileFor));
   app.route(
     '/api/sync',
-    syncRoutes((c, userId) => reposFor(c).forUser(userId).syncState, pushFor),
+    syncRoutes(
+      (c, userId) => reposFor(c).forUser(userId).syncState,
+      pushFor,
+      (c, userId) => pullSync(c.var.config, deps, userId, c.var.log),
+    ),
   );
   app.route(
     '/api/plan-check',
