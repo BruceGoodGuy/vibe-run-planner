@@ -179,8 +179,9 @@ export function TodayOverview({ onLink }: { onLink: MouseEventHandler<HTMLAnchor
               {workout.hard && <Pill tone="warn">Bài nặng</Pill>}
             </div>
             <p className="m-0 text-base tabular-nums">
-              {formatKm(workout.distanceM / 1000)} · khoảng {Math.round(workout.durationS / 60)}{' '}
-              phút
+              {workout.paced
+                ? `${formatKm(workout.distanceM / 1000)} · khoảng ${Math.round(workout.durationS / 60)} phút`
+                : `Tối đa ${Math.floor(workout.durationS / 60)} phút hoặc ${formatKm(workout.distanceM / 1000)}`}
             </p>
             <Button href={`/plans/${plan.id}`} variant="secondary" onClick={onLink}>
               Chi tiết bài trong plan

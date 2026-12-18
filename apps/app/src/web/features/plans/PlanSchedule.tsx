@@ -10,6 +10,7 @@ import {
   formatPlanWeekday,
   formatStepDistance,
   formatWeekKm,
+  formatWorkoutAmount,
   PLAN_DAY_MS,
   planDateMs,
   planPhases as phases,
@@ -58,9 +59,7 @@ function WorkoutItem({ workout, today, editLink }: ListProps & { workout: PlanWo
             {formatPlanWeekday(workout.date)} {shortDate(workout.date)} ·{' '}
             {workout.title ?? workoutLabel[workout.purpose]}
           </strong>
-          <span className="mt-1 block text-ink-2">
-            {formatPlanKm(workout.distanceM)} · {formatMinutesSeconds(workout.durationS)}
-          </span>
+          <span className="mt-1 block text-ink-2">{formatWorkoutAmount(workout)}</span>
           {today !== undefined && workout.date < today && (
             <span className="mt-1 block text-ink-2">Chưa đối chiếu buổi chạy</span>
           )}

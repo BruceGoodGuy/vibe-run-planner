@@ -1,8 +1,8 @@
 {
-  "engineVersion": 9,
+  "engineVersion": 10,
   "id": "s5",
   "plan": {
-    "engineVersion": 9,
+    "engineVersion": 10,
     "status": "standard",
     "advisory": null,
     "avgWeeklyKm": 55,
@@ -16,7 +16,7 @@
     ],
     "qualityWeeks": 11,
     "goal": {
-      "engineVersion": 9,
+      "engineVersion": 10,
       "raceDistanceM": 42195,
       "daysToRace": 112,
       "steps": [
@@ -9729,7 +9729,7 @@
     }
   },
   "check": {
-    "engineVersion": 9,
+    "engineVersion": 10,
     "results": [
       {
         "code": "V01",
@@ -9935,10 +9935,10 @@
           "app-rule"
         ],
         "unit": "version",
-        "actual": 9,
+        "actual": 10,
         "threshold": {
-          "min": 9,
-          "max": 9
+          "min": 10,
+          "max": 10
         },
         "violations": []
       },
