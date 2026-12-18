@@ -321,3 +321,16 @@ export {
   type ShoeCreate,
   type ShoeWear,
 } from './checkin';
+export {
+  AiChatResponseSchema,
+  AiReviewClaimSchema,
+  AiReviewOutputSchema,
+  AiReviewSchema,
+  AiReviewVerificationSchema,
+  ClaimKindSchema,
+  RejectReasonSchema,
+  type AiReview,
+  type AiReviewClaim,
+  type AiReviewOutput,
+  type AiReviewVerification,
+} from './ai-review';

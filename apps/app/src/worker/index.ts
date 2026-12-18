@@ -1,5 +1,6 @@
 // Composition root: gắn middleware, route và các phụ thuộc (ARCHITECTURE §3).
 import {
+  aiGatewayReviewWriter,
   intervalsSyncSource,
   intervalsWorkoutSink,
   resendMailer,
@@ -34,6 +35,7 @@ import {
   type RandomSource,
   type TurnstileVerifier,
 } from './modules/auth';
+import { aiReviewRoutes, createAiReviewService } from './modules/ai-review';
 import { checkinRoutes, createAnalysisService, createCheckinService } from './modules/analysis';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
@@ -57,6 +59,7 @@ import {
   noBlobStore,
   testCrazyPreviewSources,
   testPlanCheckSources,
+  testReviewWriter,
   testSupportRoutes,
   testSyncSource,
   testWorkoutSink,
@@ -287,6 +290,23 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
     }),
   );
   app.route('/api', checkinRoutes(checkinFor));
+  app.route(
+    '/api',
+    aiReviewRoutes((c, userId) => {
+      const repos = reposFor(c).forUser(userId);
+      const { mode, ai } = c.var.config;
+      const writer =
+        mode === 'test'
+          ? testReviewWriter
+          : ai && aiGatewayReviewWriter({ ...ai, fetcher: deps.fetcher });
+      return createAiReviewService({
+        now: () => new Date(deps.clock.nowMs()).toISOString(),
+        writer,
+        activities: repos.activities,
+        insights: repos.insights,
+      });
+    }),
+  );
   app.route(
     '/api/__test__',
     testSupportRoutes({

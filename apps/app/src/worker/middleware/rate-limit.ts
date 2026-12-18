@@ -18,6 +18,12 @@ export const RATE_LIMIT_RULES: readonly RateLimitRule[] = [
     limiter: 'auth',
     matches: (path) => path === '/api/auth' || path.startsWith('/api/auth/'),
   },
+  // Gọi AI tốn tiền: chung ngưỡng chặt 10/phút (T23). GET cùng đường dẫn cũng tính.
+  {
+    id: 'ai-review',
+    limiter: 'auth',
+    matches: (path) => /^\/api\/activities\/[^/]+\/review$/u.test(path),
+  },
   // Thử lại đồng bộ gọi intervals.icu: dùng ngưỡng chặt (10/phút), khoá riêng (T62).
   { id: 'sync-pull', limiter: 'auth', matches: (path) => path === '/api/sync/pull' },
   { id: 'api', limiter: 'api', matches: isApiPath },

@@ -10,6 +10,7 @@ test.use({ baseURL: PREVIEW_URL });
 const APP_ORIGIN = new URL(PREVIEW_URL).origin;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 const PROTECTED_PATHS = [
+  '/api/activities/x/review',
   '/api/plans',
   '/api/khong-co',
   '/api/health/x',

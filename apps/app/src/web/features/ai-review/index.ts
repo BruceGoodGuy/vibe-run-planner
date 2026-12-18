@@ -1,0 +1,1 @@
+export { AiReviewCard } from './AiReviewCard';
