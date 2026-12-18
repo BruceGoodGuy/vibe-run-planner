@@ -147,6 +147,13 @@ test.describe('Chỉ số (T27)', () => {
             hrvMs: { last: 41, avg7: { mean: 52, days: 6 } },
             restingHr: { last: 54, avg7: null },
           },
+          readiness: {
+            level: 'moderate',
+            hrv: null,
+            restingHr: null,
+            sleep: { mean7S: 22_000, flagged: true },
+            canPropose: false,
+          },
         },
       }),
     );
@@ -161,6 +168,10 @@ test.describe('Chỉ số (T27)', () => {
     await expect(signals.getByText('TB 7 ngày trước: 52 ms')).toBeVisible();
     await expect(signals.getByText('Chưa đủ 4 ngày đo để so')).toBeVisible();
     await expect(page.getByText(/\/ 100/)).toHaveCount(0);
+    const readiness = page.getByRole('region', { name: 'Mức sẵn sàng' });
+    await expect(readiness.getByText('Vừa', { exact: true })).toBeVisible();
+    await expect(readiness.getByText(/Giấc ngủ TB 7 đêm 6h07: dưới 7 giờ/)).toBeVisible();
+    await expect(readiness.getByRole('button')).toHaveCount(0);
     const week = page.getByRole('region', { name: 'Tuần này' });
     await expect(week.getByText('11,4 km / 40 km · 1 / 4 buổi')).toBeVisible();
     await expect(week.getByRole('table', { name: 'Km theo ngày trong tuần' })).toBeAttached();
