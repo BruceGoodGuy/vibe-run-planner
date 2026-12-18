@@ -120,6 +120,22 @@ export const plansApi = {
       body: text,
     }).then(endAttemptOnSuccess);
   },
+  /** Xoá plan bản nháp hoặc lưu trữ (T73). Lỗi thì ném để hộp xác nhận báo lại. */
+  async remove(id: string) {
+    const response = await fetch(`${root}/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+    if (response.status !== 204) throw new Error('delete_plan_failed');
+  },
+  /** Huỷ plan đang áp dụng (T73): chuyển vào Lưu trữ, app gỡ bài từ hôm nay khỏi intervals.icu. */
+  async cancel(id: string) {
+    const response = await fetch(`${root}/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+    if (response.status !== 204) throw new Error('cancel_plan_failed');
+  },
   save(input: SavePlanRequest, attemptId: string) {
     return request(withPlanAttempt(root, attemptId), PlanDetailSchema, post(input)).then(
       endAttemptOnSuccess,

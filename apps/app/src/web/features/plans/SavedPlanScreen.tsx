@@ -24,6 +24,7 @@ export function SavedPlanScreen({
   checking,
   onReview,
   onActivated,
+  onDeleted,
   navigate,
   onLink,
 }: PlanNavigation & {
@@ -31,6 +32,7 @@ export function SavedPlanScreen({
   checking: boolean;
   onReview: (draft: PlanDetail) => void;
   onActivated?: () => void;
+  onDeleted?: () => void;
 }) {
   const [result, setResult] = useState<Awaited<ReturnType<typeof plansApi.get>>>();
   const [retry, setRetry] = useState(0);
@@ -152,6 +154,45 @@ export function SavedPlanScreen({
         <Button href={`/plans/import?draft=${draft.id}`} onClick={onLink} variant="secondary">
           Xem lại bản nháp
         </Button>
+      )}
+      {draft.status === 'active' && (
+        <ConfirmDialog
+          title="Huỷ plan?"
+          description={
+            <span className="wrap-anywhere">
+              “{draft.request.name}” chuyển vào Lưu trữ. Bài từ hôm nay sẽ được gỡ khỏi
+              intervals.icu nếu đã kết nối; bài đã qua giữ nguyên. Sau đó bạn có thể xoá hẳn plan.
+            </span>
+          }
+          trigger={<Button variant="secondary">Huỷ plan</Button>}
+          confirmLabel="Huỷ plan"
+          danger
+          errorMessage="Chưa huỷ được plan. Hãy thử lại."
+          onConfirm={async () => {
+            await plansApi.cancel(draft.id);
+            onDeleted?.();
+            reload();
+          }}
+        />
+      )}
+      {draft.status !== 'active' && (
+        <ConfirmDialog
+          title="Xoá plan?"
+          description={
+            <span className="wrap-anywhere">
+              Xoá hẳn “{draft.request.name}” cùng mọi bài tập của nó. Không hoàn tác được.
+            </span>
+          }
+          trigger={<Button variant="secondary">Xoá plan</Button>}
+          confirmLabel="Xoá plan"
+          danger
+          errorMessage="Chưa xoá được plan. Nếu vừa huỷ plan, hãy đợi vài phút để app gỡ bài khỏi intervals.icu rồi thử lại."
+          onConfirm={async () => {
+            await plansApi.remove(draft.id);
+            onDeleted?.();
+            navigate('/plans');
+          }}
+        />
       )}
     </>
   );
