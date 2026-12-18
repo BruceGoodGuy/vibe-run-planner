@@ -36,6 +36,7 @@ import {
 import { checkinRoutes, createAnalysisService, createCheckinService } from './modules/analysis';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
+import { createInsightsService, insightsRoutes } from './modules/insights';
 import { createPlansService, plansRoutes } from './modules/plans';
 import {
   calendarNow,
@@ -227,6 +228,20 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
       const { mode, intervalsApiKey } = c.var.config;
       if (mode === 'test' || intervalsApiKey)
         c.executionCtx.waitUntil(pushFor(c, userId).then((push) => push.run()));
+    }),
+  );
+  app.route(
+    '/api/insights',
+    insightsRoutes((c, userId) => {
+      const repos = reposFor(c).forUser(userId);
+      const profile = profileFor(c, userId);
+      return createInsightsService({
+        today: () => calendarNow(deps.clock).today,
+        activities: repos.activities,
+        healthDaily: repos.healthDaily,
+        profile: () => profile.inspect(undefined),
+        plans: plansFor(c, userId),
+      });
     }),
   );
   app.route('/api', checkinRoutes(checkinFor));

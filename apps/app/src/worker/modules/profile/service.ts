@@ -123,7 +123,8 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
       restingHr: facts.restingHr,
       weeklyRunCount: history?.weeklyRunCount,
     };
-    return { readiness, inputs, today, saved, verificationInputs, sourceRevision };
+    const weeklyKm = history?.weeklyKm;
+    return { readiness, inputs, today, saved, verificationInputs, sourceRevision, weeklyKm };
   }
 
   return {

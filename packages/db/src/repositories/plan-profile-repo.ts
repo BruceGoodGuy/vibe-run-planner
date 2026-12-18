@@ -4,6 +4,7 @@ import {
   ProfileEffortConfirmationSchema,
   ProfileFactsSchema,
   ProfileHrMaxMeasurementSchema,
+  RUN_SPORTS,
   type IsoTimestamp,
   type LocalDate,
   type PlanProfileItems,
@@ -21,15 +22,7 @@ const itemSchemas = PlanProfileItemsSchema.shape;
 const itemKeys = Object.keys(itemSchemas) as (keyof PlanProfileItems)[];
 const effortKey = (activityId: string) => `effort:${activityId}`;
 
-export const runSport = inArray(sql`lower(${activities.sport})`, [
-  'running',
-  'run',
-  'trail_run',
-  'trailrun',
-  'trail_running',
-  'treadmill_running',
-  'virtualrun',
-]);
+export const runSport = inArray(sql`lower(${activities.sport})`, [...RUN_SPORTS]);
 
 export function userPlanProfileRepo(db: Db, deps: RepoDeps, userId: string) {
   const ownedItem = eq(profileItems.userId, userId);
