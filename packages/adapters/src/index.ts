@@ -5,3 +5,4 @@ export { resendMailer } from './resend';
 export { turnstileSiteverify } from './turnstile';
 export { fitsdkDecoder } from './fit/decode-fit';
 export { intervalsWorkoutSink } from './intervals-icu/workout-sink';
+export { intervalsSyncSource } from './intervals-icu/sync-source';

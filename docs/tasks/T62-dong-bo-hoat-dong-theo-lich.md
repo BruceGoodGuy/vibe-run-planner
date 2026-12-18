@@ -33,3 +33,16 @@ Tách từ T29 (2026-12-17). App tự kéo buổi chạy và chỉ số sức kh
 
 ## Ghi chú
 _Agent điền khi làm._
+
+- 2026-12-18 · Penn duyệt hết các task còn lại, gồm migration cho T62. Plan do AI lập.
+- Đã làm:
+  - Migration `0006_t62_sync_errors.sql`: bảng mới `sync_errors` (user, nguồn, mã lỗi, giờ lỗi) thay vì thêm cột vào `sync_state`, vì `sync_state.last_synced_at` bắt buộc mà lỗi có thể xảy ra trước lần đồng bộ thành công đầu tiên. Chỉ lưu mã lỗi đã phân loại, không lưu nội dung từ nguồn.
+  - Adapter `intervalsSyncSource` (packages/adapters) đọc activity và wellness của chủ API key; đọc chồng 2 ngày, lần đầu lấy 28 ngày sức khoẻ; không theo chuyển hướng; Zod kiểm phản hồi.
+  - Cron 30 phút: gửi bài (T18) rồi kéo dữ liệu. Lượt hỏng lưu mã lỗi; lượt thành công xoá lỗi.
+  - `POST /api/sync/pull` (cần phiên, giới hạn 10/phút theo IP, khoá riêng); `GET /api/sync/status` có thêm `lastError`.
+  - Mục Kết nối: hiện lỗi gần nhất (đã dịch), lần thành công cuối, nút "Đồng bộ lại".
+- Quyết định của AI, chưa làm:
+  - Chưa lưu FIT gốc: app chưa có kho file (R2). Tạo bucket là việc của Penn; khi có thì đổi `hasOriginalFit` và `noBlobStore`.
+  - Wellness của intervals.icu không ghi rõ thiết bị nguồn; app nhận như số đo từ Garmin.
+  - Đơn vị km/mile trong Cài đặt: tách sang task mới vì phải đổi cách hiện số trên mọi màn.
+

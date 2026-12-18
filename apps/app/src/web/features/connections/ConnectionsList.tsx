@@ -56,7 +56,14 @@ export function ConnectionsList() {
     };
   }, []);
 
+  const [pulling, setPulling] = useState(false);
   const pushText = push && push !== 'error' ? pushSummary(push) : push;
+  const pullText = pull && pull !== 'error' ? pullSummary(pull) : pull;
+  async function pullNow() {
+    setPulling(true);
+    setPull(await load('/api/sync/pull', SyncStatusSchema, { method: 'POST' }));
+    setPulling(false);
+  }
   async function retry() {
     setRetrying(true);
     setPush(await load('/api/sync/workouts/retry', WorkoutPushOverviewSchema, { method: 'POST' }));
@@ -67,10 +74,7 @@ export function ConnectionsList() {
     <>
       <ListGroup>
         <Row name="intervals.icu · gửi bài lên đồng hồ" text={pushText} />
-        <Row
-          name="intervals.icu · buổi chạy và sức khoẻ"
-          text={pull && pull !== 'error' ? pullSummary(pull) : pull}
-        />
+        <Row name="intervals.icu · buổi chạy và sức khoẻ" text={pullText} />
         <Row
           name="AI"
           text={{
@@ -84,6 +88,11 @@ export function ConnectionsList() {
       {pushText && pushText !== 'error' && pushText.retry && (
         <Button variant="secondary" disabled={retrying} onClick={() => void retry()}>
           {retrying ? 'Đang gửi lại…' : 'Gửi lại bài lỗi'}
+        </Button>
+      )}
+      {pullText && pullText !== 'error' && pullText.retry && (
+        <Button variant="secondary" disabled={pulling} onClick={() => void pullNow()}>
+          {pulling ? 'Đang đồng bộ…' : 'Đồng bộ lại'}
         </Button>
       )}
       <p className="m-0 text-footnote text-ink-2">

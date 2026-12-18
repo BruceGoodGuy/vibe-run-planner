@@ -9,12 +9,26 @@ export const SyncPageSchema = z.object({
   nextCursor: z.string().min(1).nullable(),
 });
 
+export const SyncErrorCodeSchema = z.enum([
+  'unauthorized',
+  'rate_limited',
+  'network',
+  'invalid_response',
+  'fit_too_large',
+  'pagination_limit',
+  'internal',
+  'not_configured',
+]);
+
 export const SyncStatusSchema = z.object({
   source: z.literal('intervals_icu'),
   lastSyncedAt: syncTimestamp.nullable(),
+  /** Lỗi của lượt đồng bộ gần nhất (T62); null khi lượt gần nhất thành công. */
+  lastError: z.object({ code: SyncErrorCodeSchema, failedAt: syncTimestamp }).nullable(),
 });
 
 export type SyncStatus = z.infer<typeof SyncStatusSchema>;
+export type SyncErrorCode = z.infer<typeof SyncErrorCodeSchema>;
 
 /** Giày, vòng và chỉ số phân tích do các luồng khác quản lý. */
 export const SyncedActivitySchema = z.object({
@@ -48,3 +62,31 @@ export const SyncedHealthDaySchema = z.object({
 export type SourceActivity = z.infer<typeof SourceActivitySchema>;
 export type SyncedActivity = z.infer<typeof SyncedActivitySchema>;
 export type SyncedHealthDay = z.infer<typeof SyncedHealthDaySchema>;
+
+/** Phần dùng tới trong danh sách activity của intervals.icu (T62). Trường thiếu thì null. */
+export const IntervalsActivitiesSchema = z.array(
+  z.object({
+    id: z.union([z.string(), z.number()]).transform(String),
+    start_date: z.string(),
+    start_date_local: z.string(),
+    type: z.string().nullish(),
+    name: z.string().nullish(),
+    moving_time: z.number().nonnegative().nullish(),
+    elapsed_time: z.number().nonnegative().nullish(),
+    distance: z.number().nonnegative().nullish(),
+    total_elevation_gain: z.number().nonnegative().nullish(),
+    average_heartrate: z.number().positive().nullish(),
+    max_heartrate: z.number().positive().nullish(),
+  }),
+);
+
+/** Phần dùng tới trong wellness theo ngày của intervals.icu (T62). `id` là ngày YYYY-MM-DD. */
+export const IntervalsWellnessSchema = z.array(
+  z.object({
+    id: LocalDateSchema,
+    restingHR: z.number().positive().nullish(),
+    hrv: z.number().nonnegative().nullish(),
+    sleepSecs: z.number().nonnegative().nullish(),
+    sleepScore: z.number().min(0).max(100).nullish(),
+  }),
+);

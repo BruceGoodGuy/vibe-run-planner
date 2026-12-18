@@ -69,6 +69,22 @@ async function setup() {
 }
 
 describe('handler đồng bộ theo lịch với D1 local', () => {
+  it('lưu mã lỗi khi lượt hỏng, xoá khi lượt sau thành công (T62)', async () => {
+    const { deps, store, run, otherStore } = await setup();
+    deps.health.listHealth.mockResolvedValueOnce(err('unauthorized'));
+    expect(await run(TIME)).toEqual(err('unauthorized'));
+    expect(await store.syncState.lastError(INTERVALS_SYNC_SOURCE)).toEqual({
+      code: 'unauthorized',
+      failedAt: THROUGH,
+    });
+    expect(await store.syncState.get(INTERVALS_SYNC_SOURCE)).toBeNull();
+    expect(await otherStore.syncState.lastError(INTERVALS_SYNC_SOURCE)).toBeNull();
+
+    expect(await run(NEXT_TIME)).toEqual(ok(undefined));
+    expect(await store.syncState.lastError(INTERVALS_SYNC_SOURCE)).toBeNull();
+    expect((await store.syncState.get(INTERVALS_SYNC_SOURCE))?.lastSyncedAt).toBe(NEXT_THROUGH);
+  });
+
   it('lấy 12 tuần lần đầu, lặp lại vẫn chỉ có một activity và một file', async () => {
     const { deps, store, run, objects, otherStore, otherId } = await setup();
     expect(await run(TIME)).toEqual(ok(undefined));

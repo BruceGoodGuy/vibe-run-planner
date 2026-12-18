@@ -46,13 +46,27 @@ describe('pushSummary', () => {
 
 describe('pullSummary', () => {
   it('chưa đồng bộ lần nào', () => {
-    expect(pullSummary({ source: 'intervals_icu', lastSyncedAt: null }).status).toBe(
-      'Chưa đồng bộ',
-    );
+    expect(
+      pullSummary({ source: 'intervals_icu', lastSyncedAt: null, lastError: null }).status,
+    ).toBe('Chưa đồng bộ');
   });
   it('hiện lần cuối theo giờ Việt Nam', () => {
     expect(
-      pullSummary({ source: 'intervals_icu', lastSyncedAt: '2026-12-17T00:05:00.000Z' }).detail,
+      pullSummary({
+        source: 'intervals_icu',
+        lastSyncedAt: '2026-12-17T00:05:00.000Z',
+        lastError: null,
+      }).detail,
     ).toMatch(/^Lần cuối 07:05/);
+  });
+  it('lỗi gần nhất hiện mã đã dịch, giờ lỗi và lần thành công cuối (T62)', () => {
+    const text = pullSummary({
+      source: 'intervals_icu',
+      lastSyncedAt: '2026-12-17T00:05:00.000Z',
+      lastError: { code: 'unauthorized', failedAt: '2026-12-17T01:00:00.000Z' },
+    });
+    expect(text).toMatchObject({ tone: 'err', status: 'Lỗi đồng bộ', retry: true });
+    expect(text.detail).toMatch(/^intervals\.icu từ chối API key\. Lúc 08:00/);
+    expect(text.detail).toMatch(/Lần cuối thành công 07:05/);
   });
 });

@@ -1,4 +1,9 @@
-import type { SyncStatus, WorkoutPushError, WorkoutPushOverview } from '@run-planner/contracts';
+import type {
+  SyncErrorCode,
+  SyncStatus,
+  WorkoutPushError,
+  WorkoutPushOverview,
+} from '@run-planner/contracts';
 
 const time = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -63,13 +68,34 @@ export function pushSummary(overview: WorkoutPushOverview): ConnectionText {
   };
 }
 
-/** Lần đồng bộ buổi chạy và chỉ số sức khoẻ cuối cùng. */
+const pullErrors: Record<SyncErrorCode, string> = {
+  unauthorized: 'intervals.icu từ chối API key.',
+  rate_limited: 'intervals.icu đang giới hạn số lần đọc.',
+  network: 'Không nhận được phản hồi từ intervals.icu.',
+  invalid_response: 'Phản hồi của intervals.icu không như mong đợi.',
+  fit_too_large: 'File FIT quá lớn.',
+  pagination_limit: 'Quá nhiều dữ liệu trong một lượt.',
+  internal: 'Lỗi khi lưu dữ liệu.',
+  not_configured: 'Máy chủ chưa cấu hình intervals.icu.',
+};
+
+/** Lần đồng bộ buổi chạy và chỉ số sức khoẻ cuối cùng, kèm lỗi của lượt gần nhất (T62). */
 export function pullSummary(status: SyncStatus): ConnectionText {
-  if (!status.lastSyncedAt) return { tone: 'neutral', status: 'Chưa đồng bộ', retry: false };
+  const last = status.lastSyncedAt
+    ? `Lần cuối thành công ${time.format(new Date(status.lastSyncedAt))}`
+    : 'Chưa đồng bộ thành công lần nào';
+  if (status.lastError)
+    return {
+      tone: 'err',
+      status: 'Lỗi đồng bộ',
+      detail: `${pullErrors[status.lastError.code]} Lúc ${time.format(new Date(status.lastError.failedAt))}. ${last}.`,
+      retry: true,
+    };
+  if (!status.lastSyncedAt) return { tone: 'neutral', status: 'Chưa đồng bộ', retry: true };
   return {
     tone: 'good',
     status: 'Đã đồng bộ',
     detail: `Lần cuối ${time.format(new Date(status.lastSyncedAt))}`,
-    retry: false,
+    retry: true,
   };
 }
