@@ -58,6 +58,16 @@ test.describe('Crazy mode', () => {
   });
 
   test('xếp test lại và xem cả bốn màn khi còn chờ kết quả test', async ({ page }) => {
+    // Production: Cloudflare nén phản hồi thì ETag thành dạng yếu `W/"…"` (T71).
+    await page.route(
+      (url) => url.pathname === PREVIEW_API,
+      async (route) => {
+        const real = await route.fetch();
+        const etag = real.headers()['etag'];
+        expect(etag).toMatch(/^"[a-f0-9]{64}"$/);
+        await route.fulfill({ response: real, headers: { ...real.headers(), etag: `W/${etag}` } });
+      },
+    );
     await page.goto('/plans');
     await page.getByRole('button', { name: 'Tạo plan mới', exact: true }).click();
     await page

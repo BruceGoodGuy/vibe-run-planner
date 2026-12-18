@@ -98,7 +98,7 @@ test.describe('Trang chủ', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-transition-called');
   });
 
-  test('mở Hồ sơ và race tạo lượt bổ sung dữ liệu mới như ở Hôm nay', async ({
+  test('mở Hồ sơ và race dùng lại lượt lập plan đang mở như ở Hôm nay (T71)', async ({
     page,
     context,
     baseURL,
@@ -122,9 +122,9 @@ test.describe('Trang chủ', () => {
     const fromSettings = nextDataRequest();
     await page.getByRole('link', { name: 'Hồ sơ và race Dữ liệu lập plan', exact: true }).click();
     await expect(dataHeading).toBeVisible();
-    const newAttempt = new URL((await fromSettings).url()).searchParams.get('attemptId');
-    expect(newAttempt).toBeTruthy();
-    expect(newAttempt).not.toBe(firstAttempt);
+    // T71: lượt chỉ kết thúc khi lưu plan, đăng xuất hoặc quá 24 giờ.
+    const sameAttempt = new URL((await fromSettings).url()).searchParams.get('attemptId');
+    expect(sameAttempt).toBe(firstAttempt);
   });
 
   test('màn tài khoản và khung điều hướng vừa chiều rộng 375 px', async ({

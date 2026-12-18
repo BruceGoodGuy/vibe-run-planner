@@ -50,7 +50,7 @@ import {
 } from '../features/plans';
 import { InsightsScreen, TodayOverview } from '../features/insights';
 import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
-import { PLAN_DATA_PATH } from '../lib/plan-attempt';
+import { PLAN_DATA_PATH, currentPlanAttempt, endPlanAttempt } from '../lib/plan-attempt';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 import { AppShell, INSIGHTS_PATH, SECURITY_PATH } from './AppShell';
 
@@ -173,7 +173,7 @@ export function App() {
   const { path, search, navigate } = usePath();
   const [view, setView] = useState<View>({ kind: 'loading' });
   const proposalCount = useProposalCount(view.kind === 'signed-in', path);
-  const [attemptId, setAttemptId] = useState(() => crypto.randomUUID());
+  const [attemptId, setAttemptId] = useState(() => currentPlanAttempt());
   const [checkFromData, setCheckFromData] = useState(false);
   const [savedRace, setSavedRace] =
     useState<Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>>();
@@ -273,8 +273,9 @@ export function App() {
   const signedOut = useCallback(() => {
     refreshRevision.current += 1;
     clearPlanList();
+    endPlanAttempt();
     navigate('/', false, () => {
-      setAttemptId(crypto.randomUUID());
+      setAttemptId(currentPlanAttempt());
       setCheckFromData(false);
       setSavedRace(undefined);
       setCrazyRace(undefined);
@@ -305,7 +306,7 @@ export function App() {
   }
   function openPlanData(event: MouseEvent<HTMLAnchorElement>) {
     onNavigationClick(event, () => {
-      setAttemptId(crypto.randomUUID());
+      setAttemptId(currentPlanAttempt());
       setSavedRace(undefined);
       setCrazyRace(undefined);
       setDataFromWizard(false);
@@ -317,7 +318,7 @@ export function App() {
       setWizard({ distance, name });
       setDataFromWizard(false);
       setCrazyRace(undefined);
-      setAttemptId(crypto.randomUUID());
+      setAttemptId(currentPlanAttempt());
     });
   }
 
@@ -331,7 +332,7 @@ export function App() {
       setCrazyDraft(draft);
       setCrazyRace(undefined);
       setDataFromWizard(false);
-      if (!keepAttempt) setAttemptId(crypto.randomUUID());
+      if (!keepAttempt) setAttemptId(currentPlanAttempt());
     });
   }
   if (view.kind === 'loading') return <main aria-busy="true" />;
@@ -611,7 +612,7 @@ export function App() {
           }}
           onLink={onNavigationClick}
           onData={(draft) => {
-            const id = crypto.randomUUID();
+            const id = currentPlanAttempt();
             navigate(PLAN_DATA_PATH, false, () => {
               setAttemptId(id);
               setEditing({ path, draft, attemptId: id });
