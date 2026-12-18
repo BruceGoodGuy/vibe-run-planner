@@ -54,7 +54,9 @@ async function loadPreview(
       return parsed.success
         ? {
             preview: parsed.data,
-            revision: PlanIfMatchSchema.safeParse(response.headers.get('ETag')).data,
+            // Cloudflare nén phản hồi thì đổi ETag thành dạng yếu `W/"…"` (T71): bỏ tiền tố.
+            revision: PlanIfMatchSchema.safeParse(response.headers.get('ETag')?.replace(/^W\//, ''))
+              .data,
           }
         : { error: previewFailed };
     }

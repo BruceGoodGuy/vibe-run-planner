@@ -13,7 +13,7 @@ import {
   type PlanPreviewRequest,
   type SavePlanRequest,
 } from '@run-planner/contracts';
-import { withPlanAttempt } from '../../lib/plan-attempt';
+import { endPlanAttempt, withPlanAttempt } from '../../lib/plan-attempt';
 
 type Schema<T> = { safeParse(value: unknown): { success: true; data: T } | { success: false } };
 const root = '/api/plans';
@@ -43,6 +43,12 @@ async function request<T>(
     // Có thể mất phản hồi sau khi D1 đã ghi. Lưu lại bằng cùng mã yêu cầu.
   }
   return { error: failed };
+}
+
+/** Plan đã lưu thì lượt lập plan kết thúc: lượt sau hỏi lại đau và chấn thương (T71). */
+function endAttemptOnSuccess<R extends { data?: unknown }>(result: R): R {
+  if (result.data !== undefined) endPlanAttempt();
+  return result;
 }
 
 function post(body: unknown, headers?: Record<string, string>): RequestInit {
@@ -112,10 +118,12 @@ export const plansApi = {
         'Idempotency-Key': key,
       },
       body: text,
-    });
+    }).then(endAttemptOnSuccess);
   },
   save(input: SavePlanRequest, attemptId: string) {
-    return request(withPlanAttempt(root, attemptId), PlanDetailSchema, post(input));
+    return request(withPlanAttempt(root, attemptId), PlanDetailSchema, post(input)).then(
+      endAttemptOnSuccess,
+    );
   },
   workout(planId: string, workoutId: string, signal?: AbortSignal) {
     return request(workoutUrl(planId, workoutId), WorkoutEditorSchema, { signal });

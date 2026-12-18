@@ -354,7 +354,7 @@ profileTest(
 );
 
 profileTest(
-  'lưu xác nhận đau qua API thật và yêu cầu xác nhận lại khi mở lượt mới',
+  'lưu xác nhận đau qua API thật, giữ qua tải lại, hỏi lại khi lượt kết thúc',
   async ({ page, sessionId }) => {
     expect(sessionId).toBeTruthy();
     await page.goto(DATA_PAGE);
@@ -372,6 +372,13 @@ profileTest(
     await expect(pain.getByText('Đủ', { exact: true })).toBeVisible();
     await page.getByRole('banner').getByRole('link', { name: 'Hôm nay', exact: true }).click();
     await page.getByRole('link', { name: 'Dữ liệu lập plan' }).click();
+    // T71: cùng lượt lập plan thì giữ câu trả lời, kể cả khi app tải lại.
+    await expect(pain.getByText('Đủ', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(pain.getByText('Đủ', { exact: true })).toBeVisible();
+    // Lượt kết thúc (đã lưu plan, đăng xuất hoặc quá 24 giờ) thì hỏi lại.
+    await page.evaluate(() => localStorage.removeItem('run-planner:plan-attempt'));
+    await page.reload();
     await expect(pain.getByText('Cần cập nhật', { exact: true })).toBeVisible();
   },
 );

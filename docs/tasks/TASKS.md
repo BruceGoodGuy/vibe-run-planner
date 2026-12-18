@@ -63,7 +63,8 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T67 | [Lịch sử chạy và chi tiết buổi chạy có biểu đồ, đường chạy](T67-lich-su-chay-chi-tiet.md) | M8 · Giao diện mới | T62, T66 | ui security | done |
 | T68 | [Sửa kẹt ở Dữ liệu lập plan và trang bị thu nhỏ trên iPhone](T68-sua-ket-lap-plan.md) | M8 · Giao diện mới | T59, T64, T66 | ui | done |
 | T69 | [Lưu file FIT gốc vào R2](T69-luu-fit-r2.md) | M8 · Giao diện mới | T62, T67 | security | done |
-| T70 | [Chọn buổi hết sức trong danh sách thay vì gõ mã](T70-chon-buoi-het-suc.md) | M8 · Giao diện mới | T67, T68 | ui | review |
+| T70 | [Chọn buổi hết sức trong danh sách thay vì gõ mã](T70-chon-buoi-het-suc.md) | M8 · Giao diện mới | T67, T68 | ui | done |
+| T71 | [Giữ lượt lập plan và sửa mất nút lưu plan Crazy](T71-sua-ket-duyet-plan.md) | M8 · Giao diện mới | T59, T68 | ui | done |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

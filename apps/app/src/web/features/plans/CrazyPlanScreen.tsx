@@ -203,6 +203,11 @@ export function CrazyPlanScreen({
                 {error.message}
               </p>
             )}
+            {!revision && !needsReview && (
+              <p role="alert" className="m-0 text-subhead text-err">
+                Chưa lưu được bản nháp này. Bấm Đổi lịch rồi xem lại để tải bản mới.
+              </p>
+            )}
             <p className="m-0 text-footnote text-ink-2 min-[900px]:text-end">
               Khi đã kết nối intervals.icu, app gửi bài sau khi bạn kích hoạt plan.
             </p>
