@@ -25,11 +25,14 @@ import {
   type SavePlanRequest,
   type StoredPlanData,
   type WorkoutEdit,
+  type WeekEditor,
+  type WeekReschedule,
   type WorkoutEditor,
 } from '@run-planner/contracts';
 import {
   BENCHMARK_RULES,
   buildImportedPlan,
+  addDays,
   daysBetween,
   deriveWorkoutCriteria,
   easyReplacement,
@@ -39,6 +42,7 @@ import {
   pickHardWorkout,
   planRevision,
   validatePlan,
+  weekRescheduleDays,
   workoutEditDates,
   workoutInstruction,
   workoutSeqs,
@@ -74,6 +78,7 @@ type PlanError = {
     | 'plan_archived'
     | 'plan_par_q_positive'
     | 'workout_not_found'
+    | 'week_not_found'
     | 'workout_past'
     | 'workout_locked'
     | 'stale_revision';
@@ -504,7 +509,10 @@ export function createPlansService(
   async function openWorkout(id: string, workoutId: string, now: LocalDate) {
     const found = await repo.get(id);
     if (!found.ok) return err<PlanError>({ code: found.error });
-    const stored = found.value;
+    return workoutIn(found.value, workoutId, now);
+  }
+
+  function workoutIn(stored: StoredPlan, workoutId: string, now: LocalDate) {
     const item = stored.items.find((run) => run.id === workoutId);
     if (!item) return err<PlanError>({ code: 'workout_not_found' });
     if (stored.row.status === 'archived') return err<PlanError>({ code: 'plan_archived' });
@@ -529,17 +537,65 @@ export function createPlansService(
     form: WorkoutEdit,
     attemptId?: string,
   ) {
-    const opened = await openWorkout(id, workoutId, today());
-    if (!opened.ok) return opened;
-    const { stored, status, item, restored } = opened.value;
+    return revise(id, revision, [{ workoutId, form }], attemptId);
+  }
+
+  /** Đổi ngày nhiều bài một lần (T19): giữ nguyên nội dung từng bài, chỉ đổi `date`. */
+  async function reviseWeek(
+    id: string,
+    weekStart: LocalDate,
+    revision: string,
+    { moves }: WeekReschedule,
+    attemptId?: string,
+  ) {
+    return revise(id, revision, moves, attemptId, { start: weekStart, end: addDays(weekStart, 6) });
+  }
+
+  async function revise(
+    id: string,
+    revision: string,
+    changes: readonly { workoutId: string; form?: WorkoutEdit; date?: LocalDate }[],
+    attemptId?: string,
+    /** Đổi lịch tuần: bài và ngày đích đều phải nằm trong tuần này. */
+    within?: { start: LocalDate; end: LocalDate },
+  ) {
+    const now = today();
+    const edited: { item: StoredPlan['items'][number]; form: WorkoutEdit }[] = [];
+    // Đọc plan một lần: mọi bài dời cùng tính trên một bản lưu.
+    const found = await repo.get(id);
+    if (!found.ok) return err<PlanError>({ code: found.error });
+    let opened: ReturnType<typeof workoutIn> | undefined;
+    for (const change of changes) {
+      opened = workoutIn(found.value, change.workoutId, now);
+      if (!opened.ok) return opened;
+      const { item, workout, restored } = opened.value;
+      const form =
+        change.form ??
+        WorkoutEditSchema.safeParse({
+          ...currentInstruction(restored, item.seq, workout),
+          date: change.date,
+        }).data;
+      if (!form) return err<PlanError>({ code: 'corrupt_row' });
+      if (within && (item.date < within.start || item.date > within.end))
+        return err<PlanError>({ code: 'workout_not_found' });
+      if (within && (form.date < within.start || form.date > within.end))
+        return editError({ code: 'EDIT_DATE_UNAVAILABLE', path: ['date'] });
+      edited.push({ item, form });
+    }
+    // Chỉ là chốt chặn: schema đòi ít nhất một bài.
+    if (!opened?.ok) return err<PlanError>({ code: 'workout_not_found' });
+    const { stored, status, restored } = opened.value;
     if (stored.data.revision !== revision) return err<PlanError>({ code: 'stale_revision' });
 
     const attempt = attemptId ?? stored.data.attemptId;
     const profile = await inspect(attempt, undefined, 'guarded');
     const { today: checkedOn, sourceRevision } = profile;
     if (sourceRevision === undefined) return err<PlanError>({ code: 'corrupt_row' });
-    if (item.date < checkedOn) return err<PlanError>({ code: 'workout_past' });
-    if (form.date < checkedOn) return editError({ code: 'EDIT_DATE_UNAVAILABLE', path: ['date'] });
+    for (const { item, form } of edited) {
+      if (item.date < checkedOn) return err<PlanError>({ code: 'workout_past' });
+      if (form.date < checkedOn)
+        return editError({ code: 'EDIT_DATE_UNAVAILABLE', path: ['date'] });
+    }
     if (profile.readiness.advisory === 'CONSULT_DOCTOR' && !restored.snapshot.parQPositive)
       return err<PlanError>({ code: 'plan_par_q_positive' });
 
@@ -553,10 +609,12 @@ export function createPlansService(
     if (status === 'draft' && !(await hasCurrentInputs(stored, restored, profile)))
       return err<PlanError>({ ...unavailable(profile), code: 'plan_inputs_changed' });
 
+    const seqs = new Set(edited.map(({ item }) => item.seq));
     const edits = [
-      ...(restored.edits ?? []).filter(({ seq }) => seq !== item.seq),
-      { ...form, seq: item.seq },
+      ...(restored.edits ?? []).filter(({ seq }) => !seqs.has(seq)),
+      ...edited.map(({ item, form }) => ({ ...form, seq: item.seq })),
     ].sort((a, b) => a.seq - b.seq);
+    const dates = new Map(edited.map(({ item, form }) => [item.id, form.date]));
     const generated = generate({ ...restored, edits });
     if (!generated.ok) return generated;
     const next = generated.value;
@@ -578,7 +636,7 @@ export function createPlansService(
       active:
         stored.active?.id === id ? { ...stored.active, revision: data.revision } : stored.active,
       items: stored.items
-        .map((run) => (run.id === workoutId ? { ...run, date: form.date } : run))
+        .map((run) => ({ ...run, date: dates.get(run.id) ?? run.date }))
         .sort((a, b) => a.date.localeCompare(b.date)),
     };
     return ok({
@@ -592,6 +650,46 @@ export function createPlansService(
       checkedOn,
       profile,
     });
+  }
+
+  async function persist(
+    revised: Awaited<ReturnType<typeof revise>>,
+  ): Promise<Result<PlanDetail, PlanError>> {
+    if (!revised.ok) return revised;
+    const {
+      stored,
+      restored,
+      status,
+      updated,
+      next,
+      snapshot,
+      sourceRevision,
+      checkedOn,
+      profile,
+    } = revised.value;
+    const { data } = updated;
+    if (!data.check.approvable)
+      return err({ ...unavailable(profile), code: 'plan_blocked', check: data.check });
+    const before = new Map(
+      projectWorkouts(stored.data.plan, restored.edits).map((run) => [run.seq, canonicalJson(run)]),
+    );
+    const saved = await repo.update({
+      expected: { ...expectedContent(stored), status, sourceRevision, checkedOn },
+      row: {
+        inputsSnapshot: canonicalJson(snapshot),
+        inputsHash: await hashPlanJson(snapshot),
+        validation: canonicalJson(data),
+      },
+      items: projectWorkouts(data.plan, next.edits).filter(
+        (run) => before.get(run.seq) !== canonicalJson(run),
+      ),
+    });
+    if (saved) return ok(detail(updated, checkedOn));
+    const current = await repo.get(stored.row.id);
+    if (current.ok && current.value.data.revision !== stored.data.revision)
+      return err({ code: 'stale_revision' });
+    const changed = (await repo.sourceRevision(checkedOn)) !== sourceRevision;
+    return err({ code: changed ? 'plan_inputs_changed' : 'plan_conflict' });
   }
 
   return {
@@ -687,45 +785,41 @@ export function createPlansService(
     async saveWorkout(
       ...args: Parameters<typeof reviseWorkout>
     ): Promise<Result<PlanDetail, PlanError>> {
-      const revised = await reviseWorkout(...args);
-      if (!revised.ok) return revised;
-      const {
-        stored,
-        restored,
-        status,
-        updated,
-        next,
-        snapshot,
-        sourceRevision,
-        checkedOn,
-        profile,
-      } = revised.value;
-      const { data } = updated;
-      if (!data.check.approvable)
-        return err({ ...unavailable(profile), code: 'plan_blocked', check: data.check });
-      const before = new Map(
-        projectWorkouts(stored.data.plan, restored.edits).map((run) => [
-          run.seq,
-          canonicalJson(run),
-        ]),
-      );
-      const saved = await repo.update({
-        expected: { ...expectedContent(stored), status, sourceRevision, checkedOn },
-        row: {
-          inputsSnapshot: canonicalJson(snapshot),
-          inputsHash: await hashPlanJson(snapshot),
-          validation: canonicalJson(data),
-        },
-        items: projectWorkouts(data.plan, next.edits).filter(
-          (run) => before.get(run.seq) !== canonicalJson(run),
-        ),
-      });
-      if (saved) return ok(detail(updated, checkedOn));
-      const current = await repo.get(stored.row.id);
-      if (current.ok && current.value.data.revision !== stored.data.revision)
-        return err({ code: 'stale_revision' });
-      const changed = (await repo.sourceRevision(checkedOn)) !== sourceRevision;
-      return err({ code: changed ? 'plan_inputs_changed' : 'plan_conflict' });
+      return persist(await reviseWorkout(...args));
+    },
+
+    /** Dữ liệu cho màn đổi lịch tuần (T19). */
+    async weekEditor(id: string, weekStart: LocalDate): Promise<Result<WeekEditor, PlanError>> {
+      const now = today();
+      const found = await repo.get(id);
+      if (!found.ok) return err({ code: found.error });
+      const stored = found.value;
+      if (stored.row.status === 'archived') return err({ code: 'plan_archived' });
+      const restored = restore(stored);
+      if (!restored.ok) return err({ code: 'corrupt_row' });
+      const week = weekRescheduleDays(restored.value.plan, restored.value.snapshot, weekStart, now);
+      if (!week) return err({ code: 'week_not_found' });
+      const ids = new Map(stored.items.map(({ id, date }) => [date, id]));
+      const days = [];
+      for (const { workout, ...day } of week.days) {
+        const workoutId = workout && ids.get(workout.date);
+        // Bài trong lịch phải có dòng `workouts` tương ứng; thiếu là dữ liệu hỏng.
+        if (workout && !workoutId) return err({ code: 'corrupt_row' });
+        days.push({
+          ...day,
+          workout: workout && workoutId ? { id: workoutId, locked: workout.locked } : null,
+        });
+      }
+      return ok({ ...week, days, plan: detail(stored, now) });
+    },
+
+    async previewWeek(...args: Parameters<typeof reviseWeek>) {
+      const revised = await reviseWeek(...args);
+      return revised.ok ? ok(detail(revised.value.updated, revised.value.checkedOn)) : revised;
+    },
+
+    async saveWeek(...args: Parameters<typeof reviseWeek>): Promise<Result<PlanDetail, PlanError>> {
+      return persist(await reviseWeek(...args));
     },
 
     async list(cursor?: string): Promise<Result<PlansList, PlanError>> {

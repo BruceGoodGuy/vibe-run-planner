@@ -107,6 +107,49 @@ export const WorkoutEditorSchema = z.strictObject({
   /** Hạn dùng theo ngày nếu mốc tính pace trong snapshot của plan active đã quá hạn. */
   expiredSnapshotBenchmarkAgeDays: z.int().positive().optional(),
 });
+/** Lý do một ngày không nhận được bài khi đổi lịch tuần (T19). */
+export const RescheduleDayReasonSchema = z.enum(['past', 'not_available', 'benchmark']);
+/** Dữ liệu cho màn đổi lịch tuần (T19). */
+export const WeekEditorSchema = z.strictObject({
+  plan: PlanDetailSchema,
+  weekStart: LocalDateSchema,
+  weekEnd: LocalDateSchema,
+  /** Số thứ tự tuần trong plan, từ 1. */
+  weekNumber: z.int().positive(),
+  days: z
+    .array(
+      z.strictObject({
+        date: LocalDateSchema,
+        /** Giai đoạn chứa ngày (chỉ số trong tuần); bài chỉ dời trong cùng giai đoạn. */
+        period: z.int().nonnegative().nullable(),
+        /** Ngày không nhận được bài thì có lý do; null là nhận được. */
+        reason: RescheduleDayReasonSchema.nullable(),
+        workout: z
+          .strictObject({
+            id: PlanIdSchema,
+            /** Bài đã qua hoặc bài test mốc thì không dời được. */
+            locked: z.boolean(),
+          })
+          .nullable(),
+      }),
+    )
+    .min(1)
+    .max(7),
+});
+/** Đổi ngày các bài trong một tuần. Đổi chỗ hai bài là hai lượt dời trong cùng yêu cầu. */
+export const WeekRescheduleSchema = z
+  .strictObject({
+    moves: z
+      .array(z.strictObject({ workoutId: PlanIdSchema, date: LocalDateSchema }))
+      .min(1)
+      .max(7),
+  })
+  .refine(
+    ({ moves }) =>
+      new Set(moves.map(({ workoutId }) => workoutId)).size === moves.length &&
+      new Set(moves.map(({ date }) => date)).size === moves.length,
+    { path: ['moves'], message: 'Mỗi bài và mỗi ngày chỉ xuất hiện một lần.' },
+  );
 export const PlanSummarySchema = planRef.extend({
   name: PlanNameSchema,
   kind: z.enum(['normal', 'crazy', 'import']),
@@ -139,6 +182,9 @@ export type PlanPreview = z.infer<typeof PlanPreviewSchema>;
 export type PlanDetail = z.infer<typeof PlanDetailSchema>;
 export type WorkoutEditor = z.infer<typeof WorkoutEditorSchema>;
 export type PlanSummary = z.infer<typeof PlanSummarySchema>;
+export type WeekEditor = z.infer<typeof WeekEditorSchema>;
+export type WeekReschedule = z.infer<typeof WeekRescheduleSchema>;
+export type RescheduleDayReason = z.infer<typeof RescheduleDayReasonSchema>;
 export type PlansList = z.infer<typeof PlansListSchema>;
 export type StoredPlanData = z.infer<typeof StoredPlanDataSchema>;
 export type ActivePlanRef = z.infer<typeof planRef>;

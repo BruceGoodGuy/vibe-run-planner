@@ -403,10 +403,13 @@ export function SavedPlanSchedule({
   draft,
   editLink,
   pushStatus,
+  weekLink,
 }: {
   draft: PlanDetail;
   editLink: EditLink;
   pushStatus: EditLink;
+  /** Lối vào màn đổi lịch tuần (T19); null khi tuần không đổi được. */
+  weekLink?: (week: PlanDetail['plan']['weeks'][number], index: number) => ReactNode;
 }) {
   const { plan, today } = draft;
   const currentWeek = plan.weeks.findIndex(
@@ -460,7 +463,15 @@ export function SavedPlanSchedule({
                   <IconChevronRight size={16} className="shrink-0 text-ink-2" />
                 </button>
                 {expanded === index && (
-                  <WeekDays week={week} today={today} editLink={editLink} pushStatus={pushStatus} />
+                  <>
+                    {weekLink?.(week, index)}
+                    <WeekDays
+                      week={week}
+                      today={today}
+                      editLink={editLink}
+                      pushStatus={pushStatus}
+                    />
+                  </>
                 )}
               </li>
             ))}

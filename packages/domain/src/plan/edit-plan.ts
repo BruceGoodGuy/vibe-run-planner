@@ -314,3 +314,52 @@ export function workoutEditDates(
           snapshot.availability.some(({ weekday }) => weekday === weekdayIndex(day) + 1))),
   );
 }
+
+/** Lý do một ngày không nhận được bài khi đổi lịch tuần (khớp `RescheduleDayReasonSchema`). */
+type RescheduleDayReason = 'past' | 'not_available' | 'benchmark';
+
+/**
+ * Các ngày của một tuần cho màn đổi lịch (T19): giai đoạn chứa ngày, lý do không nhận được bài,
+ * và bài đang xếp (khoá nếu đã qua hoặc là bài test mốc). Bài chỉ dời trong cùng giai đoạn.
+ */
+export function weekRescheduleDays(
+  plan: {
+    readonly weeks: readonly {
+      startDate: LocalDate;
+      endDate: LocalDate;
+      periods: readonly { startDate: LocalDate; endDate: LocalDate }[];
+      workouts: readonly { date: LocalDate; purpose: string }[];
+    }[];
+  },
+  snapshot: Pick<PlanPreparationSnapshot, 'availability' | 'benchmark'>,
+  weekStart: LocalDate,
+  from: LocalDate,
+) {
+  const index = plan.weeks.findIndex(({ startDate }) => startDate === weekStart);
+  const week = plan.weeks[index];
+  if (!week) return null;
+  const days = Array.from({ length: daysBetween(week.startDate, week.endDate) + 1 }, (_, i) => {
+    const date = addDays(week.startDate, i);
+    const period = week.periods.findIndex(
+      ({ startDate, endDate }) => date >= startDate && date <= endDate,
+    );
+    const workout = week.workouts.find((run) => run.date === date);
+    const reason: RescheduleDayReason | null =
+      date < from
+        ? 'past'
+        : date === snapshot.benchmark?.date
+          ? 'benchmark'
+          : snapshot.availability.some(({ weekday }) => weekday === weekdayIndex(date) + 1)
+            ? null
+            : 'not_available';
+    return {
+      date,
+      period: period < 0 ? null : period,
+      reason,
+      workout: workout
+        ? { date, locked: date < from || workout.purpose === 'benchmark_test' }
+        : null,
+    };
+  });
+  return { weekNumber: index + 1, weekStart: week.startDate, weekEnd: week.endDate, days };
+}

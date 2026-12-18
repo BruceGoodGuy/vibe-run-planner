@@ -4,6 +4,7 @@ import {
   PlanErrorDetailsSchema,
   PlanPreviewSchema,
   PlansListSchema,
+  WeekEditorSchema,
   WorkoutEditorSchema,
   WorkoutPushOverviewSchema,
   type ActivePlanRef,
@@ -68,6 +69,22 @@ const workoutInit = (method: string, { revision, body }: WorkoutRequest): Reques
   body,
 });
 
+type WeekRequest = {
+  planId: string;
+  weekStart: string;
+  revision: string;
+  /** JSON đã kiểm bằng `WeekRescheduleSchema`. */
+  body: string;
+  attemptId?: string;
+};
+const weekUrl = (planId: string, weekStart: string) =>
+  `${root}/${encodeURIComponent(planId)}/weeks/${encodeURIComponent(weekStart)}`;
+const weekInit = (method: string, { revision, body }: WeekRequest): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json', 'If-Match': `"${revision}"` },
+  body,
+});
+
 export const plansApi = {
   list(cursor?: string, signal?: AbortSignal) {
     const query = cursor ? '?' + new URLSearchParams({ cursor }).toString() : '';
@@ -116,6 +133,25 @@ export const plansApi = {
       withPlanAttempt(url, input.attemptId),
       PlanDetailSchema,
       workoutInit('PATCH', input),
+    );
+  },
+  /** Dữ liệu màn đổi lịch tuần (T19). */
+  week(planId: string, weekStart: string, signal?: AbortSignal) {
+    return request(weekUrl(planId, weekStart), WeekEditorSchema, { signal });
+  },
+  previewWeek(input: WeekRequest, signal?: AbortSignal) {
+    const url = weekUrl(input.planId, input.weekStart) + '/preview';
+    return request(withPlanAttempt(url, input.attemptId), PlanDetailSchema, {
+      ...weekInit('POST', input),
+      signal,
+    });
+  },
+  saveWeek(input: WeekRequest) {
+    const url = weekUrl(input.planId, input.weekStart);
+    return request(
+      withPlanAttempt(url, input.attemptId),
+      PlanDetailSchema,
+      weekInit('PATCH', input),
     );
   },
   /** Trạng thái gửi bài của plan đang áp dụng tới intervals.icu. */
