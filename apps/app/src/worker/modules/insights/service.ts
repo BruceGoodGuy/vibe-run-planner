@@ -23,7 +23,11 @@ import {
   healthTrends,
   INSIGHT_RULES,
   loadTrend,
+  pickHardWorkout,
   planReview,
+  READINESS_PROPOSAL_WINDOW,
+  READINESS_RULES,
+  readiness,
   racePredictions,
   todayOverview,
   weekdayIndex,
@@ -143,11 +147,17 @@ export function createInsightsService(deps: InsightsDeps) {
       return parsed.success ? ok(parsed.data) : err('internal');
     },
 
-    /** Màn Hôm nay (T25): bài hôm nay, tuần lịch, tín hiệu hồi phục so với 7 ngày trước. */
+    /**
+     * Màn Hôm nay (T25): bài hôm nay, tuần lịch, tín hiệu hồi phục so với 7 ngày trước, và mức sẵn
+     * sàng theo spec §5 (T65, cần 60 ngày sức khoẻ cho nền HRV).
+     */
     async today(): Promise<Result<TodayOverviewDto, 'internal'>> {
       const today = deps.today();
       const monday = addDays(today, -weekdayIndex(today));
-      const healthFrom = addDays(today, -INSIGHT_RULES.shortWindowDays);
+      const healthFrom = addDays(
+        today,
+        -Math.max(INSIGHT_RULES.shortWindowDays, READINESS_RULES.hrvBaselineDays),
+      );
       const plan = await activePlan(deps.plans);
       if (!plan.ok) return plan;
       const [activities, health] = await Promise.all([
@@ -164,6 +174,7 @@ export function createInsightsService(deps: InsightsDeps) {
         health.value,
       );
       const workout = overview.workout;
+      const ready = readiness(health.value, today);
       const parsed = TodayOverviewSchema.safeParse({
         today,
         plan: detail && { id: detail.id, name: detail.request.name, week: overview.planWeek },
@@ -176,6 +187,12 @@ export function createInsightsService(deps: InsightsDeps) {
         },
         week: overview.week,
         signals: overview.signals,
+        readiness: {
+          ...ready,
+          canPropose:
+            ready.hrv?.status === 'low' &&
+            pickHardWorkout(workouts, today, READINESS_PROPOSAL_WINDOW) !== null,
+        },
       });
       return parsed.success ? ok(parsed.data) : err('internal');
     },

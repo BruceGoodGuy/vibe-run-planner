@@ -297,6 +297,13 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
       createProposalsService({
         proposals: reposFor(c).forUser(userId).proposals,
         plans: plansFor(c, userId),
+        readiness: {
+          today: () => calendarNow(deps.clock).today,
+          health: (from, to) => reposFor(c).forUser(userId).healthDaily.listBetween(from, to),
+          easyInsteadOfHard: (window) => plansFor(c, userId).easyInsteadOfHard(window),
+          createIfNoPending: (input) =>
+            reposFor(c).forUser(userId).proposals.createRuleIfNoPending(input),
+        },
         onApplied: () => {
           const { mode, intervalsApiKey } = c.var.config;
           if (mode === 'test' || intervalsApiKey)
@@ -344,6 +351,7 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
         servicesFor: (c, userId) => ({
           profile: profileFor(c, userId),
           plans: plansFor(c, userId),
+          planEdits: plansFor(c, userId),
           checkin: checkinFor(c, userId),
         }),
       },

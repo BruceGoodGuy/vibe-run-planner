@@ -47,15 +47,14 @@ function run(date: LocalDate, hour: string, id: string): NewActivity {
 }
 
 /**
- * Plan đang chạy và một đề xuất "đau 2 buổi" chờ duyệt (T28, e2e). Đi qua đúng các service mà
- * route thật dùng, nên đề xuất có diff và kết quả kiểm tra plan thật.
+ * Plan 10 km đang chạy, tạo qua đúng các service mà route thật dùng (T28, T65). Trả id plan.
  */
-export async function seedPainProposal(
+export async function seedActivePlan(
   repo: UserRepos,
-  services: PainProposalServices,
+  services: Pick<PainProposalServices, 'profile' | 'plans'>,
   today: LocalDate,
   now: string,
-) {
+): Promise<string> {
   await seedPlanTraining(repo, today, now);
   const attemptId = crypto.randomUUID();
   const form = ProfilePatchSchema.parse({
@@ -84,6 +83,21 @@ export async function seedPainProposal(
   if (!saved.ok) throw fail('save');
   if (!(await services.plans.activate(saved.value.id, saved.value.revision, null)).ok)
     throw fail('activate');
+  return saved.value.id;
+}
+
+/**
+ * Plan đang chạy và một đề xuất "đau 2 buổi" chờ duyệt (T28, e2e). Đi qua đúng các service mà
+ * route thật dùng, nên đề xuất có diff và kết quả kiểm tra plan thật.
+ */
+export async function seedPainProposal(
+  repo: UserRepos,
+  services: PainProposalServices,
+  today: LocalDate,
+  now: string,
+) {
+  await seedActivePlan(repo, services, today, now);
+  const fail = (step: string) => new Error(`seed_pain_proposal_${step}`);
 
   const yesterday = addDays(today, -1);
   for (const [hour, id] of [

@@ -735,7 +735,7 @@ export function createPlansService(
      * Bản xem trước đổi bài nặng đầu tiên trong cửa sổ đề xuất của plan đang áp dụng thành chạy
      * nhẹ (T22). Không lưu gì. Không có plan đang áp dụng hoặc bài nặng thì trả `null`.
      */
-    async easyInsteadOfHard(): Promise<
+    async easyInsteadOfHard(window?: { from: number; to: number }): Promise<
       Result<
         {
           planId: string;
@@ -763,7 +763,7 @@ export function createPlansService(
         const workout = byDate.get(date);
         return workout ? [{ ...workout, id }] : [];
       });
-      const target = pickHardWorkout(runs, today());
+      const target = pickHardWorkout(runs, today(), window);
       if (!target) return ok(null);
       const edit = easyReplacement(target);
       const revised = await reviseWorkout(stored.row.id, target.id, stored.data.revision, edit);

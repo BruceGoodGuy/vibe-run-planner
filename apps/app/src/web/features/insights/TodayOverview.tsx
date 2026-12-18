@@ -4,6 +4,7 @@ import { useEffect, useState, type MouseEventHandler } from 'react';
 import { formatPlanDate, formatPlanWeekday, formatShortWeekday, workoutLabel } from '../plans';
 import { fetchToday } from './api';
 import { formatKm, formatSleep } from './insights-format';
+import { ReadinessCard } from './ReadinessCard';
 
 type Signal = TodayOverviewDto['signals']['hrvMs'];
 
@@ -78,7 +79,7 @@ function WeekChart({ week, today }: { week: TodayOverviewDto['week']; today: str
   );
 }
 
-/** Phần đầu màn Hôm nay (T25): tín hiệu hồi phục, bài hôm nay, tuần này. */
+/** Phần đầu màn Hôm nay (T25): bài hôm nay, tín hiệu hồi phục, mức sẵn sàng (T65), tuần này. */
 export function TodayOverview({ onLink }: { onLink: MouseEventHandler<HTMLAnchorElement> }) {
   const [state, setState] = useState<{ data?: TodayOverviewDto; error?: string }>({});
   useEffect(() => {
@@ -99,7 +100,7 @@ export function TodayOverview({ onLink }: { onLink: MouseEventHandler<HTMLAnchor
   }
   const data = state.data;
   if (!data) return null;
-  const { plan, workout, week, signals } = data;
+  const { plan, workout, week, signals, readiness } = data;
   return (
     <div className="grid gap-4 min-[900px]:grid-cols-2">
       <p className="m-0 text-base text-ink-2 min-[900px]:col-span-2">
@@ -149,10 +150,10 @@ export function TodayOverview({ onLink }: { onLink: MouseEventHandler<HTMLAnchor
           {signalTile('Tim nghỉ', signals.restingHr, (value) => `${value} bpm`)}
         </div>
         <p className="m-0 text-[13px] text-ink-2">
-          App chưa gộp các chỉ số thành một điểm sẵn sàng: mỗi chỉ số so với trung bình 7 ngày trước
-          của chính bạn.
+          Mỗi chỉ số so với trung bình 7 ngày trước của chính bạn.
         </p>
       </Card>
+      <ReadinessCard readiness={readiness} onLink={onLink} />
       <Card title="Tuần này" aside={<SourceTag source="app" />} className="min-[900px]:col-span-2">
         <p className="m-0 text-base tabular-nums">
           {formatKm(week.actualKm)} / {formatKm(week.plannedKm)} · {week.doneSessions} /{' '}

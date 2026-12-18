@@ -82,7 +82,34 @@ export type Insights = z.infer<typeof InsightsSchema>;
 
 const signal = z.strictObject({ last: z.number().positive().nullable(), avg7: windowMean });
 
-/** `GET /api/insights/today` (T25): màn Hôm nay. Không có điểm sẵn sàng tổng hợp. */
+const readinessSchema = z.strictObject({
+  level: z.enum(['low', 'moderate', 'high']).nullable(),
+  hrv: z
+    .strictObject({
+      status: z.enum(['low', 'normal', 'high']),
+      mean7Ms: z.number().positive(),
+      lowMs: z.number().positive(),
+      highMs: z.number().positive(),
+      nights7: count,
+      baselineNights: count,
+    })
+    .nullable(),
+  restingHr: z
+    .strictObject({
+      mean7: z.number().positive(),
+      baseline: z.number().positive(),
+      flagged: z.boolean(),
+    })
+    .nullable(),
+  sleep: z.strictObject({ mean7S: z.number().nonnegative(), flagged: z.boolean() }).nullable(),
+  /** HRV thấp và có bài nặng (không phải buổi test) hôm nay hoặc ngày mai: cho tạo đề xuất. */
+  canPropose: z.boolean(),
+});
+
+/**
+ * `GET /api/insights/today` (T25): màn Hôm nay. Mức sẵn sàng (T65) là mức Thấp/Vừa/Cao theo quy
+ * tắc spec §5, không phải điểm 0-100 tổng hợp (spec §11.3).
+ */
 export const TodayOverviewSchema = z.strictObject({
   today: LocalDateSchema,
   plan: z
@@ -117,5 +144,6 @@ export const TodayOverviewSchema = z.strictObject({
     doneSessions: count,
   }),
   signals: z.strictObject({ sleepDurationS: signal, hrvMs: signal, restingHr: signal }),
+  readiness: readinessSchema,
 });
 export type TodayOverviewDto = z.infer<typeof TodayOverviewSchema>;
