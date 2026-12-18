@@ -1,4 +1,5 @@
 import {
+  InsightsSchema,
   LocalDateSchema,
   PLAN_IMPORT_DAYS,
   PLAN_IMPORT_MAX_BYTES,
@@ -1548,5 +1549,73 @@ describe('Gửi bài lên intervals.icu sau khi lịch đổi (T18)', () => {
     await call(path, 'PATCH', plan.revision, { ...editor.form, title: 'Tên đã sửa' });
     expect(intervals.events.get(id)).toMatchObject({ id: before.id, name: 'Tên đã sửa' });
     expect(intervals.events.size).toBe(due.length);
+  });
+});
+
+describe('GET /api/insights (T27)', () => {
+  it('cần phiên, không cache và chỉ đọc dữ liệu của chủ phiên', async () => {
+    const denied = await request('/api/insights');
+    expect(denied.status).toBe(401);
+    expect(denied.headers.get('Cache-Control')).toBe('no-store');
+
+    const { cookie, repo } = await owner();
+    for (let offset = 0; offset < 7; offset++) {
+      await repo.healthDaily.upsert({
+        localDate: addDays(today, -offset),
+        restingHr: 50,
+        hrvMs: 60,
+        sleepDurationS: 7 * 3600,
+        sleepScore: null,
+        source: 'garmin',
+      });
+    }
+    const current = await save(cookie, 'Đang dùng');
+    expect((await activate(cookie, current, null)).status).toBe(200);
+
+    const response = await request('/api/insights', { cookie });
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const body = InsightsSchema.parse(await response.json());
+    expect(body.today).toBe(today);
+    expect(body.health.restingHr.last7).toEqual({ mean: 50, days: 7 });
+    expect(body.health.hrvMs.last7).toEqual({ mean: 60, days: 7 });
+    expect(body.load.ratio).not.toBeNull();
+    // Mốc 5K của dữ liệu mẫu: dự đoán có đủ bốn cự ly, marathon theo Model 1.
+    expect(body.predictions?.benchmark.distanceM).toBe(5000);
+    expect(body.predictions?.items.map(({ distanceM }) => distanceM)).toEqual([
+      5000, 10000, 21097.5, 42195,
+    ]);
+    expect(body.predictions?.items[3]).toMatchObject({ method: 'marathon_model_1' });
+    expect(body.predictionsHidden).toBeNull();
+    const due = current.workouts.filter(({ date }) => date <= today).length;
+    expect(body.review).toMatchObject({
+      plan: { id: current.id, name: 'Đang dùng' },
+      from: current.startDate,
+      plannedWorkouts: due,
+      matchedWorkouts: 0,
+    });
+
+    const other = await owner();
+    const empty = InsightsSchema.parse(
+      await (await request('/api/insights', { cookie: other.cookie })).json(),
+    );
+    expect(empty.review).toBeNull();
+    expect(empty.health.restingHr.last7).toBeNull();
+  });
+
+  it('PAR-Q+ dương thì ẩn dự đoán thành tích', async () => {
+    const { cookie } = await owner();
+    const patched = await request(`/api/profile?attemptId=${attempt}`, {
+      cookie,
+      method: 'PATCH',
+      body: {
+        ...form,
+        parQ: { version: '2023', answers: [true, ...Array<boolean>(6).fill(false)] },
+      },
+    });
+    expect(patched.status, await patched.clone().text()).toBe(200);
+    const body = InsightsSchema.parse(await (await request('/api/insights', { cookie })).json());
+    expect(body.predictionsHidden).toBe('par_q');
+    expect(body.predictions).toBeNull();
   });
 });
