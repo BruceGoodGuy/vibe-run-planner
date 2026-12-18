@@ -67,3 +67,5 @@ Ba quyết định này cần đưa vào `docs/plan-engine-spec.md` khi làm T59
 - Engine: tuần test của plan thường không xếp bài chất lượng và chạy nhẹ theo thời gian (giữ V05). Ở Nâng cao, tuần test chỉ có khi chưa có pace, nên không đổi hành vi.
 - Crazy: API trả `crazy_needs_advanced`, nút trong wizard khoá kèm "Cần dữ liệu Nâng cao".
 - Sửa test e2e `crazy-mode.spec.ts`: kiểm vùng chạm bằng `expect.poll`, vì lớp nền sheet đang đóng che nút (lỗi chập chờn có sẵn).
+- security-reviewer: PASS; đã sửa 2 Low (chặn ngày tự khai cũ hơn 1 năm, test tạo plan Crazy ở Cơ bản). Low về `timeS` theo cự ly: để domain (VDOT) chặn, ghi ở spec.
+- science-checker lượt 1: FAIL. V02 chỉ tìm test ở tuần 1, nên plan Cơ bản không duyệt được. Chạy dài tuần test thành 120 phút (bài nặng thứ hai). Đã sửa cả hai: V02 xét 2 tuần đầu ở Cơ bản, chạy dài tuần test không được nặng. Thêm test V01–V15 cho 4 cự ly × 3 mức km × có/không mốc; ghi mức bằng chứng cho hạn 28 ngày và giới hạn nhập ở §1.3.

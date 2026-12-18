@@ -524,6 +524,16 @@ describe('API dữ liệu lập plan trên D1', () => {
     });
     expect(crazyPreview.status).toBe(409);
     expect(await crazyPreview.json()).toMatchObject({ error: { code: 'crazy_needs_advanced' } });
+    const crazyPlan = await request('/api/plans/preview', {
+      cookie,
+      attemptId: attempt,
+      method: 'POST',
+      body: JSON.stringify({ kind: 'crazy', name: 'Race gần', longRunWeekday: 7 }),
+    });
+    expect(crazyPlan.status).toBe(409);
+    expect(await crazyPlan.json()).toMatchObject({
+      error: { code: 'plan_generation_failed' },
+    });
 
     const future = await patch(
       cookie,
@@ -533,5 +543,13 @@ describe('API dữ liệu lập plan trên D1', () => {
       nextAttempt,
     );
     expect(future.status).toBe(400);
+    const ancient = await patch(
+      cookie,
+      {
+        selfResult: { date: '2025-01-01', distanceM: 5000, timeS: 1500, allOut: true, flat: true },
+      },
+      nextAttempt,
+    );
+    expect(ancient.status).toBe(400);
   });
 });

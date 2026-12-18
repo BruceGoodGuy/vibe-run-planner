@@ -250,7 +250,10 @@ function v02({ kind, plan, snapshot, workouts }: Context): Outcome {
   const isCrazy = kind === 'crazy';
   const usesBenchmark = usable && (!isCrazy || plan.benchmark.status === 'reuse');
   const tests = (
-    isCrazy ? workouts.map(({ workout }) => workout) : (plan.weeks[0]?.workouts ?? [])
+    isCrazy
+      ? workouts.map(({ workout }) => workout)
+      : // Chế độ Cơ bản xếp test ở tuần 2 (spec §1.3), nên tìm trong hai tuần đầu.
+        plan.weeks.slice(0, snapshot.planMode === 'basic' ? 2 : 1).flatMap((week) => week.workouts)
   ).filter(({ purpose }) => purpose === 'benchmark_test').length;
   // Crazy cho phép chạy E khi không còn cửa sổ để test. V13 sinh lại từ snapshot để kiểm nhánh này.
   if (

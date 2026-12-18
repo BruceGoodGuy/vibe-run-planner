@@ -500,7 +500,8 @@ export function scheduleWeeks({
         pace,
         longMaxMinutes,
         previousHard,
-        Boolean(pace) && !week.recovery && !snapshot.parQPositive,
+        // Tuần test của plan thường: chạy dài không được thành bài nặng (test là bài nặng duy nhất).
+        Boolean(pace) && !week.recovery && !snapshot.parQPositive && !(hasTest && !crazy),
         rules,
       );
       const budget = Math.min(

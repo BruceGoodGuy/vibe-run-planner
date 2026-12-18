@@ -162,7 +162,8 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
       if (
         (!attemptId && (pain || injuries)) ||
         (race && race.date <= confirmedOn) ||
-        (selfResult !== undefined && selfResult.date > confirmedOn) ||
+        (selfResult !== undefined &&
+          (selfResult.date > confirmedOn || selfResult.date < oneYearBefore(confirmedOn))) ||
         injuries?.entries.some(({ date }) => date > confirmedOn)
       )
         return err('invalid_body' as const);
@@ -194,3 +195,8 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
 }
 
 export type ProfileService = ReturnType<typeof createProfileService>;
+
+/** Kết quả tự khai cũ hơn 1 năm là dữ liệu rác: chặn ở API (domain chỉ dùng trong 42 ngày). */
+function oneYearBefore(today: string) {
+  return `${String(Number(today.slice(0, 4)) - 1)}${today.slice(4)}`;
+}
