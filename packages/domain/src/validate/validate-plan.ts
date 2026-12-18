@@ -212,7 +212,7 @@ function v01({ plan, snapshot, readiness, purpose }: Context): Outcome {
     plan.status === 'benchmark_pending' || plan.status === 'easy_only' ? plan.status : 'full';
   let benchmarkAgeWaiverDays: number | undefined;
   for (const { code, item } of codes) {
-    if (waivedReadinessItem(code, branch, snapshot.parQPositive)) continue;
+    if (waivedReadinessItem(code, branch, snapshot.parQPositive, snapshot.planMode)) continue;
     const value = status.get(code) ?? 'missing';
     if (value === 'ok') continue;
     actual--;
@@ -250,7 +250,10 @@ function v02({ kind, plan, snapshot, workouts }: Context): Outcome {
   const isCrazy = kind === 'crazy';
   const usesBenchmark = usable && (!isCrazy || plan.benchmark.status === 'reuse');
   const tests = (
-    isCrazy ? workouts.map(({ workout }) => workout) : (plan.weeks[0]?.workouts ?? [])
+    isCrazy
+      ? workouts.map(({ workout }) => workout)
+      : // Chế độ Cơ bản xếp test ở tuần 2 (spec §1.3), nên tìm trong hai tuần đầu.
+        plan.weeks.slice(0, snapshot.planMode === 'basic' ? 2 : 1).flatMap((week) => week.workouts)
   ).filter(({ purpose }) => purpose === 'benchmark_test').length;
   // Crazy cho phép chạy E khi không còn cửa sổ để test. V13 sinh lại từ snapshot để kiểm nhánh này.
   if (

@@ -28,12 +28,15 @@ async function expectVisibleTouchTarget(target: Locator) {
   const box = await target.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
-  expect(
-    await target.evaluate((element) => {
-      const { left, top, width, height } = element.getBoundingClientRect();
-      return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
-    }),
-  ).toBe(true);
+  // Chờ lớp nền của sheet vừa đóng mờ hẳn rồi mới kiểm nút có bị che không.
+  await expect
+    .poll(() =>
+      target.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      }),
+    )
+    .toBe(true);
 }
 
 async function expectScreen(page: Page, action: Locator) {

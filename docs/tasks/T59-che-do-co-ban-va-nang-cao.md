@@ -29,9 +29,9 @@ App sẽ mở cho người ngoài dùng, nên người mới phải lập đư�
 - Tổng leo dốc của đường đua không bắt buộc: T60.
 
 ## Tiêu chí nghiệm thu
-- [ ] Người dùng mới chỉ nhập các mục Cơ bản là lập được plan; plan qua V01–V15.
-- [ ] Vùng tập Cơ bản gắn nhãn "ước lượng" và có trace nguồn số (spec §0).
-- [ ] Bổ sung đủ dữ liệu thì chuyển sang Nâng cao, plan mới dùng HR và mốc có bằng chứng.
+- [x] Người dùng mới chỉ nhập các mục Cơ bản là lập được plan; plan qua V01–V15.
+- [x] Vùng tập Cơ bản gắn nhãn "ước lượng" và có trace nguồn số (spec §0).
+- [x] Bổ sung đủ dữ liệu thì chuyển sang Nâng cao, plan mới dùng HR và mốc có bằng chứng.
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer` và `science-checker`
 
@@ -57,3 +57,15 @@ Cần Penn quyết trước khi code (sửa `docs/plan-engine-spec.md` phải đ
 3. **Chế độ Cơ bản không có Crazy mode.** Nút hiện nhưng khoá, kèm dòng "Cần dữ liệu Nâng cao".
 
 Ba quyết định này cần đưa vào `docs/plan-engine-spec.md` khi làm T59 (sửa spec vẫn phải Penn duyệt nội dung cụ thể).
+
+### Làm task (2026-12-18, Claude)
+
+- Penn duyệt hết plan và cho AI tự đưa công thức theo khoa học rồi ghi spec (2026-12-18). Spec mới: §1.3.
+- Làm đúng 3 quyết định ngày 17/12. Bản nháp đầu từng đổi pace nhẹ sang VDOT; đã bỏ vì trái quyết định 1.
+- Dữ liệu: `planMode`, `selfHistory`, `selfResult` (có `allOut`, `flat`) trong facts hồ sơ; không cần migration (facts lưu JSON).
+- Snapshot chỉ ghi `planMode`/`paceBasis` khi là Cơ bản, nên mã băm plan Nâng cao cũ không đổi.
+- Engine: tuần test của plan thường không xếp bài chất lượng và chạy nhẹ theo thời gian (giữ V05). Ở Nâng cao, tuần test chỉ có khi chưa có pace, nên không đổi hành vi.
+- Crazy: API trả `crazy_needs_advanced`, nút trong wizard khoá kèm "Cần dữ liệu Nâng cao".
+- Sửa test e2e `crazy-mode.spec.ts`: kiểm vùng chạm bằng `expect.poll`, vì lớp nền sheet đang đóng che nút (lỗi chập chờn có sẵn).
+- security-reviewer: PASS; đã sửa 2 Low (chặn ngày tự khai cũ hơn 1 năm, test tạo plan Crazy ở Cơ bản). Low về `timeS` theo cự ly: để domain (VDOT) chặn, ghi ở spec.
+- science-checker lượt 1: FAIL. V02 chỉ tìm test ở tuần 1, nên plan Cơ bản không duyệt được. Chạy dài tuần test thành 120 phút (bài nặng thứ hai). Đã sửa cả hai: V02 xét 2 tuần đầu ở Cơ bản, chạy dài tuần test không được nặng. Thêm test V01–V15 cho 4 cự ly × 3 mức km × có/không mốc; ghi mức bằng chứng cho hạn 28 ngày và giới hạn nhập ở §1.3.

@@ -23,7 +23,15 @@ import { raceCourses } from '../../lib/race-format';
 import { vietnamDate } from '../../lib/vietnam-date';
 
 export type ProfileFormKind =
-  'race' | 'availability' | 'gym' | 'pain' | 'injury' | 'par_q' | 'effort';
+  | 'race'
+  | 'availability'
+  | 'gym'
+  | 'pain'
+  | 'injury'
+  | 'par_q'
+  | 'effort'
+  | 'self_history'
+  | 'self_result';
 type SaveProfile = (patch: ProfilePatch) => Promise<string | undefined>;
 type SavedForms = ProfilePlanData['saved'];
 type ProposedRace = Pick<NonNullable<ProfilePatch['race']>, 'date' | 'distanceM'>;
@@ -389,6 +397,156 @@ function ParQFields({ saved }: { saved?: SavedForms['parQ'] }) {
   );
 }
 
+// Cự ly cho phép tự khai kết quả gần đây (T59), khớp `SelfRecentResultSchema`.
+const selfResultDistances = [
+  { value: '3000', label: '3 km' },
+  { value: '5000', label: '5 km' },
+  { value: '10000', label: '10 km' },
+  { value: '15000', label: '15 km' },
+  { value: '21097.5', label: 'Half marathon' },
+  { value: '42195', label: 'Marathon' },
+];
+
+function SelfHistoryFields({ saved }: { saved?: SavedForms['selfHistory'] }) {
+  return (
+    <>
+      <p className="m-0 rounded-xl bg-subtle p-3 text-footnote text-ink-2">
+        Ước lượng 4 tuần gần đây. Chưa có đồng hồ thì nhập theo trí nhớ, app dùng trong 28 ngày.
+      </p>
+      <Field
+        label="Km mỗi tuần"
+        name="weeklyKm"
+        type="number"
+        inputMode="decimal"
+        min="0"
+        max="250"
+        step="any"
+        required
+        defaultValue={saved?.weeklyKm}
+      />
+      <Field
+        label="Số buổi chạy mỗi tuần"
+        name="weeklyRunCount"
+        type="number"
+        inputMode="numeric"
+        min="0"
+        max="14"
+        step="1"
+        required
+        defaultValue={saved?.weeklyRunCount}
+      />
+      <Field
+        label="Buổi dài nhất (km)"
+        name="longestRunKm"
+        type="number"
+        inputMode="decimal"
+        min="0"
+        max="100"
+        step="any"
+        required
+        defaultValue={saved?.longestRunKm}
+      />
+    </>
+  );
+}
+
+function SelfResultFields({ saved }: { saved?: SavedForms['selfResult'] }) {
+  const yesNo = [
+    { value: 'yes', label: 'Có' },
+    { value: 'no', label: 'Không' },
+  ] as const;
+  return (
+    <>
+      <p className="m-0 rounded-xl bg-subtle p-3 text-footnote text-ink-2">
+        Một lần chạy từ 3 km trở lên trong 6 tuần gần đây. Không có thì bỏ qua: plan sẽ chạy nhẹ
+        tuần đầu và xếp buổi test ở tuần 2.
+      </p>
+      <SelectField
+        label="Cự ly"
+        name="resultDistance"
+        defaultValue={String(saved?.distanceM ?? 5000)}
+      >
+        {selfResultDistances.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </SelectField>
+      <div className="grid grid-cols-3 gap-2">
+        <Field
+          label="Giờ"
+          name="resultHours"
+          type="number"
+          inputMode="numeric"
+          min="0"
+          max="8"
+          defaultValue={saved ? Math.floor(saved.timeS / 3600) : 0}
+        />
+        <Field
+          label="Phút"
+          name="resultMinutes"
+          type="number"
+          inputMode="numeric"
+          min="0"
+          max="59"
+          required
+          defaultValue={saved ? Math.floor((saved.timeS % 3600) / 60) : undefined}
+        />
+        <Field
+          label="Giây"
+          name="resultSeconds"
+          type="number"
+          inputMode="numeric"
+          min="0"
+          max="59"
+          defaultValue={saved ? saved.timeS % 60 : 0}
+        />
+      </div>
+      <Field
+        label="Ngày chạy"
+        name="resultDate"
+        type="date"
+        required
+        max={vietnamDate(new Date())}
+        defaultValue={saved?.date}
+      />
+      <SelectField
+        label="Bạn đã chạy hết sức?"
+        name="allOut"
+        required
+        defaultValue={saved ? (saved.allOut ? 'yes' : 'no') : ''}
+      >
+        <option value="" disabled>
+          Chọn
+        </option>
+        {yesNo.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label="Đường gần như phẳng?"
+        name="flat"
+        required
+        defaultValue={saved ? (saved.flat ? 'yes' : 'no') : ''}
+      >
+        <option value="" disabled>
+          Chọn
+        </option>
+        {yesNo.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </SelectField>
+      <p className="m-0 text-footnote text-ink-2">
+        Có câu trả lời “Không” thì app chưa dùng kết quả này làm mốc.
+      </p>
+    </>
+  );
+}
+
 function fields(
   kind: ProfileFormKind,
   initialValues: SavedForms | undefined,
@@ -422,6 +580,10 @@ function fields(
       return <HealthEntries kind={kind} />;
     case 'par_q':
       return <ParQFields saved={initialValues?.parQ} />;
+    case 'self_history':
+      return <SelfHistoryFields saved={initialValues?.selfHistory} />;
+    case 'self_result':
+      return <SelfResultFields saved={initialValues?.selfResult} />;
     case 'effort':
       return (
         <Field
@@ -504,6 +666,26 @@ function readForm(kind: ProfileFormKind, data: FormData): unknown {
     }
     case 'effort':
       return { effortActivityId: textValue(data.get('activity')) };
+    case 'self_history':
+      return {
+        selfHistory: {
+          weeklyKm: Number(textValue(data.get('weeklyKm'))),
+          weeklyRunCount: Number(textValue(data.get('weeklyRunCount'))),
+          longestRunKm: Number(textValue(data.get('longestRunKm'))),
+        },
+      };
+    case 'self_result': {
+      const part = (key: string) => Number(textValue(data.get(key)) || 0);
+      return {
+        selfResult: {
+          date: textValue(data.get('resultDate')),
+          distanceM: Number(data.get('resultDistance')),
+          timeS: part('resultHours') * 3600 + part('resultMinutes') * 60 + part('resultSeconds'),
+          allOut: data.get('allOut') === 'yes',
+          flat: data.get('flat') === 'yes',
+        },
+      };
+    }
   }
 }
 

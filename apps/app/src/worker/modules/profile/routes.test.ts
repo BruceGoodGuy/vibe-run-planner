@@ -485,4 +485,71 @@ describe('API dữ liệu lập plan trên D1', () => {
       benchmark: { status: 'none' },
     });
   });
+
+  it('chế độ Cơ bản: người mới tự khai lịch sử và kết quả gần đây là lập được plan (T59)', async () => {
+    const { cookie } = await user();
+    const { race, availability, pain, injuries, parQ } = form;
+    const saved = await patch(cookie, {
+      race,
+      availability,
+      pain,
+      injuries,
+      parQ,
+      planMode: 'basic',
+      selfHistory: { weeklyKm: 20, weeklyRunCount: 3, longestRunKm: 10 },
+      selfResult: { date: '2026-12-12', distanceM: 5000, timeS: 1680, allOut: true, flat: true },
+    });
+    expect(saved.status).toBe(200);
+    const result = await readiness(await request(planData, { cookie, attemptId: attempt }));
+    const open = result.requiredItems.filter(
+      ({ code, status }) => status !== 'ok' && !result.waived.includes(code),
+    );
+    expect(open).toEqual([]);
+    expect(result).toMatchObject({
+      decision: 'ready',
+      planMode: 'basic',
+      paceBasis: 'self_reported_result',
+    });
+    expect(result.waived).toEqual(['heart_rate', 'resting_hr', 'gym']);
+    const draft = await request(standard, { cookie, attemptId: attempt });
+    expect(draft.status).toBe(200);
+    const { check } = PlanCheckDraftSchema.parse(await draft.json());
+    expect(check.results.filter(({ status }) => status === 'fail')).toEqual([]);
+
+    const crazyPreview = await request(crazy, {
+      cookie,
+      attemptId: attempt,
+      method: 'POST',
+      body: JSON.stringify({ race: { date: '2027-03-14', distanceM: 21097.5 } }),
+    });
+    expect(crazyPreview.status).toBe(409);
+    expect(await crazyPreview.json()).toMatchObject({ error: { code: 'crazy_needs_advanced' } });
+    const crazyPlan = await request('/api/plans/preview', {
+      cookie,
+      attemptId: attempt,
+      method: 'POST',
+      body: JSON.stringify({ kind: 'crazy', name: 'Race gần', longRunWeekday: 7 }),
+    });
+    expect(crazyPlan.status).toBe(409);
+    expect(await crazyPlan.json()).toMatchObject({
+      error: { code: 'plan_generation_failed' },
+    });
+
+    const future = await patch(
+      cookie,
+      {
+        selfResult: { date: '2027-01-01', distanceM: 5000, timeS: 1500, allOut: true, flat: true },
+      },
+      nextAttempt,
+    );
+    expect(future.status).toBe(400);
+    const ancient = await patch(
+      cookie,
+      {
+        selfResult: { date: '2025-01-01', distanceM: 5000, timeS: 1500, allOut: true, flat: true },
+      },
+      nextAttempt,
+    );
+    expect(ancient.status).toBe(400);
+  });
 });

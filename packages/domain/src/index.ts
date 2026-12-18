@@ -58,7 +58,15 @@ export {
   type StandardPlanPreparation,
   type TrainingWeek,
 } from './plan/standard-plan';
-export { evaluatePlanReadiness, selectHrReference, type ReadinessClock } from './profile/readiness';
+export {
+  BASIC_MODE_WAIVED,
+  evaluatePlanReadiness,
+  selectHrReference,
+  selfHistoryInputs,
+  type PaceBasis,
+  type PlanMode,
+  type ReadinessClock,
+} from './profile/readiness';
 export {
   isApprovable,
   isHardWorkout,

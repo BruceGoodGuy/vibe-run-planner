@@ -510,9 +510,23 @@ export function PlanWizardScreen({
                   </p>
                 )}
                 {suggestion === 'crazy' && (
-                  <Button variant="secondary" onClick={() => onCrazy(race)}>
-                    Lập plan Crazy
-                  </Button>
+                  <>
+                    <Button
+                      variant="secondary"
+                      disabled={profile?.data?.planMode === 'basic'}
+                      aria-describedby={
+                        profile?.data?.planMode === 'basic' ? 'crazy-needs-advanced' : undefined
+                      }
+                      onClick={() => onCrazy(race)}
+                    >
+                      Lập plan Crazy
+                    </Button>
+                    {profile?.data?.planMode === 'basic' && (
+                      <p id="crazy-needs-advanced" className="m-0 text-footnote text-ink-2">
+                        Cần dữ liệu Nâng cao.
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </>

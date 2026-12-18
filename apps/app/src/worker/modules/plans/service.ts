@@ -164,6 +164,12 @@ function unavailable(profile: Profile): PlanError {
 function snapshotFor(profile: Profile, request: PlanSource) {
   if (!profile.inputs) return err(unavailable(profile));
   if (request.kind === 'crazy') {
+    // Chế độ Cơ bản không có Crazy mode (T59, spec §1.3).
+    if (profile.inputs.planMode === 'basic')
+      return err({
+        code: 'plan_generation_failed' as const,
+        reason: 'CRAZY_NEEDS_ADVANCED' as const,
+      });
     const snapshot = prepareCrazySnapshot(
       profile.inputs,
       {

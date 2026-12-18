@@ -53,6 +53,11 @@ export function WorkoutWhy({ trace }: { readonly trace: WorkoutTrace }) {
         {pace && (
           <>
             <dt className="pt-2 font-bold">Nguồn pace</dt>
+            {pace.basis && (
+              <dd className="font-semibold">
+                Pace ước lượng từ kết quả bạn tự khai, chưa phải mốc đo bằng đồng hồ.
+              </dd>
+            )}
             <dd>
               Mốc {formatPlanKm(pace.benchmark.distanceM)} trong{' '}
               {formatPlanTime(pace.benchmark.timeS)} ngày {formatPlanDate(pace.benchmark.date)}

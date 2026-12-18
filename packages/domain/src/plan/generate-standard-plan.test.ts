@@ -1,10 +1,15 @@
-import { LocalDateSchema, PlanPreparationSnapshotSchema } from '@run-planner/contracts';
+import {
+  LocalDateSchema,
+  PlanPreparationSnapshotSchema,
+  RequiredDataCodeSchema,
+} from '@run-planner/contracts';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { HALF_MARATHON_M, MARATHON_M } from '../distances';
 import { addDays, daysBetween } from '../local-date';
 import { generateStandardPlan } from './generate-standard-plan';
 import { STANDARD_PLAN_RULES } from './plan-calendar';
+import { validatePlan } from '../validate/validate-plan';
 
 const today = LocalDateSchema.parse('2026-12-14');
 const weekdays = [1, 2, 3, 4, 5, 6, 7];
@@ -636,4 +641,74 @@ describe('sinh plan thường', () => {
       expect(successfulPlans).toBeGreaterThan(0);
     },
   );
+});
+
+describe('chế độ Cơ bản (T59)', () => {
+  const basic = (overrides = {}) =>
+    input(HALF_MARATHON_M, 70, {
+      heartRate: {},
+      planMode: 'basic',
+      paceBasis: 'self_reported_result',
+      ...overrides,
+    });
+  const tests = (plan: ReturnType<typeof generated>) =>
+    plan.weeks.flatMap((week, index) =>
+      week.workouts.filter(({ purpose }) => purpose === 'benchmark_test').map(() => index),
+    );
+
+  it('mốc tự khai cho pace không cần vùng tim, vẫn xếp test xác nhận ở tuần 2', () => {
+    const advanced = generateStandardPlan(input(HALF_MARATHON_M, 70, { heartRate: {} }));
+    expect(advanced).toEqual({ ok: false, error: { code: 'MISSING_HR_REFERENCE' } });
+    const plan = generated(basic());
+    const json = JSON.stringify(plan);
+    expect(json).toContain('"hr_source":null');
+    expect(json).not.toContain('"referenceBpm"');
+    expect(json).toContain('"basis":"self_reported_result"');
+    expect(tests(plan)).toEqual([1]);
+  });
+
+  it('chưa có mốc thì tuần 1 chỉ chạy nhẹ, test ở tuần 2', () => {
+    const plan = generated(basic({ benchmark: null, paceBasis: undefined }));
+    expect(tests(plan)).toEqual([1]);
+    expect(plan.weeks[0]?.workouts.every(({ purpose }) => purpose !== 'benchmark_test')).toBe(true);
+  });
+
+  it.each([5000, 10000, HALF_MARATHON_M, MARATHON_M])(
+    'plan Cơ bản cự ly %s qua V01–V15, có hoặc chưa có mốc',
+    (distanceM) => {
+      const ready = {
+        requiredData: RequiredDataCodeSchema.options.map((code) => ({
+          code,
+          status: 'ok' as const,
+        })),
+      };
+      for (const weeklyKm of [15, 25, 40]) {
+        for (const overrides of [{}, { benchmark: null, paceBasis: undefined }]) {
+          const snapshot = basic({
+            race: { distanceM, date: addDays(today, 112) },
+            weeklyKm: Array.from({ length: 12 }, () => weeklyKm),
+            ...overrides,
+          });
+          const plan = generated(snapshot);
+          const check = validatePlan({ kind: 'standard', plan, snapshot }, ready);
+          expect(check.results.filter(({ status }) => status === 'fail')).toEqual([]);
+          expect(tests(plan)).toEqual([1]);
+        }
+      }
+    },
+  );
+
+  it('tuần test không có bài chất lượng; chạy dài không quá ngưỡng bài nặng', () => {
+    const plan = generated(basic({ race: { distanceM: 10000, date: addDays(today, 70) } }));
+    const week = plan.weeks[1]!;
+    const json = JSON.stringify(week.workouts);
+    for (const zone of ['"T"', '"I"', '"R"', '"M"', '"HM"'])
+      expect(json).not.toContain(`"zone":${zone}`);
+    for (const workout of week.workouts.filter(({ purpose }) => purpose !== 'benchmark_test'))
+      expect(workout.durationS).toBeLessThanOrEqual(STANDARD_PLAN_RULES.heavyLongMinutes * 60);
+  });
+
+  it('chế độ Nâng cao giữ test ở tuần 1', () => {
+    expect(tests(generated(input(HALF_MARATHON_M, 70, { benchmark: null })))).toEqual([0]);
+  });
 });

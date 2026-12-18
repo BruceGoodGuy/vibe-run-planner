@@ -9,7 +9,12 @@ import {
   type ProfilePatch,
   type ProfilePlanData,
 } from '@run-planner/contracts';
-import { addDays, daysBetween, evaluatePlanReadiness } from '@run-planner/domain';
+import {
+  addDays,
+  daysBetween,
+  evaluatePlanReadiness,
+  selfHistoryInputs,
+} from '@run-planner/domain';
 import type { ProfileClock, ProfileRepo } from './ports';
 
 const localCalendar = new Intl.DateTimeFormat('en-CA', {
@@ -86,16 +91,34 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
       nightHrv: training.nightHrv,
     };
     const readiness = evaluatePlanReadiness(facts, time);
-    const { race, availability, gym, parQ } = facts;
-    const saved: ProfilePlanData['saved'] = { race, availability, gym, parQ };
+    const { race, availability, parQ, selfHistory, selfResult } = facts;
+    const basic = readiness.planMode === 'basic';
+    // Chế độ Cơ bản (T59): lịch sử tự khai khi cổng đã chọn nguồn "penn"; chưa khai gym thì coi
+    // như không tập gym.
+    const self = basic ? selfHistoryInputs(selfHistory, today) : null;
+    const usedHistory =
+      self && readiness.requiredItems.find(({ code }) => code === 'weekly_km')?.source === 'penn'
+        ? self
+        : history;
+    const gym =
+      facts.gym ??
+      (basic ? { legWeekdays: [] as number[], upperWeekdays: [] as number[] } : undefined);
+    const saved: ProfilePlanData['saved'] = {
+      race,
+      availability,
+      gym: facts.gym,
+      parQ,
+      selfHistory,
+      selfResult,
+    };
     let inputs: PlanPreparationInput | null = null;
     if (
       readiness.decision !== 'blocked' &&
       race &&
       availability &&
       gym &&
-      history?.weeklyKm &&
-      history.longestRunKm !== undefined
+      usedHistory?.weeklyKm &&
+      usedHistory.longestRunKm !== undefined
     ) {
       inputs = {
         race: {
@@ -104,14 +127,16 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
           forecastTemperatureC: readiness.raceTemperatureC ?? undefined,
         },
         benchmark: readiness.decision === 'ready' ? readiness.benchmark : null,
-        weeklyKm: history.weeklyKm,
-        longestRunKm: history.longestRunKm,
+        weeklyKm: usedHistory.weeklyKm,
+        longestRunKm: usedHistory.longestRunKm,
         availability: availability.days,
         longRunWeekday: availability.longRunWeekday,
         legGymWeekdays: gym.legWeekdays,
         upperGymWeekdays: gym.upperWeekdays,
         heartRate: readiness.heartRate,
         parQPositive: readiness.decision === 'easy_only',
+        ...(basic ? { planMode: 'basic' as const } : {}),
+        ...(readiness.paceBasis !== 'benchmark' ? { paceBasis: readiness.paceBasis } : {}),
       };
     }
     // Các dữ liệu V01 có giá trị đầu vào riêng ngoài snapshot của engine.
@@ -121,9 +146,9 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
       injuries: facts.injuries,
       parQ,
       restingHr: facts.restingHr,
-      weeklyRunCount: history?.weeklyRunCount,
+      weeklyRunCount: usedHistory?.weeklyRunCount,
     };
-    const weeklyKm = history?.weeklyKm;
+    const weeklyKm = usedHistory?.weeklyKm;
     return { readiness, inputs, today, saved, verificationInputs, sourceRevision, weeklyKm };
   }
 
@@ -133,9 +158,12 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
       const time = calendarNow(clock);
       const confirmedOn = time.today;
       const { race, availability, gym, pain, injuries, parQ, effortActivityId } = form;
+      const { planMode, selfHistory, selfResult } = form;
       if (
         (!attemptId && (pain || injuries)) ||
         (race && race.date <= confirmedOn) ||
+        (selfResult !== undefined &&
+          (selfResult.date > confirmedOn || selfResult.date < oneYearBefore(confirmedOn))) ||
         injuries?.entries.some(({ date }) => date > confirmedOn)
       )
         return err('invalid_body' as const);
@@ -153,6 +181,9 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
           pain: pain && attemptId ? { ...pain, attemptId, confirmedOn } : undefined,
           injuries: injuries && attemptId ? { ...injuries, attemptId, confirmedOn } : undefined,
           parQ: parQ && { ...parQ, confirmedOn },
+          planMode: planMode && { mode: planMode, confirmedOn },
+          selfHistory: selfHistory && { ...selfHistory, confirmedOn },
+          selfResult: selfResult && { ...selfResult, confirmedOn },
         },
         'user',
         resolvedActivityId ? { activityId: resolvedActivityId, confirmedOn } : undefined,
@@ -164,3 +195,8 @@ export function createProfileService(repo: ProfileRepo, clock: ProfileClock) {
 }
 
 export type ProfileService = ReturnType<typeof createProfileService>;
+
+/** Kết quả tự khai cũ hơn 1 năm là dữ liệu rác: chặn ở API (domain chỉ dùng trong 42 ngày). */
+function oneYearBefore(today: string) {
+  return `${String(Number(today.slice(0, 4)) - 1)}${today.slice(4)}`;
+}
