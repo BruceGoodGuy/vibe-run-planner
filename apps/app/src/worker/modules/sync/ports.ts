@@ -103,6 +103,8 @@ export interface WorkoutPushStore {
   claimUpserts(window: { from: string; to: string; staleBefore: string }): Promise<
     {
       readonly content: PushContent;
+      /** Tên plan đang áp dụng, để đặt tên bài trên lịch (T74). */
+      readonly planName: string | null;
       /** `null` khi cấu trúc bài trong DB không đọc được. */
       readonly segments: readonly WorkoutSegment[] | null;
     }[]

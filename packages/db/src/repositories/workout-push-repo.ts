@@ -88,7 +88,7 @@ export function userWorkoutPushRepo(db: Db, deps: RepoDeps, userId: string) {
     async claimUpserts(window: { from: string; to: string; staleBefore: string }) {
       const now = deps.now();
       const stale = isStale(window.staleBefore);
-      const [, rows] = await db.batch([
+      const [, rows, activePlan] = await db.batch([
         // Worker dừng giữa lần thử cuối: chốt lỗi để Penn thấy và gửi lại được.
         db
           .update(workouts)
@@ -118,10 +118,17 @@ export function userWorkoutPushRepo(db: Db, deps: RepoDeps, userId: string) {
             title: workouts.title,
             structure: workouts.structure,
           }),
+        // Chỉ bài của plan đang áp dụng được gửi: tên plan dùng để đặt tên bài trên lịch (T74).
+        db
+          .select({ name: plans.name })
+          .from(plans)
+          .where(and(eq(plans.userId, userId), eq(plans.status, 'active')))
+          .limit(1),
       ]);
+      const planName = activePlan[0]?.name ?? null;
       return rows.map((content) => {
         const segments = parseJson(StructureSchema, content.structure);
-        return { content, segments: segments.ok ? segments.value : null };
+        return { content, planName, segments: segments.ok ? segments.value : null };
       });
     },
 
