@@ -1789,7 +1789,11 @@ describe('GET /api/insights (T27)', () => {
       await (await request('/api/insights/today', { cookie })).json(),
     );
     expect(none).toMatchObject({ today, plan: null, workout: null });
-    expect(none.signals.hrvMs).toMatchObject({ last: 44, avg7: null });
+    expect(none.signals.hrvMs).toEqual({
+      last: 44,
+      avg7: null,
+      series: [...Array.from({ length: 13 }, () => null), 44],
+    });
 
     const current = await save(cookie, 'Đang dùng');
     expect((await activate(cookie, current, null)).status).toBe(200);
@@ -1806,7 +1810,11 @@ describe('GET /api/insights (T27)', () => {
       await (await request('/api/insights/today', { cookie: other.cookie })).json(),
     );
     expect(isolated).toMatchObject({ plan: null, workout: null });
-    expect(isolated.signals.hrvMs).toMatchObject({ last: null, avg7: null });
+    expect(isolated.signals.hrvMs).toEqual({
+      last: null,
+      avg7: null,
+      series: Array.from({ length: 14 }, () => null),
+    });
     expect(isolated.signals.restingHr.last).toBeNull();
   });
 });

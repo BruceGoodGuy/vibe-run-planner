@@ -44,3 +44,4 @@ Penn cho tự duyệt mọi plan và làm liên tục ("tiếp tục làm cho xo
 - Chỉ số: VO2 max thành biểu đồ đường; thanh dải HRV (vùng tô) kèm chấm TB 7 ngày.
 - Đổi phạm vi (AI quyết): **không** tô "vùng an toàn" cho tỉ lệ tải 7/28 ngày, vì spec §6 chỉ dùng tỉ lệ để theo dõi xu hướng; tô vùng sẽ thành một nhận định khoa học chưa có trong spec. "Tuần này" đã có cột kế hoạch viền đứt từ trước, giữ nguyên.
 - Thêm vào `packages/ui`: `Sparkline`, icon Moon, Heart, Check, Alert, ArrowUp, ArrowDown.
+- security-reviewer: PASS; sửa Low (assert lại bằng toEqual kèm series).

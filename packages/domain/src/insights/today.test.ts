@@ -83,9 +83,27 @@ describe('todayOverview', () => {
       health(-8, { hrvMs: 99 }),
     ];
     const { signals } = todayOverview(today, null, [], days);
-    expect(signals.hrvMs).toMatchObject({ last: 41, avg7: { mean: 52, days: 4 } });
-    expect(signals.restingHr).toMatchObject({ last: 54, avg7: { mean: 48, days: 4 } });
-    expect(signals.sleepDurationS).toMatchObject({ last: 18_600, avg7: null });
+    const series = (last: number | null, prior: number | null) => [
+      ...Array.from({ length: 9 }, () => null),
+      ...Array.from({ length: 4 }, () => prior),
+      last,
+    ];
+    expect(signals.hrvMs).toEqual({
+      last: 41,
+      avg7: { mean: 52, days: 4 },
+      // Ngày -8 nằm ngoài TB 7 ngày nhưng vẫn trong đường 14 ngày.
+      series: series(41, 52).map((value, index) => (index === 5 ? 99 : value)),
+    });
+    expect(signals.restingHr).toEqual({
+      last: 54,
+      avg7: { mean: 48, days: 4 },
+      series: series(54, 48),
+    });
+    expect(signals.sleepDurationS).toEqual({
+      last: 18_600,
+      avg7: null,
+      series: series(18_600, null),
+    });
   });
 
   it('đường xu hướng 14 ngày, cũ trước, gồm cả ngày ngoài cửa sổ 7 ngày (T66)', () => {
