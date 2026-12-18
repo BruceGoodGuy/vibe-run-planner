@@ -30,7 +30,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T24 | [Màn Đánh giá sau buổi chạy](T24-man-danh-gia-sau-buoi-chay.md) | M5 · Phân tích | T21, T22, T23 | — | todo |
 | T25 | [Hôm nay và mức sẵn sàng](T25-hom-nay-va-muc-san-sang.md) | M6 · Màn hình | T11, T18, T20 | science | todo |
 | T26 | [Plan: xem, tạo, import, sửa bài](T26-plan-xem-tao-import-sua-bai.md) | M6 · Màn hình | T16, T15 | — | done |
-| T27 | [Chỉ số và Đánh giá plan](T27-chi-so-va-danh-gia-plan.md) | M6 · Màn hình | T20 | science | todo |
+| T27 | [Chỉ số và Đánh giá plan](T27-chi-so-va-danh-gia-plan.md) | M6 · Màn hình | T20 | science | done |
 | T28 | [Hộp thư đề xuất](T28-hop-thu-de-xuat.md) | M6 · Màn hình | T16, T23 | — | todo |
 | T29 | [Cài đặt, bảo mật, kết nối](T29-cai-dat-bao-mat-ket-noi.md) | M6 · Màn hình | T07, T09, T18 | security | todo |
 | T30 | [Web Push](T30-web-push.md) | M7 · Hoàn thiện | T03, T25 | pwa security | todo |
@@ -56,6 +56,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T59 | [Chế độ lập plan cơ bản và nâng cao](T59-che-do-co-ban-va-nang-cao.md) | M8 · Giao diện mới | T11, T56 | science | todo |
 | T60 | [Tổng leo dốc của đường đua không bắt buộc](T60-leo-doc-duong-dua-khong-bat-buoc.md) | M8 · Giao diện mới | T11, T56 | — | done |
 | T61 | [Ổn định e2e sửa bài](T61-on-dinh-e2e-sua-bai.md) | M0 · Nền tảng | — | — | done |
+| T64 | [Chỉ số bổ sung: VO2 max, heatmap độ khó, lộ trình](T64-chi-so-bo-sung.md) | M6 · Màn hình | T27 | science | todo |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

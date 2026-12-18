@@ -211,7 +211,11 @@ test('khung Hôm nay có các tab chạm được và chừa vùng an toàn', as
     'href',
     '/plans',
   );
-  for (const label of ['Chỉ số', 'Đề xuất']) {
+  await expect(nav.getByRole('link', { name: 'Chỉ số', exact: true })).toHaveAttribute(
+    'href',
+    '/insights',
+  );
+  for (const label of ['Đề xuất']) {
     const tab = nav.getByRole('link', { name: `${label} Sắp có`, exact: true });
     await expect(tab).toHaveAttribute('aria-disabled', 'true');
     await expect(tab.getByText('Sắp có', { exact: true })).toBeVisible();

@@ -13,11 +13,12 @@ import type { MouseEventHandler, ReactNode } from 'react';
 import { formatPlanDate } from '../features/plans';
 
 export const SECURITY_PATH = '/settings/security';
+export const INSIGHTS_PATH = '/insights';
 
 const tabs: readonly TabItem[] = [
   { href: '/', label: 'Hôm nay', icon: <IconHome /> },
   { href: '/plans', label: 'Plan', icon: <IconCalendar /> },
-  { href: '/insights', label: 'Chỉ số', icon: <IconChart />, disabled: true },
+  { href: INSIGHTS_PATH, label: 'Chỉ số', icon: <IconChart /> },
   { href: '/proposals', label: 'Đề xuất', icon: <IconSparkles />, disabled: true },
   { href: SECURITY_PATH, label: 'Cài đặt', icon: <IconSettings /> },
 ];
