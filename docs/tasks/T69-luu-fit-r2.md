@@ -24,8 +24,9 @@ Penn (2026-12-18): "đã tạo Bucket R2: fit-storage". Giữ file FIT gốc tha
 ## Tiêu chí nghiệm thu
 - [x] Ghi file mới, không ghi đè file đã có (test với R2 giả lập).
 - [x] `pnpm check` xanh.
-- [ ] Qua `security-reviewer`.
+- [x] Qua `security-reviewer`.
 
 ## Ghi chú
 - 2026-12-18: Penn tạo bucket `fit-storage` và duyệt thêm binding R2 `FIT_BUCKET` ("OK").
 - `worker-configuration.d.ts`: thêm tay `FIT_BUCKET: R2Bucket`, vì chạy `wrangler types` ở máy sinh ra file khác bản đang dùng.
+- security-reviewer: ĐẠT. Ý Low để sau: file FIT giữ vô thời hạn (chưa có đường xoá theo tài khoản); thiếu binding thì im lặng bỏ file; R2 lỗi thì lượt đồng bộ đó hỏng và lượt sau thử lại. Penn giữ bucket `fit-storage` ở chế độ private (không bật r2.dev hay custom domain).
