@@ -10,3 +10,4 @@ export type {
   ReserveError,
   StoredRecoveryCode,
 } from './repositories/recovery-repo';
+export type { ProposalRow } from './repositories/checkin-repo';

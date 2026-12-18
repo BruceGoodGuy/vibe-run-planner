@@ -36,6 +36,7 @@ import {
   type TurnstileVerifier,
 } from './modules/auth';
 import { activityReviewRoutes, createActivityReviewService } from './modules/activity-review';
+import { createProposalsService, proposalsRoutes } from './modules/proposals';
 import { aiReviewRoutes, createAiReviewService } from './modules/ai-review';
 import { checkinRoutes, createAnalysisService, createCheckinService } from './modules/analysis';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
@@ -290,6 +291,20 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
       });
     }),
   );
+  app.route(
+    '/api/proposals',
+    proposalsRoutes((c, userId) =>
+      createProposalsService({
+        proposals: reposFor(c).forUser(userId).proposals,
+        plans: plansFor(c, userId),
+        onApplied: () => {
+          const { mode, intervalsApiKey } = c.var.config;
+          if (mode === 'test' || intervalsApiKey)
+            c.executionCtx.waitUntil(pushFor(c, userId).then((push) => push.run()));
+        },
+      }),
+    ),
+  );
   app.route('/api', checkinRoutes(checkinFor));
   app.route(
     '/api',
@@ -323,7 +338,15 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
     '/api/__test__',
     testSupportRoutes({
       serviceFor,
-      planTraining: { clock: deps.clock, repoFor: (c, userId) => reposFor(c).forUser(userId) },
+      planTraining: {
+        clock: deps.clock,
+        repoFor: (c, userId) => reposFor(c).forUser(userId),
+        servicesFor: (c, userId) => ({
+          profile: profileFor(c, userId),
+          plans: plansFor(c, userId),
+          checkin: checkinFor(c, userId),
+        }),
+      },
     }),
   );
 

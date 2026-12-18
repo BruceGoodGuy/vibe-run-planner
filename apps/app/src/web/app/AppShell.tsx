@@ -15,11 +15,17 @@ import { formatPlanDate } from '../features/plans';
 export const SECURITY_PATH = '/settings/security';
 export const INSIGHTS_PATH = '/insights';
 
-const tabs: readonly TabItem[] = [
+const tabsWith = (proposals: number): readonly TabItem[] => [
   { href: '/', label: 'Hôm nay', icon: <IconHome /> },
   { href: '/plans', label: 'Plan', icon: <IconCalendar /> },
   { href: INSIGHTS_PATH, label: 'Chỉ số', icon: <IconChart /> },
-  { href: '/proposals', label: 'Đề xuất', icon: <IconSparkles />, disabled: true },
+  {
+    href: '/proposals',
+    label: 'Đề xuất',
+    icon: <IconSparkles />,
+    badge: proposals,
+    badgeLabel: `${proposals} đề xuất chờ duyệt`,
+  },
   { href: SECURITY_PATH, label: 'Cài đặt', icon: <IconSettings /> },
 ];
 
@@ -28,9 +34,11 @@ export function AppShell({
   displayName,
   activePlan,
   desktopOnly,
+  proposalCount = 0,
   onNavigate,
   children,
 }: {
+  proposalCount?: number;
   currentHref: string;
   displayName?: string;
   activePlan?: PlanSummary | null;
@@ -42,7 +50,7 @@ export function AppShell({
     <div className="app-shell">
       <div className="app-content">{children}</div>
       <TabBar
-        items={tabs}
+        items={tabsWith(proposalCount)}
         currentHref={currentHref}
         onTabClick={onNavigate}
         className={desktopOnly ? 'app-tabs app-tabs-desktop' : 'app-tabs'}

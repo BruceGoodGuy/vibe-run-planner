@@ -1,3 +1,4 @@
+import { PROPOSALS_PATH, ProposalsScreen, useProposalCount } from '../features/proposals';
 import { ACTIVITY_PATH, ActivityReviewScreen } from '../features/activity';
 import { PlanIdSchema, type PlanDetail, type ProfilePatch } from '@run-planner/contracts';
 import { Button, Card } from '@run-planner/ui';
@@ -166,6 +167,7 @@ function usePath() {
 export function App() {
   const { path, search, navigate } = usePath();
   const [view, setView] = useState<View>({ kind: 'loading' });
+  const proposalCount = useProposalCount(view.kind === 'signed-in', path);
   const [attemptId, setAttemptId] = useState(() => crypto.randomUUID());
   const [checkFromData, setCheckFromData] = useState(false);
   const [savedRace, setSavedRace] =
@@ -355,6 +357,7 @@ export function App() {
         displayName={displayName}
         activePlan={view.kind === 'signed-in' ? planList.activeForSidebar : undefined}
         desktopOnly={desktopOnly}
+        proposalCount={proposalCount}
         onNavigate={onNavigationClick}
       >
         {children}
@@ -524,6 +527,8 @@ export function App() {
       !!(editPlanId && editWorkoutId) ||
       !!(weekPlanId && weekStart));
 
+  if (view.kind === 'signed-in' && path === PROPOSALS_PATH)
+    return renderShell(<ProposalsScreen />, PROPOSALS_PATH);
   const inInsights = view.kind === 'signed-in' && path === INSIGHTS_PATH;
 
   return renderShell(

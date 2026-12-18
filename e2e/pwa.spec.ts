@@ -215,11 +215,10 @@ test('khung Hôm nay có các tab chạm được và chừa vùng an toàn', as
     'href',
     '/insights',
   );
-  for (const label of ['Đề xuất']) {
-    const tab = nav.getByRole('link', { name: `${label} Sắp có`, exact: true });
-    await expect(tab).toHaveAttribute('aria-disabled', 'true');
-    await expect(tab.getByText('Sắp có', { exact: true })).toBeVisible();
-  }
+  await expect(nav.getByRole('link', { name: 'Đề xuất', exact: true })).toHaveAttribute(
+    'href',
+    '/proposals',
+  );
   await expect(nav.getByRole('link')).toHaveCount(5);
   for (const tab of await nav.getByRole('link').all()) {
     const box = await tab.boundingBox();
