@@ -11,3 +11,4 @@ export { createActivityDetailReader, type ActivityDetailError } from './activity
 export { syncRoutes } from './routes';
 export { createScheduledSync } from './scheduled';
 export { createRouteReader } from './route';
+export { r2BlobStore } from './r2-blob-store';
