@@ -285,7 +285,13 @@ export {
   type ProfileRequiredItem,
   type ProfileTemperatureItem,
 } from './profile';
-export { InsightsSchema, RUN_SPORTS, type Insights } from './insights';
+export {
+  InsightsSchema,
+  RUN_SPORTS,
+  TodayOverviewSchema,
+  type Insights,
+  type TodayOverviewDto,
+} from './insights';
 export {
   CheckinActivitySchema,
   CheckinEntrySchema,

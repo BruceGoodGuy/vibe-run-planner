@@ -17,5 +17,12 @@ export function insightsRoutes(
     if (!insights.ok) return apiError(c, 500, 'internal', 'Lỗi máy chủ');
     return c.json(insights.value);
   });
+  routes.get('/today', async (c) => {
+    const session = c.get('session');
+    if (!session) return apiError(c, 401, 'unauthorized', 'Cần đăng nhập');
+    const overview = await serviceFor(c, session.userId).today();
+    if (!overview.ok) return apiError(c, 500, 'internal', 'Lỗi máy chủ');
+    return c.json(overview.value);
+  });
   return routes;
 }

@@ -1,5 +1,6 @@
 import {
   InsightsSchema,
+  TodayOverviewSchema,
   LocalDateSchema,
   PLAN_IMPORT_DAYS,
   PLAN_IMPORT_MAX_BYTES,
@@ -41,8 +42,7 @@ const deps = { now: () => now, newId: () => crypto.randomUUID() };
 const app = createApp({ ...realDeps(), clock });
 const repos = createRepos(env.DB, deps);
 const form = {
-  // T60: race không có tổng leo dốc, chỉ có mô tả nhanh.
-  race: { distanceM: 10000, date: '2027-02-21', startTime: '05:30', course: 'flat' as const },
+  race: { distanceM: 10000, date: '2027-02-21', startTime: '05:30', elevationGainM: 30 },
   availability: {
     days: [2, 4, 6, 7].map((weekday) => ({ weekday, maxMinutes: 100 })),
     longRunWeekday: 7,
@@ -1714,7 +1714,7 @@ describe('GET /api/insights (T27)', () => {
     expect(denied.headers.get('Cache-Control')).toBe('no-store');
 
     const { cookie, repo } = await owner();
-    for (let offset = 0; offset < 7; offset++) {
+    for (let offset = 1; offset <= 7; offset++) {
       await repo.healthDaily.upsert({
         localDate: addDays(today, -offset),
         restingHr: 50,
@@ -1772,5 +1772,41 @@ describe('GET /api/insights (T27)', () => {
     const body = InsightsSchema.parse(await (await request('/api/insights', { cookie })).json());
     expect(body.predictionsHidden).toBe('par_q');
     expect(body.predictions).toBeNull();
+  });
+
+  it('màn Hôm nay: bài hôm nay và tuần lịch từ plan đang áp dụng (T25)', async () => {
+    expect((await request('/api/insights/today')).status).toBe(401);
+    const { cookie, repo } = await owner();
+    await repo.healthDaily.upsert({
+      localDate: today,
+      restingHr: 52,
+      hrvMs: 44,
+      sleepDurationS: 6 * 3600,
+      sleepScore: null,
+      source: 'garmin',
+    });
+    const none = TodayOverviewSchema.parse(
+      await (await request('/api/insights/today', { cookie })).json(),
+    );
+    expect(none).toMatchObject({ today, plan: null, workout: null });
+    expect(none.signals.hrvMs).toEqual({ last: 44, avg7: null });
+
+    const current = await save(cookie, 'Đang dùng');
+    expect((await activate(cookie, current, null)).status).toBe(200);
+    const response = await request('/api/insights/today', { cookie });
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const body = TodayOverviewSchema.parse(await response.json());
+    expect(body.plan).toMatchObject({ id: current.id, name: 'Đang dùng', week: { number: 1 } });
+    const planned = current.workouts.some(({ date }) => date === today);
+    expect(body.workout !== null).toBe(planned);
+    expect(body.week.days[3]?.date).toBe(today); // 17/12/2026 là thứ Năm.
+
+    const other = await owner();
+    const isolated = TodayOverviewSchema.parse(
+      await (await request('/api/insights/today', { cookie: other.cookie })).json(),
+    );
+    expect(isolated).toMatchObject({ plan: null, workout: null });
+    expect(isolated.signals.hrvMs).toEqual({ last: null, avg7: null });
+    expect(isolated.signals.restingHr.last).toBeNull();
   });
 });

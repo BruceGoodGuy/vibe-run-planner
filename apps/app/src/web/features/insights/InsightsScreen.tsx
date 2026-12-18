@@ -24,15 +24,23 @@ function HealthCard({ health }: { health: Insights['health'] }) {
     { label: 'Giấc ngủ', ...trendText(health.sleepDurationS, formatSleep) },
   ];
   return (
-    <Card title="Sức khoẻ" aside={<SourceTag source="garmin" />}>
+    <Card
+      title="Sức khoẻ"
+      aside={
+        <span className="flex gap-1">
+          <SourceTag source="garmin" />
+          <SourceTag source="rule" />
+        </span>
+      }
+    >
       <div className="grid gap-2 min-[600px]:grid-cols-3">
         {tiles.map(({ label, value, note }) => (
           <StatTile key={label} label={label} value={value} note={note} />
         ))}
       </div>
       <p className="m-0 text-[13px] text-ink-2">
-        Trung bình của số đo thật, không ước lượng ngày thiếu. Quy tắc app: TB 7 ngày cần ít nhất 4
-        ngày đo, TB 28 ngày cần ít nhất 14 ngày đo.
+        Trung bình của số đo thật, không ước lượng ngày thiếu. Quy tắc app: tính các ngày trước hôm
+        nay, TB 7 ngày cần ít nhất 4 ngày đo, TB 28 ngày cần ít nhất 14 ngày đo.
       </p>
     </Card>
   );

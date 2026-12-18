@@ -25,10 +25,11 @@ const health = (offset: number, values: Partial<HealthDay> = {}): HealthDay => (
 
 describe('healthTrends', () => {
   it('tính trung bình 7 và 28 ngày khi đủ số ngày đo', () => {
-    const days = Array.from({ length: 28 }, (_, offset) =>
-      health(offset, {
-        restingHr: offset < 7 ? 50 : 54,
-        hrvMs: offset < 7 ? 61 : 58,
+    // Ngày 1..28 trước hôm nay; số đo hôm nay không tính (spec §5).
+    const days = Array.from({ length: 28 }, (_, index) =>
+      health(index + 1, {
+        restingHr: index < 7 ? 50 : 54,
+        hrvMs: index < 7 ? 61 : 58,
         sleepDurationS: 7 * 3600 + 20,
       }),
     );
@@ -42,19 +43,20 @@ describe('healthTrends', () => {
   });
 
   it('thiếu ngày đo thì trả null, không đoán', () => {
-    const days = [0, 1, 2].map((offset) => health(offset, { restingHr: 50 }));
+    const days = [1, 2, 3].map((offset) => health(offset, { restingHr: 50 }));
     const trends = healthTrends(days, today);
     expect(trends.restingHr.last7).toBeNull();
     expect(trends.restingHr.last28).toBeNull();
     expect(trends.hrvMs.last7).toBeNull();
   });
 
-  it('bỏ ngày tương lai, ngày ngoài cửa sổ và số đo không hợp lệ', () => {
+  it('bỏ hôm nay, ngày tương lai, ngày ngoài cửa sổ và số đo không hợp lệ', () => {
     const days = [
       health(-1, { restingHr: 99 }),
-      health(28, { restingHr: 99 }),
-      health(0, { restingHr: 0 }),
-      ...[0, 1, 2, 3].map((offset) => health(offset, { restingHr: 48 })),
+      health(0, { restingHr: 99 }),
+      health(29, { restingHr: 99 }),
+      health(5, { restingHr: 0 }),
+      ...[1, 2, 3, 4].map((offset) => health(offset, { restingHr: 48 })),
     ];
     expect(healthTrends(days, today).restingHr.last7).toEqual({ mean: 48, days: 4 });
   });

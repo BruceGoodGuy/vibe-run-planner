@@ -53,6 +53,7 @@ export {
   averageWeeklyKm,
   prepareStandardPlan,
   trainingWeek,
+  weekdayIndex,
   type PlanPreparationError,
   type StandardPlanPreparation,
   type TrainingWeek,
@@ -131,3 +132,10 @@ export {
   type PainStreak,
   type RunPain,
 } from './checkin/checkin';
+export {
+  todayOverview,
+  type TodayOverview,
+  type TodaySignal,
+  type TodayWeekDay,
+  type TodayWorkout,
+} from './insights/today';

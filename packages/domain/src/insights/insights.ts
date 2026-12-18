@@ -67,17 +67,18 @@ function windowMean(
   return { mean: Math.round(mean / step) * step, days: values.length };
 }
 
-/** Trung bình 7 và 28 ngày gần nhất (gồm hôm nay) của số đo thật. Mỗi ngày tính một lần. */
+/** Trung bình 7 và 28 ngày trước hôm nay (không gồm hôm nay, spec §5) của số đo thật. Mỗi ngày tính một lần. */
 export function healthTrends(days: readonly HealthDay[], today: LocalDate): HealthTrends {
   const unique = new Map<LocalDate, HealthDay>();
   for (const day of days) unique.set(day.localDate, day);
   const list = [...unique.values()];
   const r = INSIGHT_RULES;
-  const shortFrom = addDays(today, -(r.shortWindowDays - 1));
-  const longFrom = addDays(today, -(r.longWindowDays - 1));
+  const until = addDays(today, -1);
+  const shortFrom = addDays(today, -r.shortWindowDays);
+  const longFrom = addDays(today, -r.longWindowDays);
   const trend = (metric: HealthMetric): MetricTrend => ({
-    last7: windowMean(list, metric, shortFrom, today, r.minShortDays),
-    last28: windowMean(list, metric, longFrom, today, r.minLongDays),
+    last7: windowMean(list, metric, shortFrom, until, r.minShortDays),
+    last28: windowMean(list, metric, longFrom, until, r.minLongDays),
   });
   return {
     restingHr: trend('restingHr'),

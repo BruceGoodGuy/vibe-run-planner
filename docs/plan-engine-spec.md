@@ -219,6 +219,10 @@ Các lựa chọn về nhánh và cách lập lịch dưới đây là **Quy t�
   - đau kéo dài hơn 3 ngày: khuyên đi khám.
 - **Ốm có sốt:** không chạy. Quay lại bằng chạy nhẹ.
 - Mọi điều chỉnh đều là đề xuất và phải chạy lại bộ kiểm tra ở mục 7.
+- **Hiển thị tín hiệu hồi phục (quy tắc app, Penn duyệt 2026-12-18).** Không phải đề xuất, chỉ để theo dõi; giao diện gắn nhãn "Quy tắc app".
+  - Giấc ngủ, HRV đêm và nhịp tim nghỉ so với trung bình các ngày *trước* hôm nay: TB 7 ngày (từ hôm nay − 7 tới hôm qua) cần ít nhất 4 ngày có số đo; TB 28 ngày cần ít nhất 14. Không tính hôm nay, không ước lượng ngày thiếu, mỗi ngày tính một lần.
+  - Làm tròn: nhịp tim nghỉ và HRV tới đơn vị, giấc ngủ tới phút.
+  - Tổng kết tuần: một bài trong plan tính là "đã chạy" khi có buổi chạy cùng ngày, không xét loại bài hay thời lượng (khác cách ghép ở §11.1, vốn dùng để đánh giá bài).
 
 ## 6. Tỉ lệ tải 7 ngày / 28 ngày (ACWR)
 
