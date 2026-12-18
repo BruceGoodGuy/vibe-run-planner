@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   gte,
+  inArray,
   isNotNull,
   lt,
   lte,
@@ -325,7 +326,9 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       async listRecent(
         before: string | undefined,
         limit: number,
-      ): Promise<Result<(ActivitySummary & { route: ActivityRoute | null })[], RepoError>> {
+      ): Promise<
+        Result<(ActivitySummary & { route: ActivityRoute | null; rpe: number | null })[], RepoError>
+      > {
         const rows = await db.query.activities.findMany({
           where: and(
             eq(activities.userId, userId),
@@ -334,13 +337,37 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
           orderBy: [desc(activities.startAt), desc(activities.id)],
           limit,
         });
-        const out: (ActivitySummary & { route: ActivityRoute | null })[] = [];
+        // RPE mới nhất của từng buổi (T70): để bộ chọn buổi hết sức báo trước buổi nào
+        // không dùng làm HRmax được (spec §2.2: RPE dưới 9 thì xác nhận không thay được).
+        const rpeById = new Map<string, number>();
+        if (rows.length > 0) {
+          const rated = await db
+            .select({ activityId: checkins.activityId, rpe: checkins.rpe })
+            .from(checkins)
+            .where(
+              and(
+                eq(checkins.userId, userId),
+                inArray(
+                  checkins.activityId,
+                  rows.map((row) => row.id),
+                ),
+                isNotNull(checkins.rpe),
+              ),
+            )
+            .orderBy(desc(checkins.createdAt), desc(checkins.id));
+          for (const { activityId, rpe } of rated) {
+            if (activityId !== null && rpe !== null && !rpeById.has(activityId)) {
+              rpeById.set(activityId, rpe);
+            }
+          }
+        }
+        const out: (ActivitySummary & { route: ActivityRoute | null; rpe: number | null })[] = [];
         for (const row of rows) {
           const summary = toSummary(row);
           if (!summary.ok) return summary;
           const route = parseRoute(row.route);
           if (!route.ok) return route;
-          out.push({ ...summary.value, route: route.value });
+          out.push({ ...summary.value, route: route.value, rpe: rpeById.get(row.id) ?? null });
         }
         return ok(out);
       },

@@ -49,6 +49,10 @@ export const ActivityHistorySchema = z.strictObject({
         distanceM: z.number().nonnegative(),
         durationS: z.number().nonnegative(),
         avgHr: z.number().nullable(),
+        /** Nhịp tim cao nhất của buổi: để chọn buổi hết sức làm HRmax (T70). */
+        maxHr: z.number().nullable(),
+        /** RPE check-in mới nhất (0–10), `null` khi chưa chấm (T70). */
+        rpe: z.number().int().min(0).max(10).nullable(),
         route: ActivityRouteSchema.nullable(),
       }),
     )

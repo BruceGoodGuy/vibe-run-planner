@@ -540,3 +540,58 @@ profileTest(
     await expectNoAxeViolations(page);
   },
 );
+
+profileTest(
+  'xác nhận buổi hết sức bằng cách chọn trong danh sách buổi đã đồng bộ',
+  async ({ page, sessionId, baseURL }) => {
+    const origin = new URL(baseURL ?? '').origin;
+    const seed = await page.request.post(`${origin}/api/__test__/test-5k`, {
+      headers: { Cookie: `__Host-session=${sessionId}`, Origin: origin },
+    });
+    expect(seed.status()).toBe(200);
+    const { activityId } = (await seed.json()) as { activityId: string };
+    const api = await mockReadiness(
+      { page, sessionId },
+      { decision: 'benchmark_pending', planMode: 'advanced', status: { benchmark: 'missing' } },
+    );
+    let sent: unknown;
+    await page.route(
+      (url) => url.pathname === PATCH_API,
+      async (route) => {
+        sent = ProfilePatchSchema.parse(route.request().postDataJSON());
+        await route.fulfill({ json: api.response({ decision: 'ready', planMode: 'advanced' }) });
+      },
+    );
+    // Thêm một buổi đã chấm RPE 6/10: không được chọn (spec §2.2).
+    await page.route(
+      (url) => url.pathname === '/api/activities',
+      async (route) => {
+        const real = await route.fetch();
+        const body = (await real.json()) as { items: Record<string, unknown>[] };
+        const [first] = body.items;
+        body.items.push({ ...first, id: 'easy-rpe-6', name: 'Chạy nhẹ RPE 6', rpe: 6 });
+        await route.fulfill({ json: body });
+      },
+    );
+    await page.goto(DATA_PAGE);
+    await page.getByRole('button', { name: 'Xác nhận buổi hết sức' }).click();
+    const dialog = page.getByRole('dialog');
+    const group = dialog.getByRole('group', { name: 'Chọn buổi bạn đã chạy hết sức' });
+    const run = group.getByRole('radio', { name: /Test 5K hết sức/ });
+    await expect(run).toBeVisible();
+    await expect(group.getByText(/HR max \d+/).first()).toBeVisible();
+    await expect(page.getByLabel(/Mã buổi chạy/)).toHaveCount(0);
+    const easy = group.getByRole('radio', { name: /Chạy nhẹ RPE 6/ });
+    await expect(easy).toBeDisabled();
+    await expect(easy).toHaveAccessibleDescription(/RPE 6\/10, dưới 9\/10/);
+    expect(
+      (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      ),
+    ).toEqual([]);
+    await run.check();
+    await dialog.getByRole('button', { name: 'Xác nhận buổi hết sức' }).click();
+    await expect(dialog).toBeHidden();
+    expect(sent).toEqual({ effortActivityId: activityId });
+  },
+);

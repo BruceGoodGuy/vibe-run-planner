@@ -20,6 +20,7 @@ import {
 } from '@run-planner/ui';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { raceCourses } from '../../lib/race-format';
+import { EffortPicker } from './EffortPicker';
 import { vietnamDate } from '../../lib/vietnam-date';
 
 /** Mốc tự khai chỉ dùng được trong 6 tuần (spec §1.3, BENCHMARK_RULES.maxAgeDays = 42), T68. */
@@ -591,15 +592,7 @@ function fields(
     case 'self_result':
       return <SelfResultFields saved={initialValues?.selfResult} />;
     case 'effort':
-      return (
-        <Field
-          label="Mã buổi chạy hết sức"
-          name="activity"
-          maxLength={128}
-          required
-          hint="Dùng mã buổi chạy đã đồng bộ từ intervals.icu, thường ở cuối địa chỉ trang hoạt động."
-        />
-      );
+      return <EffortPicker />;
   }
 }
 

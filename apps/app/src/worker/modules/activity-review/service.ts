@@ -26,7 +26,9 @@ export interface ActivityReviewDeps {
     listRecent(
       before: string | undefined,
       limit: number,
-    ): Promise<Result<(ActivitySummary & { route: ActivityRoute | null })[], RepoError>>;
+    ): Promise<
+      Result<(ActivitySummary & { route: ActivityRoute | null; rpe: number | null })[], RepoError>
+    >;
   };
   readonly healthDaily: {
     listBetween(from: LocalDate, to: LocalDate): Promise<Result<HealthDailyRecord[], RepoError>>;
@@ -78,17 +80,21 @@ export function createActivityReviewService(deps: ActivityReviewDeps) {
       if (!rows.ok) return err('internal');
       const page = rows.value.slice(0, ACTIVITY_HISTORY_PAGE);
       return ok({
-        items: page.map(({ id, name, localDate, startAt, distanceM, durationS, avgHr, route }) => ({
-          id,
-          name,
-          localDate,
-          startAt,
-          distanceM,
-          durationS,
-          avgHr,
-          // Hình thu nhỏ chỉ cần ít điểm: không trả thừa toạ độ cho danh sách (T67).
-          route: route ? thinRoute(route) : null,
-        })),
+        items: page.map(
+          ({ id, name, localDate, startAt, distanceM, durationS, avgHr, maxHr, rpe, route }) => ({
+            id,
+            name,
+            localDate,
+            startAt,
+            distanceM,
+            durationS,
+            avgHr,
+            maxHr,
+            rpe,
+            // Hình thu nhỏ chỉ cần ít điểm: không trả thừa toạ độ cho danh sách (T67).
+            route: route ? thinRoute(route) : null,
+          }),
+        ),
         nextBefore:
           rows.value.length > ACTIVITY_HISTORY_PAGE ? (page.at(-1)?.startAt ?? null) : null,
       });

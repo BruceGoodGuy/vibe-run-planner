@@ -270,6 +270,27 @@ describe('activities · đường chạy (T67)', () => {
     ]);
     expect(await b.activities.listRecent(undefined, 10)).toEqual({ ok: true, value: [] });
   });
+
+  it('listRecent: kèm RPE check-in mới nhất của từng buổi, chưa chấm thì null (T70)', async () => {
+    const { a, aId } = await twoUsers();
+    const rated = await a.activities.upsert(
+      run({ sourceActivityId: 'rated', startAt: '2026-12-02T00:00:00.000Z' }),
+    );
+    const plain = await a.activities.upsert(
+      run({ sourceActivityId: 'plain', startAt: '2026-12-01T00:00:00.000Z' }),
+    );
+    if (!rated.ok || !plain.ok) throw new Error('upsert');
+    const insert = env.DB.prepare(
+      'INSERT INTO checkins (id, user_id, activity_id, rpe, pain, client_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    );
+    await env.DB.batch([
+      insert.bind('c1', aId, rated.value.id, 9, '[]', 'k1', '2026-12-02T01:00:00.000Z'),
+      insert.bind('c2', aId, rated.value.id, 7, '[]', 'k2', '2026-12-02T02:00:00.000Z'),
+    ]);
+    const list = await a.activities.listRecent(undefined, 5);
+    if (!list.ok) throw new Error(list.error);
+    expect(list.value.map(({ rpe }) => rpe)).toEqual([7, null]);
+  });
 });
 
 describe('profile_items', () => {
