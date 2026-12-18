@@ -46,3 +46,4 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
     1. So tín hiệu với TB 7 ngày trước hôm nay (không tính hôm nay), cần ≥ 4 ngày đo. Màn Chỉ số (T27) lại tính TB 7 ngày có hôm nay: nên chốt một định nghĩa.
     2. "Buổi đã chạy" trong tổng kết tuần = có buổi chạy cùng ngày với bài, không xét loại bài hay thời lượng như §11.1.
     3. Cửa sổ nền và hệ số SWC cho HRV (đã đưa vào T65).
+- 2026-12-18 · Penn duyệt cả 3 quy tắc app trên, giữ như đang làm: TB 7 ngày trước hôm nay (không tính hôm nay), cần ≥ 4 ngày đo, "đã chạy" = có buổi chạy cùng ngày với bài.
