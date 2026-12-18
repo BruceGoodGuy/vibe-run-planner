@@ -79,7 +79,7 @@ test('bật và tắt thông báo bằng nút, chỉ xin quyền khi bấm (T30)
   });
 
   await page.goto('/settings/security');
-  const section = page.getByRole('region', { name: 'Thông báo' });
+  const section = page.locator('#settings-notifications');
   await section.scrollIntoViewIfNeeded();
   await expect(section.getByText('Đang tắt')).toBeVisible();
   expect((await pushState(page)).asked).toBe(0);
@@ -117,7 +117,7 @@ test('từ chối quyền thì báo cách bật lại, app vẫn dùng được 
   });
 
   await page.goto('/settings/security');
-  const section = page.getByRole('region', { name: 'Thông báo' });
+  const section = page.locator('#settings-notifications');
   await section.scrollIntoViewIfNeeded();
   await section.getByRole('button', { name: 'Bật thông báo' }).click();
   await expect(section.getByText('Đã chặn', { exact: true })).toBeVisible();
@@ -134,7 +134,7 @@ test('máy chủ chưa có khoá VAPID thì không có nút bật (T30)', async 
   await signInForTest(context, baseURL ?? '');
   await mockPush(page, 'granted');
   await page.goto('/settings/security');
-  const section = page.getByRole('region', { name: 'Thông báo' });
+  const section = page.locator('#settings-notifications');
   await section.scrollIntoViewIfNeeded();
   await expect(section.getByText('Chưa bật trên máy chủ')).toBeVisible();
   await expect(section.getByRole('button', { name: 'Bật thông báo' })).toHaveCount(0);
