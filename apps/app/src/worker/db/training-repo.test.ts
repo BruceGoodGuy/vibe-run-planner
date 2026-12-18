@@ -56,7 +56,7 @@ describe('activities + laps', () => {
   });
 
   it('đồng bộ lại với shoeId/metrics null thì giữ giày và chỉ số app đã gán', async () => {
-    const { a, aId } = await twoUsers();
+    const { a, aId, bId } = await twoUsers();
     await env.DB.prepare(
       "INSERT INTO shoes (id, user_id, name, created_at) VALUES ('shoe-a', ?, 'Pegasus', '2026-12-08T00:00:00.000Z')",
     )
@@ -272,7 +272,7 @@ describe('activities · đường chạy (T67)', () => {
   });
 
   it('listRecent: kèm RPE check-in mới nhất của từng buổi, chưa chấm thì null (T70)', async () => {
-    const { a, aId } = await twoUsers();
+    const { a, aId, bId } = await twoUsers();
     const rated = await a.activities.upsert(
       run({ sourceActivityId: 'rated', startAt: '2026-12-02T00:00:00.000Z' }),
     );
@@ -287,6 +287,10 @@ describe('activities · đường chạy (T67)', () => {
       insert.bind('c1', aId, rated.value.id, 9, '[]', 'k1', '2026-12-02T01:00:00.000Z'),
       insert.bind('c2', aId, rated.value.id, 7, '[]', 'k2', '2026-12-02T02:00:00.000Z'),
     ]);
+    // Người khác không ghi được check-in vào buổi của A (FK ghép theo user), nên RPE không lộ.
+    await expect(
+      insert.bind('c3', bId, plain.value.id, 3, '[]', 'k3', '2026-12-03T00:00:00.000Z').run(),
+    ).rejects.toThrow(/FOREIGN KEY/);
     const list = await a.activities.listRecent(undefined, 5);
     if (!list.ok) throw new Error(list.error);
     expect(list.value.map(({ rpe }) => rpe)).toEqual([7, null]);
