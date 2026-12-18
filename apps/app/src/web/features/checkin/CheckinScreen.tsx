@@ -41,13 +41,15 @@ const painOptions = [
 ];
 
 export interface CheckinScreenProps {
+  /** Chủ phiên: gắn vào check-in chờ gửi khi mất mạng. */
+  readonly userId: string;
   readonly activityId: string;
   readonly navigate: (href: string) => void;
   readonly onLink: MouseEventHandler<HTMLAnchorElement>;
 }
 
 /** Màn `MCheckin`: RPE, chỗ đau, giày và ghi chú sau buổi chạy (T22). */
-export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenProps) {
+export function CheckinScreen({ userId, activityId, navigate, onLink }: CheckinScreenProps) {
   const [view, setView] = useState<CheckinView>();
   const [loadError, setLoadError] = useState<string>();
   const [rpe, setRpe] = useState<number | null>(null);
@@ -89,7 +91,7 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
     const result = await checkinApi.save(activityId, body);
     if (result.offline) {
       // Mất mạng: lưu vào hàng đợi trên máy, tự gửi khi có mạng hoặc khi mở lại app.
-      const queued = await enqueueCheckin(activityId, body, new Date()).then(
+      const queued = await enqueueCheckin(userId, activityId, body, new Date()).then(
         () => true,
         () => false,
       );

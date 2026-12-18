@@ -27,7 +27,10 @@ function memoryStore(items: QueuedCheckin[]): QueueStore & { items: Map<string, 
   };
 }
 
-const item = (clientId: string, queuedAt: string): QueuedCheckin => ({
+const NOW = new Date('2026-12-18T09:00:00.000Z');
+
+const item = (clientId: string, queuedAt: string, userId = 'u1'): QueuedCheckin => ({
+  userId,
   activityId: 'a1',
   body: { clientId, rpe: 5, pain: [], shoeId: null, note: '' },
   queuedAt,
@@ -40,7 +43,7 @@ describe('hàng đợi check-in offline', () => {
       item('a', '2026-12-18T07:00:00.000Z'),
     ]);
     const sent: string[] = [];
-    const left = await flushQueue(store, (entry) => {
+    const left = await flushQueue(store, 'u1', NOW, (entry) => {
       sent.push(entry.body.clientId);
       return Promise.resolve('sent');
     });
@@ -55,7 +58,7 @@ describe('hàng đợi check-in offline', () => {
       item('b', '2026-12-18T08:00:00.000Z'),
     ]);
     const outcomes: SendOutcome[] = ['sent', 'retry'];
-    const left = await flushQueue(store, () => Promise.resolve(outcomes.shift()!));
+    const left = await flushQueue(store, 'u1', NOW, () => Promise.resolve(outcomes.shift()!));
     expect(left).toBe(1);
     expect([...store.items.keys()]).toEqual(['b']);
   });
@@ -68,16 +71,47 @@ describe('hàng đợi check-in offline', () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
       return 'sent' as const;
     };
-    const [first, second] = await Promise.all([flushQueue(store, send), flushQueue(store, send)]);
+    const [first, second] = await Promise.all([
+      flushQueue(store, 'u1', NOW, send),
+      flushQueue(store, 'u1', NOW, send),
+    ]);
     expect(calls).toBe(1);
     expect([first, second]).toEqual([0, 0]);
   });
 
-  it('phân loại mã HTTP: lỗi dữ liệu thì bỏ, hết phiên hoặc máy chủ lỗi thì giữ', () => {
+  it('không gửi mục của người khác hoặc quá 7 ngày, xoá chúng khỏi máy', async () => {
+    const store = memoryStore([
+      item('other', '2026-12-18T07:00:00.000Z', 'u2'),
+      item('old', '2026-12-10T07:00:00.000Z'),
+      item('mine', '2026-12-18T08:00:00.000Z'),
+    ]);
+    const sent: string[] = [];
+    const left = await flushQueue(store, 'u1', NOW, (entry) => {
+      sent.push(entry.body.clientId);
+      return Promise.resolve('sent');
+    });
+    expect(sent).toEqual(['mine']);
+    expect(left).toBe(0);
+    expect(store.items.size).toBe(0);
+  });
+
+  it('hết phiên hoặc bị từ chối thì xoá cả hàng đợi', async () => {
+    const store = memoryStore([
+      item('a', '2026-12-18T07:00:00.000Z'),
+      item('b', '2026-12-18T08:00:00.000Z'),
+    ]);
+    const left = await flushQueue(store, 'u1', NOW, () => Promise.resolve('auth'));
+    expect(left).toBe(0);
+    expect(store.items.size).toBe(0);
+  });
+
+  it('phân loại mã HTTP: 401/403 là hết phiên, 429 và lỗi máy chủ thì giữ, 4xx khác thì bỏ', () => {
     expect(outcomeForStatus(200)).toBe('sent');
     expect(outcomeForStatus(400)).toBe('drop');
     expect(outcomeForStatus(404)).toBe('drop');
-    expect(outcomeForStatus(401)).toBe('retry');
+    expect(outcomeForStatus(409)).toBe('drop');
+    expect(outcomeForStatus(401)).toBe('auth');
+    expect(outcomeForStatus(403)).toBe('auth');
     expect(outcomeForStatus(429)).toBe('retry');
     expect(outcomeForStatus(503)).toBe('retry');
   });

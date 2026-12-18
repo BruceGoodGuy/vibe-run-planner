@@ -2,6 +2,8 @@ import type { CheckinRequest } from '@run-planner/contracts';
 
 /** Một check-in lưu trên máy khi mất mạng, chờ gửi lại. Khoá là `body.clientId`. */
 export interface QueuedCheckin {
+  /** Người dùng đã tạo check-in; chỉ gửi bằng phiên của đúng người này. */
+  readonly userId: string;
   readonly activityId: string;
   readonly body: CheckinRequest;
   readonly queuedAt: string;
@@ -14,35 +16,54 @@ export interface QueueStore {
   clear(): Promise<void>;
 }
 
-/** Kết quả một lần gửi: `sent` xoá khỏi hàng đợi, `retry` giữ lại, `drop` bỏ vì không bao giờ hợp lệ. */
-export type SendOutcome = 'sent' | 'retry' | 'drop';
+/**
+ * Kết quả một lần gửi: `sent` xoá khỏi hàng đợi; `retry` giữ lại và dừng lượt (mất mạng, 429, lỗi
+ * máy chủ); `auth` hết phiên hoặc bị từ chối, xoá cả hàng đợi; `drop` bỏ vì không bao giờ hợp lệ.
+ */
+export type SendOutcome = 'sent' | 'retry' | 'auth' | 'drop';
 
-/** Phân loại mã HTTP của lần gửi lại. 401, 429 và lỗi máy chủ thì giữ để gửi sau. */
 export function outcomeForStatus(status: number): SendOutcome {
   if (status >= 200 && status < 300) return 'sent';
-  if (status === 400 || status === 404 || status === 413) return 'drop';
-  return 'retry';
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 429 || status >= 500) return 'retry';
+  return 'drop';
 }
+
+/** Mục chờ quá 7 ngày thì bỏ, không giữ dữ liệu đau và ghi chú trên máy vô thời hạn. */
+export const QUEUE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 let running: Promise<number> | null = null;
 
 /**
- * Gửi lần lượt các check-in trong hàng đợi, cũ trước. Chỉ một lượt gửi chạy cùng lúc:
- * gọi khi đang gửi thì nhận chung kết quả. Trả số mục còn chờ.
+ * Gửi lần lượt các check-in của `userId`, cũ trước. Mục của người khác hoặc quá hạn thì xoá, không
+ * gửi. Chỉ một lượt gửi chạy cùng lúc: gọi khi đang gửi thì nhận chung kết quả. Trả số mục còn chờ.
  */
 export function flushQueue(
   store: QueueStore,
+  userId: string,
+  now: Date,
   send: (item: QueuedCheckin) => Promise<SendOutcome>,
 ): Promise<number> {
   running ??= (async () => {
     try {
+      const oldest = now.getTime() - QUEUE_MAX_AGE_MS;
       const items = (await store.all()).sort((a, b) => a.queuedAt.localeCompare(b.queuedAt));
-      let left = items.length;
-      for (const item of items) {
+      let left = 0;
+      for (const [index, item] of items.entries()) {
+        if (item.userId !== userId || Date.parse(item.queuedAt) < oldest) {
+          await store.delete(item.body.clientId);
+          continue;
+        }
         const outcome = await send(item);
-        if (outcome === 'retry') break; // Mất mạng hoặc hết phiên: các mục sau cũng sẽ lỗi.
+        if (outcome === 'auth') {
+          await store.clear();
+          return 0;
+        }
+        if (outcome === 'retry') {
+          left = items.slice(index).filter((rest) => rest.userId === userId).length;
+          break;
+        }
         await store.delete(item.body.clientId);
-        left -= 1;
       }
       return left;
     } finally {
@@ -102,8 +123,13 @@ export const idbQueue: QueueStore = {
 /** Sự kiện báo hàng đợi vừa đổi, để màn hình cập nhật số mục chờ gửi. */
 export const QUEUE_EVENT = 'run-planner:checkin-queue';
 
-export async function enqueueCheckin(activityId: string, body: CheckinRequest, now: Date) {
-  await idbQueue.put({ activityId, body, queuedAt: now.toISOString() });
+export async function enqueueCheckin(
+  userId: string,
+  activityId: string,
+  body: CheckinRequest,
+  now: Date,
+) {
+  await idbQueue.put({ userId, activityId, body, queuedAt: now.toISOString() });
   // iOS có thể xoá dữ liệu web app ít dùng: xin giữ bộ nhớ (PWA.md).
   void navigator.storage?.persist?.().catch(() => false);
   window.dispatchEvent(new Event(QUEUE_EVENT));

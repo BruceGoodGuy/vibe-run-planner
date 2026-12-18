@@ -186,7 +186,7 @@ export function App() {
     attemptId: string;
   }>();
   const online = useOnline();
-  const queued = useCheckinQueue(online, view.kind === 'signed-in');
+  const queued = useCheckinQueue(online, view.kind === 'signed-in' ? view.me.user.id : undefined);
   const install = useInstall();
   const serviceWorker = useServiceWorker();
   const refreshRevision = useRef(0);
@@ -366,6 +366,7 @@ export function App() {
     return renderShell(
       <CheckinScreen
         key={path}
+        userId={view.me.user.id}
         activityId={activityId}
         navigate={(href) => navigate(href)}
         onLink={onNavigationClick}
