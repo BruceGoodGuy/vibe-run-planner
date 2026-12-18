@@ -98,27 +98,29 @@ function WeekChart({ week, today }: { week: TodayOverviewDto['week']; today: str
           </div>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Km theo ngày trong tuần</caption>
-        <thead>
-          <tr>
-            <th scope="col">Ngày</th>
-            <th scope="col">Đã chạy</th>
-            <th scope="col">Kế hoạch</th>
-          </tr>
-        </thead>
-        <tbody>
-          {week.days.map((day) => (
-            <tr key={day.date}>
-              <th scope="row">
-                {formatPlanWeekday(day.date)} {formatPlanDate(day.date)}
-              </th>
-              <td>{formatKm(day.actualKm)}</td>
-              <td>{formatKm(day.plannedKm)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Km theo ngày trong tuần</caption>
+          <thead>
+            <tr>
+              <th scope="col">Ngày</th>
+              <th scope="col">Đã chạy</th>
+              <th scope="col">Kế hoạch</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {week.days.map((day) => (
+              <tr key={day.date}>
+                <th scope="row">
+                  {formatPlanWeekday(day.date)} {formatPlanDate(day.date)}
+                </th>
+                <td>{formatKm(day.actualKm)}</td>
+                <td>{formatKm(day.plannedKm)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="m-0 flex flex-wrap gap-3 text-[13px] text-ink-2">
         <span className="inline-flex items-center gap-1">
           <span className="inline-block size-3 rounded-sm bg-cobalt" /> Đã chạy (km)

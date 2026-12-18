@@ -8,6 +8,15 @@
 @source './**/*.tsx';
 @source not './**/*.test.tsx';
 
+/* T68: giống app gốc. Không để phần tử nào kéo trang rộng hơn màn hình (iOS khi đó thu nhỏ cả
+   trang) và bỏ phóng to khi chạm đúp. Vẫn giữ pinch-zoom cho người cần phóng chữ (WCAG 1.4.4). */
+html {
+  touch-action: manipulation;
+}
+body {
+  overflow-x: clip;
+}
+
 html:has(.crazy-flow) {
   scroll-padding-block: calc(72px + env(safe-area-inset-top))
     calc(160px + env(safe-area-inset-bottom));
