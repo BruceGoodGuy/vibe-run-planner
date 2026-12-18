@@ -1095,6 +1095,9 @@ test('đổi lịch tuần: dời bài, hoàn tác, đánh dấu ngày bận và
 
   // Dời bằng "Dời" rồi chọn ngày đích.
   const pick = page.getByRole('button', { name: /^Dời (?!.*(lên ngày trước|xuống ngày sau)$)/ });
+  // Sau goBack/goForward danh sách nạp lại: chờ nút hiện ra rồi mới đếm.
+  await expect(pick.first()).toBeVisible();
+  await expect(status).toHaveText('Chưa có thay đổi');
   let saved = false;
   for (let i = 0; i < (await pick.count()) && !saved; i++) {
     await pick.nth(i).click();
