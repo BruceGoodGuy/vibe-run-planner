@@ -25,8 +25,9 @@ Plan chưa có pace không có sức chứa theo phút để chặn buổi E. Tr
 ## Tiêu chí nghiệm thu
 - [x] Unit test: lịch 2 và 3 buổi mỗi tuần, chưa có pace, không buổi E nào dài hơn chạy dài và km tuần một giữ ít nhất 90% mục tiêu. Test đỏ trên engine cũ.
 - [x] Golden cập nhật, `pnpm check` xanh.
-- [ ] science-checker PASS.
+- [x] science-checker PASS.
 
 ## Ghi chú
 - 2026-12-18: Penn duyệt sửa engine và spec §212 ("Duyệt").
 - Khác đề xuất ban đầu (bỏ phần km dư): bỏ km sẽ làm mốc tăng 10% của tuần sau thấp đi, km tuần co dần qua từng tuần. Vì vậy chọn giữ km tuần và cho chạy dài dài ra.
+- science-checker: PASS; thêm ngoại lệ vào bảng §5 (dòng "Chạy dài") cho khớp §212. security-reviewer: PASS, không có phát hiện.

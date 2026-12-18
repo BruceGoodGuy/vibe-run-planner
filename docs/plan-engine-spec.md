@@ -176,7 +176,7 @@ Quy tắc app (T13, Penn duyệt 2026-12-08; suy ngược từ ví dụ canvas, 
 | Phân bố cường độ | Ít nhất 75% thời gian chạy ở vùng nhẹ (E) | Stöggl & Sperlich 2015; Seiler: vận động viên sức bền tập khoảng 80% ở cường độ thấp | Chặn |
 | Số bài nặng | Mặc định 2 bài mỗi tuần, tối đa 3 | Stöggl & Sperlich 2015: 2 buổi cường độ cao mỗi tuần đủ tạo thích nghi | Chặn nếu hơn 3 |
 | Khoảng cách bài nặng | Ít nhất 48 giờ giữa hai bài nặng. Chạy dài trên 90 phút hoặc có đoạn pace race tính là bài nặng | Quy tắc app | Chặn |
-| Chạy dài | Không quá 30% km tuần (trừ tuần taper), không quá 150 phút với HM và 180 phút với marathon | Quy tắc thực hành; trần marathon là quy tắc app | Cảnh báo |
+| Chạy dài | Không quá 30% km tuần (trừ tuần taper, và trừ tuần chưa có pace khi phần chia đều vượt 30% theo §4.1 "Buổi E chưa có pace"), không quá 150 phút với HM và 180 phút với marathon | Quy tắc thực hành; trần marathon và ngoại lệ chưa có pace là quy tắc app | Cảnh báo |
 | Gym chân | Không trong 48 giờ trước bài nặng. Dừng tập chân nặng 7 ngày trước race | Blagrove 2018: tập sức mạnh cải thiện hiệu quả chạy nên giữ gym, chỉ xếp lịch tránh bài nặng | Chặn |
 | Taper | 5K/10K 7–10 ngày; HM 10–14 ngày; marathon 14–21 ngày. Giảm 41–60% khối lượng, giữ cường độ và số buổi | Bosquet và cộng sự 2007; Wang và cộng sự 2023 | Chặn |
 | Nhiệt | Giữ dải pace trong plan. Khi nhiệt độ giờ tập trên 28°C, điều chỉnh hằng ngày chấm E/M/T theo vùng nhịp tim và dùng pace để tham khảo. I/R chấm theo pace. | Quy tắc app | Tự động |
