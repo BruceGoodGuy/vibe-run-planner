@@ -114,7 +114,12 @@ export const InsightsSchema = z.strictObject({
 });
 export type Insights = z.infer<typeof InsightsSchema>;
 
-const signal = z.strictObject({ last: z.number().positive().nullable(), avg7: windowMean });
+const signal = z.strictObject({
+  last: z.number().positive().nullable(),
+  avg7: windowMean,
+  /** 14 ngày, cũ trước, ngày cuối là hôm nay (T66). */
+  series: z.array(z.number().positive().nullable()).length(14),
+});
 
 const readinessSchema = z.strictObject({
   level: z.enum(['low', 'moderate', 'high']).nullable(),

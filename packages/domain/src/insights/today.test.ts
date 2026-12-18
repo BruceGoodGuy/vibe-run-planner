@@ -83,8 +83,18 @@ describe('todayOverview', () => {
       health(-8, { hrvMs: 99 }),
     ];
     const { signals } = todayOverview(today, null, [], days);
-    expect(signals.hrvMs).toEqual({ last: 41, avg7: { mean: 52, days: 4 } });
-    expect(signals.restingHr).toEqual({ last: 54, avg7: { mean: 48, days: 4 } });
-    expect(signals.sleepDurationS).toEqual({ last: 18_600, avg7: null });
+    expect(signals.hrvMs).toMatchObject({ last: 41, avg7: { mean: 52, days: 4 } });
+    expect(signals.restingHr).toMatchObject({ last: 54, avg7: { mean: 48, days: 4 } });
+    expect(signals.sleepDurationS).toMatchObject({ last: 18_600, avg7: null });
+  });
+
+  it('đường xu hướng 14 ngày, cũ trước, gồm cả ngày ngoài cửa sổ 7 ngày (T66)', () => {
+    const days = [health(0, { hrvMs: 41 }), health(-1, { hrvMs: 52 }), health(-8, { hrvMs: 99 })];
+    const { series } = todayOverview(today, null, [], days).signals.hrvMs;
+    expect(series).toHaveLength(14);
+    expect(series.at(-1)).toBe(41);
+    expect(series.at(-2)).toBe(52);
+    expect(series.at(-9)).toBe(99);
+    expect(series.filter((value) => value === null)).toHaveLength(11);
   });
 });

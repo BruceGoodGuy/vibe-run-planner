@@ -24,6 +24,8 @@ export interface TodaySignal {
   readonly last: number | null;
   /** Trung bình 7 ngày trước hôm nay, làm tròn như màn Chỉ số. */
   readonly avg7: WindowMean | null;
+  /** Số đo 14 ngày, cũ trước, ngày cuối là hôm nay; `null` là ngày không đo (T66). */
+  readonly series: readonly (number | null)[];
 }
 
 export interface TodayWeekDay {
@@ -53,6 +55,8 @@ export interface TodayOverview {
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
+/** Số ngày của đường xu hướng nhỏ trên màn Hôm nay (T66). */
+export const SERIES_DAYS = 14;
 type Metric = keyof TodayOverview['signals'];
 const ROUND_TO: Record<Metric, number> = { restingHr: 1, hrvMs: 1, sleepDurationS: 60 };
 
@@ -73,7 +77,11 @@ function signal(byDate: Map<LocalDate, HealthDay>, metric: Metric, today: LocalD
           days: values.length,
         }
       : null;
-  return { last: valid(current) ? current : null, avg7 };
+  const series = Array.from({ length: SERIES_DAYS }, (_, index) => {
+    const value = byDate.get(addDays(today, index - SERIES_DAYS + 1))?.[metric];
+    return valid(value) ? value : null;
+  });
+  return { last: valid(current) ? current : null, avg7, series };
 }
 
 export function todayOverview(

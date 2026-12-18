@@ -1,5 +1,5 @@
 import type { Insights } from '@run-planner/contracts';
-import { Card, SourceTag, StatTile, formatNumberVi } from '@run-planner/ui';
+import { Card, LineChart, SourceTag, StatTile, formatNumberVi } from '@run-planner/ui';
 import { formatPlanDate, formatShortWeekday } from '../plans';
 
 const vo2 = (value: number) => formatNumberVi(value, 1);
@@ -24,29 +24,11 @@ export function Vo2maxCard({ vo2max }: { vo2max: Insights['vo2max'] }) {
         value={vo2max.latest ? vo2(vo2max.latest.value) : 'Chưa có số đo'}
         note={vo2max.latest ? `Ngày ${formatPlanDate(vo2max.latest.date)} · ${change}` : undefined}
       />
-      <table className="w-full border-collapse text-[13px] tabular-nums">
-        <caption className="sr-only">VO2 max theo tuần, 6 tuần gần nhất</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="text-left font-medium text-ink-2">
-              Tuần từ
-            </th>
-            <th scope="col" className="text-right font-medium text-ink-2">
-              VO2 max
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {vo2max.weeks.map(({ weekStart, value }) => (
-            <tr key={weekStart}>
-              <th scope="row" className="text-left font-normal">
-                {shortDate(weekStart)}
-              </th>
-              <td className="text-right">{value === null ? '–' : vo2(value)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <LineChart
+        label="VO2 max theo tuần, 6 tuần gần nhất"
+        data={measured.map(({ weekStart, value }) => ({ label: shortDate(weekStart), value }))}
+        emptyLabel="Chưa có số đo trong 6 tuần"
+      />
       <p className="m-0 text-[13px] text-ink-2">
         Số do đồng hồ Garmin ước tính và gửi qua intervals.icu. Mỗi tuần lấy số đo cuối cùng.
       </p>
