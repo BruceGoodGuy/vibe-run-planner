@@ -22,5 +22,9 @@ test('tài khoản mới có mốc đồng bộ rỗng và cấm cache trạng t
 
   expect(res.status()).toBe(200);
   expect(res.headers()['cache-control']).toBe('no-store');
-  expect(await res.json()).toEqual({ source: 'intervals_icu', lastSyncedAt: null });
+  expect(await res.json()).toEqual({
+    source: 'intervals_icu',
+    lastSyncedAt: null,
+    lastError: null,
+  });
 });

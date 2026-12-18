@@ -49,7 +49,7 @@ it('chỉ trả mốc thành công của chủ phiên và không cache trạng t
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     const body: unknown = await response.json();
-    expect(body).toEqual({ source: INTERVALS_SYNC_SOURCE, lastSyncedAt });
+    expect(body).toEqual({ source: INTERVALS_SYNC_SOURCE, lastSyncedAt, lastError: null });
     expect(SyncStatusSchema.safeParse(body).success).toBe(true);
   }
 });
@@ -108,4 +108,33 @@ it('các API màn Kết nối và Cài đặt không trả giá trị key nào (
     testEnv,
   );
   expect(await overview.json()).toMatchObject({ connected: true });
+});
+
+it('thử lại đồng bộ: cần phiên, chạy một lượt, xoá lỗi cũ và trả trạng thái mới (T62)', async () => {
+  const { a, aId } = await twoUsers();
+  const testEnv = fakeEnv({ DB: env.DB, ENV: 'test' });
+  const path = url('/api/sync/pull');
+  await a.syncState.fail(INTERVALS_SYNC_SOURCE, 'network', '2026-12-08T12:00:00.000Z');
+
+  const denied = await app.request(path, { method: 'POST', headers: { Origin: ORIGIN } }, testEnv);
+  expect(denied.status).toBe(401);
+
+  const cookie = await sessionCookie(aId, testEnv);
+  const before = SyncStatusSchema.parse(
+    await (
+      await app.request(url('/api/sync/status'), { headers: { Cookie: cookie } }, testEnv)
+    ).json(),
+  );
+  expect(before.lastError).toEqual({ code: 'network', failedAt: '2026-12-08T12:00:00.000Z' });
+
+  const response = await app.request(
+    path,
+    { method: 'POST', headers: { Cookie: cookie, Origin: ORIGIN } },
+    testEnv,
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  const body = SyncStatusSchema.parse(await response.json());
+  expect(body.lastError).toBeNull();
+  expect(body.lastSyncedAt).not.toBeNull();
 });

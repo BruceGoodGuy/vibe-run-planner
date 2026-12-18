@@ -142,6 +142,21 @@ export const syncState = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.source] })],
 );
 
+/**
+ * Lỗi đồng bộ gần nhất của mỗi nguồn (T62). Chỉ lưu mã lỗi đã phân loại, không lưu nội dung từ nguồn.
+ * Xoá khi một lượt đồng bộ thành công.
+ */
+export const syncErrors = sqliteTable(
+  'sync_errors',
+  {
+    userId: userIdColumn(),
+    source: text('source', { enum: ['garmin', 'intervals_icu'] }).notNull(),
+    code: text('code').notNull(),
+    failedAt: isoTime('failed_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.source] })],
+);
+
 /** Check-in sau buổi chạy (spec §1.2). `client_id` để hàng đợi offline (T31) gửi lại không nhân đôi. */
 export const checkins = sqliteTable(
   'checkins',

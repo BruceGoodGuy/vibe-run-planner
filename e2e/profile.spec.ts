@@ -212,7 +212,7 @@ profileTest(
       (url) => url.pathname === '/api/sync/status',
       (route) =>
         route.fulfill({
-          json: { source: 'intervals_icu', lastSyncedAt: synced ? when : null },
+          json: { source: 'intervals_icu', lastSyncedAt: synced ? when : null, lastError: null },
         }),
     );
     await page.goto('/onboarding');

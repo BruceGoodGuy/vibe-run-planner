@@ -31,6 +31,8 @@ export function fakeIntervals(): FakeIntervals {
       const url = new URL(input as string);
       if (url.origin !== 'https://intervals.icu') throw new Error(`Gọi sai nơi: ${url.origin}`);
       const method = init?.method ?? 'GET';
+      // Đọc activity và wellness của cron đồng bộ (T62): không có dữ liệu mới.
+      if (!url.pathname.includes('/events')) return Response.json([]);
       calls.push(`${method} ${url.pathname.split('/events')[1]}`);
       const body = init?.body ? (JSON.parse(init.body as string) as FakeEvent[]) : [];
       const early = await server.before?.(body);

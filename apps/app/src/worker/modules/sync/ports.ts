@@ -75,6 +75,10 @@ export interface SyncStore {
   readonly syncState: {
     get(source: SyncSource): Promise<{ readonly lastSyncedAt: string } | null>;
     advance(source: SyncSource, through: string): Promise<void>;
+    fail(source: SyncSource, code: string, at: string): Promise<void>;
+    lastError(
+      source: SyncSource,
+    ): Promise<{ readonly code: string; readonly failedAt: string } | null>;
   };
 }
 
