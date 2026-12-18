@@ -450,7 +450,8 @@ profileTest('Crazy lưu race trước khi xem lại nháp và giữ mã lượt'
 
 profileTest(
   'chế độ Cơ bản: miễn nhịp tim, tự khai lịch sử và kết quả gần đây (T59)',
-  async ({ page, sessionId: _sessionId }) => {
+  async ({ page, sessionId }) => {
+    expect(sessionId).not.toBe('');
     await page.goto(DATA_PAGE);
     const mode = page.getByRole('group', { name: 'Chế độ lập plan' });
     await mode.getByRole('radio', { name: 'Cơ bản' }).check();

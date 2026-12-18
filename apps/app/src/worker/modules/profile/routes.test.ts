@@ -488,9 +488,13 @@ describe('API dữ liệu lập plan trên D1', () => {
 
   it('chế độ Cơ bản: người mới tự khai lịch sử và kết quả gần đây là lập được plan (T59)', async () => {
     const { cookie } = await user();
-    const { gym: _gym, ...rest } = form;
+    const { race, availability, pain, injuries, parQ } = form;
     const saved = await patch(cookie, {
-      ...rest,
+      race,
+      availability,
+      pain,
+      injuries,
+      parQ,
       planMode: 'basic',
       selfHistory: { weeklyKm: 20, weeklyRunCount: 3, longestRunKm: 10 },
       selfResult: { date: '2026-12-12', distanceM: 5000, timeS: 1680, allOut: true, flat: true },
