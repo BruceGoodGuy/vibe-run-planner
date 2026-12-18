@@ -56,7 +56,7 @@ describe('activities + laps', () => {
   });
 
   it('đồng bộ lại với shoeId/metrics null thì giữ giày và chỉ số app đã gán', async () => {
-    const { a, aId, bId } = await twoUsers();
+    const { a, aId } = await twoUsers();
     await env.DB.prepare(
       "INSERT INTO shoes (id, user_id, name, created_at) VALUES ('shoe-a', ?, 'Pegasus', '2026-12-08T00:00:00.000Z')",
     )
