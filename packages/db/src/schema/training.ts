@@ -5,6 +5,7 @@ import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
   uniqueIndex,
@@ -124,6 +125,8 @@ export const healthDaily = sqliteTable(
     hrvMs: integer('hrv_ms'),
     sleepDurationS: seconds('sleep_duration_s'),
     sleepScore: integer('sleep_score'),
+    /** VO2 max chạy bộ do Garmin ước tính (T64); app chỉ hiển thị, không tính. */
+    vo2max: real('vo2max'),
     source: text('source', { enum: ['garmin', 'manual'] }).notNull(),
     updatedAt: isoTime('updated_at').notNull(),
   },

@@ -159,6 +159,8 @@ export interface HealthDailyRecord {
   readonly hrvMs: number | null;
   readonly sleepDurationS: number | null;
   readonly sleepScore: number | null;
+  /** VO2 max chạy bộ của Garmin (T64). Thiếu khi bản ghi tạo trước T64 hoặc nguồn không có. */
+  readonly vo2max?: number | null;
   readonly source: 'garmin' | 'manual';
   readonly updatedAt: IsoTimestamp;
 }

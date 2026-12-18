@@ -162,6 +162,7 @@ export {
   type ReviewFacts,
 } from './insights/ai-claims';
 export {
+  hrvBand,
   readiness,
   READINESS_PROPOSAL_WINDOW,
   READINESS_RULES,
@@ -169,3 +170,13 @@ export {
   type Readiness,
   type ReadinessLevel,
 } from './insights/readiness';
+export {
+  EXTRA_METRIC_RULES,
+  loadHeatmap,
+  vo2maxTrend,
+  type LoadDay,
+  type LoadHeatmap,
+  type LoadRun,
+  type Vo2maxDay,
+  type Vo2maxTrend,
+} from './insights/extra-metrics';

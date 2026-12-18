@@ -57,8 +57,8 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T60 | [Tổng leo dốc của đường đua không bắt buộc](T60-leo-doc-duong-dua-khong-bat-buoc.md) | M8 · Giao diện mới | T11, T56 | — | done |
 | T61 | [Ổn định e2e sửa bài](T61-on-dinh-e2e-sua-bai.md) | M0 · Nền tảng | — | — | done |
 | T62 | [Đồng bộ buổi chạy theo lịch và lưu lỗi đồng bộ](T62-dong-bo-hoat-dong-theo-lich.md) | M4 · Đồng bộ | T29 | security | done |
-| T64 | [Chỉ số bổ sung: VO2 max, heatmap độ khó, lộ trình](T64-chi-so-bo-sung.md) | M6 · Màn hình | T27 | science | todo |
-| T65 | [Điểm sẵn sàng và đề xuất đổi bài theo HRV](T65-diem-san-sang-va-de-xuat-hrv.md) | M6 · Màn hình | T25, T28 | science | review |
+| T64 | [Chỉ số bổ sung: VO2 max, heatmap độ khó, lộ trình](T64-chi-so-bo-sung.md) | M6 · Màn hình | T27 | science | review |
+| T65 | [Điểm sẵn sàng và đề xuất đổi bài theo HRV](T65-diem-san-sang-va-de-xuat-hrv.md) | M6 · Màn hình | T25, T28 | science | done |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

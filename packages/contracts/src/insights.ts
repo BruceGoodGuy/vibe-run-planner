@@ -77,6 +77,40 @@ export const InsightsSchema = z.strictObject({
       ),
     })
     .nullable(),
+  /** VO2 max chạy bộ do Garmin ước tính (T64); app chỉ hiển thị. */
+  vo2max: z.strictObject({
+    latest: z.strictObject({ date: LocalDateSchema, value: z.number().positive() }).nullable(),
+    weeks: z.array(
+      z.strictObject({ weekStart: LocalDateSchema, value: z.number().positive().nullable() }),
+    ),
+  }),
+  /** Dải HRV bình thường μ ± 0,5σ (ln) của 60 ngày trước (spec §5, T64); `null` khi thiếu đêm. */
+  hrvBand: z
+    .strictObject({
+      lowMs: z.number().positive(),
+      highMs: z.number().positive(),
+      baselineNights: count,
+    })
+    .nullable(),
+  /** Độ khó từng ngày: tổng tải session-RPE (RPE × phút) các buổi đã chạy (T64, spec §6). */
+  loadHeatmap: z.strictObject({
+    weeks: z.array(
+      z.strictObject({
+        weekStart: LocalDateSchema,
+        total: z.number().nonnegative(),
+        days: z.array(
+          z.strictObject({
+            date: LocalDateSchema,
+            load: z.number().nonnegative().nullable(),
+            runs: count,
+            missingRpe: count,
+          }),
+        ),
+      }),
+    ),
+    maxDayLoad: z.number().nonnegative(),
+    hardestWeekStart: LocalDateSchema.nullable(),
+  }),
 });
 export type Insights = z.infer<typeof InsightsSchema>;
 

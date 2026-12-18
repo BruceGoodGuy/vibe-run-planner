@@ -23,7 +23,7 @@ Làm nốt phần của T27 chưa có căn cứ trong spec hoặc chưa có dữ
 - Phần T27 đã làm: TB 7/28 ngày của nhịp tim nghỉ, HRV, giấc ngủ; tải 7/28 theo km; dự đoán thành tích; đánh giá plan theo loại bài.
 
 ## Tiêu chí nghiệm thu
-- [ ] Penn chốt công thức cho từng mục và cập nhật `docs/plan-engine-spec.md` trước khi code
+- [x] Penn chốt công thức cho từng mục và cập nhật `docs/plan-engine-spec.md` trước khi code (Penn uỷ quyền cho AI, 2026-12-18)
 - [ ] `pnpm check` và `pnpm test:e2e` xanh
 - [ ] Qua `security-reviewer` và `science-checker`
 
@@ -31,4 +31,9 @@ Làm nốt phần của T27 chưa có căn cứ trong spec hoặc chưa có dữ
 - Unit test domain cho mỗi công thức mới; E2E 2 profile
 
 ## Ghi chú
-_Tạo 2026-12-17 khi làm T27 (AI tách phần chưa có căn cứ). Chờ Penn chốt._
+_Tạo 2026-12-17 khi làm T27 (AI tách phần chưa có căn cứ)._
+
+- 2026-12-18 Penn: "Duyệt hết. Công thức thì dựa vào khoa học đưa giúp tôi." Plan và migration được duyệt; công thức do AI đề xuất, ghi ở spec §6 ("Chỉ số bổ sung").
+- Đã làm: cột `health_daily.vo2max` (migration 0007) lấy từ trường `vo2max` của wellness intervals.icu; thẻ VO2 max 6 tuần; heatmap độ khó 5 tuần theo session-RPE; dải HRV bình thường ở thẻ Sức khoẻ (dùng chung `hrvBand` với T65).
+- Quyết định (AI): chưa làm đường lộ trình (plan không có thời gian mục tiêu) và nhập tay Training Readiness (công thức đóng của Garmin). Nếu Penn muốn, cần task riêng thêm thời gian mục tiêu cho plan.
+- Chưa kiểm được ở máy rằng intervals.icu trả `vo2max` với tài khoản của Penn (mạng chặn intervals.icu); trường thiếu thì app hiện "Chưa có số đo".
