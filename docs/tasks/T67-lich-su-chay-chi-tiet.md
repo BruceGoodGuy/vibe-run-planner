@@ -42,3 +42,4 @@ _Agent điền khi làm._
 - Làm xong: lịch sử chạy (mở từ Chỉ số), đường chạy tô màu theo pace, biểu đồ nhịp tim và guồng chân theo km, nút xoá đường chạy (xoá rồi thì đồng bộ lại không ghi lại).
 - Chưa làm, để sau: thanh vùng tim và so sánh lap (cần chạy lại phân tích bằng FIT lúc đồng bộ; hiện FIT không được giữ vì chưa có R2). Lối vào từ màn Hôm nay.
 - Sau security-reviewer: cắt theo quãng đường tính từ điểm đầu của buổi (file nhiều môn), bỏ thêm điểm trong bán kính 200 m quanh nơi xuất phát và về đích (đường chạy vòng); danh sách chỉ trả ≤ 30 điểm mỗi hình thu nhỏ.
+- 2026-12-18, Penn duyệt riêng migration `0008_t67_route.sql` (thêm cột `activities.route_json`).
