@@ -44,8 +44,15 @@ export {
   IconShield,
   IconSparkles,
   IconSwap,
+  IconMoon,
+  IconHeart,
+  IconCheck,
+  IconAlert,
+  IconArrowUp,
+  IconArrowDown,
   type IconProps,
 } from './icons/Icon';
+export { Sparkline, type SparklineProps } from './components/Sparkline';
 export { cn } from './lib/cn';
 export { formatNumberVi } from './lib/format';
 export { UiProvider } from './UiProvider';

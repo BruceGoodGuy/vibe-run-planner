@@ -185,9 +185,21 @@ test.describe('Chỉ số (T27)', () => {
           },
           week: { days, plannedKm: 40, actualKm: 11.4, plannedSessions: 4, doneSessions: 1 },
           signals: {
-            sleepDurationS: { last: 18_600, avg7: { mean: 25_200, days: 7 } },
-            hrvMs: { last: 41, avg7: { mean: 52, days: 6 } },
-            restingHr: { last: 54, avg7: null },
+            sleepDurationS: {
+              last: 18_600,
+              avg7: { mean: 25_200, days: 7 },
+              series: [...Array.from({ length: 13 }, () => 25_200), 18_600],
+            },
+            hrvMs: {
+              last: 41,
+              avg7: { mean: 52, days: 6 },
+              series: [...Array.from({ length: 13 }, (_, i) => (i % 3 ? 52 : null)), 41],
+            },
+            restingHr: {
+              last: 54,
+              avg7: null,
+              series: [...Array.from({ length: 13 }, () => null), 54],
+            },
           },
           readiness: {
             level: 'moderate',
@@ -214,6 +226,12 @@ test.describe('Chỉ số (T27)', () => {
     await expect(readiness.getByText('Vừa', { exact: true })).toBeVisible();
     await expect(readiness.getByText(/Giấc ngủ TB 7 đêm 6h07: dưới 7 giờ/)).toBeVisible();
     await expect(readiness.getByRole('button')).toHaveCount(0);
+    // T66: mũi tên so với TB 7 ngày, đường xu hướng 14 ngày, biểu tượng trạng thái từng dòng.
+    await expect(signals.getByText('thấp hơn trung bình 7 ngày trước')).toHaveCount(2);
+    await expect(signals.locator('svg polyline')).not.toHaveCount(0);
+    await expect(readiness.getByText('Cần để ý:')).toBeAttached();
+    await expect(readiness.getByText('Mức này tính thế nào')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('today.png'), fullPage: true });
     const week = page.getByRole('region', { name: 'Tuần này' });
     await expect(week.getByText('11,4 km / 40 km · 1 / 4 buổi')).toBeVisible();
     await expect(week.getByRole('table', { name: 'Km theo ngày trong tuần' })).toBeAttached();

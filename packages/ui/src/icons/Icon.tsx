@@ -93,3 +93,27 @@ export const IconSwap = createIcon(
   <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />,
   'IconSwap',
 );
+export const IconMoon = createIcon(
+  <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
+  'IconMoon',
+);
+export const IconHeart = createIcon(
+  <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  'IconHeart',
+);
+export const IconCheck = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8 12 3 3 5-6" />
+  </>,
+  'IconCheck',
+);
+export const IconAlert = createIcon(
+  <>
+    <path d="M12 3 2 20h20z" />
+    <path d="M12 10v4m0 3h.01" />
+  </>,
+  'IconAlert',
+);
+export const IconArrowUp = createIcon(<path d="M12 19V5M6 11l6-6 6 6" />, 'IconArrowUp');
+export const IconArrowDown = createIcon(<path d="M12 5v14M6 13l6 6 6-6" />, 'IconArrowDown');

@@ -1,6 +1,17 @@
 import type { TodayOverviewDto } from '@run-planner/contracts';
-import { Button, Card, Pill, SourceTag, StatTile } from '@run-planner/ui';
-import { useEffect, useState, type MouseEventHandler } from 'react';
+import {
+  Button,
+  Card,
+  IconArrowDown,
+  IconArrowUp,
+  IconHeart,
+  IconMoon,
+  IconPulse,
+  Pill,
+  SourceTag,
+  Sparkline,
+} from '@run-planner/ui';
+import { useEffect, useState, type ComponentType, type MouseEventHandler } from 'react';
 import { formatPlanDate, formatPlanWeekday, formatShortWeekday, workoutLabel } from '../plans';
 import { fetchToday } from './api';
 import { formatKm, formatSleep } from './insights-format';
@@ -8,12 +19,54 @@ import { ReadinessCard } from './ReadinessCard';
 
 type Signal = TodayOverviewDto['signals']['hrvMs'];
 
-function signalTile(label: string, signal: Signal, format: (value: number) => string) {
+/**
+ * Ô tín hiệu hồi phục (T66): biểu tượng, số hôm nay, mũi tên so với TB 7 ngày trước và đường xu
+ * hướng 14 ngày. Màu mũi tên theo chiều có lợi của chỉ số (tim nghỉ giảm là tốt), không phải
+ * đánh giá: mức sẵn sàng mới là kết luận.
+ */
+function SignalTile({
+  label,
+  icon: Icon,
+  signal,
+  format,
+  higherIsBetter,
+}: {
+  label: string;
+  icon: ComponentType<{ size?: number }>;
+  signal: Signal;
+  format: (value: number) => string;
+  higherIsBetter: boolean;
+}) {
   const value = signal.last === null ? 'Chưa có số đo' : format(signal.last);
   const note = signal.avg7
     ? `TB 7 ngày trước: ${format(signal.avg7.mean)}`
     : 'Chưa đủ 4 ngày đo để so';
-  return <StatTile key={label} label={label} value={value} note={note} />;
+  const delta = signal.last !== null && signal.avg7 ? signal.last - signal.avg7.mean : null;
+  const better = delta !== null && delta !== 0 && delta > 0 === higherIsBetter;
+  const Arrow = delta !== null && delta > 0 ? IconArrowUp : IconArrowDown;
+  return (
+    <div className="grid min-w-0 content-start gap-1 rounded-2xl bg-subtle p-3">
+      <p className="m-0 flex items-center gap-1 text-[13px] text-ink-2">
+        <Icon size={16} />
+        {label}
+      </p>
+      <p className="m-0 flex flex-wrap items-center gap-x-1 text-[22px] font-bold tabular-nums">
+        {value}
+        {delta !== null && delta !== 0 && (
+          <span
+            className={`inline-flex items-center text-[13px] font-semibold ${better ? 'text-good' : 'text-warn'}`}
+          >
+            <Arrow size={14} />
+            <span className="sr-only">
+              {delta > 0 ? 'cao hơn' : 'thấp hơn'} trung bình 7 ngày trước
+            </span>
+          </span>
+        )}
+      </p>
+      <Sparkline values={signal.series} />
+      <p className="m-0 text-[13px] text-ink-2">{note}</p>
+    </div>
+  );
 }
 
 function WeekChart({ week, today }: { week: TodayOverviewDto['week']; today: string }) {
@@ -145,12 +198,30 @@ export function TodayOverview({ onLink }: { onLink: MouseEventHandler<HTMLAnchor
         }
       >
         <div className="grid grid-cols-3 gap-2">
-          {signalTile('Giấc ngủ', signals.sleepDurationS, formatSleep)}
-          {signalTile('HRV đêm', signals.hrvMs, (value) => `${value} ms`)}
-          {signalTile('Tim nghỉ', signals.restingHr, (value) => `${value} bpm`)}
+          <SignalTile
+            label="Giấc ngủ"
+            icon={IconMoon}
+            signal={signals.sleepDurationS}
+            format={formatSleep}
+            higherIsBetter
+          />
+          <SignalTile
+            label="HRV đêm"
+            icon={IconPulse}
+            signal={signals.hrvMs}
+            format={(value) => `${value} ms`}
+            higherIsBetter
+          />
+          <SignalTile
+            label="Tim nghỉ"
+            icon={IconHeart}
+            signal={signals.restingHr}
+            format={(value) => `${value} bpm`}
+            higherIsBetter={false}
+          />
         </div>
         <p className="m-0 text-[13px] text-ink-2">
-          Mỗi chỉ số so với trung bình 7 ngày trước của chính bạn.
+          Mũi tên so với trung bình 7 ngày trước của chính bạn; đường nhỏ là 14 ngày gần nhất.
         </p>
       </Card>
       <ReadinessCard readiness={readiness} onLink={onLink} />

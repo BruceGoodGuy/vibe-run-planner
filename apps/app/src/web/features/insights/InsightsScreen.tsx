@@ -18,6 +18,31 @@ import {
 const bpm = (value: number) => `${value} bpm`;
 const ms = (value: number) => `${value} ms`;
 
+/**
+ * Dải HRV bình thường (vùng tô) và TB 7 ngày (chấm), chỉ để nhìn nhanh (T66). Số liệu nằm ở câu
+ * chữ ngay dưới, nên hình ẩn với trình đọc màn hình.
+ */
+function HrvBandBar({ band, mean7 }: { band: NonNullable<Insights['hrvBand']>; mean7: number }) {
+  const lo = Math.min(band.lowMs, mean7);
+  const hi = Math.max(band.highMs, mean7);
+  const pad = Math.max(2, (hi - lo) * 0.25);
+  const pos = (value: number) => `${((value - (lo - pad)) / (hi - lo + 2 * pad)) * 100}%`;
+  const below = mean7 < band.lowMs;
+  return (
+    <div className="relative h-6" aria-hidden="true">
+      <div className="absolute inset-x-0 top-2.5 h-1 rounded-full bg-track" />
+      <div
+        className="absolute top-1.5 h-3 rounded-full bg-good-bg"
+        style={{ left: pos(band.lowMs), right: `calc(100% - ${pos(band.highMs)})` }}
+      />
+      <div
+        className={`absolute top-1 size-4 -translate-x-1/2 rounded-full border-2 border-card ${below ? 'bg-warn' : 'bg-cobalt'}`}
+        style={{ left: pos(mean7) }}
+      />
+    </div>
+  );
+}
+
 function HealthCard({
   health,
   hrvBand,
@@ -49,6 +74,9 @@ function HealthCard({
         Trung bình của số đo thật, không ước lượng ngày thiếu. Quy tắc app: tính các ngày trước hôm
         nay, TB 7 ngày cần ít nhất 4 ngày đo, TB 28 ngày cần ít nhất 14 ngày đo.
       </p>
+      {hrvBand && health.hrvMs.last7 && (
+        <HrvBandBar band={hrvBand} mean7={health.hrvMs.last7.mean} />
+      )}
       <p className="m-0 text-base tabular-nums">
         {hrvBand
           ? `Dải HRV bình thường của bạn: ${hrvBand.lowMs}–${hrvBand.highMs} ms (${hrvBand.baselineNights} đêm trong 60 ngày trước).`
