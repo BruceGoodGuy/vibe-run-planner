@@ -111,7 +111,8 @@ export function intervalsSyncSource(input: { apiKey: string; fetcher?: typeof fe
           hrvMs: row.hrv ?? null,
           sleepDurationS: row.sleepSecs ?? null,
           sleepScore: typeof row.sleepScore === 'number' ? Math.round(row.sleepScore) : null,
-          vo2max: row.vo2max ?? null,
+          // VO2 max ngoài khoảng hợp lý thì bỏ riêng trường này, không bỏ cả ngày (T64).
+          vo2max: row.vo2max && row.vo2max >= 10 && row.vo2max <= 100 ? row.vo2max : null,
         });
         if (!day.success) continue;
         const { restingHr, hrvMs, sleepDurationS, sleepScore, vo2max } = day.data;

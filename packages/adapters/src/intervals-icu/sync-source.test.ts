@@ -67,7 +67,7 @@ describe('intervalsSyncSource', () => {
     expect(calls[0]?.redirect).toBe('manual');
   });
 
-  it('wellness: lần đầu lấy 28 ngày, bỏ ngày không có số đo nào', async () => {
+  it('wellness: lần đầu lấy 28 ngày, bỏ ngày không có số đo nào, VO2 max lệch chỉ bỏ trường đó', async () => {
     const { calls, source } = fake(200, [
       {
         id: '2026-12-17',
@@ -78,6 +78,7 @@ describe('intervalsSyncSource', () => {
         vo2max: 52.3,
       },
       { id: '2026-12-16', restingHR: null, hrv: null },
+      { id: '2026-12-15', restingHR: 50, vo2max: 120 },
     ]);
     const result = await source.listHealth({ ...window, lastSyncedAt: null });
     expect(result).toEqual({
@@ -92,6 +93,14 @@ describe('intervalsSyncSource', () => {
             sleepDurationS: 25_200,
             sleepScore: 81,
             vo2max: 52.3,
+          },
+          {
+            localDate: '2026-12-15',
+            restingHr: 50,
+            hrvMs: null,
+            sleepDurationS: null,
+            sleepScore: null,
+            vo2max: null,
           },
         ],
       },

@@ -77,4 +77,17 @@ describe('loadHeatmap (T64)', () => {
     expect(result.maxDayLoad).toBe(0);
     expect(result.hardestWeekStart).toBeNull();
   });
+
+  it('hôm nay là Chủ nhật: tuần cuối vẫn bắt đầu thứ Hai trước đó', () => {
+    const sunday = '2026-12-20' as LocalDate;
+    const result = loadHeatmap([{ localDate: sunday, sessionLoad: 100 }], sunday);
+    expect(result.weeks.at(-1)?.weekStart).toBe('2026-12-14');
+    expect(result.weeks.at(-1)?.days.at(-1)).toEqual({
+      date: sunday,
+      load: 100,
+      runs: 1,
+      missingRpe: 0,
+    });
+    expect(vo2maxTrend([], sunday).weeks.at(-1)?.weekStart).toBe('2026-12-14');
+  });
 });
