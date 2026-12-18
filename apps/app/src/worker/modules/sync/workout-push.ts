@@ -9,6 +9,27 @@ import { addDays, compactSteps } from '@run-planner/domain';
 import type { Logger } from '../../lib/log';
 import type { WorkoutPushStore, WorkoutSink } from './ports';
 
+/** Thương hiệu của app trên lịch intervals.icu và đồng hồ (Penn, 2026-12-18). */
+export const CALENDAR_BRAND = 'from0';
+const PLAN_NAME_MAX = 40;
+
+/**
+ * Tên bài trên lịch (T74): loại bài đứng đầu vì đồng hồ thường cắt tên dài, rồi tên plan và
+ * thương hiệu. Tên bài trong app không đổi.
+ */
+export function calendarTitle(title: string, planName: string | null): string {
+  // Ký tự điều khiển và xuống dòng thành dấu cách; cắt theo ký tự thật để không tách đôi emoji.
+  const chars = Array.from(planName?.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim() ?? '');
+  const short =
+    chars.length > PLAN_NAME_MAX
+      ? `${chars
+          .slice(0, PLAN_NAME_MAX - 1)
+          .join('')
+          .trimEnd()}…`
+      : chars.join('');
+  return [title, short, CALENDAR_BRAND].filter(Boolean).join(' · ');
+}
+
 /** Lượt gửi giữ bài lâu hơn mức này coi như đã chết. Mỗi lệnh HTTP có trần 10 giây. */
 const CLAIM_TTL_MS = 5 * 60_000;
 /** Bài bị sửa đúng lúc đang gửi thì gửi lại ngay, tối đa từng này vòng. */
@@ -52,12 +73,12 @@ export function createWorkoutPush({ store, sink, today, nowMs, log }: WorkoutPus
     const contents = new Map(claimed.map(({ content }) => [content.id, content]));
     const broken: string[] = [];
     const planned: PlannedWorkout[] = [];
-    for (const { content, segments } of claimed) {
+    for (const { content, planName, segments } of claimed) {
       if (segments)
         planned.push({
           uid: content.id,
           date: content.localDate,
-          title: content.title,
+          title: calendarTitle(content.title, planName),
           steps: compactSteps(segments),
         });
       else broken.push(content.id);

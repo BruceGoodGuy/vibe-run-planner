@@ -1585,7 +1585,11 @@ describe('Gửi bài lên intervals.icu sau khi lịch đổi (T18)', () => {
     await call(path + '/preview', 'POST', plan.revision, { ...editor.form, title: 'Chỉ xem' });
     expect(intervals.events.get(id)).toEqual(before);
     await call(path, 'PATCH', plan.revision, { ...editor.form, title: 'Tên đã sửa' });
-    expect(intervals.events.get(id)).toMatchObject({ id: before.id, name: 'Tên đã sửa' });
+    expect(intervals.events.get(id)).toMatchObject({
+      id: before.id,
+      // T74: tên trên lịch kèm tên plan và from0.
+      name: expect.stringMatching(/^Tên đã sửa · .+ · from0$/) as unknown,
+    });
     expect(intervals.events.size).toBe(due.length);
   });
 });
