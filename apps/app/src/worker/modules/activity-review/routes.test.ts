@@ -80,8 +80,9 @@ describe('Lịch sử chạy và đường chạy (T67)', () => {
     expect(history.items.map((item) => item.id)).toEqual([id]);
     expect(history.nextBefore).toBeNull();
     const points = history.items[0]?.route?.points ?? [];
-    expect(points[0]?.[2]).toBe(200);
-    expect(points.at(-1)?.[2]).toBe(4800);
+    expect(points.length).toBeLessThanOrEqual(30);
+    expect(points[0]?.[2]).toBeGreaterThanOrEqual(200);
+    expect(points.at(-1)?.[2]).toBeLessThanOrEqual(4800);
     const other = ActivityHistorySchema.parse(await (await get('/api/activities', bob)).json());
     expect(other.items).toEqual([]);
     expect((await get('/api/activities?before=khong-phai-gio', alice)).status).toBe(400);

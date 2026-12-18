@@ -14,6 +14,7 @@ import {
   type RepoError,
   type Result,
 } from '@run-planner/contracts';
+import { thinRoute } from '@run-planner/domain';
 
 export interface ActivityReviewDeps {
   readonly now: () => IsoTimestamp;
@@ -85,7 +86,8 @@ export function createActivityReviewService(deps: ActivityReviewDeps) {
           distanceM,
           durationS,
           avgHr,
-          route,
+          // Hình thu nhỏ chỉ cần ít điểm: không trả thừa toạ độ cho danh sách (T67).
+          route: route ? thinRoute(route) : null,
         })),
         nextBefore:
           rows.value.length > ACTIVITY_HISTORY_PAGE ? (page.at(-1)?.startAt ?? null) : null,
