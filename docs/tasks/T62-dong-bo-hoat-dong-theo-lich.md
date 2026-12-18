@@ -46,3 +46,4 @@ _Agent điền khi làm._
   - Wellness của intervals.icu không ghi rõ thiết bị nguồn; app nhận như số đo từ Garmin.
   - Đơn vị km/mile trong Cài đặt: tách sang task mới vì phải đổi cách hiện số trên mọi màn.
 
+- security-reviewer: ĐẠT, 4 Low. Đã sửa 3: cắt độ dài tên/môn từ nguồn, giới hạn số phần tử phản hồi, bỏ từng dòng wellness lệch thay vì hỏng cả lượt. Chưa sửa: rate limit `/api/sync/pull` theo IP thay vì theo user (app một người dùng, route cần phiên).

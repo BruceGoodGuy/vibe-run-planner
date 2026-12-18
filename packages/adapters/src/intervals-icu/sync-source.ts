@@ -4,6 +4,7 @@ import {
   IntervalsWellnessSchema,
   LocalDateSchema,
   ok,
+  SyncedHealthDaySchema,
   type Result,
   type SourceActivity,
   type SyncedHealthDay,
@@ -101,24 +102,22 @@ export function intervalsSyncSource(input: { apiKey: string; fetcher?: typeof fe
       if (!response.ok) return response;
       const parsed = IntervalsWellnessSchema.safeParse(response.value);
       if (!parsed.success) return err('invalid_response');
-      const items = parsed.data
-        .map((row) => ({
+      const items: SyncedHealthDay[] = [];
+      for (const row of parsed.data) {
+        // Từng dòng phải hợp lệ; dòng lệch (ví dụ tim nghỉ ngoài khoảng) thì bỏ, không hỏng cả lượt.
+        const day = SyncedHealthDaySchema.safeParse({
           localDate: row.id,
           restingHr: row.restingHR ? Math.round(row.restingHR) : null,
           hrvMs: row.hrv ?? null,
           sleepDurationS: row.sleepSecs ?? null,
-          sleepScore:
-            row.sleepScore === null || row.sleepScore === undefined
-              ? null
-              : Math.round(row.sleepScore),
-        }))
-        .filter(
-          (row) =>
-            row.restingHr !== null ||
-            row.hrvMs !== null ||
-            row.sleepDurationS !== null ||
-            row.sleepScore !== null,
-        );
+          sleepScore: typeof row.sleepScore === 'number' ? Math.round(row.sleepScore) : null,
+        });
+        if (!day.success) continue;
+        const { restingHr, hrvMs, sleepDurationS, sleepScore } = day.data;
+        if (restingHr === null && hrvMs === null && sleepDurationS === null && sleepScore === null)
+          continue;
+        items.push(day.data);
+      }
       return ok({ items, nextCursor: null });
     },
   };
