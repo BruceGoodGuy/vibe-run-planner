@@ -7,9 +7,17 @@ export type LineChartProps = {
   data: readonly ChartPoint[];
   unit?: string;
   emptyLabel?: string;
+  /** Màu đường: mặc định cobalt; `err` cho nhịp tim (T67). */
+  tone?: 'cobalt' | 'err';
 };
 
-export function LineChart({ label, data, unit, emptyLabel = 'Chưa có dữ liệu' }: LineChartProps) {
+export function LineChart({
+  label,
+  data,
+  unit,
+  emptyLabel = 'Chưa có dữ liệu',
+  tone = 'cobalt',
+}: LineChartProps) {
   const points = data.filter(({ value }) => Number.isFinite(value));
   if (!points.length)
     return (
@@ -32,7 +40,7 @@ export function LineChart({ label, data, unit, emptyLabel = 'Chưa có dữ li�
         role="img"
         aria-label={chartLabel(label, points, unit)}
         viewBox="0 0 350 100"
-        className="block w-full text-cobalt"
+        className={`block w-full ${tone === 'err' ? 'text-err' : 'text-cobalt'}`}
       >
         <ChartReveal axis="y">
           <polyline

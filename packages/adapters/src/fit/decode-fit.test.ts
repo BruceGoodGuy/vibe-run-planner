@@ -1,6 +1,6 @@
 import { CrcCalculator } from '@garmin/fitsdk';
 import { describe, expect, it } from 'vitest';
-import { decodeFit, FIT_LIMITS, fitsdkDecoder } from './decode-fit';
+import { decodeFit, decodeFitWithRoute, FIT_LIMITS, fitsdkDecoder } from './decode-fit';
 import {
   encodeSyntheticRun as encode,
   SYNTHETIC_FIT_START as START,
@@ -34,6 +34,17 @@ describe('decodeFit · file hợp lệ', () => {
     for (const leaked of ['position', 'serial', 'Penn', 'weight', 'friendlyName', '123456789']) {
       expect(text).not.toContain(leaked);
     }
+  });
+
+  it('decodeFitWithRoute đổi semicircle sang độ, activity vẫn không có GPS (T67)', () => {
+    const result = decodeFitWithRoute(encode({ seconds: 120 }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(JSON.stringify(result.value.activity)).not.toContain('position');
+    expect(result.value.positions.length).toBeGreaterThan(0);
+    const [first] = result.value.positions;
+    expect(first?.lat).toBeCloseTo((123_456_789 * 180) / 2 ** 31, 9);
+    expect(first?.lon).toBeCloseTo((987_654_321 * 180) / 2 ** 31, 9);
   });
 
   it('lap của bài workout giữ intensity và bước bài', () => {

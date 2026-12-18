@@ -1,8 +1,12 @@
 import {
+  ACTIVITY_HISTORY_PAGE,
   ActivityMetricsV1Schema,
   err,
   ok,
+  type ActivityHistory,
   type ActivityRecord,
+  type ActivityRoute,
+  type ActivitySummary,
   type ActivityReview,
   type HealthDailyRecord,
   type IsoTimestamp,
@@ -10,12 +14,19 @@ import {
   type RepoError,
   type Result,
 } from '@run-planner/contracts';
+import { thinRoute } from '@run-planner/domain';
 
 export interface ActivityReviewDeps {
   readonly now: () => IsoTimestamp;
   readonly activities: {
     get(id: string): Promise<Result<ActivityRecord, RepoError>>;
     latestRpe(id: string, asOf: IsoTimestamp): Promise<Result<number | undefined, RepoError>>;
+    getRoute(id: string): Promise<Result<ActivityRoute | null, RepoError>>;
+    deleteRoute(id: string): Promise<Result<void, RepoError>>;
+    listRecent(
+      before: string | undefined,
+      limit: number,
+    ): Promise<Result<(ActivitySummary & { route: ActivityRoute | null })[], RepoError>>;
   };
   readonly healthDaily: {
     listBetween(from: LocalDate, to: LocalDate): Promise<Result<HealthDailyRecord[], RepoError>>;
@@ -29,11 +40,12 @@ export function createActivityReviewService(deps: ActivityReviewDeps) {
       const activity = await deps.activities.get(id);
       if (!activity.ok) return err(activity.error === 'not_found' ? 'not_found' : 'internal');
       const a = activity.value;
-      const [rpe, health] = await Promise.all([
+      const [rpe, health, route] = await Promise.all([
         deps.activities.latestRpe(id, deps.now()),
         deps.healthDaily.listBetween(a.localDate, a.localDate),
+        deps.activities.getRoute(id),
       ]);
-      if (!rpe.ok || !health.ok) return err('internal');
+      if (!rpe.ok || !health.ok || !route.ok) return err('internal');
       // Snapshot bản khác (hoặc hỏng) thì coi như chưa phân tích, không trả dữ liệu lạ.
       const metrics = ActivityMetricsV1Schema.safeParse(a.metrics);
       const day = health.value[0];
@@ -56,7 +68,36 @@ export function createActivityReviewService(deps: ActivityReviewDeps) {
         health: day
           ? { sleepDurationS: day.sleepDurationS, hrvMs: day.hrvMs, restingHr: day.restingHr }
           : null,
+        route: route.value,
       });
+    },
+
+    /** Lịch sử chạy (T67): một trang, mới nhất trước. */
+    async history(before: string | undefined): Promise<Result<ActivityHistory, 'internal'>> {
+      const rows = await deps.activities.listRecent(before, ACTIVITY_HISTORY_PAGE + 1);
+      if (!rows.ok) return err('internal');
+      const page = rows.value.slice(0, ACTIVITY_HISTORY_PAGE);
+      return ok({
+        items: page.map(({ id, name, localDate, startAt, distanceM, durationS, avgHr, route }) => ({
+          id,
+          name,
+          localDate,
+          startAt,
+          distanceM,
+          durationS,
+          avgHr,
+          // Hình thu nhỏ chỉ cần ít điểm: không trả thừa toạ độ cho danh sách (T67).
+          route: route ? thinRoute(route) : null,
+        })),
+        nextBefore:
+          rows.value.length > ACTIVITY_HISTORY_PAGE ? (page.at(-1)?.startAt ?? null) : null,
+      });
+    },
+
+    async deleteRoute(id: string): Promise<Result<void, 'not_found' | 'internal'>> {
+      const result = await deps.activities.deleteRoute(id);
+      if (result.ok) return ok(undefined);
+      return err(result.error === 'not_found' ? 'not_found' : 'internal');
     },
   };
 }

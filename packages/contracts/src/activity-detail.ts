@@ -49,6 +49,38 @@ export const FitRecordSchema = z.object({
   cadenceSpm,
 });
 
+/** Toạ độ một record (T67), độ thập phân. Chỉ đi kèm `decodeFitWithRoute`, không nằm trong `FitActivity`. */
+export const FitPositionSchema = z.object({
+  /** Giây kể từ `session.startAt`, như `FitRecord.t`. */
+  t: seconds,
+  distanceM: meters,
+  lat: z.number().finite().min(-90).max(90),
+  lon: z.number().finite().min(-180).max(180),
+});
+export type FitPosition = z.infer<typeof FitPositionSchema>;
+
+/** Trần số điểm của một đường chạy đã rút gọn (T67). */
+export const ROUTE_MAX_POINTS = 300;
+
+/**
+ * Đường chạy đã cắt 200 m đầu và cuối, rút còn tối đa 300 điểm (T67). Mỗi điểm là
+ * `[vĩ độ, kinh độ, mét từ lúc xuất phát, giây từ lúc xuất phát]`, toạ độ làm tròn 5 chữ số.
+ */
+export const ActivityRouteSchema = z.object({
+  points: z
+    .array(
+      z.tuple([
+        z.number().finite().min(-90).max(90),
+        z.number().finite().min(-180).max(180),
+        meters,
+        seconds,
+      ]),
+    )
+    .min(2)
+    .max(ROUTE_MAX_POINTS),
+});
+export type ActivityRoute = z.infer<typeof ActivityRouteSchema>;
+
 export const FitTimerEventSchema = z.object({
   t: seconds,
   type: z.enum(['start', 'stop']),

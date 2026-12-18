@@ -10,3 +10,4 @@ export { createWorkoutPush, type WorkoutPush } from './workout-push';
 export { createActivityDetailReader, type ActivityDetailError } from './activity-detail';
 export { syncRoutes } from './routes';
 export { createScheduledSync } from './scheduled';
+export { createRouteReader } from './route';

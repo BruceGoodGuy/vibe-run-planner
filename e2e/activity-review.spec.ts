@@ -67,3 +67,43 @@ test.describe('Màn Đánh giá sau buổi chạy (T24)', () => {
     await expectNoSeriousA11yViolations(page);
   });
 });
+
+test.describe('Lịch sử chạy và chi tiết bằng hình (T67)', () => {
+  test('mở lịch sử từ Chỉ số, xem đường chạy, biểu đồ theo km rồi xoá đường chạy', async ({
+    page,
+    baseURL,
+  }) => {
+    const id = await seedTest5k(page, baseURL ?? '');
+    await page.goto('/insights');
+    await page.getByRole('link', { name: 'Lịch sử chạy' }).click();
+    await expect(page).toHaveURL(/\/activities$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Lịch sử chạy' })).toBeVisible();
+    const row = page.getByRole('link', { name: /Test 5K hết sức/ });
+    await expect(row).toContainText('5 km');
+    await expect(row).toContainText('4:16/km');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    await expectNoSeriousA11yViolations(page);
+
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/activities/${id}$`));
+    const route = page.getByRole('region', { name: 'Đường chạy' });
+    await expect(route.getByRole('img', { name: /đã bỏ 200 m đầu và cuối/ })).toBeVisible();
+    const trends = page.getByRole('region', { name: 'Theo từng km' });
+    await expect(
+      trends.getByRole('img', { name: /Nhịp tim trung bình từng km\. KM 1: 165/ }),
+    ).toBeVisible();
+    await expect(trends.getByRole('img', { name: /Guồng chân trung bình từng km/ })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+
+    await route.getByRole('button', { name: 'Xoá đường chạy' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Xoá đường chạy' }).click();
+    await expect(page.getByText('Đã xoá đường chạy của buổi này.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Test 5K hết sức' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Đường chạy' })).toHaveCount(0);
+  });
+});

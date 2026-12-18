@@ -2,6 +2,8 @@ import type { ActivityReview, WorkoutCriterionResult } from '@run-planner/contra
 import { formatNumberVi } from '@run-planner/ui';
 
 export const ACTIVITY_PATH = /^\/activities\/([^/]+)$/;
+/** Màn Lịch sử chạy (T67). */
+export const HISTORY_PATH = '/activities';
 export const activityHref = (activityId: string) => `/activities/${encodeURIComponent(activityId)}`;
 
 /** `1278` → `21:18`; trên 1 giờ thì `1:02:03`. */

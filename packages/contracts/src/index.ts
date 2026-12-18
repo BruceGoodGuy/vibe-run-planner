@@ -34,10 +34,14 @@ export {
 } from './activity-analysis';
 export {
   ActivityDetailSchema,
+  ActivityRouteSchema,
+  ROUTE_MAX_POINTS,
+  type ActivityRoute,
   FIT_LAP_INTENSITIES,
   FIT_MAX_MESSAGES,
   FitActivitySchema,
   FitLapSchema,
+  FitPositionSchema,
   FitRecordSchema,
   FitTimerEventSchema,
   KmSplitSchema,
@@ -49,6 +53,7 @@ export {
   type FitDecodeError,
   type FitLap,
   type FitLapIntensity,
+  type FitPosition,
   type FitRecord,
   type FitTimerEvent,
   type KmSplit,
@@ -334,7 +339,14 @@ export {
   type AiReviewOutput,
   type AiReviewVerification,
 } from './ai-review';
-export { ActivityReviewSchema, type ActivityReview } from './activity-review';
+export {
+  ACTIVITY_HISTORY_PAGE,
+  ActivityHistoryBeforeSchema,
+  ActivityHistorySchema,
+  ActivityReviewSchema,
+  type ActivityHistory,
+  type ActivityReview,
+} from './activity-review';
 export {
   HrvProposalDiffV1Schema,
   ProposalSchema,

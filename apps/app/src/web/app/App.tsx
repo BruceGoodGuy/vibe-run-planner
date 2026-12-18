@@ -1,5 +1,10 @@
 import { PROPOSALS_PATH, ProposalsScreen, useProposalCount } from '../features/proposals';
-import { ACTIVITY_PATH, ActivityReviewScreen } from '../features/activity';
+import {
+  ACTIVITY_PATH,
+  ActivityHistoryScreen,
+  ActivityReviewScreen,
+  HISTORY_PATH,
+} from '../features/activity';
 import { PlanIdSchema, type PlanDetail, type ProfilePatch } from '@run-planner/contracts';
 import { Button, Card } from '@run-planner/ui';
 import {
@@ -258,7 +263,8 @@ export function App() {
       !path.startsWith('/plans') &&
       path !== ONBOARDING_PATH &&
       !CHECKIN_PATH.test(path) &&
-      !ACTIVITY_PATH.test(path)
+      !ACTIVITY_PATH.test(path) &&
+      path !== HISTORY_PATH
     )
       navigate('/');
     void refresh();
@@ -362,6 +368,17 @@ export function App() {
       >
         {children}
       </AppShell>
+    );
+  }
+  if (view.kind === 'signed-in' && path === HISTORY_PATH) {
+    return renderShell(
+      <ActivityHistoryScreen
+        onLink={onNavigationClick}
+        backHref={INSIGHTS_PATH}
+        backLabel="Chỉ số"
+      />,
+      INSIGHTS_PATH,
+      true,
     );
   }
   const reviewId = ACTIVITY_PATH.exec(path)?.[1];
@@ -533,7 +550,7 @@ export function App() {
 
   return renderShell(
     inInsights ? (
-      <InsightsScreen onPlanData={openPlanData} />
+      <InsightsScreen onPlanData={openPlanData} onHistory={onNavigationClick} />
     ) : inSettings ? (
       <SecurityScreen onSignedOut={signedOut} onOpenPlanData={openPlanData}>
         {notices}

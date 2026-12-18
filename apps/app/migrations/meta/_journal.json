@@ -57,6 +57,13 @@
       "when": 1797568562641,
       "tag": "0007_t64_vo2max",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797578286260,
+      "tag": "0008_t67_route",
+      "breakpoints": true
     }
   ]
 }
