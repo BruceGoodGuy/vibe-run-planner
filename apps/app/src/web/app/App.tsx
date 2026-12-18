@@ -213,8 +213,11 @@ export function App() {
       else {
         // Phiên hết hạn hoặc bị thu hồi từ máy khác: bỏ dữ liệu đã lưu cho offline.
         clearPlanList();
-        if (me.error.status === 401 || me.error.status === 403)
+        if (me.error.status === 401 || me.error.status === 403) {
+          // Đăng nhập lại là lượt lập plan mới: hỏi lại đau và chấn thương (T71).
+          endPlanAttempt();
           await Promise.all([clearOfflineData(), clearCheckinQueue()]);
+        }
         if (revision === refreshRevision.current) setView({ kind: 'signed-out' });
       }
     });
