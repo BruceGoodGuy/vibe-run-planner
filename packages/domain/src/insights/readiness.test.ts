@@ -90,4 +90,37 @@ describe('readiness (spec §5, T65)', () => {
     const health = days(-28, 0, (o) => ({ restingHr: o >= -6 ? 52 : 48 }));
     expect(readiness(health, today).restingHr?.flagged).toBe(false);
   });
+
+  it('mép cửa sổ: ngày −61 không vào nền HRV, ngày −29 không vào nền tim nghỉ', () => {
+    // 13 đêm trong −60..−1 cộng một đêm ở −61: vẫn chưa đủ 14 đêm nền.
+    const hrv = [...days(-61, -61, baseHrv), ...days(-16, -7, baseHrv), ...days(-3, 0, baseHrv)];
+    expect(readiness(hrv, today).hrv).toBeNull();
+    const rhr = [
+      ...days(-29, -29, () => ({ restingHr: 48 })),
+      ...days(-13, 0, () => ({ restingHr: 48 })),
+    ];
+    expect(readiness(rhr, today).restingHr).toBeNull();
+  });
+
+  it('tim nghỉ tăng đúng 5 bpm thì gắn cờ; ngủ đúng 7 giờ thì không', () => {
+    // Nền 28 ngày gồm cả hôm qua trở về (spec §5): 12 ngày 48 (−28..−17) và 3 ngày 54,25
+    // (−3..−1) cho nền 49,25; TB 7 ngày 54,25 nên chênh đúng 5 bpm.
+    const health = [
+      ...days(-28, -17, () => ({ restingHr: 48 })),
+      ...days(-3, 0, () => ({ restingHr: 54.25, sleepDurationS: 7 * 3600 })),
+    ];
+    const result = readiness(health, today);
+    expect(result.restingHr?.flagged).toBe(true);
+    expect(result.sleep).toEqual({ mean7S: 7 * 3600, flagged: false });
+    expect(result.level).toBe('moderate');
+  });
+
+  it('HRV cao chỉ hiển thị, không là cờ; không có HRV vẫn xếp mức theo cờ khác', () => {
+    const high = [...days(-60, -7, baseHrv), ...days(-6, 0, () => ({ hrvMs: 70 }))];
+    const result = readiness(high, today);
+    expect(result.hrv?.status).toBe('high');
+    expect(result.level).toBe('high');
+    const noHrv = days(-6, 0, () => ({ sleepDurationS: 6 * 3600 }));
+    expect(readiness(noHrv, today)).toMatchObject({ hrv: null, level: 'moderate' });
+  });
 });

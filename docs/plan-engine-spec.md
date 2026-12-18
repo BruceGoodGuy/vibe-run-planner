@@ -213,7 +213,7 @@ Các lựa chọn về nhánh và cách lập lịch dưới đây là **Quy t�
 
 ## 5. Điều chỉnh hằng ngày
 
-- **Theo HRV:** nếu HRV sáng nằm ngoài khoảng dao động bình thường của người đó (smallest worthwhile change, tính từ ít nhất 14 đêm), bài nặng hôm đó được đề xuất đổi thành chạy nhẹ. Vesterinen và cộng sự 2016 cho thấy xếp bài nặng theo HRV mỗi sáng giúp cá nhân hoá thời điểm tập nặng.
+- **Theo HRV:** nếu HRV TB 7 ngày thấp hơn khoảng dao động bình thường của người đó (smallest worthwhile change, tính từ ít nhất 14 đêm), bài nặng hôm nay hoặc ngày mai được đề xuất đổi thành chạy nhẹ; công thức ở mục "Mức sẵn sàng và đề xuất theo HRV" bên dưới. HRV cao hơn khoảng chỉ hiển thị, không tạo đề xuất (AI chọn, 2026-12-18): HRV cao ở người tập sức bền có thể là dấu hiệu tốt hoặc bão hoà phó giao cảm, khó diễn giải. Vesterinen và cộng sự 2016 cho thấy xếp bài nặng theo HRV mỗi sáng giúp cá nhân hoá thời điểm tập nặng.
 - **Đau:**
   - đau từ 3/10 ở một vị trí, hoặc đau làm đổi dáng chạy: bỏ bài nặng, đề xuất nghỉ;
   - đau kéo dài hơn 3 ngày: khuyên đi khám.

@@ -39,3 +39,6 @@ _Tạo 2026-12-18 khi làm T25 (AI tách phần chưa có căn cứ)._
   - Nền tim nghỉ 28 ngày gồm cả 7 ngày gần nhất (đúng chữ spec), nên ngưỡng 5 bpm hơi khó chạm hơn nền tách riêng.
   - Body Battery bỏ: intervals.icu không trả, và không có căn cứ khoa học công khai.
   - Đề xuất HRV do người dùng bấm tạo (không tự tạo khi mở màn), xét bài nặng hôm nay và ngày mai, nguồn `readiness`, định dạng `runplanner.proposal.hrv-skip-hard/v1`, qua bộ kiểm tra §7 và hộp thư T28. Không cần migration (cột `source` đã có `readiness`).
+- HRV cao hơn dải chỉ hiển thị, không tạo đề xuất (AI chọn; spec dòng "Theo HRV" sửa cho khớp). Vesterinen 2016 giảm tải ở cả hai chiều; Penn có thể đổi.
+- Review: science-checker PASS (đã thêm nhãn bằng chứng từng dòng, ngưỡng lấy từ `READINESS_RULES`, test mép). security-reviewer PASS; Low chưa sửa: route chỉ có rate limit chung; số HRV lưu trong diff đề xuất (app chưa có luồng xoá/xuất dữ liệu, khi làm cần bao cả bảng `proposals`); seed test lỗi trả 500.
+
