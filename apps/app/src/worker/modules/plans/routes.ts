@@ -43,6 +43,8 @@ const errors = {
   week_not_found: [404, 'Không tìm thấy tuần này trong plan.'],
   workout_past: [409, 'Bài đã qua ngày nên không sửa được.'],
   workout_locked: [409, 'Bài test do app xếp nên không sửa được.'],
+  plan_active: [409, 'Plan đang áp dụng nên chưa xoá được. Hãy huỷ plan trước.'],
+  plan_pushing: [409, 'Đang gỡ bài của plan khỏi intervals.icu. Hãy thử lại sau ít phút.'],
 } as const;
 
 function respond<T extends object>(
@@ -115,6 +117,27 @@ export function plansRoutes(
     const id = PlanIdSchema.safeParse(c.req.param('id'));
     if (!id.success) return apiError(c, 404, 'not_found', 'Không tìm thấy plan.');
     return respond(c, await serviceFor(c, session.userId).get(id.data));
+  });
+
+  routes.delete('/:id', async (c) => {
+    const session = c.get('session');
+    if (!session) return noSession(c);
+    const id = PlanIdSchema.safeParse(c.req.param('id'));
+    if (!id.success) return apiError(c, 404, 'not_found', 'Không tìm thấy plan.');
+    const removed = await serviceFor(c, session.userId).remove(id.data);
+    return removed.ok ? c.body(null, 204) : respond(c, removed);
+  });
+
+  routes.post('/:id/cancel', async (c) => {
+    const session = c.get('session');
+    if (!session) return noSession(c);
+    const id = PlanIdSchema.safeParse(c.req.param('id'));
+    if (!id.success) return apiError(c, 404, 'not_found', 'Không tìm thấy plan.');
+    const cancelled = await serviceFor(c, session.userId).cancel(id.data);
+    if (!cancelled.ok) return respond(c, cancelled);
+    // Lượt gửi gỡ bài từ hôm nay của plan vừa huỷ khỏi intervals.icu.
+    onScheduleChanged(c, session.userId);
+    return c.body(null, 204);
   });
 
   routes.post('/preview', limited, async (c) => {

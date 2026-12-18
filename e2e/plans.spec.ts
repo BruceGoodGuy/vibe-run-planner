@@ -219,6 +219,26 @@ test('Crazy lưu lịch đã xem và đi qua cùng cổng kích hoạt', async (
   await expect(
     page.getByRole('region', { name: 'Kiểm tra mục tiêu' }).getByText('Đã chọn'),
   ).toBeVisible();
+
+  // T73: huỷ plan đang áp dụng (chấn thương giữa chừng) rồi xoá hẳn.
+  const planUrl = page.url().replace(/\/check$/, '');
+  await page.goto(planUrl);
+  await expect(page.getByText('Đang áp dụng', { exact: true })).toBeVisible();
+  const planAction = async (name: string) => {
+    const menu = page.getByRole('button', { name: 'Tuỳ chọn plan' });
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole('button', { name, exact: true }).click();
+  };
+  await planAction('Huỷ plan');
+  const cancel = page.getByRole('alertdialog', { name: 'Huỷ plan?' });
+  await expect(cancel.getByText(/gỡ khỏi intervals\.icu/)).toBeVisible();
+  await cancel.getByRole('button', { name: 'Huỷ plan', exact: true }).click();
+  await expect(page.getByText('Lưu trữ', { exact: true })).toBeVisible();
+  await planAction('Xoá plan');
+  const remove = page.getByRole('alertdialog', { name: 'Xoá plan?' });
+  await remove.getByRole('button', { name: 'Xoá plan', exact: true }).click();
+  await expect(page).toHaveURL(/\/plans$/);
+  await expect(page.getByText(/Crazy 10K/)).toHaveCount(0);
 });
 
 test('quay lại bước mục tiêu giữ tên và lựa chọn, qua axe tối ở 375 px', async ({
