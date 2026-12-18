@@ -16,6 +16,7 @@ Penn (2026-12-18), kèm ảnh chụp: "Vẫn bị kẹt ở lập plan" và "Mà
 - Nút cuối màn Dữ liệu lập plan khi còn thiếu: ghi tên mục (`Bổ sung: Đau hiện tại`), bấm thì mở form của mục đó hoặc cuộn tới và đặt focus. Trước đây nút bị khoá và mục "Đau hiện tại" nằm trên đầu trang nên dễ bỏ sót.
 - Chế độ Cơ bản: mục Mốc thành tích nói rõ vì sao kết quả tự khai chưa được dùng (quá 6 tuần, hoặc chưa chạy hết sức trên đường phẳng). Form chỉ cho chọn ngày trong 6 tuần, mặc định hôm nay.
 - Đi từ Crazy mode mà chọn Cơ bản: báo Crazy cần chế độ Nâng cao.
+- Nhiệt độ lúc xuất phát hiện "Không bắt buộc" thay vì "Thiếu" (không chặn lập plan, chưa có nguồn dự báo).
 - Màn Chỉ số và Hôm nay: bảng ẩn cho trình đọc màn hình (`table.sr-only`) không co về 1 px nên kéo trang rộng 859 px, iOS thu nhỏ cả trang. Bọc bảng trong `div.sr-only`. Thêm `overflow-x: clip` cho `body`, `touch-action: manipulation` cho `html` (bỏ phóng to khi chạm đúp).
 
 ## Ngoài phạm vi

@@ -418,7 +418,11 @@ export function PlanDataScreen({
                         <ItemRow
                           key={code}
                           item={item}
-                          optional={data.optionalItems.some((optional) => optional.code === code)}
+                          optional={
+                            // T68: nhiệt độ race không chặn lập plan; thiếu thì chỉ bỏ hiệu chỉnh nhiệt.
+                            code === 'race_forecast' ||
+                            data.optionalItems.some((optional) => optional.code === code)
+                          }
                           waived={waived.has(code)}
                           value={measurement(data, code, race, data.saved.selfResult)}
                           onEdit={

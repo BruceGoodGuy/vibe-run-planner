@@ -532,6 +532,9 @@ profileTest(
         /Kết quả 5K ngày 18\/01\/2026 chưa dùng làm mốc: đã quá 6 tuần/,
       ),
     ).toBeVisible();
+    await expect(
+      readinessRow(page, 'Nhiệt độ lúc xuất phát').getByText('Không bắt buộc', { exact: true }),
+    ).toBeVisible();
     const dialog = await editRow(page, 'Mốc thành tích');
     await expect(dialog.getByLabel('Ngày chạy')).toHaveAttribute('min', /^\d{4}-\d{2}-\d{2}$/);
     await expectNoAxeViolations(page);
