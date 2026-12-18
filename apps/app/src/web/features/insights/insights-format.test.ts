@@ -20,6 +20,6 @@ describe('insights-format', () => {
         { last7: { mean: 50, days: 6 }, last28: { mean: 52, days: 20 } },
         (v) => `${v} bpm`,
       ),
-    ).toEqual({ value: '50 bpm', note: 'TB 7 ngày trước (6 ngày đo) · TB 28 ngày 52 bpm' });
+    ).toEqual({ value: '50 bpm', note: 'TB 7 ngày trước (6 ngày đo) · TB 28 ngày trước 52 bpm' });
   });
 });

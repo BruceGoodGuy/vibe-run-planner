@@ -30,7 +30,7 @@ export function trendText(trend: Trend, format: (value: number) => string) {
   const value = trend.last7 ? format(trend.last7.mean) : 'Chưa đủ dữ liệu';
   const note = trend.last7
     ? `TB 7 ngày trước (${trend.last7.days} ngày đo)` +
-      (trend.last28 ? ` · TB 28 ngày ${format(trend.last28.mean)}` : '')
+      (trend.last28 ? ` · TB 28 ngày trước ${format(trend.last28.mean)}` : '')
     : 'Cần ít nhất 4 ngày có số đo trong 7 ngày trước';
   return { value, note };
 }
