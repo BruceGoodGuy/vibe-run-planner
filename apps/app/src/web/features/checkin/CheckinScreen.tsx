@@ -21,6 +21,7 @@ import {
 } from '@run-planner/ui';
 import { useEffect, useId, useRef, useState, type MouseEventHandler } from 'react';
 import { checkinApi } from './api';
+import { enqueueCheckin } from './checkin-queue';
 import {
   activityContext,
   painLabels,
@@ -40,13 +41,15 @@ const painOptions = [
 ];
 
 export interface CheckinScreenProps {
+  /** Chủ phiên: gắn vào check-in chờ gửi khi mất mạng. */
+  readonly userId: string;
   readonly activityId: string;
   readonly navigate: (href: string) => void;
   readonly onLink: MouseEventHandler<HTMLAnchorElement>;
 }
 
 /** Màn `MCheckin`: RPE, chỗ đau, giày và ghi chú sau buổi chạy (T22). */
-export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenProps) {
+export function CheckinScreen({ userId, activityId, navigate, onLink }: CheckinScreenProps) {
   const [view, setView] = useState<CheckinView>();
   const [loadError, setLoadError] = useState<string>();
   const [rpe, setRpe] = useState<number | null>(null);
@@ -84,13 +87,19 @@ export function CheckinScreen({ activityId, navigate, onLink }: CheckinScreenPro
     if (rpe === null || saving) return;
     setSaving(true);
     setStatus('Đang lưu…');
-    const result = await checkinApi.save(activityId, {
-      clientId: clientId.current,
-      rpe,
-      pain,
-      shoeId,
-      note,
-    });
+    const body = { clientId: clientId.current, rpe, pain, shoeId, note };
+    const result = await checkinApi.save(activityId, body);
+    if (result.offline) {
+      // Mất mạng: lưu vào hàng đợi trên máy, tự gửi khi có mạng hoặc khi mở lại app.
+      const queued = await enqueueCheckin(userId, activityId, body, new Date()).then(
+        () => true,
+        () => false,
+      );
+      setSaving(false);
+      if (!queued) return setStatus(result.error);
+      clientId.current = crypto.randomUUID();
+      return setStatus('Chưa có mạng. Đã lưu check-in trên máy, sẽ tự gửi khi có mạng.');
+    }
     setSaving(false);
     if (result.error !== undefined) return setStatus(result.error);
     clientId.current = crypto.randomUUID();

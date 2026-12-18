@@ -71,6 +71,9 @@ export function checkinRoutes(serviceFor: CheckinFor) {
     const id = ActivityIdSchema.safeParse(c.req.param('id'));
     const body = CheckinRequestSchema.safeParse(await readJson(c));
     if (!id.success || !body.success) return invalid(c);
+    // Hàng đợi offline gửi kèm Idempotency-Key = clientId; khác nhau là request hỏng.
+    const key = c.req.header('Idempotency-Key');
+    if (key !== undefined && key !== body.data.clientId) return invalid(c);
     return respond(c, await serviceFor(c, session.userId).save(id.data, body.data));
   });
 

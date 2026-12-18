@@ -4,10 +4,11 @@ import { markIosGuideSeen, type useInstall } from './use-install';
 import type { useServiceWorker } from './use-service-worker';
 
 type Props = ReturnType<typeof useInstall> &
-  ReturnType<typeof useServiceWorker> & { online: boolean };
+  ReturnType<typeof useServiceWorker> & { online: boolean; queued?: number };
 
 export function PwaNotices({
   online,
+  queued = 0,
   showIosGuide,
   dismissIosGuide,
   canInstall,
@@ -33,6 +34,13 @@ export function PwaNotices({
       >
         {online ? '' : 'Đang offline.'}
       </div>
+      <p
+        role="status"
+        aria-live="polite"
+        className={queued > 0 ? 'm-0 rounded-xl bg-card px-4 py-3 text-sm text-ink' : 'sr-only'}
+      >
+        {queued > 0 ? `${queued} check-in chờ gửi, app tự gửi khi có mạng.` : ''}
+      </p>
       {updateReady && (
         <Card
           as="section"

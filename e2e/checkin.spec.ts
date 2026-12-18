@@ -97,3 +97,57 @@ test.describe('Check-in sau buổi chạy', () => {
     await expectNoSeriousA11yViolations(page);
   });
 });
+
+test.describe('Hàng đợi offline (T31)', () => {
+  test('check-in khi mất mạng được lưu trên máy và gửi đúng một lần khi có mạng', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await prepare(page, baseURL ?? '');
+    await page.goto('/');
+    const pending = page.getByRole('region', { name: 'Chờ check-in' });
+    await pending.getByRole('link').first().click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Buổi chạy thế nào?' })).toBeVisible();
+
+    const posts: string[] = [];
+    // Chỉ đếm lần gửi tới được máy chủ; lần thử lúc offline không có response.
+    page.on('response', (response) => {
+      const request = response.request();
+      if (request.method() === 'POST' && /\/api\/activities\/[^/]+\/checkin$/.test(request.url()))
+        posts.push(request.headers()['idempotency-key'] ?? '');
+    });
+
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'RPE 5 · Vừa' }).click();
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+    // Đọc đúng dòng trạng thái cạnh nút Lưu để lỗi in ra nội dung thật.
+    const saveStatus = page
+      .getByRole('status')
+      .filter({ hasText: /Đang lưu|mạng|thực hiện|kiểm tra|Phiên|lưu/ });
+    await expect(saveStatus).toHaveText(
+      'Chưa có mạng. Đã lưu check-in trên máy, sẽ tự gửi khi có mạng.',
+    );
+    await expectNoSeriousA11yViolations(page);
+    // Về Hôm nay (điều hướng trong app, không cần mạng): thấy số check-in chờ gửi.
+    await page.getByRole('link', { name: 'Hôm nay' }).first().click();
+    await expect(page.getByText('1 check-in chờ gửi, app tự gửi khi có mạng.')).toBeVisible();
+
+    const sent = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        /\/api\/activities\/[^/]+\/checkin$/.test(response.url()) &&
+        response.status() === 200,
+    );
+    await context.setOffline(false);
+    await sent;
+    await expect(page.getByText(/check-in chờ gửi/)).toHaveCount(0);
+
+    // Mở lại app: hàng đợi đã trống, không gửi thêm.
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Hôm nay' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Chờ check-in' })).toHaveCount(0);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});

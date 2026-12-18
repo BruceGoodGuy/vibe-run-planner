@@ -37,13 +37,14 @@ const form = {
 
 function request(
   path: string,
-  args: { cookie?: string; origin?: string; body?: unknown; raw?: string } = {},
+  args: { cookie?: string; origin?: string; body?: unknown; raw?: string; key?: string } = {},
 ) {
   const headers = new Headers({
     Origin: args.origin ?? ORIGIN,
     'Content-Type': 'application/json',
   });
   if (args.cookie) headers.set('Cookie', args.cookie);
+  if (args.key) headers.set('Idempotency-Key', args.key);
   const body = args.raw ?? (args.body === undefined ? undefined : JSON.stringify(args.body));
   return app.request(
     url(path),
@@ -184,6 +185,21 @@ describe('check-in sau buổi chạy', () => {
     const body = checkin({ rpe: 5 });
     for (let i = 0; i < 2; i++)
       expect((await request(`/api/activities/${id}/checkin`, { cookie, body })).status).toBe(200);
+    const { results } = await env.DB.prepare('SELECT count(*) AS n FROM checkins WHERE user_id = ?')
+      .bind(userId)
+      .all<{ n: number }>();
+    expect(results[0]?.n).toBe(1);
+  });
+
+  it('hàng đợi offline: Idempotency-Key phải trùng clientId, gửi lại không ghi trùng (T31)', async () => {
+    const { cookie, repo, userId } = await owner();
+    const id = await activity(repo, '2026-12-16T10:00:00.000Z');
+    const path = `/api/activities/${id}/checkin`;
+    const body = checkin({ rpe: 4 });
+    const wrong = await request(path, { cookie, body, key: crypto.randomUUID() });
+    expect(wrong.status).toBe(400);
+    for (let i = 0; i < 2; i++)
+      expect((await request(path, { cookie, body, key: body.clientId })).status).toBe(200);
     const { results } = await env.DB.prepare('SELECT count(*) AS n FROM checkins WHERE user_id = ?')
       .bind(userId)
       .all<{ n: number }>();
