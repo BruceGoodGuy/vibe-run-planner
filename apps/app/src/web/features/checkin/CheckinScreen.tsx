@@ -20,7 +20,7 @@ import {
   cn,
 } from '@run-planner/ui';
 import { useEffect, useId, useRef, useState, type MouseEventHandler } from 'react';
-import { AiReviewCard } from '../ai-review';
+import { activityHref } from '../activity';
 import { checkinApi } from './api';
 import { enqueueCheckin } from './checkin-queue';
 import {
@@ -137,7 +137,7 @@ export function CheckinScreen({ userId, activityId, navigate, onLink }: CheckinS
     return (
       <>
         {header}
-        <CheckinDone saved={saved} activityId={activityId} navigate={navigate} />
+        <CheckinDone saved={saved} activityId={activityId} navigate={navigate} onLink={onLink} />
       </>
     );
 
@@ -274,9 +274,11 @@ function CheckinDone({
   saved,
   activityId,
   navigate,
+  onLink,
 }: {
   readonly saved: CheckinSaved;
   readonly activityId: string;
+  readonly onLink: MouseEventHandler<HTMLAnchorElement>;
   readonly navigate: (href: string) => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -317,7 +319,9 @@ function CheckinDone({
           Đau kéo dài trên 3 ngày nên đi khám.
         </InfoNote>
       )}
-      <AiReviewCard activityId={activityId} />
+      <Button href={activityHref(activityId)} variant="secondary" fullWidth onClick={onLink}>
+        Xem đánh giá buổi chạy
+      </Button>
       <StickyActionBar>
         <Button fullWidth onClick={() => navigate('/')}>
           Về Hôm nay

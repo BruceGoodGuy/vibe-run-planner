@@ -29,3 +29,14 @@ Màn đánh giá đầy đủ như canvas, trên iPhone và desktop.
 
 ## Ghi chú
 _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả lời, việc phát sinh._
+
+- 2026-12-18 Penn duyệt mọi plan, cho tự làm và merge khi CI xanh.
+- API mới `GET /api/activities/:id`: buổi chạy, RPE mới nhất, snapshot phân tích V1 (T20/T21) và sức
+  khoẻ ngày chạy. Snapshot bản khác thì trả `metrics: null`.
+- Quyết định (AI): màn chỉ hiện số app đã có. Canvas có vài dòng app chưa tính nên chưa hiện: "quy
+  đổi nếu trời mát" (spec §3.3 chỉ gắn cờ HOT, không quy đổi), gym gần nhất, PB 5K, nền HRV, VDOT và
+  pace mới trong "Ảnh hưởng tới plan". Thẻ này hiện câu giải thích cho bài test.
+- Nút "Xem đề xuất đổi pace" trỏ `/proposals`; màn đó làm ở T28.
+- Vào màn: từ "Đã lưu check-in" bấm "Xem đánh giá buổi chạy"; thẻ nhận xét AI (T23) chuyển sang đây.
+- Dữ liệu mẫu e2e: `POST /api/__test__/test-5k` tạo buổi "Test 5K hết sức" 21:18, 30°C, chạy qua bộ
+  phân tích thật với FIT giả.
