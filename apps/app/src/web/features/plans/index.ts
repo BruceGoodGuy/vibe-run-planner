@@ -2,7 +2,13 @@ export { PLAN_CHECK_PATH, PlanCheckScreen } from './PlanCheckScreen';
 export { WorkoutWhy } from './WorkoutWhy';
 export { CrazyFlow } from './CrazyFlow';
 export { crazyPaths, isCrazyPath, raceDistances, workoutLabel } from './crazy-format';
-export { formatPlanDate, formatPlanTime, formatPlanWeekday, formatShortWeekday } from './format';
+export {
+  formatPlanDate,
+  formatPlanTime,
+  formatPlanWeekday,
+  formatShortWeekday,
+  formatWorkoutAmount,
+} from './format';
 export { PlansScreen } from './PlansScreen';
 export { SavedPlanScreen } from './SavedPlanScreen';
 export { PlanWizardScreen } from './PlanWizardScreen';

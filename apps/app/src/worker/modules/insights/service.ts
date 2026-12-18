@@ -214,6 +214,10 @@ export function createInsightsService(deps: InsightsDeps) {
           title: workout.title ?? null,
           distanceM: workout.distanceM,
           durationS: workout.durationS,
+          paced: workouts.some(
+            ({ date, segments }) =>
+              date === workout.date && segments.some(({ target }) => target.method === 'pace'),
+          ),
           hard: workout.hard,
         },
         week: overview.week,

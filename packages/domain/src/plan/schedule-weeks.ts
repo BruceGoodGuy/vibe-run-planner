@@ -157,11 +157,15 @@ function allocate(
   if (test && testRun) testRun.distanceM = test.distanceM;
   let remaining = budgetM - (testRun?.distanceM ?? 0);
   const long = runs.find((run) => run.slot.long && run !== testRun);
+  // Chưa có pace thì không có sức chứa theo phút để chặn buổi E: chạy dài lấy ít nhất phần chia
+  // đều của tuần để không buổi E nào dài hơn nó (spec §212).
+  const unpaced = long !== undefined && long.slot.capacityM === Infinity;
+  const fairShareM = Math.ceil(remaining / Math.max(1, runs.length - (testRun ? 1 : 0)));
   if (long) {
     long.distanceM = Math.min(
       remaining,
       long.slot.capacityM,
-      Math.floor((budgetM * rules.longPercent) / 100),
+      Math.max(Math.floor((budgetM * rules.longPercent) / 100), unpaced ? fairShareM : 0),
     );
     remaining -= long.distanceM;
   }
@@ -178,7 +182,7 @@ function allocate(
   if (long) {
     const otherM = budgetM - remaining - long.distanceM;
     const longLimit =
-      long.slot.phase === 'taper'
+      long.slot.phase === 'taper' || unpaced
         ? long.slot.capacityM
         : Math.floor((otherM * rules.longPercent) / (100 - rules.longPercent));
     long.distanceM = Math.min(longLimit, long.slot.capacityM, long.distanceM + remaining);
