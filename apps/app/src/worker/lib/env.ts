@@ -9,6 +9,8 @@ export interface AppConfig {
   };
   /** D1 (T08). Chỉ dùng qua `createRepos` của `@run-planner/db`. */
   readonly db: D1Database;
+  /** R2 chứa file FIT gốc (T69). `null` khi chưa có binding: bỏ file sau khi đọc. */
+  readonly fitBucket: R2Bucket | null;
   /** Mở thiết lập passkey đầu tiên (T06); không đặt thì thiết lập bị tắt. */
   readonly setupToken: string | undefined;
   /** Luồng mã khôi phục (T07). `null` khi thiếu cấu hình: luồng tắt. */
@@ -43,6 +45,12 @@ export interface MailConfig {
   readonly to: string;
 }
 
+const isR2 = (value: unknown): value is R2Bucket =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as { put?: unknown }).put === 'function' &&
+  typeof (value as { head?: unknown }).head === 'function';
+
 const isD1 = (value: unknown): value is D1Database =>
   typeof value === 'object' &&
   value !== null &&
@@ -71,6 +79,7 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
     mode: v.ENV,
     rateLimiters: { api: env.RATE_LIMIT_API, auth: env.RATE_LIMIT_AUTH },
     db: env.DB,
+    fitBucket: isR2(env.FIT_BUCKET) ? env.FIT_BUCKET : null,
     setupToken: v.SETUP_TOKEN,
     recovery:
       v.TURNSTILE_SITE_KEY && v.TURNSTILE_SECRET && v.IP_HASH_KEY

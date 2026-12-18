@@ -3,6 +3,7 @@
 // Runtime types generated with workerd@1.20261201.1 2026-12-01 nodejs_compat
 interface __BaseEnv_Env {
 	DB: D1Database;
+	FIT_BUCKET: R2Bucket;
 	RATE_LIMIT_API: RateLimit;
 	RATE_LIMIT_AUTH: RateLimit;
 	ASSETS: Fetcher;
@@ -32,6 +33,7 @@ declare namespace Cloudflare {
 	}
 	interface TestEnv {
 		DB: D1Database;
+		FIT_BUCKET: R2Bucket;
 		RATE_LIMIT_API: RateLimit;
 		RATE_LIMIT_AUTH: RateLimit;
 		ASSETS: Fetcher;

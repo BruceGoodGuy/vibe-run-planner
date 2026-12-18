@@ -42,6 +42,8 @@
       "migrations_dir": "migrations",
     },
   ],
+  // R2 (T69): file FIT gốc. Bucket do Penn tạo (2026-12-18), Penn duyệt thêm binding.
+  "r2_buckets": [{ "binding": "FIT_BUCKET", "bucket_name": "fit-storage" }],
   "env": {
     // Chỉ dùng cho e2e (CLOUDFLARE_ENV=test): bật /api/__test__/*. Không bao giờ deploy env này.
     // vars và ratelimits không kế thừa từ cấp trên nên khai lại. Lỡ đưa lên thì không có
@@ -76,6 +78,8 @@
           "simple": { "limit": 1000, "period": 60 },
         },
       ],
+      // r2_buckets không kế thừa: e2e dùng bucket giả lập local, không chạm bucket thật.
+      "r2_buckets": [{ "binding": "FIT_BUCKET", "bucket_name": "fit-storage-test" }],
       // Chỉ chạy local (e2e, test). d1_databases không kế thừa nên khai lại.
       "d1_databases": [
         {

@@ -53,6 +53,7 @@ import {
 import {
   createRouteReader,
   createScheduledSync,
+  r2BlobStore,
   createWorkoutPush,
   syncRoutes,
   type ActivitySource,
@@ -139,7 +140,7 @@ async function pullSync(config: AppConfig, deps: AppDeps, userId: string, log: L
     stores: { forUser: (id) => repos.forUser(id) },
     activities: source,
     health: source,
-    blobs: noBlobStore,
+    blobs: config.fitBucket ? r2BlobStore(config.fitBucket) : noBlobStore,
     log,
     routeFromFit: createRouteReader((bytes) => fitsdkDecoder().decodeWithRoute(bytes)),
   });
