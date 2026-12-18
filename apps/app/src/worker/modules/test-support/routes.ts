@@ -7,6 +7,7 @@ import { apiError } from '../../lib/errors';
 import { deviceLabel, setSessionCookie, type AuthService } from '../auth';
 import { calendarNow } from '../profile';
 import { seedPlanTraining } from './plan-training';
+import { seedTest5k } from './test-5k';
 
 export interface TestSupportDeps {
   readonly serviceFor: (c: Context<AppEnv>) => AuthService;
@@ -34,6 +35,14 @@ export function testSupportRoutes({ serviceFor, planTraining }: TestSupportDeps)
     const { today, now } = calendarNow(planTraining.clock);
     await seedPlanTraining(planTraining.repoFor(c, session.userId), today, now);
     return c.json({ today });
+  });
+
+  routes.post('/test-5k', async (c) => {
+    const session = c.get('session');
+    if (!session || !planTraining) return apiError(c, 404, 'not_found', 'Không tìm thấy');
+    const { today, now } = calendarNow(planTraining.clock);
+    const activityId = await seedTest5k(planTraining.repoFor(c, session.userId), today, now);
+    return c.json({ activityId, today });
   });
 
   /**

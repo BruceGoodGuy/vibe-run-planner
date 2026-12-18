@@ -1,3 +1,4 @@
+import { ACTIVITY_PATH, ActivityReviewScreen } from '../features/activity';
 import { PlanIdSchema, type PlanDetail, type ProfilePatch } from '@run-planner/contracts';
 import { Button, Card } from '@run-planner/ui';
 import {
@@ -251,7 +252,12 @@ export function App() {
   }, [offlineView, refresh]);
 
   const signedIn = useCallback(() => {
-    if (!path.startsWith('/plans') && path !== ONBOARDING_PATH && !CHECKIN_PATH.test(path))
+    if (
+      !path.startsWith('/plans') &&
+      path !== ONBOARDING_PATH &&
+      !CHECKIN_PATH.test(path) &&
+      !ACTIVITY_PATH.test(path)
+    )
       navigate('/');
     void refresh();
   }, [navigate, path, refresh]);
@@ -353,6 +359,20 @@ export function App() {
       >
         {children}
       </AppShell>
+    );
+  }
+  const reviewId = ACTIVITY_PATH.exec(path)?.[1];
+  if (view.kind === 'signed-in' && reviewId) {
+    let activityId = reviewId;
+    try {
+      activityId = decodeURIComponent(reviewId);
+    } catch {
+      // Giữ nguyên chuỗi lỗi mã hoá: máy chủ trả 404.
+    }
+    return renderShell(
+      <ActivityReviewScreen key={path} activityId={activityId} onLink={onNavigationClick} />,
+      '/',
+      true,
     );
   }
   const checkinId = CHECKIN_PATH.exec(path)?.[1];

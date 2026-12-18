@@ -21,6 +21,7 @@ test.describe('Nhận xét AI có kiểm chứng (T23)', () => {
     await page.getByRole('button', { name: 'Lưu', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Đã lưu check-in' })).toBeVisible();
 
+    await page.getByRole('link', { name: 'Xem đánh giá buổi chạy' }).click();
     const card = page.getByRole('region', { name: 'Nhận xét AI' });
     await card.getByRole('button', { name: 'Viết nhận xét AI' }).click();
     await expect(card.getByText('1/4 đã đối chiếu')).toBeVisible();

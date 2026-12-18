@@ -334,3 +334,4 @@ export {
   type AiReviewOutput,
   type AiReviewVerification,
 } from './ai-review';
+export { ActivityReviewSchema, type ActivityReview } from './activity-review';

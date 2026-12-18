@@ -35,6 +35,7 @@ import {
   type RandomSource,
   type TurnstileVerifier,
 } from './modules/auth';
+import { activityReviewRoutes, createActivityReviewService } from './modules/activity-review';
 import { aiReviewRoutes, createAiReviewService } from './modules/ai-review';
 import { checkinRoutes, createAnalysisService, createCheckinService } from './modules/analysis';
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
@@ -290,6 +291,17 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
     }),
   );
   app.route('/api', checkinRoutes(checkinFor));
+  app.route(
+    '/api',
+    activityReviewRoutes((c, userId) => {
+      const repos = reposFor(c).forUser(userId);
+      return createActivityReviewService({
+        now: () => new Date(deps.clock.nowMs()).toISOString(),
+        activities: repos.activities,
+        healthDaily: repos.healthDaily,
+      });
+    }),
+  );
   app.route(
     '/api',
     aiReviewRoutes((c, userId) => {
