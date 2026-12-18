@@ -18,7 +18,13 @@ import {
   authApi,
   type MeResponse,
 } from '../features/auth';
-import { CHECKIN_PATH, CheckinScreen, PendingCheckins } from '../features/checkin';
+import {
+  CHECKIN_PATH,
+  CheckinScreen,
+  clearCheckinQueue,
+  PendingCheckins,
+  useCheckinQueue,
+} from '../features/checkin';
 import {
   CrazyFlow,
   PLAN_CHECK_PATH,
@@ -180,6 +186,7 @@ export function App() {
     attemptId: string;
   }>();
   const online = useOnline();
+  const queued = useCheckinQueue(online, view.kind === 'signed-in');
   const install = useInstall();
   const serviceWorker = useServiceWorker();
   const refreshRevision = useRef(0);
@@ -198,7 +205,8 @@ export function App() {
       else {
         // Phiên hết hạn hoặc bị thu hồi từ máy khác: bỏ dữ liệu đã lưu cho offline.
         clearPlanList();
-        if (me.error.status === 401 || me.error.status === 403) await clearOfflineData();
+        if (me.error.status === 401 || me.error.status === 403)
+          await Promise.all([clearOfflineData(), clearCheckinQueue()]);
         if (revision === refreshRevision.current) setView({ kind: 'signed-out' });
       }
     });
@@ -264,6 +272,7 @@ export function App() {
       setView({ kind: 'signed-out' });
     });
     void clearOfflineData();
+    void clearCheckinQueue();
   }, [clearPlanList, navigate]);
 
   function onNavigationClick(event: MouseEvent<HTMLAnchorElement>, prepare?: () => void) {
@@ -312,7 +321,7 @@ export function App() {
     });
   }
   if (view.kind === 'loading') return <main aria-busy="true" />;
-  const notices = <PwaNotices online={online} {...install} {...serviceWorker} />;
+  const notices = <PwaNotices online={online} queued={queued} {...install} {...serviceWorker} />;
   if (view.kind === 'signed-out') {
     if (path === '/setup')
       return (
@@ -432,6 +441,7 @@ export function App() {
       >
         <PwaNotices
           online={online}
+          queued={queued}
           {...install}
           {...serviceWorker}
           showIosGuide={false}
@@ -458,6 +468,7 @@ export function App() {
       >
         <PwaNotices
           online={online}
+          queued={queued}
           {...install}
           {...serviceWorker}
           showIosGuide={false}
