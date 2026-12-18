@@ -41,3 +41,4 @@ Nhắc bài buổi sáng và nhắc check-in khi buổi chạy vừa sync.
   7. Giao diện: mục "Thông báo" ở Hồ sơ, bật hoặc tắt bằng nút. Trên iPhone chưa thêm vào màn hình chính thì hiện hướng dẫn. Từ chối quyền thì báo, app chạy bình thường.
 - Penn cần làm để bật thật: chạy `node scripts/generate-vapid-keys.mjs` ở máy, đặt hai secret `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` cho Worker (lệnh trong đầu script), rồi bật ở Cài đặt › Thông báo trong app đã thêm vào màn hình chính.
 - Chưa kiểm trên iPhone thật: e2e giả lập Push API vì trình duyệt test không có dịch vụ push.
+- security-reviewer: PASS. Đã sửa Low: giải mã khoá công khai nằm trong `try`. Giữ nguyên hai Low còn lại: 409 khi endpoint thuộc tài khoản khác (endpoint là URL bí mật, app một người dùng); tên bài và km hiện trên màn hình khoá (dữ liệu tập luyện, không phải sức khoẻ).

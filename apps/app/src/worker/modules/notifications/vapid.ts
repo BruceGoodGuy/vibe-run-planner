@@ -29,9 +29,9 @@ const text = (value: unknown) => base64UrlEncode(new TextEncoder().encode(JSON.s
 
 /** Nhập khoá bí mật; sai định dạng (không phải điểm P-256 hợp lệ) thì trả `null`. */
 export async function importVapidKey(keys: VapidKeys): Promise<CryptoKey | null> {
-  const point = base64UrlDecode(keys.publicKey);
-  if (point.length !== 65 || point[0] !== 4) return null;
   try {
+    const point = base64UrlDecode(keys.publicKey);
+    if (point.length !== 65 || point[0] !== 4) return null;
     return await crypto.subtle.importKey(
       'jwk',
       {
