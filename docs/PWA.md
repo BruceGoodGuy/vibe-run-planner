@@ -15,8 +15,8 @@ Thiết bị chính là iPhone 14 Pro Max (viewport 430 × 932), mở app từ m
 | Hàng đợi offline | Check-in RPE và ghi chú lưu vào IndexedDB, gửi lại khi có mạng hoặc khi mở app, có khoá chống gửi trùng (`Idempotency-Key`) | T31 |
 | Cập nhật | `registerType: "prompt"`. Hiện "Có bản mới, cập nhật?"; không tự tải lại khi đang nhập form | T03 |
 | Cài đặt | Android/desktop: dùng `beforeinstallprompt`. iOS Safari không có sự kiện này, nên hiện màn hướng dẫn "Chia sẻ → Thêm vào MH chính" một lần, ẩn khi đang chạy standalone | T03 |
-| Web Push | VAPID. Trên iPhone chỉ hoạt động khi đã thêm app vào màn hình chính (iOS 16.4 trở lên). Chỉ xin quyền khi người dùng bấm nút, không xin ngay khi mở app | T30 |
-| Badge | `navigator.setAppBadge(n)` cho số đề xuất chờ duyệt, nếu trình duyệt hỗ trợ | T30 |
+| Web Push | VAPID, push không kèm nội dung: service worker hỏi `/api/push/message` rồi luôn hiện một thông báo (iOS thu hồi quyền nếu nhận push mà không hiện gì). Trên iPhone chỉ hoạt động khi đã thêm app vào màn hình chính (iOS 16.4 trở lên). Chỉ xin quyền khi người dùng bấm nút ở Cài đặt › Thông báo. Khoá tạo bằng `node scripts/generate-vapid-keys.mjs` | T30 |
+| Badge | `navigator.setAppBadge(n)` cho số đề xuất chờ duyệt, nếu trình duyệt hỗ trợ: đặt khi tải hộp đề xuất và khi nhận push | T30 |
 
 ## Chiến lược cache HTTP (T50)
 

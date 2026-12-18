@@ -64,6 +64,13 @@ export const WorkerVarsSchema = z.object({
       .trim()
       .regex(/^[\x21-\x7e]{8,512}$/),
   ).catch(undefined),
+  /*
+   * Web Push (T30). Cặp khoá VAPID P-256 dạng base64url: khoá công khai 65 byte (87 ký tự), khoá bí
+   * mật 32 byte (43 ký tự). Thiếu hoặc sai thì tắt thông báo, app vẫn chạy. Khoá bí mật là secret
+   * Penn tự đặt; khoá công khai không bí mật.
+   */
+  VAPID_PUBLIC_KEY: optional(z.string().regex(/^[A-Za-z0-9_-]{87}$/u)).catch(undefined),
+  VAPID_PRIVATE_KEY: optional(z.string().regex(/^[A-Za-z0-9_-]{43}$/u)).catch(undefined),
 });
 
 export type WorkerVars = z.infer<typeof WorkerVarsSchema>;

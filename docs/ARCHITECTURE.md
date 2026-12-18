@@ -87,7 +87,7 @@ test-fixtures ──► domain, contracts (test đọc file FIT thật: thêm ad
 | `insights` | Gọi AI, kiểm chứng nhận định, lưu bản gốc | `InsightWriter`, `InsightRepo` |
 | `readiness` | Điểm sẵn sàng, điều chỉnh theo HRV và đau (spec mục 5) | `HealthRepo` |
 | `proposals` | Đề xuất chỉnh plan, duyệt hoặc từ chối, áp dụng | `ProposalRepo` |
-| `notifications` | Web Push: đăng ký, nhắc bài sáng, nhắc check-in | `PushSender`, `SubscriptionRepo` |
+| `notifications` | Web Push (T30): đăng ký, nhắc bài 6:00 (cron 23:00 UTC), nhắc check-in sau lượt kéo dữ liệu, nội dung qua `/api/push/message` | `sendPush` (VAPID bằng Web Crypto), repo `pushSubscriptions` |
 
 ## 5. Dữ liệu và trạng thái
 

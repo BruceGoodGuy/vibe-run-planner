@@ -8,6 +8,16 @@ export const PROPOSALS_PATH = '/proposals';
 /** Phát khi danh sách đổi, để badge trên tab cập nhật. */
 export const PROPOSALS_EVENT = 'run-planner:proposals-changed';
 
+/** Badge trên icon app = số đề xuất chờ duyệt (T30), khi trình duyệt hỗ trợ. */
+function updateAppBadge(count: number) {
+  const nav = navigator as Navigator & {
+    setAppBadge?: (count: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  };
+  const done = count > 0 ? nav.setAppBadge?.(count) : nav.clearAppBadge?.();
+  void done?.catch(() => {});
+}
+
 type Outcome = { data: Proposals; error?: undefined } | { data?: undefined; error: string };
 
 async function request(path: string, init: RequestInit = {}): Promise<Outcome> {
@@ -15,7 +25,10 @@ async function request(path: string, init: RequestInit = {}): Promise<Outcome> {
     const response = await fetch(path, { ...init, credentials: 'same-origin' });
     if (response.ok) {
       const parsed = ProposalsSchema.safeParse(await response.json());
-      if (parsed.success) return { data: parsed.data };
+      if (parsed.success) {
+        updateAppBadge(parsed.data.pending.length);
+        return { data: parsed.data };
+      }
     } else {
       const body = (await response.json().catch(() => null)) as {
         error?: { message?: unknown };

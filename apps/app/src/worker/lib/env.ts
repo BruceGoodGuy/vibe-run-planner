@@ -21,6 +21,8 @@ export interface AppConfig {
   readonly intervalsApiKey: string | null;
   /** AI Gateway (T23). `null`: không gọi AI, màn đánh giá báo chưa cấu hình. */
   readonly ai: AiConfig | null;
+  /** Khoá VAPID cho Web Push (T30). `null`: thông báo tắt. */
+  readonly push: { readonly publicKey: string; readonly privateKey: string } | null;
 }
 
 /** Model mặc định khi Penn chưa đặt `AI_PROVIDER` (AI chọn, Penn đổi được). */
@@ -96,6 +98,10 @@ export function parseEnv(env: Env): Result<AppConfig, readonly string[]> {
         : null,
     intervalsApiKey: v.INTERVALS_API_KEY ?? null,
     ai: aiConfig(v.AI_API_KEY, v.AI_GATEWAY_ACCOUNT_ID, v.AI_GATEWAY_ID, v.AI_PROVIDER),
+    push:
+      v.VAPID_PUBLIC_KEY && v.VAPID_PRIVATE_KEY
+        ? { publicKey: v.VAPID_PUBLIC_KEY, privateKey: v.VAPID_PRIVATE_KEY }
+        : null,
   });
 }
 

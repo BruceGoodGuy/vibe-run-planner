@@ -11,3 +11,7 @@ export type {
   StoredRecoveryCode,
 } from './repositories/recovery-repo';
 export type { ProposalRow } from './repositories/checkin-repo';
+export type {
+  NotificationWorkout,
+  StoredPushSubscription,
+} from './repositories/push-subscription-repo';
