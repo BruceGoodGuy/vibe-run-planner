@@ -4,6 +4,7 @@ import { resetAllUsers } from '@run-planner/db/testing';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, createScheduled, realDeps } from '../../index';
+import { calendarTitle } from './workout-push';
 import { fakeEnv, ORIGIN, url } from '../../testing/fake-env';
 import { fakeIntervals } from '../../testing/fake-intervals';
 
@@ -108,6 +109,19 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+/** Tên trên lịch của bài trong plan thử (T74). */
+const cal = (title: string) => calendarTitle(title, 'Plan thử');
+
+describe('calendarTitle (T74)', () => {
+  it('loại bài trước, rồi tên plan và from0; tên plan dài thì cắt', () => {
+    expect(calendarTitle('Chạy nhẹ', 'Crazy 10K')).toBe('Chạy nhẹ · Crazy 10K · from0');
+    expect(calendarTitle('Chạy nhẹ', null)).toBe('Chạy nhẹ · from0');
+    expect(calendarTitle('Chạy nhẹ', '  ')).toBe('Chạy nhẹ · from0');
+    const long = calendarTitle('Tempo', 'x'.repeat(60));
+    expect(long).toBe(`Tempo · ${'x'.repeat(39)}… · from0`);
+  });
+});
+
 describe('gửi bài tới intervals.icu', () => {
   it('chỉ gửi từ hôm nay tới hết ngày thứ 14, chạy lại không gửi thêm', async () => {
     const planId = await addPlan(userId, ['2026-12-16', today, '2026-12-30', '2026-12-31']);
@@ -160,8 +174,8 @@ describe('gửi bài tới intervals.icu', () => {
     await cron();
     expect(sent).toBe(1);
     expect([...intervals.events.values()].map(({ id, name }) => [id, name])).toEqual([
-      [1, 'Bài 1'],
-      [2, 'Tên mới'],
+      [1, cal('Bài 1')],
+      [2, cal('Tên mới')],
     ]);
   });
 
@@ -173,7 +187,7 @@ describe('gửi bài tới intervals.icu', () => {
       return undefined;
     };
     await cron();
-    expect([...intervals.events.values()]).toMatchObject([{ id: 1, name: 'Sửa giữa chừng' }]);
+    expect([...intervals.events.values()]).toMatchObject([{ id: 1, name: cal('Sửa giữa chừng') }]);
     expect(await statuses(planId)).toMatchObject([{ status: 'sent' }]);
   });
 
@@ -218,7 +232,9 @@ describe('gửi bài tới intervals.icu', () => {
   it('một bài bị từ chối không cản các bài khác', async () => {
     const planId = await addPlan(userId, [today, '2026-12-19', '2026-12-20']);
     intervals.before = (body) =>
-      body.some(({ name }) => name === 'Bài 2') ? new Response(null, { status: 422 }) : undefined;
+      body.some(({ name }) => name === cal('Bài 2'))
+        ? new Response(null, { status: 422 })
+        : undefined;
     await cron();
     expect(await statuses(planId)).toMatchObject([
       { status: 'sent' },
@@ -248,7 +264,7 @@ describe('gửi bài tới intervals.icu', () => {
       .run();
     const newPlan = await addPlan(userId, ['2026-12-18']);
     await cron();
-    expect([...intervals.events.values()].map(({ name }) => name)).toEqual(['Yoga', 'Bài 1']);
+    expect([...intervals.events.values()].map(({ name }) => name)).toEqual(['Yoga', cal('Bài 1')]);
     expect(await statuses(newPlan)).toMatchObject([{ status: 'sent' }]);
     const calls = intervals.calls.length;
     await cron();
@@ -322,7 +338,7 @@ describe('gửi bài tới intervals.icu', () => {
       .run();
     await cron();
     expect([...intervals.events.values()]).toMatchObject([
-      { id: 1, name: 'Đã dời', start_date_local: '2027-01-02T00:00:00' },
+      { id: 1, name: cal('Đã dời'), start_date_local: '2027-01-02T00:00:00' },
     ]);
   });
 

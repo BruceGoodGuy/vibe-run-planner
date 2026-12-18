@@ -66,6 +66,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T70 | [Chọn buổi hết sức trong danh sách thay vì gõ mã](T70-chon-buoi-het-suc.md) | M8 · Giao diện mới | T67, T68 | ui | done |
 | T71 | [Giữ lượt lập plan và sửa mất nút lưu plan Crazy](T71-sua-ket-duyet-plan.md) | M8 · Giao diện mới | T59, T68 | ui | done |
 | T72 | [Gọi thẳng OpenAI khi chưa có AI Gateway](T72-openai-truc-tiep.md) | M8 · Giao diện mới | T23 | security | review |
+| T74 | [Tên bài trên lịch có tên plan và from0](T74-ten-bai-from0.md) | M8 · Giao diện mới | T18 | — | review |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)
