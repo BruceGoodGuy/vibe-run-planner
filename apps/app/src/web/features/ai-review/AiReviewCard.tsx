@@ -79,7 +79,7 @@ export function AiReviewCard({ activityId }: { readonly activityId: string }) {
           </p>
         ) : review.status === 'failed' ? (
           <p className="m-0 text-body text-ink-2">
-            Lần trước AI trả lời sai dạng nên app không hiện câu nào.
+            Lần trước AI không trả lời được hoặc trả sai dạng, nên app không hiện câu nào.
           </p>
         ) : (
           <p className="m-0 text-body text-ink-2">

@@ -40,12 +40,13 @@ const EPSILON = 1e-9;
 
 /**
  * Các con số trong câu. Hiểu `4:43` (phút:giây → giây), `10,5` (thập phân kiểu Việt), `1.200`
- * (phân tách nghìn) và `10.5`. Số trong từ ghép chữ-số (ví dụ "Z2", "V09") không tính là con số.
+ * (phân tách nghìn) và `10.5`. Số có chữ đứng ngay trước ("Z2", "V09") là mã, không tính; số viết liền
+ * đơn vị ("15km", "150bpm") vẫn tính. Dấu âm bị bỏ: câu tả chiều bằng chữ ("thấp hơn 3 bpm").
  */
 export function numbersInText(text: string): number[] {
   const found: number[] = [];
   const pattern =
-    /(?<![\p{L}\d.,:])(\d+:\d{2}(?::\d{2})?|\d{1,3}(?:\.\d{3})+(?!\d)|\d+(?:[.,]\d+)?)(?![\p{L}\d])/gu;
+    /(?<![\p{L}\d.,:])(\d+:\d{2}(?::\d{2})?|\d{1,3}(?:\.\d{3})+(?!\d)|\d+(?:[.,]\d+)?)(?![\d])/gu;
   for (const match of text.matchAll(pattern)) {
     const token = match[1] ?? '';
     if (token.includes(':')) {
@@ -64,7 +65,7 @@ function close(a: number, b: number, step: number): boolean {
   return Math.abs(a - b) <= step + EPSILON;
 }
 
-/** Kiểm một nhận định theo 4 bước của spec §11.4. */
+/** Kiểm một nhận định theo các bước 1-4 của spec §11.4 (bước 5 xem Ghi chú T23). */
 export function verifyClaim(claim: Claim, catalog: MetricCatalog): ClaimVerdict {
   const reasons = new Set<RejectReason>();
   if (claim.kind === 'du_doan') reasons.add('prediction');
@@ -84,8 +85,11 @@ export function verifyClaim(claim: Claim, catalog: MetricCatalog): ClaimVerdict 
 
   // Mỗi số trong câu phải khớp một dẫn chứng đã đúng (cùng sai số ±1 bước hiển thị).
   for (const number of numbersInText(claim.text)) {
-    if (!matched.some((metric) => close(number, metric.value, metric.step)))
-      reasons.add('number_without_evidence');
+    // Câu viết độ lớn ("thấp hơn 3"), dẫn chứng có dấu (-3): so cả với trị tuyệt đối.
+    const fits = (metric: CatalogMetric) =>
+      close(number, metric.value, metric.step) ||
+      close(number, Math.abs(metric.value), metric.step);
+    if (!matched.some(fits)) reasons.add('number_without_evidence');
   }
 
   return { ...claim, shown: reasons.size === 0, reasons: [...reasons] };

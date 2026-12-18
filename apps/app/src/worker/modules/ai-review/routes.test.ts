@@ -148,11 +148,18 @@ describe('Nhận xét AI (T23)', () => {
     const id = await seedRun(repo);
     const failed = await call(failing, `/api/activities/${id}/review`, cookie, 'POST', aiVars);
     expect(failed.status).toBe(502);
+    // Lượt lỗi vẫn bị đếm vào trần ngày.
+    expect(
+      await (await call(failing, `/api/activities/${id}/review`, cookie, 'GET', aiVars)).json(),
+    ).toEqual({
+      status: 'failed',
+      configured: true,
+    });
 
     const ok = appWith(() =>
       Promise.resolve(Response.json({ choices: [{ message: { content: '{"claims":[]}' } }] })),
     );
-    for (let i = 0; i < AI_REVIEW_DAILY_LIMIT; i++)
+    for (let i = 1; i < AI_REVIEW_DAILY_LIMIT; i++)
       expect((await call(ok, `/api/activities/${id}/review`, cookie, 'POST', aiVars)).status).toBe(
         200,
       );

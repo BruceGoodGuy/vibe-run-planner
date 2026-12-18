@@ -25,7 +25,32 @@ describe('numbersInText', () => {
   });
 });
 
+describe('numbersInText: số viết liền đơn vị', () => {
+  it('"15km", "150bpm", "12km/h" vẫn là số; "Z2" không', () => {
+    expect(numbersInText('Chạy 15km, HR 150bpm, tốc độ 12km/h ở Z2')).toEqual([15, 150, 12]);
+  });
+});
+
 describe('verifyClaim (spec §11.4)', () => {
+  it('số bịa viết liền đơn vị ("20km") bị loại', () => {
+    const verdict = verifyClaim(claim({ text: 'Nhịp tim 148, tuần sau chạy 20km.' }), catalog);
+    expect(verdict.reasons).toEqual(['number_without_evidence']);
+  });
+
+  it('câu viết độ lớn khớp dẫn chứng có dấu âm', () => {
+    const delta = new Map([
+      ['baseline_delta_hr', { value: -3, step: 1, format: 'decimal' as const }],
+    ]);
+    const verdict = verifyClaim(
+      claim({
+        text: 'Cùng pace, nhịp tim thấp hơn 3 bpm.',
+        evidence: [{ metric_id: 'baseline_delta_hr', value: -3 }],
+      }),
+      delta,
+    );
+    expect(verdict.shown).toBe(true);
+  });
+
   it('1. câu đúng, số khớp dẫn chứng thì hiện', () => {
     expect(verifyClaim(claim({}), catalog)).toMatchObject({ shown: true, reasons: [] });
   });

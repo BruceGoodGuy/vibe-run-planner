@@ -119,7 +119,18 @@ export function createAiReviewService(deps: AiReviewDeps) {
       });
       const prompt = buildReviewPrompt(catalog);
       const raw = await writer.write(prompt);
-      if (!raw.ok) return err('ai_failed');
+      if (!raw.ok) {
+        // Lượt lỗi vẫn có thể bị tính tiền: lưu lại để trần ngày đếm cả lượt này.
+        const saved = await deps.insights.saveReview({
+          activityId,
+          model: writer.model,
+          promptVersion: AI_REVIEW_PROMPT_VERSION,
+          prompt: JSON.stringify(prompt),
+          rawOutput: '',
+          verification: { status: 'failed' },
+        });
+        return saved.ok ? err('ai_failed') : err(repoError(saved.error));
+      }
 
       const output = parseOutput(raw.value);
       const verification: AiReviewVerification = output
@@ -128,7 +139,11 @@ export function createAiReviewService(deps: AiReviewDeps) {
             claims: verifyClaims(output.claims, catalog).map((v) => ({
               text: v.text,
               kind: v.kind,
-              evidence: v.evidence.map(({ metric_id, value }) => ({ metric_id, value })),
+              // Chip dẫn chứng hiện số app đã tính, không phải số AI viết (lệch ±1 bước vẫn qua).
+              evidence: v.evidence.map(({ metric_id, value }) => ({
+                metric_id,
+                value: catalog.get(metric_id)?.value ?? value,
+              })),
               shown: v.shown,
               reasons: [...v.reasons],
             })),

@@ -50,3 +50,12 @@ _Agent điền khi làm: quyết định, câu hỏi đã hỏi và câu trả l
   Component `AiReviewCard` dùng lại được ở T24.
 - Lưu prompt, model, `prompt_version`, đầu ra thô (tối đa 16 000 ký tự) và kết quả kiểm vào bảng
   `insights` có sẵn: không cần migration.
+- Soát khoa học (FAIL lần 1, đã sửa): số viết liền đơn vị ("20km") từng lọt bước 3; chip dẫn
+  chứng nay hiện số app tính, không phải số AI viết; câu viết độ lớn ("thấp hơn 3") khớp dẫn chứng âm.
+- Còn mở, AI quyết tạm: §11.4 bước 5 (gợi ý đổi bài) chưa có code nhận biết. Tạm thời `goi_y` chỉ
+  hiện kèm nhãn "Gợi ý, không đổi plan" và prompt cấm đổi plan; đổi bài thật phải qua đề xuất §7
+  (T28). Mọi `du_doan` đều bị loại, chặt hơn spec (spec cho phép dự đoán theo công thức mục 3).
+  AI chỉ nhận chỉ số của buổi và phần so 8 tuần, chưa nhận hồ sơ plan và §11.3 (spec ghi "chỉ gồm").
+- Soát bảo mật (PASS): lượt gọi AI lỗi nay cũng lưu dòng `failed` để trần 20 lượt/ngày đếm được.
+  Kiểm trần và lưu chưa nguyên tử; rate limit 10/phút chặn phần còn lại. **Penn nên** tắt lưu log
+  prompt trên AI Gateway (prompt có nhịp tim, RPE).
