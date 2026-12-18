@@ -18,9 +18,15 @@ const PLAN_NAME_MAX = 40;
  * thương hiệu. Tên bài trong app không đổi.
  */
 export function calendarTitle(title: string, planName: string | null): string {
-  const plan = planName?.trim();
+  // Ký tự điều khiển và xuống dòng thành dấu cách; cắt theo ký tự thật để không tách đôi emoji.
+  const chars = Array.from(planName?.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim() ?? '');
   const short =
-    plan && plan.length > PLAN_NAME_MAX ? `${plan.slice(0, PLAN_NAME_MAX - 1).trimEnd()}…` : plan;
+    chars.length > PLAN_NAME_MAX
+      ? `${chars
+          .slice(0, PLAN_NAME_MAX - 1)
+          .join('')
+          .trimEnd()}…`
+      : chars.join('');
   return [title, short, CALENDAR_BRAND].filter(Boolean).join(' · ');
 }
 

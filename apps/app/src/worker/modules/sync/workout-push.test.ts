@@ -120,6 +120,12 @@ describe('calendarTitle (T74)', () => {
     const long = calendarTitle('Tempo', 'x'.repeat(60));
     expect(long).toBe(`Tempo · ${'x'.repeat(39)}… · from0`);
   });
+
+  it('bỏ ký tự điều khiển, không tách đôi emoji khi cắt', () => {
+    expect(calendarTitle('Chạy nhẹ', 'Plan\nmới\tnè')).toBe('Chạy nhẹ · Plan mới nè · from0');
+    const emoji = calendarTitle('Tempo', `${'x'.repeat(38)}🏃🏃🏃`);
+    expect(emoji).toBe(`Tempo · ${'x'.repeat(38)}🏃… · from0`);
+  });
 });
 
 describe('gửi bài tới intervals.icu', () => {
