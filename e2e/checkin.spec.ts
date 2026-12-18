@@ -121,9 +121,13 @@ test.describe('Hàng đợi offline (T31)', () => {
     await context.setOffline(true);
     await page.getByRole('button', { name: 'RPE 5 · Vừa' }).click();
     await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-    await expect(
-      page.getByText('Chưa có mạng. Đã lưu check-in trên máy, sẽ tự gửi khi có mạng.'),
-    ).toBeVisible();
+    // Đọc đúng dòng trạng thái cạnh nút Lưu để lỗi in ra nội dung thật.
+    const saveStatus = page
+      .getByRole('status')
+      .filter({ hasText: /Đang lưu|mạng|thực hiện|kiểm tra|Phiên|lưu/ });
+    await expect(saveStatus).toHaveText(
+      'Chưa có mạng. Đã lưu check-in trên máy, sẽ tự gửi khi có mạng.',
+    );
     await expectNoSeriousA11yViolations(page);
     // Về Hôm nay (điều hướng trong app, không cần mạng): thấy số check-in chờ gửi.
     await page.getByRole('link', { name: 'Hôm nay' }).first().click();
