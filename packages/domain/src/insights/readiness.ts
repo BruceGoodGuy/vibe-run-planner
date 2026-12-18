@@ -64,6 +64,29 @@ function sampleSd(xs: readonly number[]): number {
   return Math.sqrt(xs.reduce((total, x) => total + (x - m) ** 2, 0) / (xs.length - 1));
 }
 
+/**
+ * Dải HRV bình thường μ ± 0,5σ của ln(HRV) trong 60 ngày trước hôm nay (spec §5). Cần ít nhất 14
+ * đêm; không cần cửa sổ 7 ngày nên dùng được cho biểu đồ (T64).
+ */
+export function hrvBand(
+  days: readonly HealthDay[],
+  today: LocalDate,
+): { lowMs: number; highMs: number; baselineNights: number } | null {
+  const r = READINESS_RULES;
+  const byDate = new Map<LocalDate, HealthDay>(days.map((day) => [day.localDate, day]));
+  const base = values(byDate, 'hrvMs', addDays(today, -r.hrvBaselineDays), addDays(today, -1)).map(
+    Math.log,
+  );
+  if (base.length < r.minHrvBaselineDays) return null;
+  const mu = mean(base);
+  const band = r.swcSd * sampleSd(base);
+  return {
+    lowMs: Math.round(Math.exp(mu - band)),
+    highMs: Math.round(Math.exp(mu + band)),
+    baselineNights: base.length,
+  };
+}
+
 /** Mức sẵn sàng hôm nay theo spec §5 (T65). Hàm thuần: `today` truyền vào. */
 export function readiness(days: readonly HealthDay[], today: LocalDate): Readiness {
   const r = READINESS_RULES;

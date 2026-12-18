@@ -2,6 +2,39 @@ import { expect, test } from '@playwright/test';
 import { expectNoSeriousA11yViolations } from './helpers/a11y';
 import { signInForTest } from './helpers/auth';
 
+/** Phần T64 của `/api/insights`: 5 tuần heatmap tính từ thứ Hai 2026-11-16 tới tuần chứa 17/12. */
+function extras(loads: Record<string, number> = {}, vo2: (number | null)[] = []) {
+  const start = Date.UTC(2026, 10, 16);
+  const iso = (days: number) => new Date(start + days * 86_400_000).toISOString().slice(0, 10);
+  const weeks = Array.from({ length: 5 }, (_, w) => {
+    const days = Array.from({ length: 7 }, (_, d) => {
+      const date = iso(7 * w + d);
+      const load = loads[date] ?? null;
+      return { date, load, runs: load === null ? 0 : 1, missingRpe: 0 };
+    });
+    return { weekStart: iso(7 * w), days, total: days.reduce((t, { load }) => t + (load ?? 0), 0) };
+  });
+  const values = Object.values(loads);
+  const hardest = [...weeks].sort((a, b) => b.total - a.total)[0];
+  const vo2Weeks = Array.from({ length: 6 }, (_, w) => ({
+    weekStart: iso(7 * (w - 1)),
+    value: vo2[w] ?? null,
+  }));
+  const lastVo2 = [...vo2Weeks].reverse().find(({ value }) => value !== null);
+  return {
+    vo2max: {
+      latest: lastVo2 ? { date: '2026-12-15', value: lastVo2.value } : null,
+      weeks: vo2Weeks,
+    },
+    hrvBand: values.length ? { lowMs: 48, highMs: 58, baselineNights: 40 } : null,
+    loadHeatmap: {
+      weeks,
+      maxDayLoad: values.length ? Math.max(...values) : 0,
+      hardestWeekStart: values.length && hardest ? hardest.weekStart : null,
+    },
+  };
+}
+
 test.describe('Chỉ số (T27)', () => {
   test('người mới: mở từ thanh tab, hiện trạng thái thiếu dữ liệu', async ({
     page,
@@ -53,6 +86,7 @@ test.describe('Chỉ số (T27)', () => {
             ],
           },
           predictionsHidden: null,
+          ...extras({ '2026-12-08': 420, '2026-12-15': 200 }, [50.4, null, null, null, null, 52]),
           review: {
             plan: { id: 'plan-1', name: 'HM tháng 3' },
             from: '2026-12-01',
@@ -93,6 +127,13 @@ test.describe('Chỉ số (T27)', () => {
     const table = page.getByRole('table', { name: 'Kết quả theo loại bài' });
     await expect(table.getByRole('row', { name: /Chạy ngưỡng \(T\) 2\/2 1 0 1/ })).toBeVisible();
     await expect(page.getByText('66,4 km')).toBeVisible();
+    await expect(page.getByText(/Dải HRV bình thường của bạn: 48–58 ms/)).toBeVisible();
+    const vo2 = page.getByRole('region', { name: 'VO2 max chạy bộ' });
+    await expect(vo2.getByText('52', { exact: true }).first()).toBeVisible();
+    await expect(vo2.getByText(/\+1,6 so với tuần/)).toBeVisible();
+    const heat = page.getByRole('region', { name: 'Độ khó từng ngày' });
+    await expect(heat.getByText('Tuần nặng nhất: tuần từ 07/12.')).toBeVisible();
+    await expect(heat.getByRole('table', { name: /Điểm tải theo ngày/ })).toBeAttached();
     await expect(page.getByText(/vùng an toàn/i)).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
   });
@@ -108,6 +149,7 @@ test.describe('Chỉ số (T27)', () => {
           load: { last7Km: 0, weeklyAvg28Km: 0, ratio: null },
           predictions: null,
           predictionsHidden: 'par_q',
+          ...extras(),
           review: null,
         },
       }),

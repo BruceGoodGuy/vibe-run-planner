@@ -271,12 +271,21 @@ describe('health_daily', () => {
     await a.healthDaily.mergeFromSync(day, '2026-12-08T00:05:00.000Z');
     await a.healthDaily.mergeFromSync({ ...day, restingHr: null, hrvMs: 54 }, latest);
     await a.healthDaily.mergeFromSync(
-      { ...day, restingHr: 49, sleepDurationS: 27_000 },
+      { ...day, restingHr: 49, sleepDurationS: 27_000, vo2max: 52.5 },
       '2026-12-08T00:15:00.000Z',
     );
     expect(await a.healthDaily.listBetween(day.localDate, day.localDate)).toEqual({
       ok: true,
-      value: [{ ...day, hrvMs: 54, sleepDurationS: 27_000, source: 'garmin', updatedAt: latest }],
+      value: [
+        {
+          ...day,
+          hrvMs: 54,
+          sleepDurationS: 27_000,
+          vo2max: 52.5,
+          source: 'garmin',
+          updatedAt: latest,
+        },
+      ],
     });
   });
 });

@@ -69,7 +69,14 @@ describe('intervalsSyncSource', () => {
 
   it('wellness: lần đầu lấy 28 ngày, bỏ ngày không có số đo nào', async () => {
     const { calls, source } = fake(200, [
-      { id: '2026-12-17', restingHR: 51.4, hrv: 62.5, sleepSecs: 25_200, sleepScore: 81.2 },
+      {
+        id: '2026-12-17',
+        restingHR: 51.4,
+        hrv: 62.5,
+        sleepSecs: 25_200,
+        sleepScore: 81.2,
+        vo2max: 52.3,
+      },
       { id: '2026-12-16', restingHR: null, hrv: null },
     ]);
     const result = await source.listHealth({ ...window, lastSyncedAt: null });
@@ -84,6 +91,7 @@ describe('intervalsSyncSource', () => {
             hrvMs: 62.5,
             sleepDurationS: 25_200,
             sleepScore: 81,
+            vo2max: 52.3,
           },
         ],
       },

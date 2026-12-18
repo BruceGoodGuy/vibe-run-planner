@@ -111,10 +111,11 @@ export function intervalsSyncSource(input: { apiKey: string; fetcher?: typeof fe
           hrvMs: row.hrv ?? null,
           sleepDurationS: row.sleepSecs ?? null,
           sleepScore: typeof row.sleepScore === 'number' ? Math.round(row.sleepScore) : null,
+          vo2max: row.vo2max ?? null,
         });
         if (!day.success) continue;
-        const { restingHr, hrvMs, sleepDurationS, sleepScore } = day.data;
-        if (restingHr === null && hrvMs === null && sleepDurationS === null && sleepScore === null)
+        const { restingHr, hrvMs, sleepDurationS, sleepScore, vo2max } = day.data;
+        if ([restingHr, hrvMs, sleepDurationS, sleepScore, vo2max].every((v) => v === null))
           continue;
         items.push(day.data);
       }

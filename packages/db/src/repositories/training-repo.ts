@@ -419,7 +419,9 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
       /** Lượt cũ có thể bổ sung ô trống. Lượt mới ưu tiên số đo đến từ nguồn nếu có. */
       async mergeFromSync(day: SyncedHealthDay, observedAt: string): Promise<void> {
         const { restingHr, hrvMs, sleepDurationS, sleepScore } = day;
-        if ([restingHr, hrvMs, sleepDurationS, sleepScore].every((value) => value === null)) return;
+        const vo2max = day.vo2max ?? null;
+        if ([restingHr, hrvMs, sleepDurationS, sleepScore, vo2max].every((value) => value === null))
+          return;
         const newer = lte(healthDaily.updatedAt, observedAt);
         const merge = (incoming: number | null, current: SQLWrapper) => sql`
           case when ${newer} then coalesce(${incoming}, ${current})
@@ -427,7 +429,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
         `;
         await db
           .insert(healthDaily)
-          .values({ ...day, userId, source: 'garmin', updatedAt: observedAt })
+          .values({ ...day, vo2max, userId, source: 'garmin', updatedAt: observedAt })
           .onConflictDoUpdate({
             target: [healthDaily.userId, healthDaily.localDate],
             set: {
@@ -435,6 +437,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
               hrvMs: merge(hrvMs, healthDaily.hrvMs),
               sleepDurationS: merge(sleepDurationS, healthDaily.sleepDurationS),
               sleepScore: merge(sleepScore, healthDaily.sleepScore),
+              vo2max: merge(vo2max, healthDaily.vo2max),
               updatedAt: sql`max(${healthDaily.updatedAt}, ${observedAt})`,
             },
             setWhere: eq(healthDaily.source, 'garmin'),
@@ -448,6 +451,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
           hrvMs: h.hrvMs,
           sleepDurationS: h.sleepDurationS,
           sleepScore: h.sleepScore,
+          vo2max: h.vo2max ?? null,
           source: h.source,
           updatedAt,
         };
@@ -476,6 +480,7 @@ export function userTrainingRepo(db: Db, deps: RepoDeps, userId: string) {
             hrvMs: r.hrvMs,
             sleepDurationS: r.sleepDurationS,
             sleepScore: r.sleepScore,
+            vo2max: r.vo2max,
             source: r.source,
             updatedAt: r.updatedAt,
           });

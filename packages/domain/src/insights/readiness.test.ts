@@ -2,7 +2,7 @@ import type { LocalDate } from '@run-planner/contracts';
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../local-date';
 import type { HealthDay } from './insights';
-import { readiness } from './readiness';
+import { hrvBand, readiness } from './readiness';
 
 const today = '2026-12-18' as LocalDate;
 
@@ -122,5 +122,17 @@ describe('readiness (spec §5, T65)', () => {
     expect(result.level).toBe('high');
     const noHrv = days(-6, 0, () => ({ sleepDurationS: 6 * 3600 }));
     expect(readiness(noHrv, today)).toMatchObject({ hrv: null, level: 'moderate' });
+  });
+
+  it('hrvBand: dải nền không cần cửa sổ 7 ngày, khớp ngưỡng của readiness', () => {
+    expect(hrvBand(days(-60, -7, baseHrv), today)?.baselineNights).toBe(54);
+    const health = [...days(-60, -7, baseHrv), ...days(-6, 0, () => ({ hrvMs: 40 }))];
+    const full = readiness(health, today).hrv;
+    expect(hrvBand(health, today)).toEqual({
+      lowMs: full?.lowMs,
+      highMs: full?.highMs,
+      baselineNights: full?.baselineNights,
+    });
+    expect(hrvBand(days(-13, -1, baseHrv), today)).toBeNull();
   });
 });

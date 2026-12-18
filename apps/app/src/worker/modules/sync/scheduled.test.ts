@@ -186,7 +186,7 @@ describe('handler đồng bộ theo lịch với D1 local', () => {
     );
     expect(await run(TIME)).toEqual(ok(undefined));
     expect(await store.healthDaily.listBetween(emptyDay, DAY)).toEqual(
-      ok([{ ...manual, updatedAt: THROUGH }]),
+      ok([{ ...manual, vo2max: null, updatedAt: THROUGH }]),
     );
   });
 
