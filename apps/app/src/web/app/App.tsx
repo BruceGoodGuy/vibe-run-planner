@@ -3,7 +3,6 @@ import { ACTIVITY_PATH, HISTORY_PATH } from '../features/activity';
 import { PlanIdSchema, type PlanDetail, type ProfilePatch } from '@run-planner/contracts';
 import { Button, Card } from '@run-planner/ui';
 import {
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -52,15 +51,7 @@ import {
   SetupScreen,
   WorkoutEditScreen,
 } from './lazy-screens';
-
-/** Chỗ giữ khi màn đang tải chunk (T32). Thường chỉ chớp qua vì chunk đã nằm trong precache. */
-function ScreenLoading() {
-  return (
-    <p role="status" className="m-0 px-4 py-6 text-base text-ink-2">
-      Đang tải…
-    </p>
-  );
-}
+import { LazyScreen } from './LazyScreen';
 
 /** Hẹn giờ hỏi lại máy chủ khi đang ở khung offline: 5 s, 15 s, rồi mỗi phút. */
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000];
@@ -365,20 +356,20 @@ export function App() {
   if (view.kind === 'signed-out') {
     if (path === '/setup')
       return (
-        <Suspense fallback={<ScreenLoading />}>
+        <LazyScreen screenKey={path}>
           <SetupScreen
             onSignedIn={() => {
               navigate(ONBOARDING_PATH, true);
               void refresh();
             }}
           />
-        </Suspense>
+        </LazyScreen>
       );
     if (path === RECOVERY_PATH) {
       return (
-        <Suspense fallback={<ScreenLoading />}>
+        <LazyScreen screenKey={path}>
           <RecoveryScreen onBack={() => navigate('/')} onSignedIn={signedIn} />
-        </Suspense>
+        </LazyScreen>
       );
     }
     return (
@@ -398,7 +389,7 @@ export function App() {
         proposalCount={proposalCount}
         onNavigate={onNavigationClick}
       >
-        <Suspense fallback={<ScreenLoading />}>{children}</Suspense>
+        <LazyScreen screenKey={currentHref}>{children}</LazyScreen>
       </AppShell>
     );
   }

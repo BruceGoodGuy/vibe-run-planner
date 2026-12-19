@@ -45,7 +45,7 @@ Huỷ plan khi key bị từ chối: các bài đã gửi chưa gỡ được, n
 | `INTERVALS_API_KEY` | Gửi bài, kéo buổi chạy | Không mất dữ liệu |
 | `AI_API_KEY`, `AI_PROVIDER`, `AI_GATEWAY_*` | Nhận xét AI | Không mất dữ liệu. `AI_PROVIDER` dạng `openai/gpt-4.1-mini`; sai định dạng thì AI tắt |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Thông báo đẩy | Tạo bằng `node scripts/generate-vapid-keys.mjs`. Đổi khoá thì mọi máy phải bật lại thông báo |
-| `TURNSTILE_SECRET`, `IP_HASH_KEY` | Chống dò mã khôi phục | Thiếu một trong hai thì luồng khôi phục tắt |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `IP_HASH_KEY` | Chống dò mã khôi phục | Thiếu một trong ba thì luồng khôi phục tắt |
 | `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_TO` | Email báo khi dùng mã khôi phục | Thiếu thì vẫn khôi phục được, nhật ký bảo mật ghi `email_failed` |
 
 Nghi lộ secret: thay ngay theo bảng trên, rồi thu hồi key cũ ở dịch vụ cấp key (intervals.icu, OpenAI, Resend, Cloudflare Turnstile).

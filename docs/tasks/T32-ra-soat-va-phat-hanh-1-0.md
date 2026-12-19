@@ -39,6 +39,10 @@ Sẵn sàng dùng hằng ngày.
 - `scripts/check-bundle-size.mjs` chạy trong `check:build`: đỏ khi JS mà `index.html` nạp vượt 200 KB gzip.
 - Phần còn lại chủ yếu là react-dom, zod và base-ui.
 - Màn tải lười hiện "Đang tải…" trong lúc chờ. Focus chờ tiêu đề của màn mới hiện ra (tối đa 10 giây) rồi mới đặt, để trình đọc màn hình vẫn đọc tiêu đề sau khi chuyển màn.
+- Nạp chunk lỗi (mất mạng trước khi service worker cài xong, hoặc chunk cũ sau bản mới) thì hiện "Không tải được màn này" kèm nút "Tải lại", thay vì màn trắng. Chuyển sang tab khác thì thử nạp lại. Mục này do security-reviewer nêu (Low), có test e2e trong `pwa.spec.ts`.
+
+### security-reviewer
+PASS, 3 mục Low: thêm màn lỗi khi nạp chunk (đã sửa), RUNBOOK thiếu `TURNSTILE_SITE_KEY` (đã sửa), quét công cụ ở máy không chạy được (CI chạy gitleaks, osv-scanner, semgrep).
 
 ### Accessibility
 - Mọi màn có e2e chạy axe trên hai profile; không có vi phạm nghiêm trọng.
