@@ -1,8 +1,8 @@
 {
-  "engineVersion": 10,
+  "engineVersion": 11,
   "id": "c2",
   "plan": {
-    "engineVersion": 10,
+    "engineVersion": 11,
     "branch": "crazy",
     "daysToRace": 24,
     "avgWeeklyKm": 38,
@@ -84,13 +84,13 @@
             "date": "2026-12-17",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 4450,
+            "distanceM": 7120,
             "hard": false,
             "durationS": 3600,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 4450,
+                "distanceM": 7120,
                 "durationS": 3600,
                 "target": {
                   "method": "heart_rate",
@@ -153,7 +153,7 @@
             "date": "2026-12-19",
             "phase": "peak",
             "purpose": "benchmark_test",
-            "distanceM": 9450,
+            "distanceM": 5000,
             "hard": true,
             "durationS": 5400,
             "segments": [
@@ -255,13 +255,13 @@
             "date": "2026-12-20",
             "phase": "peak",
             "purpose": "recovery",
-            "distanceM": 8900,
+            "distanceM": 10680,
             "hard": false,
             "durationS": 5400,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 8900,
+                "distanceM": 10680,
                 "durationS": 5400,
                 "target": {
                   "method": "heart_rate",
@@ -351,13 +351,13 @@
             "date": "2026-12-22",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 7315,
+            "distanceM": 7600,
             "hard": false,
             "durationS": 3600,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 7315,
+                "distanceM": 7600,
                 "durationS": 3600,
                 "target": {
                   "method": "heart_rate",
@@ -420,13 +420,13 @@
             "date": "2026-12-23",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 7315,
+            "distanceM": 7600,
             "hard": false,
             "durationS": 3600,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 7315,
+                "distanceM": 7600,
                 "durationS": 3600,
                 "target": {
                   "method": "heart_rate",
@@ -489,13 +489,13 @@
             "date": "2026-12-24",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 7315,
+            "distanceM": 7600,
             "hard": false,
             "durationS": 3600,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 7315,
+                "distanceM": 7600,
                 "durationS": 3600,
                 "target": {
                   "method": "heart_rate",
@@ -558,13 +558,13 @@
             "date": "2026-12-26",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 7315,
+            "distanceM": 7600,
             "hard": false,
             "durationS": 3600,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 7315,
+                "distanceM": 7600,
                 "durationS": 3600,
                 "target": {
                   "method": "heart_rate",
@@ -627,13 +627,13 @@
             "date": "2026-12-27",
             "phase": "peak",
             "purpose": "long_endurance",
-            "distanceM": 12540,
+            "distanceM": 11400,
             "hard": false,
             "durationS": 5400,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 12540,
+                "distanceM": 11400,
                 "durationS": 5400,
                 "target": {
                   "method": "heart_rate",
@@ -710,8 +710,8 @@
         ],
         "recovery": false,
         "fullWeekTargetM": 45980,
-        "fullWeekDistanceM": 33440,
-        "distanceM": 33440,
+        "fullWeekDistanceM": 25080,
+        "distanceM": 25080,
         "qualityWeek": false,
         "gym": [
           {
@@ -729,13 +729,13 @@
             "date": "2026-12-29",
             "phase": "build",
             "purpose": "aerobic_endurance",
-            "distanceM": 9196,
+            "distanceM": 5016,
             "hard": false,
             "durationS": 3240,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 9196,
+                "distanceM": 5016,
                 "durationS": 3240,
                 "target": {
                   "method": "heart_rate",
@@ -776,7 +776,7 @@
                 ]
               },
               "volume_rule": {
-                "weekDistanceM": 33440,
+                "weekDistanceM": 25080,
                 "quality": []
               },
               "placement": {
@@ -798,13 +798,13 @@
             "date": "2026-12-30",
             "phase": "build",
             "purpose": "aerobic_endurance",
-            "distanceM": 9196,
+            "distanceM": 5016,
             "hard": false,
             "durationS": 3240,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 9196,
+                "distanceM": 5016,
                 "durationS": 3240,
                 "target": {
                   "method": "heart_rate",
@@ -845,7 +845,7 @@
                 ]
               },
               "volume_rule": {
-                "weekDistanceM": 33440,
+                "weekDistanceM": 25080,
                 "quality": []
               },
               "placement": {
@@ -914,7 +914,7 @@
                 ]
               },
               "volume_rule": {
-                "weekDistanceM": 33440,
+                "weekDistanceM": 25080,
                 "quality": []
               },
               "placement": {
@@ -984,7 +984,7 @@
                 ]
               },
               "volume_rule": {
-                "weekDistanceM": 33440,
+                "weekDistanceM": 25080,
                 "quality": []
               },
               "placement": {
@@ -1050,7 +1050,7 @@
                 ]
               },
               "volume_rule": {
-                "weekDistanceM": 33440,
+                "weekDistanceM": 25080,
                 "quality": []
               },
               "placement": {
@@ -1416,7 +1416,7 @@
     }
   },
   "check": {
-    "engineVersion": 10,
+    "engineVersion": 11,
     "results": [
       {
         "code": "V01",
@@ -1622,10 +1622,10 @@
           "app-rule"
         ],
         "unit": "version",
-        "actual": 10,
+        "actual": 11,
         "threshold": {
-          "min": 10,
-          "max": 10
+          "min": 11,
+          "max": 11
         },
         "violations": []
       },

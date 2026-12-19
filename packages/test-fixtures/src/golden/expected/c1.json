@@ -1,8 +1,8 @@
 {
-  "engineVersion": 10,
+  "engineVersion": 11,
   "id": "c1",
   "plan": {
-    "engineVersion": 10,
+    "engineVersion": 11,
     "branch": "crazy",
     "daysToRace": 7,
     "avgWeeklyKm": 19,
@@ -70,13 +70,13 @@
             "date": "2026-12-15",
             "phase": "taper",
             "purpose": "aerobic_endurance",
-            "distanceM": 3167,
+            "distanceM": 3166,
             "hard": false,
             "durationS": 2100,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 3167,
+                "distanceM": 3166,
                 "durationS": 2100,
                 "target": {
                   "method": "heart_rate",
@@ -212,13 +212,13 @@
             "date": "2026-12-20",
             "phase": "taper",
             "purpose": "long_endurance",
-            "distanceM": 3167,
+            "distanceM": 3168,
             "hard": false,
             "durationS": 2100,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 3167,
+                "distanceM": 3168,
                 "durationS": 2100,
                 "target": {
                   "method": "heart_rate",
@@ -299,7 +299,7 @@
     }
   },
   "check": {
-    "engineVersion": 10,
+    "engineVersion": 11,
     "results": [
       {
         "code": "V01",
@@ -505,10 +505,10 @@
           "app-rule"
         ],
         "unit": "version",
-        "actual": 10,
+        "actual": 11,
         "threshold": {
-          "min": 10,
-          "max": 10
+          "min": 11,
+          "max": 11
         },
         "violations": []
       },

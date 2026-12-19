@@ -11,10 +11,12 @@ import { addDays, daysBetween } from '../local-date';
 import type { HrZones } from '../zones/hr-zones';
 import {
   nextNormalTarget,
+  stepTarget,
   volumeCeiling,
   type CalendarWeek,
   type ScheduleRules,
   type TrainingPeriod,
+  type TrainingPhase,
 } from './plan-calendar';
 import { weekdayIndex } from './standard-plan';
 import {
@@ -30,6 +32,19 @@ import {
   type StandardWorkout,
   type WorkoutDraft,
 } from './workouts';
+
+/** Cự ly dài nhất được coi là đua ngắn (5K, 10K) ở spec §4.1. */
+const SHORT_RACE_MAX_M = 10_000;
+
+type QualityKind = 'T' | 'I';
+
+/** Vùng T/I có trong các bài của một tuần. */
+function qualityKinds(workouts: readonly WorkoutDraft[]): Set<QualityKind> {
+  const kinds = new Set<QualityKind>();
+  for (const { segments } of workouts)
+    for (const { zone } of segments) if (zone === 'T' || zone === 'I') kinds.add(zone);
+  return kinds;
+}
 
 interface ScheduleLayout {
   readonly weeks: Iterable<CalendarWeek>;
@@ -120,12 +135,14 @@ function runSlots(
   rules: ScheduleRules,
 ): RunSlot[] {
   const slots = available.filter(({ date }) => date >= period.startDate && date <= period.endDate);
+  // 5K/10K: chạy dài tối đa 90 phút để không thành bài nặng, chừa chỗ cho T và I (spec §4.1, T76).
+  const heavyLongAllowed = allowHeavyLong && snapshot.race.distanceM > SHORT_RACE_MAX_M;
   return slots.map(({ date, maxMinutes }): RunSlot => {
     const preferredLong = weekdayIndex(date) + 1 === snapshot.longRunWeekday;
     const long = preferredLong && (slots.length > 1 || period.phase === 'taper');
     const placement =
-      long && allowHeavyLong ? placementAdjustment(date, previousHard, snapshot) : null;
-    const heavyLong = long && allowHeavyLong && !placement;
+      long && heavyLongAllowed ? placementAdjustment(date, previousHard, snapshot) : null;
+    const heavyLong = long && heavyLongAllowed && !placement;
     const longCap = heavyLong ? (longMaxMinutes ?? maxMinutes) : rules.heavyLongMinutes;
     const minutes = preferredLong
       ? Math.min(maxMinutes, longCap, longMaxMinutes ?? maxMinutes)
@@ -146,46 +163,98 @@ function runSlots(
   });
 }
 
+/** Giới hạn khi chia km một tuần (spec §4.1, T76). */
+interface AllocationLimits {
+  /** Trần mỗi buổi: 110% buổi dài nhất đã có (Frandsen 2025). */
+  readonly sessionCapM: number;
+  /** Trần buổi E khi chạy dài của tuần nằm ở phần taper (tuần có cả phần thường và taper). */
+  readonly easyCapM: number;
+  /** Chạy dài tuần thường không ngắn hơn buổi dài nhất 4 tuần trước plan. */
+  readonly longFloorM: number;
+}
+
+const NO_LIMITS: AllocationLimits = { sessionCapM: Infinity, easyCapM: Infinity, longFloorM: 0 };
+
 function allocate(
   slots: readonly RunSlot[],
   budgetM: number,
   test: { date: LocalDate; distanceM: number } | null,
   rules: ScheduleRules,
+  limits: AllocationLimits = NO_LIMITS,
 ): RunAllocation[] {
   const runs = slots.map((slot) => ({ slot, distanceM: 0 }));
   const testRun = test ? runs.find((run) => run.slot.date === test.date) : undefined;
   if (test && testRun) testRun.distanceM = test.distanceM;
   let remaining = budgetM - (testRun?.distanceM ?? 0);
   const long = runs.find((run) => run.slot.long && run !== testRun);
-  // Chưa có pace thì không có sức chứa theo phút để chặn buổi E: chạy dài lấy ít nhất phần chia
-  // đều của tuần để không buổi E nào dài hơn nó (spec §212).
-  const unpaced = long !== undefined && long.slot.capacityM === Infinity;
-  const fairShareM = Math.ceil(remaining / Math.max(1, runs.length - (testRun ? 1 : 0)));
+  const easy = runs.filter((run) => run !== long && run !== testRun);
+  const capOf = (run: RunAllocation) => Math.min(run.slot.capacityM, limits.sessionCapM);
+  if (remaining <= 0) return runs;
+  if (slots.some(({ capacityM }) => capacityM === Infinity)) {
+    // Chưa có pace: chia km theo trần phút của từng buổi, nên chạy dài (90 phút) nhận nhiều hơn
+    // buổi E (tối đa 60 phút). Buổi E không dài hơn chạy dài (spec §4.1 "Buổi E chưa có pace").
+    const easyMinutes = Math.min(rules.unpacedEasyMaxMinutes, long?.slot.maxMinutes ?? Infinity);
+    const weight = (run: RunAllocation) =>
+      run === long ? run.slot.maxMinutes : Math.min(run.slot.maxMinutes, easyMinutes);
+    const total = [...easy, ...(long ? [long] : [])].reduce((sum, run) => sum + weight(run), 0);
+    const budget = remaining;
+    for (const run of easy) {
+      run.distanceM = Math.min(Math.floor((budget * weight(run)) / total), capOf(run));
+    }
+    if (long) {
+      const easyM = easy.reduce((sum, run) => sum + run.distanceM, 0);
+      long.distanceM = Math.min(budget - easyM, capOf(long));
+    }
+    for (const run of easy) {
+      run.distanceM = Math.min(run.distanceM, long?.distanceM ?? Infinity, limits.easyCapM);
+    }
+    // Trả phần mét lẻ do làm tròn xuống, vẫn giữ các trần (bậc taper 40% cần đủ mục tiêu).
+    let leftover = budget - [...easy, ...(long ? [long] : [])].reduce((s, r) => s + r.distanceM, 0);
+    for (const run of easy) {
+      const room = Math.min(capOf(run), long?.distanceM ?? Infinity, limits.easyCapM);
+      const meters = Math.max(0, Math.min(leftover, room - run.distanceM, 1));
+      run.distanceM += meters;
+      leftover -= meters;
+    }
+    return runs;
+  }
+  // Chạy dài lấy ít nhất 30% km tuần, phần chia đều và buổi dài nhất trước plan, để luôn là buổi
+  // dài nhất của tuần (spec §4.1, T75, T76).
+  const fairShareM = Math.ceil(remaining / Math.max(1, easy.length + (long ? 1 : 0)));
   if (long) {
     long.distanceM = Math.min(
       remaining,
-      long.slot.capacityM,
-      Math.max(Math.floor((budgetM * rules.longPercent) / 100), unpaced ? fairShareM : 0),
+      capOf(long),
+      Math.max(
+        Math.floor((budgetM * rules.longPercent) / 100),
+        fairShareM,
+        Math.min(limits.longFloorM, Math.floor((budgetM * rules.longFloorMaxPercent) / 100)),
+      ),
     );
     remaining -= long.distanceM;
   }
-  let active = runs.filter((run) => run !== long);
+  const easyCap = (run: RunAllocation) =>
+    Math.min(capOf(run), long?.distanceM ?? Infinity, limits.easyCapM);
+  let active = easy.filter((run) => easyCap(run) > 0);
   while (remaining > 0 && active.length > 0) {
     const share = Math.ceil(remaining / active.length);
     for (const run of active) {
-      const meters = Math.min(remaining, share, run.slot.capacityM - run.distanceM);
+      const meters = Math.max(0, Math.min(remaining, share, easyCap(run) - run.distanceM));
       run.distanceM += meters;
       remaining -= meters;
     }
-    active = active.filter(({ slot, distanceM }) => distanceM < slot.capacityM);
+    active = active.filter((run) => run.distanceM < easyCap(run));
   }
-  if (long) {
+  if (long && remaining > 0) {
     const otherM = budgetM - remaining - long.distanceM;
     const longLimit =
-      long.slot.phase === 'taper' || unpaced
-        ? long.slot.capacityM
-        : Math.floor((otherM * rules.longPercent) / (100 - rules.longPercent));
-    long.distanceM = Math.min(longLimit, long.slot.capacityM, long.distanceM + remaining);
+      long.slot.phase === 'taper'
+        ? capOf(long)
+        : Math.max(
+            long.distanceM,
+            Math.floor((otherM * rules.longPercent) / (100 - rules.longPercent)),
+          );
+    long.distanceM = Math.min(longLimit, capOf(long), long.distanceM + remaining);
   }
   return runs;
 }
@@ -206,6 +275,7 @@ function scheduleBenchmark(
   snapshot: PlanPreparationSnapshot,
   previousHard: readonly LocalDate[],
   rules: ScheduleRules,
+  limits: AllocationLimits,
   window?: { eligible: (date: LocalDate) => boolean; taperRuns: readonly RunAllocation[] },
 ): ScheduledBenchmark | null {
   if (budgetM <= distanceM) return null;
@@ -213,7 +283,7 @@ function scheduleBenchmark(
     const { date } = slot;
     if (window && !window.eligible(date)) continue;
     if (placementAdjustment(date, previousHard, snapshot)) continue;
-    const runs = allocate(slots, budgetM, { date, distanceM }, rules).filter(
+    const runs = allocate(slots, budgetM, { date, distanceM }, rules, limits).filter(
       (run) => run.distanceM > 0,
     );
     const recoveryDate = window && addDays(date, 1);
@@ -245,6 +315,7 @@ function assignQuality(
   previousHard: readonly LocalDate[],
   rules: ScheduleRules,
   crazy?: { preTaperInterval: boolean },
+  standard?: { preferInterval: boolean; taperKinds: ReadonlySet<QualityKind> },
 ): boolean {
   if (week.recovery) return false;
   const phase = week.periods[0]?.phase;
@@ -273,9 +344,7 @@ function assignQuality(
       : (['T'] as const)
     : racePaceTuneup
       ? ([raceZone, 'T'] as const)
-      : shortWeek || raceSpecificWeek
-        ? (['T'] as const)
-        : (['T', 'I'] as const);
+      : standardKinds(phase, shortWeek, raceSpecificWeek, snapshot, standard);
   const hardDates = [
     ...previousHard,
     ...workouts.filter(({ hard }) => hard).map(({ date }) => date),
@@ -320,6 +389,30 @@ function assignQuality(
   return delivered > 0 && delivered + Number(heavyLong) >= kinds.length;
 }
 
+/**
+ * Bài chất lượng của plan thường (spec §4.1, T76). 5K/10K ở Xây dựng và Cao điểm: tuần ít buổi
+ * xen kẽ T và I. Taper chỉ dùng vùng đã có ở hai tuần thường trước đó (Bosquet 2007).
+ */
+function standardKinds(
+  phase: TrainingPhase | undefined,
+  shortWeek: boolean,
+  raceSpecificWeek: boolean,
+  snapshot: PlanPreparationSnapshot,
+  standard: { preferInterval: boolean; taperKinds: ReadonlySet<QualityKind> } | undefined,
+): readonly QualityKind[] {
+  const shortRace = snapshot.race.distanceM <= SHORT_RACE_MAX_M;
+  const kinds: readonly QualityKind[] =
+    shortWeek || raceSpecificWeek
+      ? shortRace && standard?.preferInterval && (phase === 'build' || phase === 'peak')
+        ? ['I']
+        : ['T']
+      : ['T', 'I'];
+  if (phase !== 'taper' || !standard) return kinds;
+  const kept = kinds.filter((kind) => standard.taperKinds.has(kind));
+  if (kept.length) return kept;
+  return (['T', 'I'] as const).filter((kind) => standard.taperKinds.has(kind)).slice(0, 1);
+}
+
 function assignRacePaceLong(
   runs: readonly RunAllocation[],
   workouts: WorkoutDraft[],
@@ -357,6 +450,7 @@ function allocateTaper(
   longMaxMinutes: number | null,
   previousHard: readonly LocalDate[],
   rules: ScheduleRules,
+  sessionCapM: number,
 ): Result<RunAllocation[], ScheduleError> {
   const runs: RunAllocation[] = [];
   let baselineM = 0;
@@ -386,7 +480,7 @@ function allocateTaper(
       stage.volumeFraction * 100 === rules.taperMinVolumePercent
         ? Math.ceil(stageTargetM)
         : Math.floor(stageTargetM);
-    const stageRuns = allocate(slots, targetM, null, rules);
+    const stageRuns = allocate(slots, targetM, null, rules, { ...NO_LIMITS, sessionCapM });
     const stageDistanceM = stageRuns.reduce((sum, run) => sum + run.distanceM, 0);
     if (stageDistanceM < targetM) {
       return err({ code: 'TAPER_VOLUME_UNSCHEDULABLE', date: stage.startDate });
@@ -425,6 +519,18 @@ export function scheduleWeeks({
   const completedTest = crazy?.completedTest;
   let lastHard = completedTest ?? null;
   let testDate = completedTest;
+  // T76: plan thường tăng km theo bậc; 5K/10K có trần đỉnh so với mức nền.
+  let blockTargetM = baselineM;
+  const peakCeilingM =
+    snapshot.race.distanceM <= SHORT_RACE_MAX_M
+      ? Math.floor((baselineM * rules.shortRacePeakPercent) / 100)
+      : Infinity;
+  // T76: trần mỗi buổi theo buổi dài nhất đã có, kể cả các buổi đã xếp trong plan (Frandsen 2025).
+  const runsPerWeek = Math.max(1, snapshot.availability.length);
+  const longestBeforeM = snapshot.longestRunKm * 1000;
+  let longestM = Math.max(longestBeforeM, baselineM / runsPerWeek);
+  const recentKinds: Set<QualityKind>[] = [];
+  let lastKinds = new Set<QualityKind>();
   const canTest =
     crazy &&
     ((date: LocalDate) =>
@@ -436,16 +542,30 @@ export function scheduleWeeks({
     const index = weeks.length;
     const previous = weeks.at(-1);
     const previousHard = lastHard ? [lastHard, snapshot.race.date] : [snapshot.race.date];
+    const normalTarget = crazy
+      ? nextNormalTarget(
+          previous?.fullWeekTargetM ?? baselineM,
+          lastNormalM,
+          index,
+          previous?.recovery ?? false,
+          week.recovery,
+          snapshot.parQPositive,
+          rules,
+        )
+      : stepTarget(
+          blockTargetM,
+          lastNormalM,
+          index,
+          week.recovery,
+          snapshot.parQPositive,
+          runsPerWeek,
+          peakCeilingM,
+          rules,
+        );
+    if (!crazy && !week.recovery) blockTargetM = normalTarget;
+    const sessionCapM = Math.floor((longestM * rules.sessionGrowthPercent) / 100);
     const fullWeekTargetM = Math.min(
-      nextNormalTarget(
-        previous?.fullWeekTargetM ?? baselineM,
-        lastNormalM,
-        index,
-        previous?.recovery ?? false,
-        week.recovery,
-        snapshot.parQPositive,
-        rules,
-      ),
+      normalTarget,
       volumeCeiling(history, rules),
       GOAL_INPUT_LIMITS.avgWeeklyKm.max * 1000,
     );
@@ -466,6 +586,7 @@ export function scheduleWeeks({
         longMaxMinutes,
         previousHard,
         rules,
+        sessionCapM,
       );
       if (!allocated.ok) {
         // Spec §4.2: xếp test mà taper không còn khả thi thì coi như "không đủ chỗ cho test".
@@ -486,6 +607,16 @@ export function scheduleWeeks({
       Math.floor((fullWeekTargetM * slots.length) / snapshot.availability.length) - taperM,
     );
     const hasTest = testDistanceM !== 0 && (crazy ? !testDate : index === testWeekIndex);
+    const weekLongTaperM = Math.max(
+      0,
+      ...weekTaperRuns.filter(({ slot }) => slot.long).map(({ distanceM }) => distanceM),
+    );
+    const limitsFor = (periodSlots: readonly RunSlot[]): AllocationLimits => ({
+      sessionCapM,
+      easyCapM:
+        weekLongTaperM > 0 && !periodSlots.some(({ long }) => long) ? weekLongTaperM : Infinity,
+      longFloorM: week.recovery ? 0 : longestBeforeM,
+    });
     let test: ScheduledBenchmark | null = null;
     const runs: RunAllocation[] = [];
     for (const period of week.periods) {
@@ -520,6 +651,7 @@ export function scheduleWeeks({
           snapshot,
           previousHard,
           rules,
+          limitsFor(periodSlots),
           canTest ? { eligible: canTest, taperRuns: weekTaperRuns } : undefined,
         );
         if (test && crazy) {
@@ -535,7 +667,8 @@ export function scheduleWeeks({
           });
         }
       }
-      const allocated = test?.runs ?? allocate(periodSlots, budget, null, rules);
+      const allocated =
+        test?.runs ?? allocate(periodSlots, budget, null, rules, limitsFor(periodSlots));
       runs.push(...allocated.filter(({ distanceM }) => distanceM > 0));
     }
     if (taperWeek && pendingCrazyTest && !testDate) {
@@ -587,8 +720,17 @@ export function scheduleWeeks({
             ],
             rules,
             crazy ? { preTaperInterval: previous?.qualityWeek === true } : undefined,
+            crazy
+              ? undefined
+              : {
+                  preferInterval: lastKinds.has('T') && !lastKinds.has('I'),
+                  taperKinds: new Set(recentKinds.flatMap((kinds) => [...kinds])),
+                },
           )
         : false;
+    const kinds = qualityKinds(workouts);
+    if (kinds.size > 0 && !taperWeek) lastKinds = kinds;
+    longestM = Math.max(longestM, ...workouts.map(({ distanceM }) => distanceM));
     lastHard = workouts.findLast(({ hard }) => hard)?.date ?? lastHard;
     weeks.push({
       ...schedule,
@@ -607,6 +749,8 @@ export function scheduleWeeks({
       lastNormalM = Math.floor(fullWeekDistanceM);
       recentNormalM.push(fullWeekDistanceM);
       if (recentNormalM.length > 2) recentNormalM.shift();
+      recentKinds.push(kinds);
+      if (recentKinds.length > 2) recentKinds.shift();
     }
     history.push(fullWeekDistanceM);
     history.shift();

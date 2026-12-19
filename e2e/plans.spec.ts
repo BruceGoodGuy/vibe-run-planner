@@ -386,19 +386,14 @@ test('dán JSON lỗi, sửa, kiểm tra, xem lại nháp và kích hoạt impor
     });
   });
   const { doc, headers } = await enterImport(page, baseURL ?? '');
-  // Dồn 100 m từ một bài E sang chạy dài: km tuần giữ nguyên, chạy dài vượt 30% km tuần.
-  for (const [kind, meters] of [
-    ['long', 100],
-    ['easy', -100],
-  ] as const) {
-    const step = doc.weeks[1]?.workouts.find((run) => run.kind === kind && run.steps.length === 1)
-      ?.steps[0];
-    if (!step || !('distance_m' in step)) throw new Error('Thiếu bài để dời km');
-    step.distance_m += meters;
-  }
+  // Bỏ một bài E của tuần 2: chạy dài giữ nguyên thời lượng nhưng chiếm phần lớn km tuần (T76).
+  const week2 = doc.weeks[1]!;
+  const easyIndex = week2.workouts.findIndex((run) => run.kind === 'easy');
+  if (easyIndex < 0) throw new Error('Thiếu bài E để bỏ');
+  week2.workouts.splice(easyIndex, 1);
   const warning = page
     .getByRole('region', { name: 'Cảnh báo', exact: true })
-    .getByText(/^Tuần 2 · .*: chạy dài chiếm 30,\d% km tuần, nên tối đa 30%\.$/);
+    .getByText(/^Tuần 2 · .*: chạy dài chiếm \d+(,\d)?% km tuần, nên tối đa \d+(,\d)?%\.$/);
   const text = JSON.stringify(doc);
   const input = page.getByLabel('JSON plan');
   const check = page.getByRole('button', { name: 'Kiểm tra', exact: true });

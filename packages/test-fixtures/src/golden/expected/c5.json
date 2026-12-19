@@ -1,8 +1,8 @@
 {
-  "engineVersion": 10,
+  "engineVersion": 11,
   "id": "c5",
   "plan": {
-    "engineVersion": 10,
+    "engineVersion": 11,
     "branch": "crazy",
     "daysToRace": 35,
     "avgWeeklyKm": 50,
@@ -72,14 +72,14 @@
             "date": "2026-12-14",
             "phase": "peak",
             "purpose": "lactate_threshold",
-            "distanceM": 8750,
+            "distanceM": 7500,
             "hard": true,
-            "durationS": 2974,
+            "durationS": 2548,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 3054,
-                "durationS": 1115,
+                "distanceM": 2618,
+                "durationS": 956,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -90,8 +90,8 @@
               },
               {
                 "zone": "T",
-                "distanceM": 2641,
-                "durationS": 743,
+                "distanceM": 2263,
+                "durationS": 636,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -102,8 +102,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 3055,
-                "durationS": 1116,
+                "distanceM": 2619,
+                "durationS": 956,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -176,8 +176,8 @@
                 "quality": [
                   {
                     "zone": "T",
-                    "distanceM": 2641,
-                    "weekPercent": 5.282,
+                    "distanceM": 2263,
+                    "weekPercent": 4.526,
                     "maxPercent": 10,
                     "source": "daniels-running-formula",
                     "evidence": "app_rule"
@@ -206,14 +206,14 @@
             "date": "2026-12-16",
             "phase": "peak",
             "purpose": "running_economy",
-            "distanceM": 8750,
+            "distanceM": 7500,
             "hard": false,
-            "durationS": 3160,
+            "durationS": 2703,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 2406,
-                "durationS": 879,
+                "distanceM": 2050,
+                "durationS": 749,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -236,8 +236,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1203,
-                "durationS": 440,
+                "distanceM": 1025,
+                "durationS": 375,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -260,8 +260,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1203,
-                "durationS": 440,
+                "distanceM": 1025,
+                "durationS": 375,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -284,8 +284,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1203,
-                "durationS": 440,
+                "distanceM": 1025,
+                "durationS": 375,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -308,8 +308,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 2411,
-                "durationS": 881,
+                "distanceM": 2051,
+                "durationS": 749,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -398,14 +398,14 @@
             "date": "2026-12-18",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 8750,
+            "distanceM": 7500,
             "hard": false,
-            "durationS": 3194,
+            "durationS": 2738,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 8750,
-                "durationS": 3194,
+                "distanceM": 7500,
+                "durationS": 2738,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -477,14 +477,14 @@
             "date": "2026-12-19",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 8750,
+            "distanceM": 7500,
             "hard": false,
-            "durationS": 3194,
+            "durationS": 2738,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 8750,
-                "durationS": 3194,
+                "distanceM": 7500,
+                "durationS": 2738,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -556,14 +556,14 @@
             "date": "2026-12-20",
             "phase": "peak",
             "purpose": "long_endurance",
-            "distanceM": 15000,
+            "distanceM": 20000,
             "hard": true,
-            "durationS": 5195,
+            "durationS": 6927,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 5336,
-                "durationS": 1948,
+                "distanceM": 7116,
+                "durationS": 2598,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -574,8 +574,8 @@
               },
               {
                 "zone": "M",
-                "distanceM": 4325,
-                "durationS": 1298,
+                "distanceM": 5768,
+                "durationS": 1731,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -586,8 +586,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 5339,
-                "durationS": 1949,
+                "distanceM": 7116,
+                "durationS": 2598,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -661,8 +661,8 @@
                 "quality": [
                   {
                     "zone": "M",
-                    "distanceM": 4325,
-                    "weekPercent": 8.65,
+                    "distanceM": 5768,
+                    "weekPercent": 11.536,
                     "maxPercent": null,
                     "source": "app-rule",
                     "evidence": "app_rule"
@@ -725,14 +725,14 @@
             "date": "2026-12-21",
             "phase": "peak",
             "purpose": "running_economy",
-            "distanceM": 9625,
+            "distanceM": 8250,
             "hard": false,
-            "durationS": 3477,
+            "durationS": 2977,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 2656,
-                "durationS": 970,
+                "distanceM": 2264,
+                "durationS": 827,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -755,8 +755,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1328,
-                "durationS": 485,
+                "distanceM": 1132,
+                "durationS": 414,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -779,8 +779,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1328,
-                "durationS": 485,
+                "distanceM": 1132,
+                "durationS": 414,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -803,8 +803,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1328,
-                "durationS": 485,
+                "distanceM": 1132,
+                "durationS": 414,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -827,8 +827,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 2661,
-                "durationS": 972,
+                "distanceM": 2266,
+                "durationS": 828,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -917,14 +917,14 @@
             "date": "2026-12-23",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 9625,
+            "distanceM": 8250,
             "hard": false,
-            "durationS": 3514,
+            "durationS": 3012,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 9625,
-                "durationS": 3514,
+                "distanceM": 8250,
+                "durationS": 3012,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -996,14 +996,14 @@
             "date": "2026-12-25",
             "phase": "peak",
             "purpose": "lactate_threshold",
-            "distanceM": 9625,
+            "distanceM": 8250,
             "hard": true,
-            "durationS": 3271,
+            "durationS": 2804,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 3360,
-                "durationS": 1227,
+                "distanceM": 2880,
+                "durationS": 1052,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1014,8 +1014,8 @@
               },
               {
                 "zone": "T",
-                "distanceM": 2905,
-                "durationS": 817,
+                "distanceM": 2490,
+                "durationS": 700,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1026,8 +1026,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 3360,
-                "durationS": 1227,
+                "distanceM": 2880,
+                "durationS": 1052,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1100,8 +1100,8 @@
                 "quality": [
                   {
                     "zone": "T",
-                    "distanceM": 2905,
-                    "weekPercent": 5.281818181818182,
+                    "distanceM": 2490,
+                    "weekPercent": 4.527272727272727,
                     "maxPercent": 10,
                     "source": "daniels-running-formula",
                     "evidence": "app_rule"
@@ -1130,14 +1130,14 @@
             "date": "2026-12-26",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 9625,
+            "distanceM": 8250,
             "hard": false,
-            "durationS": 3514,
+            "durationS": 3012,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 9625,
-                "durationS": 3514,
+                "distanceM": 8250,
+                "durationS": 3012,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1209,14 +1209,14 @@
             "date": "2026-12-27",
             "phase": "peak",
             "purpose": "long_endurance",
-            "distanceM": 16500,
+            "distanceM": 22000,
             "hard": true,
-            "durationS": 5715,
+            "durationS": 7619,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 5870,
-                "durationS": 2143,
+                "distanceM": 7826,
+                "durationS": 2857,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1227,8 +1227,8 @@
               },
               {
                 "zone": "M",
-                "distanceM": 4758,
-                "durationS": 1428,
+                "distanceM": 6345,
+                "durationS": 1904,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1239,8 +1239,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 5872,
-                "durationS": 2144,
+                "distanceM": 7829,
+                "durationS": 2858,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1314,8 +1314,8 @@
                 "quality": [
                   {
                     "zone": "M",
-                    "distanceM": 4758,
-                    "weekPercent": 8.65090909090909,
+                    "distanceM": 6345,
+                    "weekPercent": 11.536363636363637,
                     "maxPercent": null,
                     "source": "app-rule",
                     "evidence": "app_rule"
@@ -1378,14 +1378,14 @@
             "date": "2026-12-28",
             "phase": "peak",
             "purpose": "running_economy",
-            "distanceM": 10588,
+            "distanceM": 9150,
             "hard": false,
-            "durationS": 3830,
+            "durationS": 3302,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 2932,
-                "durationS": 1071,
+                "distanceM": 2520,
+                "durationS": 920,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1408,8 +1408,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1466,
-                "durationS": 536,
+                "distanceM": 1260,
+                "durationS": 460,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1432,8 +1432,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1466,
-                "durationS": 536,
+                "distanceM": 1260,
+                "durationS": 460,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1456,8 +1456,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 1466,
-                "durationS": 536,
+                "distanceM": 1260,
+                "durationS": 460,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1480,8 +1480,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 2934,
-                "durationS": 1071,
+                "distanceM": 2526,
+                "durationS": 922,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1570,14 +1570,14 @@
             "date": "2026-12-30",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 10588,
+            "distanceM": 9150,
             "hard": false,
-            "durationS": 3865,
+            "durationS": 3340,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 10588,
-                "durationS": 3865,
+                "distanceM": 9150,
+                "durationS": 3340,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1649,14 +1649,14 @@
             "date": "2027-01-01",
             "phase": "peak",
             "purpose": "lactate_threshold",
-            "distanceM": 10588,
+            "distanceM": 9150,
             "hard": true,
-            "durationS": 3599,
+            "durationS": 3109,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 3696,
-                "durationS": 1350,
+                "distanceM": 3194,
+                "durationS": 1166,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1667,8 +1667,8 @@
               },
               {
                 "zone": "T",
-                "distanceM": 3196,
-                "durationS": 899,
+                "distanceM": 2762,
+                "durationS": 777,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1679,8 +1679,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 3696,
-                "durationS": 1350,
+                "distanceM": 3194,
+                "durationS": 1166,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1753,8 +1753,8 @@
                 "quality": [
                   {
                     "zone": "T",
-                    "distanceM": 3196,
-                    "weekPercent": 5.282644628099174,
+                    "distanceM": 2762,
+                    "weekPercent": 4.565289256198347,
                     "maxPercent": 10,
                     "source": "daniels-running-formula",
                     "evidence": "app_rule"
@@ -1783,14 +1783,14 @@
             "date": "2027-01-02",
             "phase": "peak",
             "purpose": "aerobic_endurance",
-            "distanceM": 10586,
+            "distanceM": 9150,
             "hard": false,
-            "durationS": 3864,
+            "durationS": 3340,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 10586,
-                "durationS": 3864,
+                "distanceM": 9150,
+                "durationS": 3340,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1862,14 +1862,14 @@
             "date": "2027-01-03",
             "phase": "peak",
             "purpose": "long_endurance",
-            "distanceM": 18150,
+            "distanceM": 23900,
             "hard": true,
-            "durationS": 6287,
+            "durationS": 8277,
             "segments": [
               {
                 "zone": "E",
-                "distanceM": 6458,
-                "durationS": 2358,
+                "distanceM": 8502,
+                "durationS": 3104,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1880,8 +1880,8 @@
               },
               {
                 "zone": "M",
-                "distanceM": 5234,
-                "durationS": 1571,
+                "distanceM": 6893,
+                "durationS": 2068,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1892,8 +1892,8 @@
               },
               {
                 "zone": "E",
-                "distanceM": 6458,
-                "durationS": 2358,
+                "distanceM": 8505,
+                "durationS": 3105,
                 "target": {
                   "method": "pace",
                   "pace": {
@@ -1967,8 +1967,8 @@
                 "quality": [
                   {
                     "zone": "M",
-                    "distanceM": 5234,
-                    "weekPercent": 8.651239669421487,
+                    "distanceM": 6893,
+                    "weekPercent": 11.393388429752067,
                     "maxPercent": null,
                     "source": "app-rule",
                     "evidence": "app_rule"
@@ -3281,7 +3281,7 @@
     }
   },
   "check": {
-    "engineVersion": 10,
+    "engineVersion": 11,
     "results": [
       {
         "code": "V01",
@@ -3356,7 +3356,7 @@
           "stoggl-sperlich-2015"
         ],
         "unit": "percent",
-        "actual": 87.82814283384967,
+        "actual": 86.13911861334542,
         "threshold": {
           "min": 75,
           "max": null
@@ -3487,10 +3487,10 @@
           "app-rule"
         ],
         "unit": "version",
-        "actual": 10,
+        "actual": 11,
         "threshold": {
-          "min": 10,
-          "max": 10
+          "min": 11,
+          "max": 11
         },
         "violations": []
       },

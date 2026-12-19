@@ -55,4 +55,4 @@ Plan chưa có pace (A, F) toàn bài E trong bản dựng ban đầu. Điều n
 
 ## Việc tiếp theo
 
-Mọi đề xuất trên đều sửa `docs/plan-engine-spec.md`, tăng `ENGINE_VERSION` và sinh lại golden, nên cần Penn duyệt riêng. Đã mở task T76 ở trạng thái `todo`. Plan Penn đang dùng không tự đổi: sau khi T76 merge, huỷ plan rồi tạo lại.
+Mọi đề xuất trên đều sửa `docs/plan-engine-spec.md`, tăng `ENGINE_VERSION` và sinh lại golden, nên cần Penn duyệt riêng. Penn duyệt ngày 2026-12-19; T76 đã sửa cả sáu vấn đề ở `ENGINE_VERSION` 11, kết quả trong file task T76. Plan Penn đang dùng không tự đổi: sau khi T76 merge, huỷ plan rồi tạo lại.

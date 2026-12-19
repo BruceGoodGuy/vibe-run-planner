@@ -8,8 +8,8 @@ export type TrainingPhase = 'base' | 'build' | 'peak' | 'taper';
 /** Quy tắc app, spec §4. */
 export const STANDARD_PLAN_RULES = {
   distance: {
-    5000: { minimumWeeks: 6, taperDays: 7, longMaxMinutes: null },
-    10000: { minimumWeeks: 6, taperDays: 7, longMaxMinutes: null },
+    5000: { minimumWeeks: 6, taperDays: 7, longMaxMinutes: 90 },
+    10000: { minimumWeeks: 6, taperDays: 7, longMaxMinutes: 90 },
     [HALF_MARATHON_M]: { minimumWeeks: 8, taperDays: 10, longMaxMinutes: 150 },
     [MARATHON_M]: { minimumWeeks: 12, taperDays: 14, longMaxMinutes: 180 },
   },
@@ -34,6 +34,14 @@ export const STANDARD_PLAN_RULES = {
   thresholdPercent: 10,
   intervalPercent: 8,
   benchmarkShortBelowKm: 20,
+  /** Spec §4.1 (T76): buổi không dài hơn buổi dài nhất đã có quá 10% (Frandsen 2025). */
+  sessionGrowthPercent: 110,
+  /** Spec §4.1 (T76): mỗi bậc tăng km tối đa 1,6 km cho mỗi buổi trong tuần (Daniels). */
+  stepPerRunM: 1600,
+  /** Spec §4.1 (T76): đỉnh km tuần của 5K/10K không quá 1,4 lần mức nền. */
+  shortRacePeakPercent: 140,
+  /** Spec §4.1 (T76): sàn chạy dài theo buổi dài nhất trước plan không vượt 40% km tuần. */
+  longFloorMaxPercent: 40,
 } as const;
 
 export type ScheduleRules = Pick<
@@ -48,6 +56,11 @@ export type ScheduleRules = Pick<
   | 'unpacedEasyMaxMinutes'
   | 'taperMinVolumePercent'
   | 'taperMaxVolumePercent'
+  | 'recoveryCycle'
+  | 'sessionGrowthPercent'
+  | 'stepPerRunM'
+  | 'shortRacePeakPercent'
+  | 'longFloorMaxPercent'
 >;
 
 export function distanceRules(distanceM: number) {
@@ -146,6 +159,29 @@ export function nextNormalTarget(
   if (lastWasRecovery) return lastNormalM;
   if (weekIndex === 0 || easyOnly) return lastTargetM;
   return Math.floor((lastNormalM * rules.weeklyGrowthPercent) / 100);
+}
+
+/**
+ * Km mục tiêu của plan thường theo bậc (spec §4.1, T76, theo Daniels): giữ mức của bậc, chỉ tăng
+ * ở đầu mỗi chu kỳ hồi phục. Mỗi bậc tăng tối đa 10% và tối đa `stepPerRunM` cho mỗi buổi.
+ */
+export function stepTarget(
+  blockTargetM: number,
+  lastNormalM: number,
+  weekIndex: number,
+  recovery: boolean,
+  easyOnly: boolean,
+  runsPerWeek: number,
+  ceilingM: number,
+  rules: ScheduleRules = STANDARD_PLAN_RULES,
+): number {
+  if (recovery) return Math.floor((lastNormalM * rules.recoveryPercent) / 100);
+  if (easyOnly || weekIndex === 0) return blockTargetM;
+  // Vẫn giữ trần tăng 10% so với km đã xếp của tuần thường trước (spec §4.1).
+  const growthM = Math.floor((lastNormalM * rules.weeklyGrowthPercent) / 100);
+  if (weekIndex % rules.recoveryCycle !== 0) return Math.min(blockTargetM, growthM);
+  const stepped = Math.min(growthM, lastNormalM + rules.stepPerRunM * runsPerWeek);
+  return Math.min(ceilingM, growthM, Math.max(blockTargetM, stepped));
 }
 
 /** Trần V04 của tuần đủ, dùng km đã xếp ở các tuần trước. 0/0 được coi là không tăng. */
