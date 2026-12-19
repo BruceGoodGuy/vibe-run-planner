@@ -1060,6 +1060,46 @@ test('chi tiết bài cho biết đã gửi, chưa tới lượt, và gửi lạ
   await expect(push.getByText('Đã gửi lên intervals.icu')).toBeVisible();
 });
 
+test('đổi lịch tuần: dời bài sang ngày ngoài lịch tập, có cảnh báo (T78)', async ({
+  page,
+  baseURL,
+}) => {
+  test.slow();
+  const plan = await activePlan(page, baseURL ?? '', 'Plan ngoài lịch');
+  await page.goto(`/plans/${plan.id}`);
+  await openWeek(page, 2);
+  await page.getByRole('link', { name: 'Đổi lịch tuần 2', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Đổi lịch tuần' })).toBeVisible();
+  const offDays = page.getByRole('listitem').filter({ hasText: 'Ngoài lịch tập' });
+  await expect(offDays.first()).toBeVisible();
+  const status = page.getByRole('status').filter({ hasText: /thay đổi|đổi ngày|kiểm tra/ });
+  const undo = page.getByRole('button', { name: 'Hoàn tác', exact: true });
+  const pick = page.getByRole('button', { name: /^Dời (?!.*(lên ngày trước|xuống ngày sau)$)/ });
+  await expect(pick.first()).toBeVisible();
+  // Thử từng bài cho tới khi dời sang một ngày ngoài lịch tập mà không vi phạm quy tắc Chặn.
+  let saved = false;
+  for (let i = 0; i < (await pick.count()) && !saved; i++) {
+    await pick.nth(i).click();
+    const targets = offDays.getByRole('button', { name: /^Chuyển vào/ });
+    for (let j = 0; j < (await targets.count()) && !saved; j++) {
+      await targets.nth(j).click();
+      await expect(status.or(page.getByRole('alert'))).toContainText(/bài đổi ngày|Chưa lưu được/);
+      if (/bài đổi ngày/.test((await status.textContent()) ?? '')) saved = true;
+      else {
+        await undo.click();
+        await pick.nth(i).click();
+      }
+    }
+    if (!saved && (await page.getByRole('button', { name: /^Huỷ dời/ }).count()))
+      await page.getByRole('button', { name: /^Huỷ dời/ }).click();
+  }
+  expect(saved).toBe(true);
+  await expect(page.getByText(/không nằm trong lịch tập của bạn/)).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole('button', { name: 'Lưu và cập nhật đồng hồ', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/plans/${plan.id}$`));
+});
+
 test('đổi lịch tuần: dời bài, hoàn tác, đánh dấu ngày bận và lưu (T19)', async ({
   page,
   baseURL,

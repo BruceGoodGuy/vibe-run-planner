@@ -104,11 +104,13 @@ export const WorkoutEditorSchema = z.strictObject({
   stepsEditable: z.boolean(),
   /** Ngày xếp được bài: cùng tuần, cùng giai đoạn, còn trống, từ hôm nay trở đi. */
   dates: z.array(LocalDateSchema),
+  /** Các ngày trong `dates` không nằm trong lịch tập: dời vào được nhưng cần cảnh báo (T78). */
+  outsideScheduleDates: z.array(LocalDateSchema),
   /** Hạn dùng theo ngày nếu mốc tính pace trong snapshot của plan active đã quá hạn. */
   expiredSnapshotBenchmarkAgeDays: z.int().positive().optional(),
 });
 /** Lý do một ngày không nhận được bài khi đổi lịch tuần (T19). */
-export const RescheduleDayReasonSchema = z.enum(['past', 'not_available', 'benchmark']);
+export const RescheduleDayReasonSchema = z.enum(['past', 'benchmark']);
 /** Dữ liệu cho màn đổi lịch tuần (T19). */
 export const WeekEditorSchema = z.strictObject({
   plan: PlanDetailSchema,
@@ -124,6 +126,8 @@ export const WeekEditorSchema = z.strictObject({
         period: z.int().nonnegative().nullable(),
         /** Ngày không nhận được bài thì có lý do; null là nhận được. */
         reason: RescheduleDayReasonSchema.nullable(),
+        /** Ngày không nằm trong lịch tập: vẫn nhận bài, giao diện cảnh báo (T78). */
+        outsideSchedule: z.boolean(),
         workout: z
           .strictObject({
             id: PlanIdSchema,

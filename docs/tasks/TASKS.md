@@ -71,6 +71,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T75 | [Chạy dài không ngắn hơn chạy nhẹ khi plan chưa có pace](T75-chia-km-chua-co-pace.md) | M8 · Giao diện mới | T14 | science | done |
 | T76 | [Sửa engine theo kiểm định khoa học T32](T76-sua-plan-theo-kiem-dinh.md) | M8 · Giao diện mới | T32, T75 | science | done |
 | T77 | [Lời khuyên dễ hiểu cho mức sẵn sàng](T77-loi-khuyen-san-sang.md) | M8 · Giao diện mới | T65 | science, ui | review |
+| T78 | [Dời bài sang ngày ngoài lịch tập](T78-doi-ngay-ngoai-lich.md) | M8 · Giao diện mới | T19 | science, ui | review |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

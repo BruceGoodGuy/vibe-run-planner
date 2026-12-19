@@ -107,6 +107,7 @@ export {
   planRevision,
   weekRescheduleDays,
   workoutEditDates,
+  isScheduledDay,
   workoutInstruction,
   workoutSeqs,
   type WorkoutEditError,

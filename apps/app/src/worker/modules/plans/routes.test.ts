@@ -21,7 +21,7 @@ import {
 } from '@run-planner/contracts';
 import { createRepos } from '@run-planner/db';
 import { resetAllUsers } from '@run-planner/db/testing';
-import { addDays, BENCHMARK_RULES } from '@run-planner/domain';
+import { addDays, BENCHMARK_RULES, daysBetween } from '@run-planner/domain';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
@@ -1224,7 +1224,9 @@ describe('Sửa một bài qua Worker và D1', () => {
     const plan = await saveImport(cookie, doc);
     expect(plan.check.approvable).toBe(true);
     const editor = await openEditor(cookie, plan, 'aerobic_endurance', 1);
-    const date = editor.dates.find((day) => day !== editor.form.date);
+    const date = editor.dates.find(
+      (day) => day !== editor.form.date && !editor.outsideScheduleDates.includes(day),
+    );
     expect(date).toBeDefined();
     expect(PLAN_IMPORT_DAYS[(new Date(date!).getUTCDay() + 6) % 7]).toBe(free!.day);
     const order = async () =>
@@ -1244,18 +1246,25 @@ describe('Sửa một bài qua Worker và D1', () => {
     expect((await activate(cookie, moved, null)).status).toBe(200);
   });
 
-  it('không dời vào ngày đã có bài; ngày ngoài lịch rảnh bị V10 chặn', async () => {
+  it('không dời vào ngày đã có bài; ngày ngoài lịch rảnh dời được (T78)', async () => {
     const { cookie } = await owner();
     const plan = await activePlan(cookie);
     const { workouts, startDate } = plan.plan.weeks[1]!;
     const editor = await openEditor(cookie, plan, workouts[0]!.purpose, 1);
-    expect(editor.dates).toEqual([workouts[0]!.date]);
+    // Mọi ngày trống của fixture đều ngoài lịch rảnh: dời được nhưng được đánh dấu.
+    expect(editor.dates).toContain(workouts[0]!.date);
+    expect(editor.outsideScheduleDates).toEqual(
+      editor.dates.filter((day) => day !== workouts[0]!.date),
+    );
+    expect(editor.outsideScheduleDates).toContain(startDate);
     const taken = await send(editor, { ...editor.form, date: workouts[1]!.date }, { cookie });
     expect(await taken.json()).toMatchObject({ issues: [{ message: 'Ngày này đã có bài khác.' }] });
     const outside = await send(editor, { ...editor.form, date: startDate }, { cookie });
-    expect(outside.status).toBe(409);
-    const { check } = PlanErrorDetailsSchema.parse(await outside.json());
-    expect(check?.results.find(({ code }) => code === 'V10')?.status).toBe('fail');
+    if (outside.status === 409) {
+      // Có thể vướng luật khác (V07), nhưng không vì V10.
+      const { check } = PlanErrorDetailsSchema.parse(await outside.json());
+      expect(check?.results.find(({ code }) => code === 'V10')?.status).toBe('pass');
+    } else expect(outside.status, await outside.clone().text()).toBe(200);
   });
 
   it('lưu bản nháp đã sửa rồi kích hoạt, V13 phát hiện chỉ dẫn bị đổi', async () => {
@@ -1724,26 +1733,67 @@ describe('Đổi lịch tuần qua Worker và D1 (T19)', () => {
     );
   });
 
-  it('vi phạm quy tắc Chặn thì không ghi', async () => {
+  it('dời sang ngày ngoài lịch tập thì lưu được (T78)', async () => {
     const { cookie } = await owner();
     const plan = await activePlan(cookie);
     const week = plan.plan.weeks[1]!;
     const editor = await openWeek(cookie, plan);
-    const run = editor.days.find(({ workout }) => workout && !workout.locked)!;
+    const easy = (date: string) => week.workouts.find((run) => run.date === date)?.hard === false;
+    const run = editor.days.find(({ workout, date }) => workout && !workout.locked && easy(date))!;
     const offDay = editor.days.find(
-      ({ reason, workout }) => reason === 'not_available' && !workout,
+      ({ outsideSchedule, reason, workout, period }) =>
+        outsideSchedule && reason === null && !workout && period === run.period,
     );
     expect(offDay).toBeDefined();
-    const before = await readWorkouts(plan.id);
-    const blocked = await sendWeek(
+    const saved = await sendWeek(
       plan,
       week.startDate,
       { moves: [{ workoutId: run.workout!.id, date: offDay!.date }] },
       { cookie },
     );
+    expect(saved.status).toBe(200);
+    expect((await readWorkouts(plan.id)).map((row) => row.local_date)).toContain(offDay!.date);
+  });
+
+  it('vi phạm quy tắc Chặn thì không ghi', async () => {
+    const { cookie } = await owner();
+    const plan = await activePlan(cookie);
+    // Dời một bài nặng sát một bài nặng khác: V07 (48 giờ) chặn.
+    let found:
+      | { week: (typeof plan.plan.weeks)[number]; from: string; workoutId: string; to: string }
+      | undefined;
+    for (let index = 0; index < plan.plan.weeks.length && !found; index++) {
+      const week = plan.plan.weeks[index]!;
+      const hard = week.workouts.filter((run) => run.hard).map(({ date }) => date);
+      if (hard.length < 2) continue;
+      const editor = await openWeek(cookie, plan, index);
+      for (const from of editor.days) {
+        if (!from.workout || from.workout.locked || !hard.includes(from.date)) continue;
+        const to = editor.days.find(
+          ({ date, workout, reason, period }) =>
+            !workout &&
+            reason === null &&
+            period === from.period &&
+            hard.some((other) => other !== from.date && Math.abs(daysBetween(other, date)) === 1),
+        );
+        if (to) {
+          found = { week, from: from.date, workoutId: from.workout.id, to: to.date };
+          break;
+        }
+      }
+    }
+    expect(found).toBeDefined();
+    const { week, workoutId, to } = found!;
+    const before = await readWorkouts(plan.id);
+    const blocked = await sendWeek(
+      plan,
+      week.startDate,
+      { moves: [{ workoutId, date: to }] },
+      { cookie },
+    );
     expect(blocked.status).toBe(409);
     const { check } = PlanErrorDetailsSchema.parse(await blocked.json());
-    expect(check?.results.find(({ code }) => code === 'V10')?.status).toBe('fail');
+    expect(check?.results.find(({ code }) => code === 'V07')?.status).toBe('fail');
     expect(await readWorkouts(plan.id)).toEqual(before);
   });
 });

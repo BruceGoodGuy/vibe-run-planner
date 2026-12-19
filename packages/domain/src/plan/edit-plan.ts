@@ -285,7 +285,10 @@ export function workoutSeqs(
     });
 }
 
-/** Các ngày có thể xếp bài đang ở `date`: cùng tuần, cùng giai đoạn, còn trống, có lịch rảnh. */
+/**
+ * Các ngày có thể xếp bài đang ở `date`: cùng tuần, cùng giai đoạn, còn trống. Ngày ngoài lịch tập
+ * cũng được (T78); giao diện cảnh báo bằng `isScheduledDay`.
+ */
 export function workoutEditDates(
   plan: {
     readonly weeks: readonly {
@@ -306,17 +309,20 @@ export function workoutEditDates(
   return Array.from({ length: daysBetween(period.startDate, period.endDate) + 1 }, (_, i) =>
     addDays(period.startDate, i),
   ).filter(
-    (day) =>
-      day >= from &&
-      (day === date ||
-        (!taken.has(day) &&
-          day !== snapshot.benchmark?.date &&
-          snapshot.availability.some(({ weekday }) => weekday === weekdayIndex(day) + 1))),
+    (day) => day >= from && (day === date || (!taken.has(day) && day !== snapshot.benchmark?.date)),
   );
 }
 
+/** Ngày nằm trong lịch tập người dùng đã chọn. Ngày ngoài lịch vẫn dời bài vào được (T78). */
+export function isScheduledDay(
+  snapshot: Pick<PlanPreparationSnapshot, 'availability'>,
+  date: LocalDate,
+): boolean {
+  return snapshot.availability.some(({ weekday }) => weekday === weekdayIndex(date) + 1);
+}
+
 /** Lý do một ngày không nhận được bài khi đổi lịch tuần (khớp `RescheduleDayReasonSchema`). */
-type RescheduleDayReason = 'past' | 'not_available' | 'benchmark';
+type RescheduleDayReason = 'past' | 'benchmark';
 
 /**
  * Các ngày của một tuần cho màn đổi lịch (T19): giai đoạn chứa ngày, lý do không nhận được bài,
@@ -345,17 +351,12 @@ export function weekRescheduleDays(
     );
     const workout = week.workouts.find((run) => run.date === date);
     const reason: RescheduleDayReason | null =
-      date < from
-        ? 'past'
-        : date === snapshot.benchmark?.date
-          ? 'benchmark'
-          : snapshot.availability.some(({ weekday }) => weekday === weekdayIndex(date) + 1)
-            ? null
-            : 'not_available';
+      date < from ? 'past' : date === snapshot.benchmark?.date ? 'benchmark' : null;
     return {
       date,
       period: period < 0 ? null : period,
       reason,
+      outsideSchedule: !isScheduledDay(snapshot, date),
       workout: workout
         ? { date, locked: date < from || workout.purpose === 'benchmark_test' }
         : null,
