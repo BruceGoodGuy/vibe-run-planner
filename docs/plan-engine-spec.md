@@ -247,6 +247,7 @@ Các lựa chọn về nhánh và cách lập lịch dưới đây là **Quy t�
   - **Mức:** HRV thấp, hoặc từ 2 cờ trở lên: **Thấp**. Đúng 1 cờ: **Vừa**. Không cờ: **Cao**. Không tính được tín hiệu nào: "Chưa đủ dữ liệu". Giao diện ghi rõ từng tín hiệu đã góp vào mức.
   - **Đề xuất:** HRV thấp và hôm nay hoặc ngày mai có bài nặng (không phải bài test mốc): người dùng có thể tạo đề xuất đổi bài đó thành chạy nhẹ cùng ngày (cùng cách thay như đề xuất đau). Đề xuất vào hộp thư (T28), chạy lại bộ kiểm tra mục 7, duyệt mới áp dụng.
   - Body Battery chưa dùng: dữ liệu đồng bộ chưa có.
+- **Lời khuyên theo mức (Quy tắc app, T77, Penn duyệt 2026-12-19).** Thẻ Mức sẵn sàng có một câu khuyên chọn theo mức và bài hôm nay (bài nặng, bài nhẹ, hoặc không có bài). Cao: bài nặng thì tập đúng bài; bài nhẹ thì giữ đúng cường độ nhẹ; không có bài thì tập được như dự định. Vừa: bài nặng thì khởi động kỹ, thấy nặng hơn bình thường thì giữ pace ở đầu chậm của dải hoặc rút ngắn phần chính; bài nhẹ hoặc không có bài thì giữ nhẹ đúng mức. "Bài nặng" lấy theo cờ `hard` của bài hôm nay, kể cả bài test mốc; lời nhắc tạo đề xuất chỉ hiện khi được tạo đề xuất (bài test mốc thì không). Thấp: bài nặng thì nên đổi thành chạy nhẹ hoặc nghỉ (kèm lời nhắc tạo đề xuất khi được phép); không có bài nặng thì chạy nhẹ ngắn hoặc nghỉ. Chưa đủ dữ liệu: tập theo plan, nghe cơ thể, đeo đồng hồ khi ngủ thêm vài đêm. Mỗi tín hiệu đang gắn cờ có thêm một dòng "Ảnh hưởng tới bạn" kèm mức bằng chứng: HRV thấp (Nghiên cứu: Vesterinen 2016), nhịp tim nghỉ cao (Quy tắc app, bằng chứng chưa thống nhất; nhắc nghỉ nếu kèm đau họng hay sốt), ngủ thiếu (Nghiên cứu: Fullagar 2015). Câu khuyên là chữ cố định, không có con số, không đổi plan; plan chỉ đổi khi người dùng tạo và duyệt đề xuất.
 
 ## 6. Tỉ lệ tải 7 ngày / 28 ngày (ACWR)
 
@@ -320,6 +321,7 @@ Kết quả từng mã kiểm tra được hiện trên màn "Kiểm tra plan", 
 - El Helou N và cộng sự. Impact of environmental parameters on marathon running performance. PLoS One, 2012;7(5):e37407. https://doi.org/10.1371/journal.pone.0037407 (Supplementary Table S3).
 - Racinais S và cộng sự. Effect of heat and heat acclimatization on cycling time trial performance and pacing. Med Sci Sports Exerc, 2015;47(3).
 - Vesterinen V và cộng sự. Individual endurance training prescription with heart rate variability. Med Sci Sports Exerc, 2016. https://pubmed.ncbi.nlm.nih.gov/26909534/
+- Fullagar HH và cộng sự. Sleep and athletic performance: the effects of sleep loss on exercise performance, and physiological and cognitive responses to exercise. Sports Med, 2015;45(2):161–186. https://pubmed.ncbi.nlm.nih.gov/25315456/
 - Blagrove RC và cộng sự. Effects of strength training on the physiological determinants of middle- and long-distance running performance: a systematic review. Sports Medicine, 2018. https://doi.org/10.1007/s40279-017-0835-7
 - Impellizzeri FM và cộng sự. What role do chronic workloads play in the acute to chronic workload ratio? Sports Medicine, 2021. https://doi.org/10.1007/s40279-020-01378-6
 - Warburton DER và cộng sự. PAR-Q+ (Physical Activity Readiness Questionnaire for Everyone).
