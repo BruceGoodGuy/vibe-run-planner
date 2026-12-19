@@ -69,7 +69,7 @@ Trạng thái: `todo` → `doing` → `review` (đã mở PR) → `done` (đã m
 | T73 | [Huỷ và xoá plan, gỡ bài khỏi intervals.icu](T73-huy-xoa-plan.md) | M8 · Giao diện mới | T18, T19 | security | done |
 | T74 | [Tên bài trên lịch có tên plan và from0](T74-ten-bai-from0.md) | M8 · Giao diện mới | T18 | — | done |
 | T75 | [Chạy dài không ngắn hơn chạy nhẹ khi plan chưa có pace](T75-chia-km-chua-co-pace.md) | M8 · Giao diện mới | T14 | science | done |
-| T76 | [Sửa engine theo kiểm định khoa học T32](T76-sua-plan-theo-kiem-dinh.md) | M8 · Giao diện mới | T32, T75 | science | todo |
+| T76 | [Sửa engine theo kiểm định khoa học T32](T76-sua-plan-theo-kiem-dinh.md) | M8 · Giao diện mới | T32, T75 | science | review |
 
 ## Việc còn mở cần xác nhận trước khi code
 - [ ] Các trường Garmin Personal API thực sự trả về (T09)

@@ -271,7 +271,13 @@ describe('sinh plan thường', () => {
     const recovery = plan.weeks[3]!;
     expect(recovery.recovery).toBe(true);
     expect(recovery.fullWeekTargetM).toBe(Math.floor(prior.fullWeekTargetM * 0.75));
-    expect(plan.weeks[4]?.fullWeekTargetM).toBe(prior.fullWeekTargetM);
+    // T76: giữ mức trong bậc, chỉ tăng ở đầu chu kỳ sau tuần hồi phục.
+    expect(plan.weeks[1]?.fullWeekTargetM).toBe(45000);
+    expect(prior.fullWeekTargetM).toBe(45000);
+    const lastNormalM = Math.floor(prior.fullWeekDistanceM);
+    expect(plan.weeks[4]?.fullWeekTargetM).toBe(
+      Math.min(Math.floor(lastNormalM * 1.1), Math.floor(45000 * 1.4)),
+    );
     expect(plan.weeks.slice(-3).every((week) => !week.recovery)).toBe(true);
     expect(plan.goal?.steps.at(-1)).toMatchObject({
       code: 'PROGRESS',
@@ -280,7 +286,8 @@ describe('sinh plan thường', () => {
   });
 
   it('tính tuần chất lượng khi T và chạy dài nặng đã dùng hết hai chỗ', () => {
-    const plan = generated(input(10000, 84, { weeklyKm: Array(12).fill(65) }));
+    // T76: chạy dài của 5K/10K tối đa 90 phút nên không còn nặng; dùng HM.
+    const plan = generated(input(HALF_MARATHON_M, 84, { weeklyKm: Array(12).fill(65) }));
     const build = plan.weeks.find(
       ({ periods, recovery, workouts }) =>
         periods[0]?.phase === 'build' &&
@@ -595,8 +602,13 @@ describe('sinh plan thường', () => {
                 expect(workout.trace.purpose).toBe(workout.purpose);
                 if (workout.phase === 'taper') taperMeters += workout.distanceM;
                 if (workout.purpose === 'long_endurance') {
-                  if (workout.phase !== 'taper')
-                    expect(workout.distanceM).toBeLessThanOrEqual(sum * 0.3);
+                  // T76: chạy dài dài hơn mọi buổi ngoài taper của tuần (trừ buổi test). Trong taper,
+                  // các bậc giảm dần nên buổi E của bậc trước có thể dài hơn chạy dài của bậc sau.
+                  for (const other of week.workouts) {
+                    if (other.segments.some(({ zone }) => zone === 'test')) continue;
+                    if (other.phase === 'taper') continue;
+                    expect(other.distanceM).toBeLessThanOrEqual(workout.distanceM);
+                  }
                   if (distance >= HALF_MARATHON_M) {
                     expect(workout.durationS).toBeLessThanOrEqual(
                       (distance === MARATHON_M ? 180 : 150) * 60,
@@ -689,7 +701,12 @@ describe('chế độ Cơ bản (T59)', () => {
           expect(workout.distanceM).toBeLessThanOrEqual(long.distanceM);
         }
       }
-      const first = plan.weeks[0];
+      // Tuần thường đầu tiên không có test giữ km tuần (tuần test bị trần 110% buổi dài nhất, T76).
+      const first = plan.weeks.find(
+        ({ recovery, workouts }) =>
+          !recovery &&
+          workouts.every(({ segments }) => segments.every(({ zone }) => zone !== 'test')),
+      );
       expect(first?.workouts.reduce((sum, { distanceM }) => sum + distanceM, 0)).toBeGreaterThan(
         km * 1000 * 0.9 * ((first?.workouts.length ?? 0) / weekdaysAvailable.length),
       );
@@ -739,5 +756,111 @@ describe('chế độ Cơ bản (T59)', () => {
 
   it('chế độ Nâng cao giữ test ở tuần 1', () => {
     expect(tests(generated(input(HALF_MARATHON_M, 70, { benchmark: null })))).toEqual([0]);
+  });
+});
+
+describe('kiểm định khoa học T76', () => {
+  const zonesOf = (week: { workouts: readonly { segments: readonly { zone: string }[] }[] }) =>
+    new Set(week.workouts.flatMap(({ segments }) => segments.map(({ zone }) => zone)));
+
+  it.each([
+    ['10K có pace', input(10000, 84, { weeklyKm: Array(12).fill(14), longestRunKm: 8 })],
+    [
+      '10K chưa có pace, 2 buổi',
+      input(10000, 84, {
+        benchmark: null,
+        weeklyKm: Array(12).fill(14),
+        longestRunKm: 8,
+        availability: [3, 7].map((weekday) => ({ weekday, maxMinutes: 120 })),
+      }),
+    ],
+    ['marathon', input(MARATHON_M, 112, { weeklyKm: Array(12).fill(50), longestRunKm: 26 })],
+  ])('%s: không buổi nào dài hơn 110%% buổi dài nhất đã có (Frandsen 2025)', (_, snapshot) => {
+    const plan = generated(snapshot);
+    let longestM = Math.max(
+      snapshot.longestRunKm * 1000,
+      (snapshot.weeklyKm.slice(-4).reduce((sum, km) => sum + km, 0) * 1000) /
+        4 /
+        snapshot.availability.length,
+    );
+    for (const week of plan.weeks) {
+      const capM = Math.floor((longestM * STANDARD_PLAN_RULES.sessionGrowthPercent) / 100);
+      for (const { distanceM, segments } of week.workouts) {
+        if (segments.some(({ zone }) => zone === 'test')) continue;
+        expect(distanceM).toBeLessThanOrEqual(capM);
+      }
+      longestM = Math.max(longestM, ...week.workouts.map(({ distanceM }) => distanceM));
+    }
+  });
+
+  it('10K: chạy dài không quá 90 phút, có bài I trước taper, taper chỉ dùng vùng đã tập', () => {
+    const plan = generated(input(10000, 70, { weeklyKm: Array(12).fill(40) }));
+    const normal = plan.weeks.filter(
+      ({ recovery, periods }) => !recovery && periods.every(({ phase }) => phase !== 'taper'),
+    );
+    for (const week of plan.weeks)
+      for (const workout of week.workouts)
+        if (workout.purpose === 'long_endurance')
+          expect(workout.durationS).toBeLessThanOrEqual(90 * 60);
+    expect(normal.some((week) => zonesOf(week).has('I'))).toBe(true);
+    const before = new Set(normal.slice(-2).flatMap((week) => [...zonesOf(week)]));
+    for (const week of plan.weeks.filter(({ periods }) =>
+      periods.some(({ phase }) => phase === 'taper'),
+    ))
+      for (const zone of zonesOf(week))
+        if (zone === 'T' || zone === 'I') expect(before.has(zone)).toBe(true);
+  });
+
+  it('5K ba buổi: Xây dựng và Cao điểm xen kẽ T và I', () => {
+    const plan = generated(
+      input(5000, 56, {
+        weeklyKm: Array(12).fill(15),
+        longestRunKm: 6,
+        availability: [1, 3, 6].map((weekday) => ({ weekday, maxMinutes: 90 })),
+      }),
+    );
+    const kinds = plan.weeks
+      .filter(
+        ({ recovery, periods }) =>
+          !recovery && periods.every(({ phase }) => phase === 'build' || phase === 'peak'),
+      )
+      .map((week) => [...zonesOf(week)].filter((zone) => zone === 'T' || zone === 'I').join());
+    expect(kinds.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < kinds.length; i++) expect(kinds[i]).not.toBe(kinds[i - 1]);
+  });
+
+  it('tăng km theo bậc: giữ mức trong chu kỳ, 10K không vượt 1,4 lần mức nền', () => {
+    const plan = generated(input(10000, 112, { weeklyKm: Array(12).fill(40) }));
+    const ceilingM = Math.floor((40_000 * STANDARD_PLAN_RULES.shortRacePeakPercent) / 100);
+    for (const [index, week] of plan.weeks.entries()) {
+      expect(week.fullWeekTargetM).toBeLessThanOrEqual(ceilingM);
+      const previous = plan.weeks[index - 1];
+      if (!previous || week.recovery || previous.recovery || index % 4 === 0) continue;
+      if (week.periods.some(({ phase }) => phase === 'taper')) continue;
+      expect(week.fullWeekTargetM).toBeLessThanOrEqual(previous.fullWeekTargetM);
+    }
+  });
+
+  it('chạy dài marathon chạm buổi dài nhất trước plan ở Cao điểm', () => {
+    const plan = generated(
+      input(MARATHON_M, 112, {
+        weeklyKm: Array(12).fill(50),
+        longestRunKm: 26,
+        availability: [
+          ...[1, 2, 3, 4, 5].map((weekday) => ({ weekday, maxMinutes: 90 })),
+          { weekday: 7, maxMinutes: 200 },
+        ],
+      }),
+    );
+    const peakLong = Math.max(
+      ...plan.weeks
+        .filter(({ periods }) => periods[0]?.phase === 'peak')
+        .flatMap(({ workouts }) =>
+          workouts
+            .filter(({ purpose }) => purpose === 'long_endurance')
+            .map(({ distanceM }) => distanceM),
+        ),
+    );
+    expect(peakLong).toBeGreaterThanOrEqual(24_000);
   });
 });

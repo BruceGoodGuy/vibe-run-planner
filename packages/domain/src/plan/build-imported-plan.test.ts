@@ -264,7 +264,7 @@ describe('buildImportedPlan', () => {
   });
 
   describe('cảnh báo không chặn (spec §4)', () => {
-    const easy = (day: 'mon' | 'sun', distance_m: number): PlanImportWorkout => ({
+    const easy = (day: 'mon' | 'wed' | 'sun', distance_m: number): PlanImportWorkout => ({
       kind: 'easy',
       day,
       title: 'Bài thử',
@@ -284,22 +284,30 @@ describe('buildImportedPlan', () => {
     });
 
     it.each([
-      [7000, 3000, false],
-      [6999, 3001, true],
-    ])('so chạy dài với 30%% km tuần: E %s m, chạy dài %s m', (other, meters, warned) => {
-      const document = documentOf();
-      document.weeks[1]!.workouts = [easy('mon', other), easy('sun', meters)];
-      const warning = {
-        code: 'LONG_RUN_SHARE',
-        weekIndex: 1,
-        date: '2026-12-27',
-        actual: 30.01,
-        threshold: { min: null, max: 30 },
-      };
-      expect(warningsOf(document).filter(({ code }) => code === 'LONG_RUN_SHARE')).toEqual(
-        warned ? [warning] : [],
-      );
-    });
+      [6000, 6000, 8000, false],
+      [6000, 5999, 8001, true],
+    ])(
+      'chạy dài quá 40%% km tuần khi buổi dài nhất trước plan dài hơn: E %s m và %s m, chạy dài %s m (T76)',
+      (first, second, meters, warned) => {
+        const document = documentOf();
+        document.weeks[1]!.workouts = [
+          easy('mon', first),
+          easy('wed', second),
+          easy('sun', meters),
+        ];
+        const weekM = first + second + meters;
+        const warning = {
+          code: 'LONG_RUN_SHARE',
+          weekIndex: 1,
+          date: '2026-12-27',
+          actual: (meters * 100) / weekM,
+          threshold: { min: null, max: 40 },
+        };
+        expect(warningsOf(document).filter(({ code }) => code === 'LONG_RUN_SHARE')).toEqual(
+          warned ? [warning] : [],
+        );
+      },
+    );
 
     it('bỏ tỉ lệ 30% ở tuần có taper', () => {
       const document = documentOf();
@@ -324,10 +332,14 @@ describe('buildImportedPlan', () => {
       ]);
     });
 
-    it('10K không có trần phút chạy dài', () => {
+    it('10K có trần 90 phút chạy dài (T76)', () => {
       const document = documentOf();
-      document.weeks[1]!.workouts = [longRun(14_400)];
-      expect(warningsOf(document).map(({ code }) => code)).not.toContain('LONG_RUN_DURATION');
+      const durations = (duration_s: number) => {
+        document.weeks[1]!.workouts = [longRun(duration_s)];
+        return warningsOf(document).filter(({ code }) => code === 'LONG_RUN_DURATION');
+      };
+      expect(durations(5400)).toEqual([]);
+      expect(durations(5401)).toMatchObject([{ actual: 5401, threshold: { max: 5400 } }]);
     });
 
     it.each([
@@ -351,24 +363,24 @@ describe('buildImportedPlan', () => {
 
     it('cảnh báo không đổi kết quả kiểm tra', () => {
       const document = documentOf();
-      const { workouts } = document.weeks[1]!;
+      // Tuần hồi phục: chạy dài ngắn, dời km sang mà vẫn dưới 90 phút (không thành bài nặng).
+      const weekIndex = 3;
+      const { workouts } = document.weeks[weekIndex]!;
       const move = (run: PlanImportWorkout | undefined, meters: number) => {
         const step = run?.steps[0];
         if (!step || !('distance_m' in step)) throw new Error('Thiếu bài để dời km');
         step.distance_m += meters;
       };
-      // Dồn 100 m từ một bài E sang buổi chạy dài: km tuần giữ nguyên, chỉ vượt 30%.
+      const easyRuns = workouts.filter(({ day, steps }) => day !== 'sun' && steps.length === 1);
       move(
         workouts.find(({ day }) => day === 'sun'),
-        100,
+        4600,
       );
-      move(
-        workouts.find(({ kind, steps }) => kind === 'easy' && steps.length === 1),
-        -100,
-      );
+      move(easyRuns[0], -2300);
+      move(easyRuns[1], -2300);
       const input = build(document);
       expect(importedPlanWarnings(input.plan, snapshot)).toMatchObject([
-        { code: 'LONG_RUN_SHARE', weekIndex: 1 },
+        { code: 'LONG_RUN_SHARE', weekIndex },
       ]);
       expect(validatePlan(input, ready).approvable).toBe(true);
     });
