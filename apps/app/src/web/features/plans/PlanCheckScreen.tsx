@@ -16,7 +16,7 @@ import { RuleRow } from './RuleRow';
 import { formatPlanKm } from './format';
 import { PlanLayout } from './PlanLayout';
 
-export const PLAN_CHECK_PATH = '/plans/check';
+export { PLAN_CHECK_PATH } from './paths';
 
 const groups: readonly { title: string; codes: readonly RuleCode[] }[] = [
   { title: 'Dữ liệu và mốc', codes: ['V01', 'V02', 'V11', 'V13'] },

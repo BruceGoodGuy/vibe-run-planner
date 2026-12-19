@@ -22,7 +22,7 @@
     "check:quick": "tsc -b && eslint --cache . && vitest run --changed main --passWithNoTests",
     "harness:check": "node scripts/sync-harness.mjs --check",
     "harness:sync": "node scripts/sync-harness.mjs",
-    "check:build": "pnpm -s build && node scripts/assert-no-dev-ui.cjs && node scripts/assert-build-security.cjs"
+    "check:build": "pnpm -s build && node scripts/assert-no-dev-ui.cjs && node scripts/assert-build-security.cjs && node scripts/check-bundle-size.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
