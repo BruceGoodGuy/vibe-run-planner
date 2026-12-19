@@ -1,5 +1,11 @@
 {
   "name": "@run-planner/app",
+  "sideEffects": [
+    "*.css",
+    "./src/web/main.tsx",
+    "./src/web/pwa/sw.ts",
+    "./src/worker/index.ts"
+  ],
   "version": "0.1.0",
   "private": true,
   "type": "module",

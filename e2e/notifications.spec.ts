@@ -81,21 +81,21 @@ test('bật và tắt thông báo bằng nút, chỉ xin quyền khi bấm (T30)
   await page.goto('/settings/security');
   const section = page.locator('#settings-notifications');
   await section.scrollIntoViewIfNeeded();
-  await expect(section.getByText('Đang tắt')).toBeVisible();
+  await expect(section.getByText('Đang tắt', { exact: true })).toBeVisible();
   expect((await pushState(page)).asked).toBe(0);
   await expectNoSeriousA11yViolations(page);
 
   const enable = section.getByRole('button', { name: 'Bật thông báo' });
   expect((await enable.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await enable.click();
-  await expect(section.getByText('Đang bật')).toBeVisible();
+  await expect(section.getByText('Đang bật', { exact: true })).toBeVisible();
   expect(await pushState(page)).toMatchObject({ asked: 1, subscribed: true });
   expect(saved).toEqual([
     { endpoint: ENDPOINT, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } },
   ]);
 
   await section.getByRole('button', { name: 'Tắt thông báo trên máy này' }).click();
-  await expect(section.getByText('Đang tắt')).toBeVisible();
+  await expect(section.getByText('Đang tắt', { exact: true })).toBeVisible();
   expect(removed).toEqual([{ endpoint: ENDPOINT }]);
   expect((await pushState(page)).subscribed).toBe(false);
 });

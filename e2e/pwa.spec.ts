@@ -474,3 +474,28 @@ test('phiên bị thu hồi: lần mở sau xoá dữ liệu đã lưu cho offli
   await expect(page.getByRole('button', { name: 'Đăng nhập bằng passkey' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => caches.has('rp-data-v1'))).toBe(false);
 });
+
+test.describe('màn tải lười (T32)', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('nạp chunk lỗi thì hiện màn lỗi có nút tải lại, các tab khác vẫn dùng được', async ({
+    page,
+    context,
+  }) => {
+    await signInForTest(context, PREVIEW_URL, { displayName: 'Kiểm thử chunk' });
+    await page.route(/\/assets\/InsightsScreen-[^/]+\.js$/, (route) => route.abort('failed'));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Hôm nay' })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
+    await nav.getByRole('link', { name: 'Chỉ số', exact: true }).click();
+    const alert = page.getByRole('alert').filter({ hasText: 'Không tải được màn này' });
+    await expect(alert).toBeVisible();
+    await expect(alert.getByRole('button', { name: 'Tải lại' })).toBeVisible();
+    await expect(nav).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+
+    await nav.getByRole('link', { name: 'Plan', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan', exact: true })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+  });
+});

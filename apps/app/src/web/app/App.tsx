@@ -1,10 +1,5 @@
-import { PROPOSALS_PATH, ProposalsScreen, useProposalCount } from '../features/proposals';
-import {
-  ACTIVITY_PATH,
-  ActivityHistoryScreen,
-  ActivityReviewScreen,
-  HISTORY_PATH,
-} from '../features/activity';
+import { PROPOSALS_PATH, useProposalCount } from '../features/proposals';
+import { ACTIVITY_PATH, HISTORY_PATH } from '../features/activity';
 import { PlanIdSchema, type PlanDetail, type ProfilePatch } from '@run-planner/contracts';
 import { Button, Card } from '@run-planner/ui';
 import {
@@ -16,46 +11,52 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import {
-  LoginScreen,
-  RECOVERY_PATH,
-  RecoveryScreen,
-  SecurityScreen,
-  SetupScreen,
-  authApi,
-  type MeResponse,
-} from '../features/auth';
+import { LoginScreen, RECOVERY_PATH, authApi, type MeResponse } from '../features/auth';
 import {
   CHECKIN_PATH,
-  CheckinScreen,
   clearCheckinQueue,
   PendingCheckins,
   useCheckinQueue,
 } from '../features/checkin';
 import {
-  CrazyFlow,
   PLAN_CHECK_PATH,
-  PlanCheckScreen,
-  PlanImportScreen,
-  PlansScreen,
-  PlanWizardScreen,
-  SavedPlanScreen,
-  RescheduleWeekScreen,
-  WorkoutEditScreen,
   crazyPaths,
   isCrazyPath,
   raceDistances,
   usePlanList,
   type WorkoutDraft,
 } from '../features/plans';
-import { InsightsScreen, TodayOverview } from '../features/insights';
-import { ONBOARDING_PATH, OnboardingScreen, PlanDataScreen } from '../features/profile';
+import { TodayOverview } from '../features/insights';
+import { ONBOARDING_PATH } from '../features/profile';
 import { PLAN_DATA_PATH, currentPlanAttempt, endPlanAttempt } from '../lib/plan-attempt';
 import { PwaNotices, clearOfflineData, useInstall, useOnline, useServiceWorker } from '../pwa';
 import { AppShell, INSIGHTS_PATH, SECURITY_PATH } from './AppShell';
+import {
+  ActivityHistoryScreen,
+  ActivityReviewScreen,
+  CheckinScreen,
+  CrazyFlow,
+  InsightsScreen,
+  OnboardingScreen,
+  PlanCheckScreen,
+  PlanDataScreen,
+  PlanImportScreen,
+  PlansScreen,
+  PlanWizardScreen,
+  ProposalsScreen,
+  RecoveryScreen,
+  RescheduleWeekScreen,
+  SavedPlanScreen,
+  SecurityScreen,
+  SetupScreen,
+  WorkoutEditScreen,
+} from './lazy-screens';
+import { LazyScreen } from './LazyScreen';
 
 /** Hẹn giờ hỏi lại máy chủ khi đang ở khung offline: 5 s, 15 s, rồi mỗi phút. */
 const RETRY_DELAYS_MS = [5_000, 15_000, 60_000];
+/** Thời gian chờ tiêu đề của màn tải chậm (lazy) trước khi bỏ việc đưa focus. */
+const HEADING_WAIT_MS = 10_000;
 
 type View =
   | { readonly kind: 'loading' }
@@ -132,30 +133,42 @@ function usePath() {
     if (previous.current === current) return;
     previous.current = current;
     window.scrollTo(0, 0);
-    const focusPage = () => {
+    const revision = navigation.current;
+    let stopWaiting: (() => void) | undefined;
+    const focusHeading = () => {
       // Login has a heading in each responsive column. Focus the one currently displayed.
       const heading = Array.from(document.querySelectorAll('main h1')).find(
         (element) => element.getClientRects().length > 0,
       );
-      if (heading instanceof HTMLElement) {
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-      }
+      if (!(heading instanceof HTMLElement)) return false;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      return true;
+    };
+    const focusPage = () => {
+      if (navigation.current !== revision || focusHeading()) return;
+      // A lazy screen shows its loading state first: focus its heading once it renders.
+      const observer = new MutationObserver(() => {
+        if (navigation.current !== revision || focusHeading()) stop();
+      });
+      const timer = window.setTimeout(() => stop(), HEADING_WAIT_MS);
+      const stop = () => {
+        observer.disconnect();
+        window.clearTimeout(timer);
+      };
+      stopWaiting = stop;
+      observer.observe(document.body, { childList: true, subtree: true });
     };
     const resolve = resolveCommit.current;
     if (!resolve) {
       focusPage();
-      return;
+      return () => stopWaiting?.();
     }
     resolveCommit.current = undefined;
     resolve();
-    const revision = navigation.current;
-    if (active.current) void active.current.ready.then(focusWhenCurrent, focusWhenCurrent);
-    else focusWhenCurrent();
-
-    function focusWhenCurrent() {
-      if (navigation.current === revision) focusPage();
-    }
+    if (active.current) void active.current.ready.then(focusPage, focusPage);
+    else focusPage();
+    return () => stopWaiting?.();
   }, [current]);
   const navigate = useCallback(
     (to: string, replace = false, prepare?: () => void) => {
@@ -343,15 +356,21 @@ export function App() {
   if (view.kind === 'signed-out') {
     if (path === '/setup')
       return (
-        <SetupScreen
-          onSignedIn={() => {
-            navigate(ONBOARDING_PATH, true);
-            void refresh();
-          }}
-        />
+        <LazyScreen screenKey={path}>
+          <SetupScreen
+            onSignedIn={() => {
+              navigate(ONBOARDING_PATH, true);
+              void refresh();
+            }}
+          />
+        </LazyScreen>
       );
     if (path === RECOVERY_PATH) {
-      return <RecoveryScreen onBack={() => navigate('/')} onSignedIn={signedIn} />;
+      return (
+        <LazyScreen screenKey={path}>
+          <RecoveryScreen onBack={() => navigate('/')} onSignedIn={signedIn} />
+        </LazyScreen>
+      );
     }
     return (
       <LoginScreen onSignedIn={signedIn} onUseRecoveryCode={onNavigationClick}>
@@ -370,7 +389,7 @@ export function App() {
         proposalCount={proposalCount}
         onNavigate={onNavigationClick}
       >
-        {children}
+        <LazyScreen screenKey={currentHref}>{children}</LazyScreen>
       </AppShell>
     );
   }

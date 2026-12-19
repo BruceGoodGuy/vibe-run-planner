@@ -1,4 +1,5 @@
-export { PLAN_CHECK_PATH, PlanCheckScreen } from './PlanCheckScreen';
+export { PLAN_CHECK_PATH } from './paths';
+export { PlanCheckScreen } from './PlanCheckScreen';
 export { WorkoutWhy } from './WorkoutWhy';
 export { CrazyFlow } from './CrazyFlow';
 export { crazyPaths, isCrazyPath, raceDistances, workoutLabel } from './crazy-format';
