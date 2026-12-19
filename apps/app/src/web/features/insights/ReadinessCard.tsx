@@ -1,9 +1,10 @@
 import type { TodayOverviewDto } from '@run-planner/contracts';
 import { Button, Card, IconAlert, IconCheck, IconInfo, Pill, SourceTag } from '@run-planner/ui';
-import { READINESS_RULES as R } from '@run-planner/domain';
+import { READINESS_RULES as R, readinessAdvice, type TodayLoad } from '@run-planner/domain';
 import { useState, type MouseEventHandler } from 'react';
 import { PROPOSALS_PATH, proposeFromReadiness } from '../proposals';
 import { formatSleep } from './insights-format';
+import { ACTION_TEXT, IMPACT_TEXT } from './readiness-advice-text';
 
 type Readiness = TodayOverviewDto['readiness'];
 
@@ -60,11 +61,15 @@ function reasons(r: Readiness): { text: string; evidence: Evidence; status: RowS
  */
 export function ReadinessCard({
   readiness,
+  today,
   onLink,
 }: {
   readiness: Readiness;
+  /** Bài hôm nay theo plan đang áp dụng, để chọn lời khuyên (T77). */
+  today: TodayLoad;
   onLink: MouseEventHandler<HTMLAnchorElement>;
 }) {
+  const advice = readinessAdvice(readiness, today);
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState<string | null>(null);
   const level = readiness.level && LEVEL[readiness.level];
@@ -103,6 +108,25 @@ export function ReadinessCard({
         </div>
       ) : (
         <p className="m-0 text-base text-ink-2">Chưa đủ dữ liệu để xếp mức.</p>
+      )}
+      <p className="m-0 text-base font-semibold">
+        {ACTION_TEXT[advice.action]}
+        {advice.action === 'swap_hard_for_easy' && readiness.canPropose
+          ? ' Bấm tạo đề xuất bên dưới.'
+          : ''}
+      </p>
+      {advice.impacts.length > 0 && (
+        <section aria-label="Ảnh hưởng tới bạn" className="grid gap-1">
+          <h3 className="m-0 text-subhead font-semibold">Ảnh hưởng tới bạn</h3>
+          <ul className="m-0 grid list-disc gap-1 pl-5 text-base">
+            {advice.impacts.map((impact) => (
+              <li key={impact}>
+                {IMPACT_TEXT[impact].text}{' '}
+                <span className="text-[13px] text-ink-2">({IMPACT_TEXT[impact].evidence})</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <ul className="m-0 grid list-none gap-2 p-0 text-base">
         {reasons(readiness).map(({ text, evidence, status }) => {
@@ -146,7 +170,8 @@ export function ReadinessCard({
         </summary>
         <p className="m-0">
           Mức do quy tắc app xếp từ HRV, nhịp tim nghỉ và giấc ngủ so với chính bạn, không phải điểm
-          tổng hợp hay chẩn đoán.
+          tổng hợp hay chẩn đoán. Lời khuyên là chữ cố định theo mức và bài hôm nay, không tự đổi
+          plan: muốn đổi bài thì tạo đề xuất và duyệt.
         </p>
       </details>
     </Card>

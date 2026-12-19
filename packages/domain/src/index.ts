@@ -172,6 +172,12 @@ export {
   type ReadinessLevel,
 } from './insights/readiness';
 export {
+  readinessAdvice,
+  type ReadinessAction,
+  type ReadinessImpact,
+  type TodayLoad,
+} from './insights/readiness-advice';
+export {
   EXTRA_METRIC_RULES,
   loadHeatmap,
   vo2maxTrend,

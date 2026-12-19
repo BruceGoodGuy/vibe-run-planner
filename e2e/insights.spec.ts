@@ -233,6 +233,13 @@ test.describe('Chỉ số (T27)', () => {
     await expect(readiness.getByText('Vừa', { exact: true })).toBeVisible();
     await expect(readiness.getByText(/Giấc ngủ TB 7 đêm 6h07: dưới 7 giờ/)).toBeVisible();
     await expect(readiness.getByRole('button')).toHaveCount(0);
+    // T77: lời khuyên theo mức Vừa và bài nặng, cùng ảnh hưởng của giấc ngủ thiếu.
+    await expect(
+      readiness.getByText(/^Tập được theo plan\. Khởi động kỹ; nếu thấy nặng hơn bình thường/),
+    ).toBeVisible();
+    const impacts = readiness.getByRole('region', { name: 'Ảnh hưởng tới bạn' });
+    await expect(impacts.getByRole('listitem')).toHaveCount(1);
+    await expect(impacts.getByText(/^Ngủ thiếu: bài tập thấy nặng hơn/)).toBeVisible();
     // T66: mũi tên so với TB 7 ngày, đường xu hướng 14 ngày, biểu tượng trạng thái từng dòng.
     await expect(signals.getByText('thấp hơn trung bình 7 ngày trước')).toHaveCount(2);
     await expect(signals.locator('svg polyline')).not.toHaveCount(0);
@@ -243,6 +250,97 @@ test.describe('Chỉ số (T27)', () => {
     await expect(week.getByText('11,4 km / 40 km · 1 / 4 buổi')).toBeVisible();
     await expect(week.getByRole('table', { name: 'Km theo ngày trong tuần' })).toBeAttached();
     await expectNoSeriousA11yViolations(page);
+  });
+
+  test('Hôm nay (T77): lời khuyên theo mức sẵn sàng và bài hôm nay', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await signInForTest(context, baseURL ?? '', { displayName: 'Người dùng hôm nay' });
+    const empty = { last: null, avg7: null, series: Array.from({ length: 14 }, () => null) };
+    const weekDays = ['14', '15', '16', '17', '18', '19', '20'].map((d) => ({
+      date: `2026-12-${d}`,
+      plannedKm: 0,
+      actualKm: 0,
+    }));
+    const hardWorkout = {
+      purpose: 'vo2max',
+      title: null,
+      distanceM: 9000,
+      durationS: 3000,
+      paced: true,
+      hard: true,
+    };
+    const cases = [
+      {
+        workout: hardWorkout,
+        readiness: {
+          level: 'low',
+          hrv: {
+            status: 'low',
+            mean7Ms: 40,
+            lowMs: 48,
+            highMs: 60,
+            nights7: 7,
+            baselineNights: 40,
+          },
+          restingHr: { mean7: 58, baseline: 51, flagged: true },
+          sleep: { mean7S: 26_000, flagged: false },
+          canPropose: true,
+        },
+        advice:
+          'Nên ưu tiên hồi phục: đổi bài nặng thành chạy nhẹ hoặc nghỉ. Bấm tạo đề xuất bên dưới.',
+        impacts: 2,
+      },
+      {
+        workout: { ...hardWorkout, purpose: 'aerobic_endurance', hard: false },
+        readiness: {
+          level: 'high',
+          hrv: null,
+          restingHr: { mean7: 50, baseline: 51, flagged: false },
+          sleep: { mean7S: 27_000, flagged: false },
+          canPropose: false,
+        },
+        advice: 'Cơ thể đã hồi phục tốt. Chạy nhẹ đúng cường độ, đừng tranh thủ chạy nhanh hơn.',
+        impacts: 0,
+      },
+      {
+        workout: null,
+        readiness: { level: null, hrv: null, restingHr: null, sleep: null, canPropose: false },
+        advice:
+          'Tập theo plan và nghe cơ thể. Đeo đồng hồ khi ngủ thêm vài đêm để app so được với chính bạn.',
+        impacts: 0,
+      },
+    ];
+    for (const { workout, readiness, advice, impacts } of cases) {
+      await page.unrouteAll();
+      await page.route('**/api/insights/today', (route) =>
+        route.fulfill({
+          json: {
+            today: '2026-12-17',
+            plan: { id: 'plan-1', name: 'HM tháng 3', week: { number: 2, total: 12 } },
+            workout,
+            week: {
+              days: weekDays,
+              plannedKm: 0,
+              actualKm: 0,
+              plannedSessions: 0,
+              doneSessions: 0,
+            },
+            signals: { sleepDurationS: empty, hrvMs: empty, restingHr: empty },
+            readiness,
+          },
+        }),
+      );
+      await page.goto('/');
+      const card = page.getByRole('region', { name: 'Mức sẵn sàng' });
+      await expect(card.getByText(advice, { exact: true })).toBeVisible();
+      await expect(
+        card.getByRole('region', { name: 'Ảnh hưởng tới bạn' }).getByRole('listitem'),
+      ).toHaveCount(impacts);
+      await expectNoSeriousA11yViolations(page);
+    }
   });
 
   test('Hôm nay: người mới chưa có plan', async ({ page, context, baseURL }) => {

@@ -227,7 +227,11 @@ export function TodayOverview({ onLink }: { onLink: MouseEventHandler<HTMLAnchor
           Mũi tên so với trung bình 7 ngày trước của chính bạn; đường nhỏ là 14 ngày gần nhất.
         </p>
       </Card>
-      <ReadinessCard readiness={readiness} onLink={onLink} />
+      <ReadinessCard
+        readiness={readiness}
+        today={!plan || !workout ? 'none' : workout.hard ? 'hard' : 'easy'}
+        onLink={onLink}
+      />
       <Card title="Tuần này" aside={<SourceTag source="app" />} className="min-[900px]:col-span-2">
         <p className="m-0 text-base tabular-nums">
           {formatKm(week.actualKm)} / {formatKm(week.plannedKm)} · {week.doneSessions} /{' '}
