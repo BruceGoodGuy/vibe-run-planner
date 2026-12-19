@@ -4,6 +4,7 @@ import { authLookupRepo, userAuthRepo } from './repositories/auth-repo';
 import { userCheckinRepo, userProposalRepo, userShoeRepo } from './repositories/checkin-repo';
 import { userInsightRepo } from './repositories/insight-repo';
 import { userPlanRepo } from './repositories/plan-repo';
+import { userPushSubscriptionRepo } from './repositories/push-subscription-repo';
 import { userTrainingRepo } from './repositories/training-repo';
 import { userWorkoutPushRepo } from './repositories/workout-push-repo';
 import { userWorkoutComparisonRepo } from './repositories/workout-comparison-repo';
@@ -13,8 +14,8 @@ import { userWorkoutComparisonRepo } from './repositories/workout-comparison-rep
  * truy vấn đều lọc theo người dùng (chống IDOR khi app có nhiều người). `authLookup` là ngoại lệ có
  * chủ đích cho luồng đăng nhập, khi chưa biết người dùng.
  *
- * Repository của workouts, push_subscriptions viết ở
- * task dùng chúng, khi schema JSON đã chốt (T08, Penn duyệt 2026-12-08).
+ * Repository của từng bảng viết ở task dùng chúng, khi schema JSON đã chốt (T08, Penn duyệt
+ * 2026-12-08).
  */
 export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
   const db = createDb(d1);
@@ -38,6 +39,7 @@ export function createRepos(d1: AnyD1Database, deps: RepoDeps) {
         workoutComparison: userWorkoutComparisonRepo(db, userId),
         workoutPush: userWorkoutPushRepo(db, deps, userId),
         insights: userInsightRepo(db, deps, userId),
+        pushSubscriptions: userPushSubscriptionRepo(db, deps, userId),
       };
     },
   };

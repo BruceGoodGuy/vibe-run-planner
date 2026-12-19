@@ -43,6 +43,7 @@ import { checkinRoutes, createAnalysisService, createCheckinService } from './mo
 import { crazyPreviewRoutes, planCheckRoutes } from './modules/engine';
 import { healthRoutes } from './modules/health';
 import { createInsightsService, insightsRoutes } from './modules/insights';
+import { createNotificationsService, notificationsRoutes } from './modules/notifications';
 import { createPlansService, plansRoutes } from './modules/plans';
 import {
   calendarNow,
@@ -147,18 +148,48 @@ async function pullSync(config: AppConfig, deps: AppDeps, userId: string, log: L
   return () => run(deps.clock.nowMs());
 }
 
-/** Cron mỗi 30 phút: gửi bài vừa vào cửa sổ 14 ngày, thử lại bài lỗi, rồi kéo dữ liệu mới. */
+/** Web Push của một người dùng (T30), dùng chung cho route và cron. */
+function notificationsOf(config: AppConfig, deps: AppDeps, userId: string, log: Logger) {
+  const repos = reposOf(config, deps).forUser(userId);
+  return createNotificationsService({
+    repo: repos.pushSubscriptions,
+    pendingCheckins: (from, limit) => repos.checkins.pending(from, limit),
+    today: () => calendarNow(deps.clock).today,
+    nowMs: () => deps.clock.nowMs(),
+    vapid: config.push,
+    fetcher: deps.fetcher,
+    log,
+  });
+}
+
+/** Lượt cron lúc 23:00 UTC, tức 6:00 giờ Việt Nam: gửi nhắc bài hôm nay. */
+export const isMorningReminderRun = (scheduledTime: number) => {
+  const at = new Date(scheduledTime);
+  return at.getUTCHours() === 23 && at.getUTCMinutes() < 30;
+};
+
+/**
+ * Cron mỗi 30 phút: nhắc bài lúc 6:00 (T30), gửi bài vừa vào cửa sổ 14 ngày, thử lại bài lỗi, rồi
+ * kéo dữ liệu mới; có buổi chạy mới chưa check-in thì gửi nhắc check-in.
+ */
 export function createScheduled(deps: AppDeps = realDeps()) {
-  return async (env: Env): Promise<void> => {
+  return async (env: Env, scheduledTime = deps.clock.nowMs()): Promise<void> => {
     const log = createLogger(`cron-${deps.newId()}`);
     const config = parseEnv(env);
     if (!config.ok) return log.error('misconfigured', { fields: config.error });
-    if (!config.value.intervalsApiKey) return;
+    if (!config.value.intervalsApiKey && !config.value.push) return;
     const userId = await reposOf(config.value, deps).authLookup.soleUserId();
     if (userId === null) return log.warn('workout_push_no_owner');
+    const notifications = notificationsOf(config.value, deps, userId, log);
+    if (isMorningReminderRun(scheduledTime)) await notifications.remindWorkout();
+    if (!config.value.intervalsApiKey) return;
     await (await workoutPush(config.value, deps, userId, log)).run();
     const pull = await pullSync(config.value, deps, userId, log);
-    if (pull) await pull();
+    if (!pull) return;
+    const before = await notifications.pendingCheckinIds();
+    await pull();
+    const after = await notifications.pendingCheckinIds();
+    if (after.some((id) => !before.includes(id))) await notifications.notify('checkin');
   };
 }
 
@@ -316,6 +347,10 @@ export function createApp(deps: AppDeps = realDeps()): Hono<AppEnv> {
       }),
     ),
   );
+  app.route(
+    '/api/push',
+    notificationsRoutes((c, userId) => notificationsOf(c.var.config, deps, userId, c.var.log)),
+  );
   app.route('/api', checkinRoutes(checkinFor));
   app.route(
     '/api',
@@ -394,5 +429,5 @@ const scheduled = createScheduled();
 
 export default {
   fetch: app.fetch,
-  scheduled: (_event, env) => scheduled(env),
+  scheduled: (event, env) => scheduled(env, event.scheduledTime),
 } satisfies ExportedHandler<Env>;

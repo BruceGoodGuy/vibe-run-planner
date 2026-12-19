@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ApiErrorSchema,
+  isAllowedPushEndpoint,
   GoalInputSchema,
   HealthResponseSchema,
   LocalDateSchema,
@@ -127,5 +128,27 @@ describe('PlanCheckSchema', () => {
       });
       expect(parsed.success).toBe(false);
     }
+  });
+});
+
+describe('Web Push endpoint (T30)', () => {
+  it('chỉ nhận HTTPS tới dịch vụ push đã biết', () => {
+    for (const allowed of [
+      'https://web.push.apple.com/QGuQ',
+      'https://fcm.googleapis.com/fcm/send/abc:def',
+      'https://updates.push.services.mozilla.com/wpush/v2/x',
+      'https://wns2-par02p.notify.windows.com/w/?token=x',
+    ])
+      expect(isAllowedPushEndpoint(allowed)).toBe(true);
+    for (const blocked of [
+      'http://fcm.googleapis.com/fcm/send/x',
+      'https://fcm.googleapis.com.evil.test/x',
+      'https://user@fcm.googleapis.com/x',
+      'https://fcm.googleapis.com:8443/x',
+      'https://169.254.169.254/latest',
+      'https://evil.test/web.push.apple.com/',
+      'https://web.push.apple.com',
+    ])
+      expect(isAllowedPushEndpoint(blocked)).toBe(false);
   });
 });

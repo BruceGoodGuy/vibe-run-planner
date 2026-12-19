@@ -9,6 +9,7 @@ import {
   ConfirmDialog,
   IconClock,
   IconInfo,
+  IconInbox,
   IconSwap,
   IconKey,
   IconSettings,
@@ -32,6 +33,7 @@ import { AddPasskeySheet } from './AddPasskeySheet';
 import { authApi, type ApiFailure } from './api';
 import { formatDate, formatDayMonth, formatLoginTime } from './format';
 import { ConnectionsList } from '../connections';
+import { disablePush, NotificationsSetting } from '../notifications';
 import { SettingsAppearance } from './SettingsAppearance';
 
 const SECTIONS = [
@@ -41,6 +43,7 @@ const SECTIONS = [
   { id: 'security-recovery', label: 'Mã khôi phục', icon: IconShield },
   { id: 'security-sessions', label: 'Phiên đăng nhập', icon: IconClock },
   { id: 'security-login-log', label: 'Nhật ký đăng nhập', icon: IconInfo },
+  { id: 'settings-notifications', label: 'Thông báo', icon: IconInbox },
   { id: 'settings-connections', label: 'Kết nối', icon: IconSwap },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]['id'];
@@ -314,6 +317,8 @@ export function SecurityScreen({
     setBusy(true);
     setNotice(null);
     try {
+      // Máy đã đăng xuất không nhận thông báo của tài khoản này nữa (T30).
+      await disablePush().catch(() => {});
       const result = await authApi.signOut();
       if (result.ok) {
         onSignedOut();
@@ -626,6 +631,10 @@ export function SecurityScreen({
             <ListGroup>
               <LoginLog log={loginLog} />
             </ListGroup>
+          </Block>
+
+          <Block id="settings-notifications" title="Thông báo">
+            <NotificationsSetting />
           </Block>
 
           <Block id="settings-connections" title="Kết nối">
