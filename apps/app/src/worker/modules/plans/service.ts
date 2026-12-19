@@ -44,6 +44,7 @@ import {
   validatePlan,
   weekRescheduleDays,
   workoutEditDates,
+  isScheduledDay,
   workoutInstruction,
   workoutSeqs,
   type PlanUnderCheck,
@@ -729,12 +730,14 @@ export function createPlansService(
             );
           }),
         );
+      const dates = workoutEditDates(plan, snapshot, workout.date, now);
       return ok({
         plan: detail(stored, now),
         workoutId,
         form: form.data,
         stepsEditable: plan.status === 'standard' || plan.status === 'crazy',
-        dates: workoutEditDates(plan, snapshot, workout.date, now),
+        dates,
+        outsideScheduleDates: dates.filter((date) => !isScheduledDay(snapshot, date)),
         ...(expiredSnapshotBenchmark ? { expiredSnapshotBenchmarkAgeDays: maxAgeDays } : {}),
       });
     },

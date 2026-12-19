@@ -345,12 +345,36 @@ describe('sửa bài', () => {
     expect(moved.weeks[1]!.workouts.map(({ date }) => date)).not.toContain(run.date);
     expect(workoutSeqs(moved, edits).slice(seq - 1, seq + 1)).toEqual([seq + 1, seq]);
     expect(moved.weeks[1]!.distanceM).toBe(sixDays.weeks[1]!.distanceM);
-    // Thứ Bảy không nằm trong lịch rảnh.
+    // Thứ Bảy không nằm trong lịch rảnh, nhưng người dùng tự dời nên V10 không chặn (T78).
+    const v10 = (input: Parameters<typeof validatePlan>[0]) =>
+      validatePlan(input, ready).results.find(({ code }) => code === 'V10');
+    expect(v10({ kind: 'standard', plan: moved, snapshot, edits })?.status).toBe('pass');
+    // Bài engine tự xếp vào ngày ngoài lịch vẫn bị chặn.
+    const noTuesday = PlanPreparationSnapshotSchema.parse({
+      ...snapshot,
+      availability: snapshot.availability.filter(
+        ({ weekday }) => weekday !== weekdayIndex(run.date) + 1,
+      ),
+    });
+    expect(v10({ kind: 'standard', plan: sixDays, snapshot: noTuesday })?.status).toBe('fail');
+    // Chỉ sửa nội dung tại chỗ (không dời) thì không được miễn.
+    const inPlace = [editOf(sixDays, seq)];
     expect(
-      validatePlan({ kind: 'standard', plan: moved, snapshot, edits }, ready).results.find(
-        ({ code }) => code === 'V10',
-      )?.status,
+      v10({ kind: 'standard', plan: edited(inPlace), snapshot: noTuesday, edits: inPlace })?.status,
     ).toBe('fail');
+    // Lịch rảnh rỗng thì không có trần nào để miễn.
+    const none = { ...snapshot, availability: [] } as PlanPreparationSnapshot;
+    expect(v10({ kind: 'standard', plan: moved, snapshot: none, edits })?.status).toBe('fail');
+    // Bài đã dời vẫn không được dài hơn trần phút lớn nhất của lịch.
+    const tight = PlanPreparationSnapshotSchema.parse({
+      ...snapshot,
+      availability: snapshot.availability.map(({ weekday }) => ({ weekday, maxMinutes: 10 })),
+    });
+    expect(
+      v10({ kind: 'standard', plan: moved, snapshot: tight, edits })?.violations.map(
+        ({ date, reason }) => [date, reason],
+      ),
+    ).toContainEqual([saturday, 'OVER_MAX_DURATION']);
   });
 
   it('chỉ dời trong cùng tuần và cùng giai đoạn', () => {
@@ -377,7 +401,7 @@ describe('sửa bài', () => {
     );
   });
 
-  it('liệt kê ngày dời được: còn trống, có lịch rảnh và từ hôm nay', () => {
+  it('liệt kê ngày dời được: còn trống và từ hôm nay, kể cả ngoài lịch tập', () => {
     const inputs = PlanPreparationSnapshotSchema.parse({
       ...snapshot,
       availability: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, maxMinutes: 120 })),
@@ -390,7 +414,11 @@ describe('sửa bài', () => {
       run!.date,
       saturday,
     ]);
-    expect(workoutEditDates(plan, snapshot, run!.date, snapshot.today)).toEqual([run!.date]);
+    // T78: ngày ngoài lịch tập vẫn dời được.
+    expect(workoutEditDates(plan, snapshot, run!.date, snapshot.today)).toEqual([
+      run!.date,
+      saturday,
+    ]);
     expect(workoutEditDates(plan, inputs, run!.date, saturday)).toEqual([saturday]);
   });
 
@@ -596,7 +624,8 @@ describe('weekRescheduleDays (T19)', () => {
       const rest = snapshot.availability.some(
         ({ weekday }) => weekday === weekdayIndex(day.date) + 1,
       );
-      expect(day.reason).toBe(rest ? null : 'not_available');
+      expect(day.reason).toBeNull();
+      expect(day.outsideSchedule).toBe(!rest);
       expect(day.period).not.toBeNull();
       expect(day.workout !== null).toBe(week.workouts.some((run) => run.date === day.date));
     }

@@ -163,7 +163,7 @@ function WorkoutForm({
   onData,
   onReload,
 }: Props & { editor: WorkoutEditor; onReload: () => void }) {
-  const { plan, form, dates, stepsEditable } = editor;
+  const { plan, form, dates, outsideScheduleDates, stepsEditable } = editor;
   const planHref = `/plans/${planId}`;
   const [draft, setDraft] = useState(() => initialDraft ?? toDraft(form));
   const [outcome, setOutcome] = useState<{
@@ -317,14 +317,22 @@ function WorkoutForm({
               {dates.map((date) => (
                 <option key={date} value={date}>
                   {formatPlanWeekday(date)} {shortDate(date)}
+                  {outsideScheduleDates.includes(date) ? ' (ngoài lịch tập)' : ''}
                 </option>
               ))}
             </SelectField>
             <p id="workout-dates" className="m-0 text-[13px] text-ink-2">
               {dates.length < 2
-                ? 'Không còn ngày rảnh để dời trong cùng tuần và cùng giai đoạn.'
-                : 'Chỉ dời được sang ngày rảnh trong cùng tuần và cùng giai đoạn.'}
+                ? 'Không còn ngày trống để dời trong cùng tuần và cùng giai đoạn.'
+                : 'Chỉ dời được sang ngày còn trống trong cùng tuần và cùng giai đoạn.'}
             </p>
+            {draft.date !== form.date &&
+              outsideScheduleDates.some((date) => date === draft.date) && (
+                <p role="status" className="m-0 text-[13px] font-semibold text-ink">
+                  Ngày này không nằm trong lịch tập của bạn. Vẫn dời được; chỉ cần chắc bạn rảnh hôm
+                  đó.
+                </p>
+              )}
           </Card>
           <Card as="div" className="workout-edit-kind">
             <ChipGroup

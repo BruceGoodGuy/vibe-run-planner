@@ -500,13 +500,36 @@ function v09(ctx: Context): Outcome {
   return { actual: keptPercent, threshold, violations };
 }
 
-function v10({ snapshot, workouts }: Context): Outcome {
+/** Ngày mới của các bài người dùng đã dời khỏi ngày engine xếp (edit có `date` khác ngày gốc). */
+function movedDates(ctx: Context): ReadonlySet<LocalDate> {
+  if (!ctx.edits?.length) return new Set();
+  const base =
+    ctx.kind === 'import'
+      ? buildImportedPlan(ctx.snapshot, ctx.document)
+      : ctx.kind === 'crazy'
+        ? generateCrazyPlan(ctx.snapshot)
+        : generateStandardPlan(ctx.snapshot);
+  // Không phát lại được lịch gốc thì không miễn gì; V13 báo lỗi riêng.
+  if (!base.ok) return new Set();
+  const original = base.value.weeks.flatMap(({ workouts }) => workouts.map(({ date }) => date));
+  return new Set(
+    ctx.edits.filter(({ seq, date }) => original[seq - 1] !== date).map(({ date }) => date),
+  );
+}
+
+function v10(ctx: Context): Outcome {
+  const { snapshot, workouts } = ctx;
   const slots = new Map(
     snapshot.availability.map(({ weekday, maxMinutes }) => [weekday, maxMinutes]),
   );
+  // Ngoại lệ T78: bài người dùng tự dời sang ngày ngoài lịch tập dùng trần phút lớn nhất của lịch.
+  const moved = movedDates(ctx);
+  const widest = Math.max(0, ...slots.values());
   const violations: RuleViolation[] = [];
   for (const { workout, weekIndex } of workouts) {
-    const maxMinutes = slots.get(weekdayIndex(workout.date) + 1);
+    const maxMinutes =
+      slots.get(weekdayIndex(workout.date) + 1) ??
+      (moved.has(workout.date) && widest > 0 ? widest : undefined);
     const at = { weekIndex, date: workout.date };
     if (
       maxMinutes === undefined ||

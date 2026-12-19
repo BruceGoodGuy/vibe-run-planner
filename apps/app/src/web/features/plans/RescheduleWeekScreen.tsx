@@ -19,7 +19,6 @@ type Props = PlanNavigation & {
 
 const reasonText: Record<NonNullable<WeekEditor['days'][number]['reason']>, string> = {
   past: 'Đã qua',
-  not_available: 'Không có trong lịch rảnh',
   benchmark: 'Ngày của mốc thành tích',
 };
 
@@ -148,7 +147,7 @@ function RescheduleForm({
   }, [body, planId, weekStart, plan.revision, attemptId, retry]);
 
   const dayOf = (date: string) => days.find((day) => day.date === date);
-  /** Ngày `to` nhận được bài `id` không: cùng giai đoạn, có lịch rảnh, bài ở đó không bị khoá. */
+  /** Ngày `to` nhận được bài `id` không: cùng giai đoạn, bài ở đó không bị khoá (T78: kể cả ngày ngoài lịch tập). */
   function canMove(id: string, to: string | undefined) {
     const from = dayOf(placement[id] ?? '');
     const target = to ? dayOf(to) : undefined;
@@ -192,14 +191,24 @@ function RescheduleForm({
     setOutcome({ body, result: { error: response.error } });
   }
 
-  const warnings = busy.flatMap((date) => {
-    const id = byDate.get(date);
-    return id
-      ? [
-          `${formatPlanWeekday(date, true)} đang bận nhưng vẫn có bài ${info[id]?.title}. Hãy dời bài sang ngày khác.`,
-        ]
-      : [];
-  });
+  const warnings = [
+    ...busy.flatMap((date) => {
+      const id = byDate.get(date);
+      return id
+        ? [
+            `${formatPlanWeekday(date, true)} đang bận nhưng vẫn có bài ${info[id]?.title}. Hãy dời bài sang ngày khác.`,
+          ]
+        : [];
+    }),
+    // T78: dời bài sang ngày ngoài lịch tập được, nhưng nhắc người dùng.
+    ...moves.flatMap(({ workoutId, date }) =>
+      dayOf(date)?.outsideSchedule
+        ? [
+            `${formatPlanWeekday(date, true)} không nằm trong lịch tập của bạn. Bài ${info[workoutId]?.title} vẫn dời sang được; chỉ cần chắc bạn rảnh hôm đó.`,
+          ]
+        : [],
+    ),
+  ];
   const active = plan.status === 'active';
   const status = saving
     ? 'Đang lưu lịch tuần…'
@@ -256,8 +265,12 @@ function RescheduleForm({
                   <span className="grow text-headline font-semibold">
                     {formatPlanWeekday(day.date)} {shortDate(day.date)}
                   </span>
-                  {day.reason && (
+                  {day.reason ? (
                     <span className="text-footnote text-ink-2">{reasonText[day.reason]}</span>
+                  ) : (
+                    day.outsideSchedule && (
+                      <span className="text-footnote text-ink-2">Ngoài lịch tập</span>
+                    )
                   )}
                   {day.reason !== 'past' && (
                     <Chip
@@ -331,7 +344,7 @@ function RescheduleForm({
         </ul>
       </fieldset>
       {warnings.length > 0 && (
-        <Card as="div" title="Ngày bận">
+        <Card as="div" title="Lưu ý">
           <ul className="m-0 grid gap-1 pl-5 text-sm">
             {warnings.map((text) => (
               <li key={text}>{text}</li>

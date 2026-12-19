@@ -275,7 +275,7 @@ Chạy sau mỗi lần tạo plan, sửa plan, nhận đề xuất từ AI và �
 | V07 | Hai bài nặng cách nhau ít nhất 48 giờ | Chặn | Quy tắc app |
 | V08 | Gym chân không rơi vào 48 giờ trước bài nặng | Chặn | Quy tắc app |
 | V09 | Độ dài taper và mức giảm khối lượng đúng theo cự ly | Chặn | Nghiên cứu (Bosquet 2007; Wang 2023) |
-| V10 | Mọi buổi nằm trong ngày rảnh và thời gian rảnh của người dùng | Chặn | Quy tắc app |
+| V10 | Mọi buổi nằm trong ngày rảnh và thời gian rảnh của người dùng. Ngoại lệ (T78, Penn duyệt 2026-12-19): buổi người dùng tự dời (ngày khác ngày engine xếp ban đầu) sang ngày ngoài lịch tập không bị chặn, chỉ dùng trần phút lớn nhất trong lịch rảnh; giao diện cảnh báo khi dời. Buổi engine tự xếp vẫn phải nằm trong ngày rảnh | Chặn | Quy tắc app |
 | V11 | Mọi dải pace và nhịp tim truy được về vùng tập ở mục 2 | Chặn | Quy tắc app (Daniels, Friel) |
 | V12 | Mục tiêu không dùng phần tiến bộ vượt trần ở mục 3.4 | Chặn | Quy tắc app |
 | V13 | Tính lại từ `inputs_snapshot` ra plan giống hệt plan đã lưu | Chặn | Quy tắc app |
