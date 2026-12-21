@@ -10,6 +10,6 @@
   "dependencies": {
     "@garmin/fitsdk": "21.223.0",
     "@run-planner/contracts": "workspace:*",
-    "@simplewebauthn/server": "^14.1.0"
+    "@simplewebauthn/server": "^14.2.0"
   }
 }
