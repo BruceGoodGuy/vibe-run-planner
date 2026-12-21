@@ -21,21 +21,21 @@
     "@run-planner/db": "workspace:*",
     "@run-planner/domain": "workspace:*",
     "@run-planner/ui": "workspace:*",
-    "@simplewebauthn/browser": "^14.0.0",
+    "@simplewebauthn/browser": "^14.2.0",
     "hono": "^4.13.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
-    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   }
 }
